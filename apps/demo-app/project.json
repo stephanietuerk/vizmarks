@@ -24,11 +24,6 @@
           "apps/demo-app/src/assets",
           {
             "glob": "**/*-content/**/*",
-            "input": "apps/demo-app/src/app/content/ui/",
-            "output": "/app/content/ui"
-          },
-          {
-            "glob": "**/*-content/**/*",
             "input": "apps/demo-app/src/app/content/viz/",
             "output": "/app/content/viz"
           }

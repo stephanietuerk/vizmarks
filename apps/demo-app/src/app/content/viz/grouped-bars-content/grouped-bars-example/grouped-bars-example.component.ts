@@ -27,7 +27,7 @@ import {
   VicXyBackgroundModule,
   VicYQuantitativeAxisConfig,
   VicYQuantitativeAxisConfigBuilder,
-} from '@mathstack/viz';
+} from 'vizmarks';
 import {
   IndustryUnemploymentDatum,
   MetroUnemploymentDatum,

@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { VicImage } from './image-download-enums';
 import { ImageDownloadOptions } from './image-download-options';
 

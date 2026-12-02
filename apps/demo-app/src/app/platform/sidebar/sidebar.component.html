@@ -1,5 +1,5 @@
 <nav class="sidebar-container">
-  <p class="application-title">HSI Frontend Shared Packages</p>
+  <p class="application-title">Vizmarks</p>
   @if (routerState.state$ | async; as state) {
     <a
       class="item"
@@ -9,7 +9,7 @@
         state.section === Section.Overview
       "
     >
-      About Shared Packages
+      About
     </a>
     <app-lib-docs
       class="docs-directory"
@@ -22,15 +22,7 @@
     <app-lib-docs
       class="docs-directory"
       [lib]="{
-        displayName: 'UI Components',
-        id: Library.UiComponents,
-      }"
-      [expanded]="true"
-    ></app-lib-docs>
-    <app-lib-docs
-      class="docs-directory"
-      [lib]="{
-        displayName: 'Viz Components',
+        displayName: 'Vizmarks',
         id: Library.VizComponents,
       }"
       [expanded]="true"

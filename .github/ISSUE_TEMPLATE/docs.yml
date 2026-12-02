@@ -1,5 +1,5 @@
 name: Documentation
-description: Suggest an improvement to our documentation at https://frontend.shared-packages.mathematica-dev.net/overview/shared-packages
+description: Suggest an improvement to our documentation at https://stephanietuerk.github.io/vizmarks/
 title: 'docs-bug([LIB]-[ITEM]): TITLE'
 labels: ['issue type: documentation request', 'triage']
 body:
@@ -8,7 +8,7 @@ body:
     attributes:
       label: Documentation Feedback
       description: |
-        Provide a brief summary of what you would like to see changed in our documentation at [frontend.shared-packages.mathematica-dev.net](https://frontend.shared-packages.mathematica-dev.net/).
+        Provide a brief summary of what you would like to see changed in our documentation at [the documentation site](https://stephanietuerk.github.io/vizmarks/).
         Feel free to provide any suggestions of content or examples you’d like us to include.
     validations:
       required: true
@@ -16,6 +16,6 @@ body:
     id: affected-documentation-page
     attributes:
       label: Affected documentation page
-      description: Insert a link to the affected page on [frontend.shared-packages.mathematica-dev.net](https://frontend.shared-packages.mathematica-dev.net/).
+      description: Insert a link to the affected page on [the documentation site](https://stephanietuerk.github.io/vizmarks/).
     validations:
       required: false

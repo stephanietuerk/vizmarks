@@ -1,5 +1,5 @@
 {
-  "name": "@mathstack/app-kit",
+  "name": "vizmarks-app-kit",
   "license": "MIT",
   "scripts": {
     "build": "ng build"
@@ -36,7 +36,7 @@
   "sideEffects": false,
   "repository": {
     "type": "git",
-    "url": "https://github.com/mathematica-pub/frontend-shared-packages.git",
+    "url": "https://github.com/stephanietuerk/vizmarks.git",
     "directory": "libs/app-kit"
   },
   "publishConfig": {

@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { StrokeBase } from './base/stroke-base';
 import { StrokeOptions } from './stroke-options';
 

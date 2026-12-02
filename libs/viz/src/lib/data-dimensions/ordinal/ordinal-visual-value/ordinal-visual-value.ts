@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { InternSet, scaleOrdinal } from 'd3';
 import { DataValue, VisualValue } from '../../../core/types/values';
 import { DataDimension } from '../../dimension';

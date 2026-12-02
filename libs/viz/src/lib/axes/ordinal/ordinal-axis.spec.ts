@@ -1,6 +1,6 @@
 import { ElementRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { XyChartComponent } from '@mathstack/viz';
+import { XyChartComponent } from 'vizmarks';
 import { OrdinalAxisStub } from '../../testing/stubs/ordinal-axis.stub';
 
 describe('the OrdinalAxis mixin', () => {

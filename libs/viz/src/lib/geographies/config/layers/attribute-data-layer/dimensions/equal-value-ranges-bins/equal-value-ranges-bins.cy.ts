@@ -6,7 +6,7 @@ import {
   VicChartModule,
   VicGeographiesConfigBuilder,
   VicGeographiesModule,
-} from '@mathstack/viz';
+} from 'vizmarks';
 import { color } from 'd3';
 import {
   FeatureCollection,

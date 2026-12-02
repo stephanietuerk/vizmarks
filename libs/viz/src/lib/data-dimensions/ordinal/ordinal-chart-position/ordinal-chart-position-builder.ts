@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { DataValue } from '../../../core/types/values';
 import { DataDimensionBuilder } from '../../dimension-builder';
 import { OrdinalChartPositionDimension } from './ordinal-chart-position';

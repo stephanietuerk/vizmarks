@@ -15,7 +15,7 @@ import {
   VicGeographiesModule,
   VicHtmlTooltipConfigBuilder,
   VicHtmlTooltipModule,
-} from '@mathstack/viz';
+} from 'vizmarks';
 import 'cypress-real-events';
 import { ascending, extent, mean, scaleLinear } from 'd3';
 import {

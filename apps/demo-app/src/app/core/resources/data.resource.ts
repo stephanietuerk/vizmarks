@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { AdkAssetResponse, AdkAssetsService } from '@mathstack/app-kit';
+import { AdkAssetResponse, AdkAssetsService } from 'vizmarks-app-kit';
 import { Observable, map } from 'rxjs';
 import { UsMapTopology } from '../services/basemap';
 

@@ -110,7 +110,7 @@ component.
 _Using providers array_
 
 ```ts
-import { VicLinesBuilder } from '@mathstack/viz';
+import { VicLinesBuilder } from 'vizmarks';
 
 @Component({
   ...
@@ -135,7 +135,7 @@ Alternately, users can `new` a config builder themselves, as shown below.
 _New-ing the class_
 
 ```ts
-import { VicLinesBuilder } from '@mathstack/viz';
+import { VicLinesBuilder } from 'vizmarks';
 
 export class MyAppLinesComponent {
 

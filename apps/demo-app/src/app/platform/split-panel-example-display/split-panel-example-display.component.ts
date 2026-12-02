@@ -9,7 +9,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { FormGroupDirective, ReactiveFormsModule } from '@angular/forms';
-import { TabsModule } from '@mathstack/ui';
+import { TabsModule } from '../shell-ui/tabs';
 import {
   BehaviorSubject,
   combineLatest,

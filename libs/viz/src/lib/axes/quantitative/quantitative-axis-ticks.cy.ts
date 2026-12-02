@@ -10,7 +10,7 @@ import {
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
   VicXyBackgroundModule,
-} from '@mathstack/viz';
+} from 'vizmarks';
 import { extent } from 'd3';
 import { beforeEach, cy, describe, expect, it } from 'local-cypress';
 

@@ -24,7 +24,7 @@ import {
   VicYOrdinalAxisConfigBuilder,
   VicYQuantitativeAxisConfig,
   VicYQuantitativeAxisConfigBuilder,
-} from '@mathstack/viz';
+} from 'vizmarks';
 import { cloneDeep } from 'lodash-es';
 import {
   LocationCategoryDatum,

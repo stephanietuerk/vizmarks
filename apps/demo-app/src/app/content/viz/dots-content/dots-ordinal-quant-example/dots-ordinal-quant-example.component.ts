@@ -19,7 +19,7 @@ import {
   VicXyBackgroundModule,
   VicYOrdinalAxisConfig,
   VicYOrdinalAxisConfigBuilder,
-} from '@mathstack/viz';
+} from 'vizmarks';
 import {
   LocationCategoryDatum,
   statesElectionData,

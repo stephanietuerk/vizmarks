@@ -12,7 +12,7 @@ import {
   VicXyBackgroundModule,
   VicYQuantitativeAxisConfig,
   VicYQuantitativeAxisConfigBuilder,
-} from '@mathstack/viz';
+} from 'vizmarks';
 import { beforeEach, cy, describe, expect, it } from 'local-cypress';
 import {
   ContinentPopulationNumYearData,

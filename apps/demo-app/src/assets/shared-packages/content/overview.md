@@ -1,10 +1,16 @@
-# HSI Frontend Shared Packages
+# Vizmarks
 
-HSI Frontend Shared Packages are a collection of libraries that provide functionality for the
-development of frontend applications using Angular.
+Vizmarks is a library of Angular components, built on top of [D3](https://d3js.org/), for composing
+highly custom data visualizations.
 
-The libraries consist of UI Components, Viz Components, and the Application Development Kit.
+Rather than offering a fixed catalog of chart types, Vizmarks provides sub-chart level components
+that you compose in a template and configure through type-safe builders. The library takes care of
+common data viz functionality, such as setting scales, creating axes, and responsively scaling SVGs.
 
-We welcome contributions. Please visit our repository at
-https://github.com/mathematica-org/frontend-shared-packages to submit bug reports, improve
+This site documents two packages: `vizmarks`, the visualization library, and `vizmarks-app-kit`, a
+small set of shared utilities and baseline styles that it depends on.
+
+Vizmarks is a fork of Mathematica's open-source
+[frontend-shared-packages](https://github.com/mathematica-pub/frontend-shared-packages). Please
+visit the repository at https://github.com/stephanietuerk/vizmarks to submit bug reports, improve
 documentation, or add new features.

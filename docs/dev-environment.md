@@ -28,21 +28,20 @@ The beta release process is as follows:
 3. An automated comment should be left on your PR. This will either indicate success and provide
    instructions for how to install your beta release or notify you of a workflow failure.
 
-## Running applications (e.g. demo-app, my-work) with deployed libraries
+## Running applications with deployed libraries
 
-To run all apps with the lastest version of all `libs` deployed to npm, set your aws credentials,
-then run:
+To run all apps with the lastest version of all `libs` deployed to npm, run:
 
-`bash toggle-hsi.sh --npm`
+`bash toggle-npm-packages.sh --npm`
 
 To revert to refer to local files (as we typically want when doing library development), run:
 
-`bash toggle-hsi.sh --local`
+`bash toggle-npm-packages.sh --local`
 
-The `toggle-hsi.sh` script toggles all internal `@mathstack` libraries back and forth from pointing
-at `dist` (locally compiled files) to pointing at `node_modules/@mathstack`. It does this by
-updating the root level `package.json` and `tsconfig.json`, then resetting the `nx` daemon to clear
-workspace dependency caches.
+The `toggle-npm-packages.sh` script toggles the `vizmarks` libraries back and forth from pointing at
+`dist` (locally compiled files) to pointing at `node_modules`. It does this by updating the root
+level `package.json` and `tsconfig.json`, then resetting the `nx` daemon to clear workspace
+dependency caches.
 
 ## Adding dependencies to the library
 

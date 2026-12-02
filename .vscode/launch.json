@@ -11,13 +11,6 @@
       "url": "http://localhost:4200/"
     },
     {
-      "name": "serve mywork app",
-      "type": "chrome",
-      "request": "launch",
-      "preLaunchTask": "npm: start:my-work",
-      "url": "http://localhost:4200/"
-    },
-    {
       "name": "ng test",
       "type": "chrome",
       "request": "launch",

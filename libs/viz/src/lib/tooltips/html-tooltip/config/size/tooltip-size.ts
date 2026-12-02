@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { HtmlTooltipSizeOptions } from './tooltip-size-options';
 
 export class HtmlTooltipSize implements HtmlTooltipSizeOptions {

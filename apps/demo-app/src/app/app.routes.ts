@@ -14,13 +14,6 @@ export const APP_ROUTES: Routes = [
       ),
   },
   {
-    path: 'ui/content',
-    loadChildren: () =>
-      import('./content/routing/ui-routing.module').then(
-        (m) => m.UiComponentsRoutingModule
-      ),
-  },
-  {
     path: 'viz/content',
     loadChildren: () =>
       import('./content/routing/viz-routing.module').then(

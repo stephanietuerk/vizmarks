@@ -13,7 +13,7 @@ import {
   AdkMarkdownParser,
   AdkParsedContentSection,
   ShikiTheme,
-} from '@mathstack/app-kit';
+} from 'vizmarks-app-kit';
 import { distinctUntilChanged, map, Observable, switchMap } from 'rxjs';
 import { RouterStateService } from '../../core/services/router-state/router-state.service';
 

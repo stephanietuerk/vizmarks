@@ -12,7 +12,7 @@
 # export type FilesItem = string | null | FilesConfig;
 ---
 shared-packages:
-  title: Shared Packages
+  title: Vizmarks
   items:
     overview: overview.md
 app-kit:
@@ -20,17 +20,8 @@ app-kit:
   items:
     overview: overview.md
     baseline-styles: baseline-styles.md
-ui:
-  title: UI Components
-  items:
-    overview: overview.md
-    table: table.md
-    combobox:
-      overview: combobox.md
-      filtering-options: filtering-options.md
-
 viz:
-  title: Viz Components
+  title: Vizmarks
   items:
     overview: overview.md
     chart: chart.md

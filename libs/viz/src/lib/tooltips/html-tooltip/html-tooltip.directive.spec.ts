@@ -2,7 +2,7 @@
 import { Overlay, OverlayPositionBuilder } from '@angular/cdk/overlay';
 import { ViewContainerRef } from '@angular/core';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
-import { NgOnChangesUtilities } from '@mathstack/app-kit';
+import { NgOnChangesUtilities } from 'vizmarks-app-kit';
 import { Subject } from 'rxjs';
 import { ChartComponent } from '../../charts';
 import { EventType } from '../../events';

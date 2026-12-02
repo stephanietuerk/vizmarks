@@ -12,7 +12,7 @@ import {
   VicXQuantitativeAxisConfig,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
-} from '@mathstack/viz';
+} from 'vizmarks';
 import { beforeEach, cy, describe, expect, it } from 'local-cypress';
 import { BehaviorSubject } from 'rxjs';
 import { expectDomain } from './domain-test-utility';

@@ -19,7 +19,7 @@ import {
   VicXyAxisModule,
   VicYOrdinalAxisConfig,
   VicYOrdinalAxisConfigBuilder,
-} from '@mathstack/viz';
+} from 'vizmarks';
 
 export interface MetroUnemploymentDatum {
   division: string;

@@ -7,7 +7,7 @@ import {
   AdkShikiHighlighterOptions,
   deepMerge,
   ShikiTheme,
-} from '@mathstack/app-kit';
+} from 'vizmarks-app-kit';
 import yaml from 'js-yaml';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import rehypeRaw from 'rehype-raw';

@@ -4,7 +4,7 @@ import {
   AdkNestedObject,
   AdkParsedDocumentation,
   ShikiTheme,
-} from '@mathstack/app-kit';
+} from 'vizmarks-app-kit';
 import {
   combineLatest,
   distinctUntilChanged,

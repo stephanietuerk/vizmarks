@@ -1,5 +1,5 @@
 import { Directive, OnChanges, SimpleChanges } from '@angular/core';
-import { NgOnChangesUtilities } from '@mathstack/app-kit';
+import { NgOnChangesUtilities } from 'vizmarks-app-kit';
 import { Chart } from '../charts';
 
 export interface IMarks {

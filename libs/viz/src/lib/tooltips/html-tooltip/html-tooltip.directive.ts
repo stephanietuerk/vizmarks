@@ -19,7 +19,7 @@ import {
   ViewContainerRef,
   inject,
 } from '@angular/core';
-import { NgOnChangesUtilities } from '@mathstack/app-kit';
+import { NgOnChangesUtilities } from 'vizmarks-app-kit';
 import { Subject, takeUntil } from 'rxjs';
 import { HtmlTooltipConfig } from './config/html-tooltip-config';
 

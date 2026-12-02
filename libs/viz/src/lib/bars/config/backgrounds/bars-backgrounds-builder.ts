@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { BarsBackgrounds } from './bars-backgrounds';
 
 const DEFAULT = {

@@ -13,7 +13,7 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NgOnChangesUtilities } from '@mathstack/app-kit';
+import { NgOnChangesUtilities } from 'vizmarks-app-kit';
 import { isEqual } from 'lodash-es';
 import {
   BehaviorSubject,

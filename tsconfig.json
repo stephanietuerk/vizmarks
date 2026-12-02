@@ -23,9 +23,8 @@
     "module": "esnext",
     "lib": ["esnext", "dom"],
     "paths": {
-      "@mathstack/app-kit": ["libs/app-kit/src/public-api"],
-      "@mathstack/ui": ["libs/ui/src/public-api"],
-      "@mathstack/viz": ["libs/viz/src/public-api"]
+      "vizmarks-app-kit": ["libs/app-kit/src/public-api"],
+      "vizmarks": ["libs/viz/src/public-api"]
     },
     "useDefineForClassFields": false,
     "ignoreDeprecations": "6.0",

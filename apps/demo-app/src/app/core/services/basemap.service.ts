@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { GeographiesGeojsonPropertiesLayer } from '@mathstack/viz';
+import { GeographiesGeojsonPropertiesLayer } from 'vizmarks';
 import { FeatureCollection, MultiPolygon, Polygon } from 'geojson';
 import * as topojson from 'topojson-client';
 import { DataResource } from '../resources/data.resource';

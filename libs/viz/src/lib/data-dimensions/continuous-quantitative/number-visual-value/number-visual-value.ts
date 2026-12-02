@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { ScaleContinuousNumeric } from 'd3';
 import { VisualValue } from '../../../core';
 import { NumberDimension } from '../number-dimension/number-dimension';

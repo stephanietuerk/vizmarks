@@ -13,7 +13,7 @@ import {
   VicXyAxisModule,
   VicYQuantitativeAxisConfig,
   VicYQuantitativeAxisConfigBuilder,
-} from '@mathstack/viz';
+} from 'vizmarks';
 import { cy, describe, expect, it } from 'local-cypress';
 import {
   CountryFactsDatum,

@@ -6,7 +6,7 @@ import {
   AdkShikiHighlighter,
   AdkShikiHighlighterOptions,
   ShikiTheme,
-} from '@mathstack/app-kit';
+} from 'vizmarks-app-kit';
 import { rehype } from 'rehype';
 import { from, map, mergeMap, Observable, switchMap } from 'rxjs';
 

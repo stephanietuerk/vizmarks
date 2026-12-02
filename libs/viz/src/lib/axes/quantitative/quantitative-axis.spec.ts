@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ElementRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { XyChartComponent } from '@mathstack/viz';
+import { XyChartComponent } from 'vizmarks';
 import { timeMonth } from 'd3';
 import { QuantitativeAxisStub } from '../../testing/stubs/quantitative-axis.stub';
 import { VicXQuantitativeAxisConfigBuilder } from '../x-quantitative/x-quantitative-axis-builder';
