@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  inject,
   OnInit,
   ViewEncapsulation,
 } from '@angular/core';
@@ -10,7 +11,7 @@ import {
   VicXQuantitativeAxisConfigBuilder,
   VicYQuantitativeAxisConfig,
   VicYQuantitativeAxisConfigBuilder,
-} from '@mathstack/viz';
+} from 'vizmarks';
 import { ContentContainerComponent } from '../../content-container/content-container.component';
 import { BarsSimpleStatesExampleComponent } from '../bars-content/bars-simple-states-example/bars-simple-states-example.component';
 import { DotsScatterplotExampleComponent } from '../dots-content/dots-scatterplot-example/dots-scatterplot-example.component';
@@ -42,11 +43,8 @@ export class AxesContentComponent implements OnInit {
   customLabelAxes: Axes;
   defaultGridAxes: Axes;
   customGridAxes: Axes;
-
-  constructor(
-    private xQuantitativeAxis: VicXQuantitativeAxisConfigBuilder<number>,
-    private yQuantitativeAxis: VicYQuantitativeAxisConfigBuilder<number>
-  ) {}
+  private xQuantitativeAxis = inject(VicXQuantitativeAxisConfigBuilder<number>);
+  private yQuantitativeAxis = inject(VicYQuantitativeAxisConfigBuilder<number>);
 
   ngOnInit(): void {
     this.defaultAxes = {

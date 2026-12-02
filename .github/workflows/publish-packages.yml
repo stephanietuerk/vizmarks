@@ -2,10 +2,8 @@ name: Release packages
 on:
   issue_comment:
     types: [created]
-  push:
-    branches:
-      - main
 
+  workflow_dispatch:
 permissions:
   id-token: write
   pull-requests: write
@@ -13,64 +11,135 @@ permissions:
   issues: write
 
 env:
-  SLACK_WEBHOOK_URL_VIC: ${{ secrets.SLACK_WEBHOOK_URL_VIC }}
-  SLACK_WEBHOOK_URL_UIC: ${{ secrets.SLACK_WEBHOOK_URL_UIC }}
-  SLACK_WEBHOOK_URL_ADK: ${{ secrets.SLACK_WEBHOOK_URL_ADK }}
-  SLACK_WEBHOOK_URL_MAINTAINERS: ${{ secrets.SLACK_WEBHOOK_URL_MAINTAINERS }}
+  SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL_VIC }}
 
 jobs:
-  release-affected-packages:
-    if: github.event_name == 'push'
-    name: Release affected packages
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    name: Publish
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
+      - name: Checkout repository
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: tree:0
 
-      - name: Setup Node.js
+      - name: Install Node
         uses: actions/setup-node@v3
         with:
-          node-version: 20
+          node-version: 24
           registry-url: https://registry.npmjs.org/
-          cache: 'npm'
-
-      - name: Get Current Pull Request
-        uses: 8BitJonny/gh-get-current-pr@3.0.0
-        id: PR
 
       - name: Update npm
-        run: npm install -g npm@latest
-
+        run: npm install -g npm@11.21.0
       - name: Install dependencies
         run: npm ci
+        shell: bash
 
-      - name: Configure Git
+      - name: Print Environment Info
+        run: npx nx report
+        shell: bash
+
+      - name: Build packages
+        run: npx nx run-many -t build
+        shell: bash
+
+      - name: Verify tag & commit to publish is in `main`
         run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          # Get the current version from libs/viz/package.json (all packages share same version)
+          VERSION=$(node -p "require('./libs/viz/package.json').version")
+          echo "Package version: $VERSION"
 
-      - name: Get packages with version bump
-        id: changed_pkgs
-        run: bash scripts/get_pkgs_with_version_bump.sh
+          # Run dry-run and capture output to verify what would be published
+          echo "Running nx release publish --dry-run..."
+          DRY_RUN_OUTPUT=$(npx nx release publish --dry-run 2>&1)
+          echo "$DRY_RUN_OUTPUT"
 
-      - name: Update versions and release packages
+          # Check if the dry-run output mentions the version
+          if echo "$DRY_RUN_OUTPUT" | grep -q "$VERSION"; then
+            echo "✅ Dry-run output confirms version $VERSION will be published"
+          else
+            echo "::warning::Could not confirm version $VERSION in dry-run output"
+          fi
+
+          # Find all tags that contain this version
+          MATCHING_TAGS=$(git tag -l "*$VERSION*")
+
+          if [ -z "$MATCHING_TAGS" ]; then
+            echo "::error::No git tag found for version $VERSION"
+            echo "::error::Run 'nx release --skip-publish' to create a version tag before publishing"
+            exit 1
+          fi
+
+          # Use the first matching tag
+          TAG=$(echo "$MATCHING_TAGS" | head -1)
+          echo "Found tag: $TAG"
+
+          # Get the commit that the tag points to
+          TAG_COMMIT=$(git rev-list -n 1 "$TAG" 2>/dev/null)
+
+          if [ -z "$TAG_COMMIT" ]; then
+            echo "::error::Could not find commit for tag $TAG"
+            exit 1
+          fi
+
+          echo "Tag $TAG points to commit: ${TAG_COMMIT:0:7}"
+
+          # Verify this commit is in main's history
+          if git merge-base --is-ancestor "$TAG_COMMIT" HEAD; then
+            echo "✅ Tag $TAG (commit ${TAG_COMMIT:0:7}) is in main branch history"
+          else
+            echo "::error::Tag $TAG (commit ${TAG_COMMIT:0:7}) is NOT in main branch history"
+            echo "::error::Only commits that exist in main can be published"
+            exit 1
+          fi
+        shell: bash
+
+      - name: Publish packages
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           AWS_REGION: us-east-1
-        run: npx nx affected -t version --parallel=false
+        run: npx nx release publish --access public --provenance
 
-      - name: Notify Success
+      - name: Get published version
+        id: version
+        run: |
+          VERSION=$(node -p "require('./libs/viz/package.json').version")
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+        shell: bash
+
+      - name: Send Slack notification
         if: success()
-        env:
-          changed_pkgs: ${{ env.changed_pkgs }}
-          pr_title: ${{ steps.PR.outputs.pr_title }}
-          pr_url: ${{ steps.PR.outputs.pr_url }}
-        run: bash scripts/notify_version_released.sh
+        run: |
+          if ! curl --fail-with-body -X POST -H "Content-type: application/json" --data-raw "{
+            \"text\": \"📦 Packages v${{ steps.version.outputs.version }} have been published to npm!\",
+            \"blocks\": [
+              {
+                \"type\": \"section\",
+                \"text\": {
+                  \"type\": \"mrkdwn\",
+                  \"text\": \"📦 *Packages v${{ steps.version.outputs.version }}* have been published to npm!\"
+                }
+              },
+              {
+                \"type\": \"section\",
+                \"text\": {
+                  \"type\": \"mrkdwn\",
+                  \"text\": \"<https://github.com/stephanietuerk/vizmarks/blob/main/CHANGELOG.md|View CHANGELOG>\"
+                }
+              }
+            ]
+          }" "${{ env.SLACK_WEBHOOK_URL }}"; then
+            echo "::warning::Failed to send Slack notification, but release succeeded"
+          fi
+        shell: bash
 
   beta-release:
-    if: github.event_name == 'issue_comment' && github.event.issue.pull_request && contains(github.event.comment.body, 'beta-release-bot:')
+    if:
+      github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+      contains(github.event.comment.body, 'beta-release-bot:')
     name: Beta release package
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -89,9 +158,8 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: 20
+          node-version: 24
           registry-url: https://registry.npmjs.org/
-          cache: npm
 
       - name: Set referenced package
         run: |
@@ -107,7 +175,7 @@ jobs:
           fi
 
       - name: Update npm
-        run: npm install -g npm@latest
+        run: npm install -g npm@11.21.0
 
       - name: Install Dependencies
         run: npm ci
@@ -133,7 +201,7 @@ jobs:
           npx nx build $REFERENCED_PACKAGE
           cd dist/$REFERENCED_PACKAGE
           npm version $beta_version --no-git-tag-version
-          npm publish --tag beta --access public
+          npm publish --tag beta --access public --provenance
 
       - name: Add comment to PR
         uses: actions/github-script@v6
@@ -147,7 +215,7 @@ jobs:
             const version = process.env.beta_version;
             let body = `[${workflow} (${pkg})](${url}): ${success ? 'Succeeded ✅' : 'Failed ❌'}`;
             if (success) {
-              body = body + `\n\nTo install, run \`npm install @mathstack/${pkg}@${version}\``;
+              body = body + `\n\nTo install, run \`npm install ${pkg === 'viz' ? 'vizmarks' : 'vizmarks-' + pkg}@${version}\``;
             }
             await github.rest.issues.createComment({
               issue_number: context.issue.number,

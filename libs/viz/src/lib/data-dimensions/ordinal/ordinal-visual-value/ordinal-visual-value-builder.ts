@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { schemeTableau10 } from 'd3';
 import { DataValue, VisualValue } from '../../../core/types/values';
 import { DataDimensionBuilder } from '../../dimension-builder';

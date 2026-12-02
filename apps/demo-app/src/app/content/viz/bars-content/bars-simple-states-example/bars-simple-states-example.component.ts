@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  inject,
   Input,
   OnInit,
 } from '@angular/core';
@@ -23,7 +24,7 @@ import {
   VicYOrdinalAxisConfigBuilder,
   VicYQuantitativeAxisConfig,
   VicYQuantitativeAxisConfigBuilder,
-} from '@mathstack/viz';
+} from 'vizmarks';
 import { cloneDeep } from 'lodash-es';
 import {
   LocationCategoryDatum,
@@ -35,11 +36,9 @@ interface ViewModel {
   chartConfig: ChartConfig;
   dataConfig: BarsConfig<LocationCategoryDatum, string>;
   ordinalAxisConfig:
-    | VicXOrdinalAxisConfig<string>
-    | VicYOrdinalAxisConfig<string>;
+    VicXOrdinalAxisConfig<string> | VicYOrdinalAxisConfig<string>;
   quantitativeAxisConfig:
-    | VicXQuantitativeAxisConfig<number>
-    | VicYQuantitativeAxisConfig<number>;
+    VicXQuantitativeAxisConfig<number> | VicYQuantitativeAxisConfig<number>;
 }
 
 @Component({
@@ -78,15 +77,12 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
   @Input() usePosNegData = false;
   @Input() useLongLabelsAndWrap = false;
   vm: ViewModel;
-
-  constructor(
-    private chart: VicChartConfigBuilder,
-    private bars: VicBarsConfigBuilder<LocationCategoryDatum, string>,
-    private xOrdinalAxis: VicXOrdinalAxisConfigBuilder<string>,
-    private xQuantitativeAxis: VicXQuantitativeAxisConfigBuilder<number>,
-    private yOrdinalAxis: VicYOrdinalAxisConfigBuilder<number>,
-    private yQuantitativeAxis: VicYQuantitativeAxisConfigBuilder<number>
-  ) {}
+  private chart = inject(VicChartConfigBuilder);
+  private bars = inject(VicBarsConfigBuilder<LocationCategoryDatum, string>);
+  private xOrdinalAxis = inject(VicXOrdinalAxisConfigBuilder<string>);
+  private xQuantitativeAxis = inject(VicXQuantitativeAxisConfigBuilder<number>);
+  private yOrdinalAxis = inject(VicYOrdinalAxisConfigBuilder<number>);
+  private yQuantitativeAxis = inject(VicYQuantitativeAxisConfigBuilder<number>);
 
   ngOnInit(): void {
     this.getViewModel();
@@ -94,11 +90,9 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
 
   getViewModel(): void {
     let ordinalAxisConfig:
-      | VicXOrdinalAxisConfig<string>
-      | VicYOrdinalAxisConfig<string>;
+      VicXOrdinalAxisConfig<string> | VicYOrdinalAxisConfig<string>;
     let quantitativeAxisConfig:
-      | VicXQuantitativeAxisConfig<number>
-      | VicYQuantitativeAxisConfig<number>;
+      VicXQuantitativeAxisConfig<number> | VicYQuantitativeAxisConfig<number>;
 
     const chartConfig = this.chart
       .margin(this.margin)

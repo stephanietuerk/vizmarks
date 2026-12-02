@@ -1,4 +1,3 @@
-/* eslint-disable @angular-eslint/prefer-standalone */
 // ***********************************************************
 // Set up Lines component -- can use with Date or numeric values for x axis
 
@@ -27,7 +26,7 @@ import {
   VicYOrdinalAxisConfigBuilder,
   VicYQuantitativeAxisConfig,
   VicYQuantitativeAxisConfigBuilder,
-} from '@mathstack/viz';
+} from 'vizmarks';
 import 'cypress-real-events';
 import { beforeEach, cy, describe, expect, it } from 'local-cypress';
 import { cloneDeep } from 'lodash-es';
@@ -54,7 +53,6 @@ const dotCircleSelector = `.vic-dots-dot`;
 // Dots Component with Continuous Quantitative X and Y Axes
 // ***********************************************************
 @Component({
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'app-test-dots-quant-quant',
   template: `
     <vic-xy-chart [config]="chartConfig">
@@ -179,7 +177,6 @@ function mountDotsXQuantYQuantComponent(
 // Dots Component with Ordinal Y and Continuous X Axes
 // ***********************************************************
 @Component({
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'app-test-dots-ordinal-quant',
   template: `
     <vic-xy-chart [config]="chartConfig">
@@ -236,7 +233,6 @@ function mountDotsXQuantYOrdinalComponent(
 // Dots Component with Ordinal X and Continuous Y Axes
 // ***********************************************************
 @Component({
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'app-test-lines',
   template: `
     <vic-xy-chart [config]="chartConfig">
@@ -453,7 +449,7 @@ describe('displays a tooltips with correct data on each dot', () => {
       beforeEach(() => {
         cy.get(
           `${dotGSelector}.${datum.country.split(' ')[0]} ${dotCircleSelector}`
-        ).realHover();
+        ).realHoverAndWait();
       });
       it('should display a tooltip with the correct data', () => {
         cy.get('.vic-html-tooltip-overlay').should('exist');

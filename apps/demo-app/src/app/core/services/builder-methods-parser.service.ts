@@ -1,9 +1,9 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import {
   AdkMarkdownParsingOptions,
   AdkParsedContentSection,
-} from '@mathstack/app-kit';
+} from 'vizmarks-app-kit';
 import { Observable, combineLatest, map, of } from 'rxjs';
 
 export interface BuilderMethod<Description = string> {
@@ -25,7 +25,7 @@ export interface BuilderMethods<Description = string> {
 
 @Injectable({ providedIn: 'root' })
 export class BuilderMethodsParserService {
-  constructor(private sanitizer: DomSanitizer) {}
+  private sanitizer = inject(DomSanitizer);
 
   public parseSection(
     section:

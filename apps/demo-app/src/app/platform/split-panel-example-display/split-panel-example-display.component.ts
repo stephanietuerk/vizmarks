@@ -3,13 +3,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  Inject,
+  inject,
   OnInit,
   ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { FormGroupDirective, ReactiveFormsModule } from '@angular/forms';
-import { TabsModule } from '@mathstack/ui';
+import { TabsModule } from '../shell-ui/tabs';
 import {
   BehaviorSubject,
   combineLatest,
@@ -40,10 +40,7 @@ export class SplitPanelExampleDisplayComponent
   examplePanel: ElementRef<HTMLDivElement>;
   exampleWidth: BehaviorSubject<number> = new BehaviorSubject<number>(null);
   exampleWidth$: Observable<string>;
-
-  constructor(@Inject(DOCUMENT) private document: Document) {
-    super();
-  }
+  private document = inject(DOCUMENT);
 
   override ngOnInit(): void {
     super.ngOnInit();

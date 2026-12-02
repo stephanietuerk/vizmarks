@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { schemeTableau10 } from 'd3';
 import { DataValue } from '../../core';
 import { DateChartPositionDimensionBuilder } from '../../data-dimensions/continuous-quantitative/date-chart-position/date-chart-position-builder';
@@ -118,8 +118,7 @@ export class VicDotsConfigBuilder<
   ): this;
   fillNumeric(
     fill:
-      | ((fill: NumberVisualValueDimensionBuilder<Datum, string>) => void)
-      | null
+      ((fill: NumberVisualValueDimensionBuilder<Datum, string>) => void) | null
   ): this {
     if (fill === null) {
       this.fillBuilderNumber = undefined;

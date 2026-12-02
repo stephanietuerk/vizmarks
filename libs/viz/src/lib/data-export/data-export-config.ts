@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { valueFormat } from '../core/utilities/value-format';
 import { ValueUtilities } from '../core/utilities/values';
 

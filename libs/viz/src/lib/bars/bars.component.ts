@@ -70,7 +70,6 @@ export interface BarsTooltipDatum<Datum> {
 type BarsSvgElement = 'g' | 'bar' | 'label' | 'background';
 
 @Component({
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: '[vic-primary-marks-bars]',
   template: '',
   styleUrls: ['./bars.component.scss'],
@@ -225,7 +224,6 @@ export class BarsComponent<
       .lower();
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   getBarGroupColorClass(i: number): string {
     return this.config.color.calculatedDomain.length > 1
       ? ValueUtilities.formatForHtmlAttribute(this.config.color.values[i])
@@ -332,13 +330,14 @@ export class BarsComponent<
     if (this.isZeroOrNonNumeric(d.quantitative)) {
       const origin = this.getBarQuantitativeOrigin();
       return this.scales.x(origin);
-    } else if (this.config.hasNegativeValues) {
-      if (d.quantitative < 0) {
+    } else if (d.quantitative < 0) {
+      if (this.config.quantitative.domainIncludesZero) {
         return this.scales.x(d.quantitative);
       }
-      return this.scales.x(0);
+      return this.scales.x(this.getQuantitativeDomainFromScale()[1]);
     }
-    return this.scales.x(this.getQuantitativeDomainFromScale()[0]);
+    const origin = this.getBarQuantitativeOrigin();
+    return this.scales.x(origin);
   }
 
   getBarY(d: BarDatum<TOrdinalValue>): number {
@@ -570,10 +569,9 @@ export class BarsComponent<
 
   getLabelDomRect(d: BarDatum<TOrdinalValue>): DOMRect {
     const selection = this.barGroups
-      .selectAll<
-        SVGTextElement,
-        BarDatum<TOrdinalValue>
-      >(`.${this.class.label}`)
+      .selectAll<SVGTextElement, BarDatum<TOrdinalValue>>(
+        `.${this.class.label}`
+      )
       .filter((datum) => datum.index === d.index);
     return selection.node().getBoundingClientRect();
   }

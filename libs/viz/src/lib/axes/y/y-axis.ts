@@ -1,4 +1,3 @@
-import { Directive, Input } from '@angular/core';
 import { axisLeft, axisRight } from 'd3';
 import { AbstractConstructor } from '../../core/common-behaviors/constructor';
 import { ContinuousValue, DataValue } from '../../core/types/values';
@@ -16,9 +15,8 @@ export function yAxisMixin<
   TicksConfig extends Ticks<Tick>,
   T extends AbstractConstructor<XyAxis<Tick, TicksConfig>>,
 >(Base: T) {
-  @Directive()
   abstract class Mixin extends Base {
-    @Input() override config: YAxisConfig<Tick, TicksConfig>;
+    override config: YAxisConfig<Tick, TicksConfig>;
     translate: string;
 
     setAxisFunction(): void {
@@ -47,6 +45,9 @@ export function yAxisMixin<
 
     getBaselineTranslate(): string | null {
       if (!this.otherAxisHasPosAndNegValues('y')) return null;
+
+      const xDomain = this.scales.x.domain();
+      if (xDomain[0] > 0 || xDomain[1] < 0) return null;
 
       const rangeIndexForSide = this.config.side === 'left' ? 0 : 1;
       const translateDistance =

@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import type * as CSSType from 'csstype';
 import {
   GeoPath,
@@ -41,8 +41,7 @@ export class GeographiesLabelsBuilder<
   private _display: (featureIndex: string) => boolean;
   private _dominantBaseline: CSSType.Property.DominantBaseline;
   private _fontWeight:
-    | GeographiesLabelsFontWeightOptions
-    | CSSType.Property.FontWeight;
+    GeographiesLabelsFontWeightOptions | CSSType.Property.FontWeight;
   private _fontScale: ScaleLinear<number, number, never>;
   private _pointerEvents: CSSType.Property.PointerEvents;
   private _position: (

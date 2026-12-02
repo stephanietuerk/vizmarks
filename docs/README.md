@@ -1,4 +1,4 @@
-# VizComponents
+# Vizmarks
 
 This library was generated with [Angular CLI](https://github.com/angular/angular-cli) version
 14.0.0.
@@ -19,7 +19,7 @@ Run `./build.sh` to build the project. The build artifacts will be stored in the
 
 ## Using the library
 
-1.  run `npm install @mathstack/viz`.
+1.  run `npm install vizmarks`.
 
 ## Extending a component
 

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { Series, stackOffsetDiverging, stackOrderNone } from 'd3';
 import { VicBarsConfigBuilder } from '../../bars/config/bars-builder';
 import { DataValue } from '../../core/types/values';
@@ -26,7 +26,7 @@ export class VicStackedBarsConfigBuilder<
 > extends VicBarsConfigBuilder<Datum, TOrdinalValue> {
   private _stackOffset: (
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    series: Series<any, any>,
+    series: Series<any, any>[],
     order: Iterable<number>
   ) => void;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -41,7 +41,7 @@ export class VicStackedBarsConfigBuilder<
   stackOffset(
     stackOffset: (
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      series: Series<any, any>,
+      series: Series<any, any>[],
       order: Iterable<number>
     ) => void
   ): this;
@@ -49,7 +49,7 @@ export class VicStackedBarsConfigBuilder<
     stackOffset:
       | ((
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          series: Series<any, any>,
+          series: Series<any, any>[],
           order: Iterable<number>
         ) => void)
       | null
@@ -65,8 +65,7 @@ export class VicStackedBarsConfigBuilder<
   stackOrder(stackOrder: null): this;
   stackOrder(
     stackOrder:
-      | ((series: Series<Datum, TOrdinalValue>) => Iterable<number>)
-      | null
+      ((series: Series<Datum, TOrdinalValue>) => Iterable<number>) | null
   ): this;
   stackOrder(
     stackOrder:

@@ -8,10 +8,11 @@ import {
   OnInit,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { SafeHtml } from '@angular/platform-browser';
 import { Router } from '@angular/router';
-import { ShikiTheme } from '@mathstack/app-kit';
+import { ShikiTheme } from 'vizmarks-app-kit';
 import {
   distinctUntilChanged,
   filter,
@@ -32,6 +33,7 @@ import { AutomatedDocumentationParser } from './automated-documentation-parser.s
     './styles/bootstrap-card.scss',
     './styles/bootstrap.scss',
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class AutomatedDocumentationDisplayComponent
@@ -45,11 +47,8 @@ export class AutomatedDocumentationDisplayComponent
   content$: Observable<SafeHtml>;
   contentPath$: Observable<string>;
   shikiTheme = ShikiTheme.GitHubLight;
-
-  constructor(
-    private routerState: RouterStateService,
-    private automatedDocsParser: AutomatedDocumentationParser
-  ) {}
+  private routerState = inject(RouterStateService);
+  private automatedDocsParser = inject(AutomatedDocumentationParser);
 
   ngOnInit(): void {
     this.contentPath$ = this.routerState.state$.pipe(

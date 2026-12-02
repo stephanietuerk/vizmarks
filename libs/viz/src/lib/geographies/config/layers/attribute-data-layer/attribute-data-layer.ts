@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { InternMap, select } from 'd3';
 import { Geometry, MultiPolygon, Polygon } from 'geojson';
 import { FillUtilities } from '../../../../core/utilities/fill-utilities';
@@ -25,10 +25,10 @@ const DEFAULT = {
 };
 
 export class GeographiesAttributeDataLayer<
-    Datum,
-    TProperties,
-    TGeometry extends Geometry = MultiPolygon | Polygon,
-  >
+  Datum,
+  TProperties,
+  TGeometry extends Geometry = MultiPolygon | Polygon,
+>
   extends GeographiesLayer<Datum, TProperties, TGeometry>
   implements GeographiesAttributeDataLayerOptions<Datum, TProperties, TGeometry>
 {
@@ -104,14 +104,12 @@ export class GeographiesAttributeDataLayer<
       : this.getAttributeFill(geographyIndex);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   getPatternFill(geographyIndex: string): string {
     const datum = this.datumsByGeographyIndex.get(geographyIndex);
     const geographyFill = this.getAttributeFill(geographyIndex);
     return FillUtilities.getFill(datum, geographyFill, this.customFills);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   getAttributeFill(geographyIndex: string): string {
     const dataValue = this.attributeValuesByGeographyIndex.get(geographyIndex);
     return this.attributeScale(dataValue);

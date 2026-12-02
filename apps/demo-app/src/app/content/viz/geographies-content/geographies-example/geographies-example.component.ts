@@ -1,5 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import {
   MatButtonToggleChange,
   MatButtonToggleModule,
@@ -28,7 +33,7 @@ import {
   VicHtmlTooltipModule,
   VicMapLegendModule,
   valueFormat,
-} from '@mathstack/viz';
+} from 'vizmarks';
 import { colors } from 'apps/demo-app/src/app/core/constants/colors.constants';
 import { StateIncomeDatum } from 'apps/demo-app/src/app/core/models/data';
 import { MapGeometryProperties } from 'apps/demo-app/src/app/core/services/basemap';
@@ -81,6 +86,7 @@ interface ViewModel {
     VicHtmlTooltipConfigBuilder,
   ],
   templateUrl: './geographies-example.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./geographies-example.component.scss'],
 })
 export class GeographiesExampleComponent implements OnInit {
@@ -122,17 +128,13 @@ export class GeographiesExampleComponent implements OnInit {
   removeTooltipEvent$ = this.removeTooltipEvent.asObservable();
   featureIndexAccessor = (d: GeographiesFeature<MapGeometryProperties>) =>
     d.properties.name;
-
-  constructor(
-    private dataService: DataService,
-    private basemap: BasemapService,
-    private chart: VicChartConfigBuilder,
-    private geographies: VicGeographiesConfigBuilder<
-      StateIncomeDatum,
-      MapGeometryProperties
-    >,
-    private tooltip: VicHtmlTooltipConfigBuilder
-  ) {}
+  private dataService = inject(DataService);
+  private basemap = inject(BasemapService);
+  private chart = inject(VicChartConfigBuilder);
+  private geographies = inject(
+    VicGeographiesConfigBuilder<StateIncomeDatum, MapGeometryProperties>
+  );
+  private tooltip = inject(VicHtmlTooltipConfigBuilder);
 
   ngOnInit(): void {
     const filteredData$ = combineLatest([

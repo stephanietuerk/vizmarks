@@ -3,11 +3,11 @@ import {
   LinesGroupSelectionDatum,
   LinesHost,
   LinesMarkerDatum,
-} from '@mathstack/viz';
+} from 'vizmarks';
 
-export class HighlightLineForLabel<Datum>
-  implements InputEventAction<LinesHost<Datum>>
-{
+export class HighlightLineForLabel<Datum> implements InputEventAction<
+  LinesHost<Datum>
+> {
   onStart(host: LinesHost<Datum>, label: string): void {
     host.marks.lineGroups
       .filter(([category]): boolean => label === category)

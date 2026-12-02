@@ -6,6 +6,7 @@ import {
   OnInit,
   ViewChild,
   ViewEncapsulation,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import {
   MatButtonToggleChange,
@@ -41,7 +42,7 @@ import {
   VicXyBackgroundModule,
   VicYQuantitativeAxisConfig,
   VicYQuantitativeAxisConfigBuilder,
-} from '@mathstack/viz';
+} from 'vizmarks';
 import { MetroUnemploymentDatum } from 'apps/demo-app/src/app/core/models/data';
 import { DataService } from 'apps/demo-app/src/app/core/services/data.service';
 import { BehaviorSubject, filter, map, Observable, Subject } from 'rxjs';
@@ -76,6 +77,7 @@ const includeFiles = ['line-input-actions.ts'];
     VicXQuantitativeAxisConfigBuilder,
     VicHtmlTooltipConfigBuilder,
   ],
+  changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
 })
 export class LinesExampleComponent implements OnInit {
@@ -114,16 +116,13 @@ export class LinesExampleComponent implements OnInit {
   >('click');
   tooltipEvent$ = this.tooltipEvent.asObservable();
   private imageService = inject(VicImageDownloadService);
-
-  constructor(
-    private dataService: DataService,
-    public downloadService: VicDataExport,
-    private chart: VicChartConfigBuilder,
-    private lines: VicLinesConfigBuilder<MetroUnemploymentDatum>,
-    private xAxisQuantitative: VicXQuantitativeAxisConfigBuilder<Date>,
-    private yAxisQuantitative: VicYQuantitativeAxisConfigBuilder<number>,
-    private tooltip: VicHtmlTooltipConfigBuilder
-  ) {}
+  private dataService = inject(DataService);
+  public downloadService = inject(VicDataExport);
+  private chart = inject(VicChartConfigBuilder);
+  private lines = inject(VicLinesConfigBuilder<MetroUnemploymentDatum>);
+  private xAxisQuantitative = inject(VicXQuantitativeAxisConfigBuilder<Date>);
+  private yAxisQuantitative = inject(VicYQuantitativeAxisConfigBuilder<number>);
+  private tooltip = inject(VicHtmlTooltipConfigBuilder);
 
   ngOnInit(): void {
     this.vm$ = this.dataService.metroUnemploymentData$.pipe(

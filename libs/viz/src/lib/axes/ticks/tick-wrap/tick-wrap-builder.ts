@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { TickWrap } from './tick-wrap';
 
 const DEFAULT = {
@@ -8,9 +8,7 @@ const DEFAULT = {
 
 export class TickWrapBuilder {
   _width:
-    | 'bandwidth'
-    | number
-    | ((chartWidth: number, numOfTicks: number) => number);
+    'bandwidth' | number | ((chartWidth: number, numOfTicks: number) => number);
   _maintainXPosition: boolean;
   _maintainYPosition: boolean;
   _lineHeight: number;

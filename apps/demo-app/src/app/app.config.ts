@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withXhr } from '@angular/common/http';
 import {
   ApplicationConfig,
   inject,
@@ -16,7 +16,7 @@ import {
   AdkDocumentationConfigParser,
   AdkDocumentationContentService,
   AdkMarkdownParser,
-} from '@mathstack/app-kit';
+} from 'vizmarks-app-kit';
 import { APP_ROUTES } from './app.routes';
 import { ContentConfigService } from './core/services/content-config.service';
 import { ContentParser } from './core/services/content-parser.service';
@@ -24,7 +24,7 @@ import { CustomRouteReuseStrategy } from './custom-route-reuse-strategy';
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideHttpClient(),
+    provideHttpClient(withXhr()),
     provideRouter(
       APP_ROUTES,
       withInMemoryScrolling({ anchorScrolling: 'enabled' }),

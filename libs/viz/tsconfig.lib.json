@@ -7,8 +7,10 @@
     "inlineSources": true,
     "types": [],
     "paths": {
-      "@mathstack/*": ["dist/*"]
-    }
+      "vizmarks": ["dist/viz"],
+      "vizmarks-app-kit": ["dist/app-kit"]
+    },
+    "rootDir": "src"
   },
   "baseUrl": "./",
   "exclude": [
@@ -19,5 +21,13 @@
     "**/*.cy.tsx",
     "**/*.cy.jsx"
   ],
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts"],
+  "angularCompilerOptions": {
+    "extendedDiagnostics": {
+      "checks": {
+        "nullishCoalescingNotNullable": "suppress",
+        "optionalChainNotNullable": "suppress"
+      }
+    }
+  }
 }

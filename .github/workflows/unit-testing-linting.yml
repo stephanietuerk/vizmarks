@@ -18,19 +18,19 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: 20
+          node-version: 24
 
-      - name: Verify nonexistence of @mathstack in package.json
+      - name: Verify published vizmarks packages are not in package.json
         run: |
-          if grep -q "@mathstack" package.json; then
-            echo "Error: Found @mathstack in package.json"
+          if grep -Eq '"vizmarks(-app-kit)?":' package.json; then
+            echo "Error: Found published vizmarks packages in package.json"
             exit 1
           fi
 
-      - name: Verify existence of @mathstack in tsconfig.json
+      - name: Verify local vizmarks paths in tsconfig.json
         run: |
-          if ! grep -q "@mathstack" tsconfig.json; then
-            echo "Error: Did not find @mathstack in tsconfig.json"
+          if ! grep -q '"vizmarks"' tsconfig.json; then
+            echo "Error: Did not find local vizmarks paths in tsconfig.json"
             exit 1
           fi
 
@@ -47,7 +47,10 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: 20
+          node-version: 24
+
+      - name: Upgrade npm to v11+
+        run: npm install -g npm@11.9.0
 
       - name: Install Dependencies
         run: npm ci
@@ -68,7 +71,10 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: 20
+          node-version: 24
+
+      - name: Upgrade npm to v11+
+        run: npm install -g npm@11.9.0
 
       - name: Install Dependencies
         run: npm ci
@@ -89,7 +95,10 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: 20
+          node-version: 24
+
+      - name: Upgrade npm to v11+
+        run: npm install -g npm@11.9.0
 
       - name: Install Dependencies
         run: |
@@ -112,7 +121,10 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: 20
+          node-version: 24
+
+      - name: Upgrade npm to v11+
+        run: npm install -g npm@11.9.0
 
       - name: Install Dependencies
         run: npm ci

@@ -22,10 +22,10 @@ The `VicDotsConfigBuilder` allows you to create a configuration object for the `
 It requires one generic type, which should be the type of a single datum in the array of data that
 will be passed to the component.
 
-**Required imports from @mathstack/viz**
+**Required imports from vizmarks**
 
 ```ts
-import { VicChartModule, VicDotsConfigBuilder, VicDotsModule } from '@mathstack/viz';
+import { VicChartModule, VicDotsConfigBuilder, VicDotsModule } from 'vizmarks';
 ...
 @Component({
   ...

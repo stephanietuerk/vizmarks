@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { TickWrapOptions } from './tick-wrap-options';
 
 /**
@@ -11,9 +11,7 @@ export class TickWrap {
   breakOnChars: string[];
   spaceAroundBreakChars: boolean;
   width:
-    | 'bandwidth'
-    | number
-    | ((chartWidth: number, numOfTicks: number) => number);
+    'bandwidth' | number | ((chartWidth: number, numOfTicks: number) => number);
 
   constructor(options: TickWrapOptions) {
     safeAssign(this, options);

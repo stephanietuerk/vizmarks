@@ -16,10 +16,10 @@ that child components can access and subscribe to.
 
 To provide a configuration for a `ChartComponent`, you can use the `VicChartConfigBuilder`.
 
-**Required imports from @mathstack/viz**
+**Required imports from vizmarks**
 
 ```ts
-import { VicChartsConfigBuilder, VicChartModule } from '@mathstack/viz';
+import { VicChartsConfigBuilder, VicChartModule } from 'vizmarks';
 ...
 @Component({
   ...

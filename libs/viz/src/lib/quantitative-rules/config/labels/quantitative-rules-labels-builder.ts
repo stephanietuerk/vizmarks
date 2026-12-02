@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { QuantitativeRulesLabels } from './quantitative-rules-labels';
 
 const DEFAULT = {

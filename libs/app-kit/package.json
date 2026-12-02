@@ -1,12 +1,13 @@
 {
-  "name": "@mathstack/app-kit",
+  "name": "vizmarks-app-kit",
   "license": "MIT",
   "scripts": {
     "build": "ng build"
   },
+  "version": "2.4.0",
   "peerDependencies": {
-    "@angular/common": ">=19.0.0 <21.0.0",
-    "@angular/core": ">=19.0.0 <21.0.0",
+    "@angular/common": ">=18.0.0 <23.0.0",
+    "@angular/core": ">=18.0.0 <23.0.0",
     "hast-util-from-parse5": "^8.0.1",
     "html-entities": "^2.5.2",
     "lodash-es": "^4.17.21",
@@ -35,7 +36,10 @@
   "sideEffects": false,
   "repository": {
     "type": "git",
-    "url": "https://github.com/mathematica-pub/frontend-shared-packages.git",
+    "url": "https://github.com/stephanietuerk/vizmarks.git",
     "directory": "libs/app-kit"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

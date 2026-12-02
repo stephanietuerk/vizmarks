@@ -9,8 +9,18 @@
     "inlineSources": true,
     "types": [],
     "paths": {
-      "@mathstack/*": ["dist/*"]
-    }
+      "vizmarks": ["dist/viz"],
+      "vizmarks-app-kit": ["dist/app-kit"]
+    },
+    "rootDir": "src"
   },
-  "exclude": ["**/*.spec.ts"]
+  "exclude": ["**/*.spec.ts"],
+  "angularCompilerOptions": {
+    "extendedDiagnostics": {
+      "checks": {
+        "nullishCoalescingNotNullable": "suppress",
+        "optionalChainNotNullable": "suppress"
+      }
+    }
+  }
 }

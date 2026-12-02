@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { Geometry } from 'geojson';
 import { StrokeBuilder } from '../../../../stroke/stroke-builder';
 import { GeographiesFeature } from '../../../geographies-feature';

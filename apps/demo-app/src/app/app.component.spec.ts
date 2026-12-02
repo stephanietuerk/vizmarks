@@ -1,13 +1,14 @@
 import {
   provideHttpClient,
   withInterceptorsFromDi,
+  withXhr,
 } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import {
   AdkDocumentationConfigParser,
   AdkDocumentationContentService,
   AdkMarkdownParser,
-} from '@mathstack/app-kit';
+} from 'vizmarks-app-kit';
 import { AppComponent } from './app.component';
 import { ContentParser } from './core/services/content-parser.service';
 
@@ -19,7 +20,7 @@ describe('AppComponent', () => {
         AdkDocumentationContentService,
         AdkDocumentationConfigParser,
         { provide: AdkMarkdownParser, useClass: ContentParser },
-        provideHttpClient(withInterceptorsFromDi()),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
       ],
     }).compileComponents();
   });

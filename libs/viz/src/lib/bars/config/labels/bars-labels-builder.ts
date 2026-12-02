@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { BarsLabels } from './bars-labels';
 
 const DEFAULT = {

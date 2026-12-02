@@ -1,0 +1,43 @@
+@if (service.activeTab$ | async; as activeTab) {
+  <div class="tab-list" role="tablist">
+    @for (item of tabItems$ | async; track item) {
+      <div
+        role="tab"
+        [tabindex]="activeTab === item ? 0 : -1"
+        class="tab-label-container"
+        (click)="selectTab(item)"
+        (keydown)="handleKeydown($event, item)"
+        [attr.aria-selected]="activeTab === item"
+        [class.active]="activeTab === item"
+        [attr.aria-disabled]="item.isDisabled"
+        [class.disabled]="item.isDisabled"
+        aria-controls="tabs-component-body"
+        data-cy="level"
+      >
+        @if (item.labelComponent) {
+          <ng-container
+            *ngTemplateOutlet="item.labelComponent.labelContent"
+          ></ng-container>
+        }
+      </div>
+    }
+  </div>
+  <div
+    class="tabs-body"
+    id="tabs-component-body"
+    role="tabpanel"
+    [attr.aria-labelledby]="activeTab?.labelComponent?.id"
+  >
+    @if (activeTab.bodyComponent) {
+      @if (activeTab.bodyComponent?.lazyLoadedContent) {
+        <ng-container
+          *ngTemplateOutlet="activeTab.bodyComponent.lazyLoadedContent"
+        >
+        </ng-container>
+      } @else {
+        <ng-container *ngTemplateOutlet="activeTab.bodyComponent.bodyContent">
+        </ng-container>
+      }
+    }
+  </div>
+}

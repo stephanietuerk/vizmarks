@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { CurveFactory, group, range } from 'd3';
 import { DateChartPositionDimension } from '../../data-dimensions/continuous-quantitative/date-chart-position/date-chart-position';
 import { NumberChartPositionDimension } from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position';
@@ -30,8 +30,7 @@ export class LinesConfig<Datum>
   readonly pointMarkers: PointMarkers<Datum>;
   readonly stroke: LinesStroke<Datum>;
   readonly x:
-    | DateChartPositionDimension<Datum>
-    | NumberChartPositionDimension<Datum>;
+    DateChartPositionDimension<Datum> | NumberChartPositionDimension<Datum>;
   readonly y: NumberChartPositionDimension<Datum>;
 
   constructor(options: LinesOptions<Datum>) {

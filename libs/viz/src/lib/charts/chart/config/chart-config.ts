@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { ElementSpacing } from '../../../core/types/layout';
 import { ScalingStrategy } from './chart-builder';
 import { ChartOptions } from './chart-options';

@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import type * as CSSType from 'csstype';
 import { GeoPath, GeoProjection, ScaleLinear } from 'd3';
 import { Geometry, MultiPolygon, Polygon } from 'geojson';
@@ -13,8 +13,7 @@ import {
 export class GeographiesLabels<
   TProperties,
   TGeometry extends Geometry = MultiPolygon | Polygon,
-> implements GeographiesLabelsOptions<TProperties, TGeometry>
-{
+> implements GeographiesLabelsOptions<TProperties, TGeometry> {
   alignmentBaseline: CSSType.Property.AlignmentBaseline;
   color: GeographiesLabelsColorOptions | CSSType.Property.Fill;
   cursor: CSSType.Property.Cursor;

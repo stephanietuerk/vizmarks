@@ -3,12 +3,15 @@
   "compilerOptions": {
     "allowJs": true,
     "outDir": "../../dist/out-tsc",
-    "module": "commonjs",
+    "module": "esnext",
     "types": ["cypress", "node"],
     "sourceMap": false,
     "paths": {
-      "@mathstack/*": ["dist/*"]
-    }
+      "vizmarks": ["dist/viz"],
+      "vizmarks-app-kit": ["dist/app-kit"]
+    },
+    "ignoreDeprecations": "6.0",
+    "rootDir": "."
   },
   "include": [
     "cypress.config.ts",

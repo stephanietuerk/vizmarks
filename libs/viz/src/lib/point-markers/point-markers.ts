@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { PointMarkersOptions } from './point-markers-options';
 
 export class PointMarkers<Datum> implements PointMarkersOptions<Datum> {

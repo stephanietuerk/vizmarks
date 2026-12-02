@@ -2,17 +2,18 @@ import { CommonModule, TitleCasePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  inject,
   Input,
   OnInit,
   ViewEncapsulation,
 } from '@angular/core';
 import { RouterModule } from '@angular/router';
-import { AdkAssetsService } from '@mathstack/app-kit';
+import { AdkAssetsService } from 'vizmarks-app-kit';
 import {
   HsiUiDirectoryComponent,
   HsiUiDirectoryItem,
   HsiUiDirectorySelection,
-} from '@mathstack/ui';
+} from '../../shell-ui/directory';
 import { filter, map, Observable } from 'rxjs';
 import { ContentConfigService } from '../../../core/services/content-config.service';
 import { RouterStateService } from '../../../core/services/router-state/router-state.service';
@@ -46,13 +47,10 @@ export class LibDocsComponent implements OnInit {
   customDocs$: Observable<ContentDocs>;
   Section = Section;
   Library = Library;
-
-  constructor(
-    private titleCase: TitleCasePipe,
-    public routerState: RouterStateService,
-    private assets: AdkAssetsService,
-    private configService: ContentConfigService
-  ) {}
+  private titleCase = inject(TitleCasePipe);
+  public routerState = inject(RouterStateService);
+  private assets = inject(AdkAssetsService);
+  private configService = inject(ContentConfigService);
 
   ngOnInit(): void {
     this.initCustomDocumentation();

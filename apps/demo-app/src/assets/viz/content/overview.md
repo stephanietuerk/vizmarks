@@ -32,12 +32,12 @@ In order to add it to a project or update it as a dependency, you'll need to fol
 Install the library with npm
 
 ```
-npm install @mathstack/viz
+npm install vizmarks
 ```
 
 ### Preparing to make your chart
 
-You will need to import a number of modules and services from from `@mathstack/viz` to your Angular
+You will need to import a number of modules and services from from `vizmarks` to your Angular
 component or application.
 
 For just the bar chart, you will need to do the following.
@@ -45,7 +45,7 @@ For just the bar chart, you will need to do the following.
 1. Add modules. These will import required components.
 
    ```ts
-   import { VicChartModule, VicBarsModule } from '@mathstack/viz';
+   import { VicChartModule, VicBarsModule } from 'vizmarks';
    ...
    @Component ({
      ...
@@ -60,7 +60,7 @@ For just the bar chart, you will need to do the following.
    component.
 
    ```ts
-   import { VicBarsBuilder } from '@mathstack/viz';
+   import { VicBarsBuilder } from 'vizmarks';
    ...
    @Component ({
      ...
@@ -120,7 +120,7 @@ can be called in any order, but `getConfig` must be called last.
 A minimal use of the bars builder may look like this:
 
 ```ts
-import { BarsConfig } from '@mathstack/viz';
+import { BarsConfig } from 'vizmarks';
 ...
 barsConfig: BarsConfig<MetroUnemploymentDatum, string>;
 data: MyDatum[];

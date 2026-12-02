@@ -1,7 +1,6 @@
 export enum Library {
   SharedPackages = 'shared-packages',
   AppDevKit = 'app-kit',
-  UiComponents = 'ui',
   VizComponents = 'viz',
 }
 

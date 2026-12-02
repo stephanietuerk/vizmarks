@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { ValueUtilities } from '../../../../../core/utilities/values';
 import {
   DomainPadding,

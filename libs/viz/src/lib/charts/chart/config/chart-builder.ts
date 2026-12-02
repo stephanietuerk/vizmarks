@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { ElementSpacing } from '../../../core/types/layout';
 import { ChartConfig } from './chart-config';
 

@@ -1,4 +1,4 @@
-import { Directive, EventEmitter, Inject, Input, Output } from '@angular/core';
+import { Directive, EventEmitter, inject, Input, Output } from '@angular/core';
 import { least } from 'd3';
 import { Observable, of } from 'rxjs';
 import { ContinuousValue } from '../../core/types/values';
@@ -38,20 +38,18 @@ export interface LinesHost<
   selector: '[vicLinesEvents]',
 })
 export class LinesEventsDirective<
-    Datum,
-    TLinesComponent extends LinesComponent<Datum> = LinesComponent<Datum>,
-  >
+  Datum,
+  TLinesComponent extends LinesComponent<Datum> = LinesComponent<Datum>,
+>
   extends EventsDirective<LinesHost<Datum>>
   implements LinesHost<Datum>
 {
   @Input()
   hoverMoveActions:
-    | HoverMoveAction<LinesHost<Datum>, LinesInteractionOutput<Datum>>[]
-    | null;
+    HoverMoveAction<LinesHost<Datum>, LinesInteractionOutput<Datum>>[] | null;
   @Input()
   clickActions:
-    | EventAction<LinesHost<Datum>, LinesInteractionOutput<Datum>>[]
-    | null;
+    EventAction<LinesHost<Datum>, LinesInteractionOutput<Datum>>[] | null;
   @Input()
   inputEventActions: InputEventAction<
     LinesHost<Datum>,
@@ -64,9 +62,7 @@ export class LinesEventsDirective<
   closestPointIndex: number;
   actionActive: boolean = false;
 
-  constructor(@Inject(LINES) public lines: TLinesComponent) {
-    super();
-  }
+  public lines = inject<TLinesComponent>(LINES);
 
   get marks(): LinesComponent<Datum> {
     return this.lines;
@@ -179,7 +175,6 @@ export class LinesEventsDirective<
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any
   onInputEvent(inputValue: unknown): void {
     if (this.isEventAllowed(EventType.Input)) {
       if (inputValue === null || inputValue === undefined) {

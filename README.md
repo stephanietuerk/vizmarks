@@ -1,121 +1,67 @@
-# Frontend Shared Packages
+# Vizmarks
 
-This is a repo/Angular workspace that houses HSI's Angular libraries and associated applications.
+Vizmarks is a library of Angular components, built on top of [D3](https://d3js.org/), for composing
+highly custom data visualizations.
 
-Currently, the workspace consists of two libraries: `ui` and `viz`, and an app that serves as our
-documentation site, `demo-app`.
+Rather than offering a fixed catalog of chart types, Vizmarks provides sub-chart level components —
+marks, axes, legends, tooltips — that you compose in an Angular template and configure through
+type-safe builders. The library takes care of common data viz plumbing, such as setting scales,
+drawing axes, and responsively scaling SVGs, while leaving the system of visual marks used to
+represent data fully customizable.
 
-## VizComponents
+## Packages
 
-[![build, lint, & test](https://github.com/mathematica-org/viz/actions/workflows/unit-testing-linting.yml/badge.svg)](https://github.com/mathematica-org/viz/actions/workflows/unit-testing-linting.yml)
+This repository is an [Nx](https://nx.dev/) workspace containing:
 
-VizComponents is a library of Angular components built on top of D3 that can be composed by a user
-to create custom visualizations.
+| Path            | Package            | Description                                                    |
+| --------------- | ------------------ | -------------------------------------------------------------- |
+| `libs/viz`      | `vizmarks`         | The data visualization library                                 |
+| `libs/app-kit`  | `vizmarks-app-kit` | Shared utilities, baseline styles, and documentation rendering |
+| `apps/demo-app` | —                  | The documentation site, with user guides and live examples     |
 
-VizComponents takes care of common data viz functionality under the hood, such as setting scales,
-creating axes, and responsively scaling svgs. At the same time Viz Components allows the user to
-fully customize the system of visual marks used to represent data.
+## Getting started
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version
-14.0.0.
+Vizmarks is not yet published to npm under this name. To work with it locally:
 
-## How to use libraries
+```bash
+npm ci
+npm run start:demo-app
+```
 
-Libraries are published to the npm registry.
+The documentation site will be served at `http://localhost:4200/`. Its
+[overview page](apps/demo-app/src/assets/viz/content/overview.md) includes a quick start guide for
+creating a first chart.
 
-1.  `npm i @mathstack/viz` or `npm i @mathstack/ui`
-2.  Once the package is installed, you can use it like any normal third party package
+## Development
 
-## Example Projects
+| Command                         | What it does                    |
+| ------------------------------- | ------------------------------- |
+| `npm run build:viz`             | Build the library to `dist/viz` |
+| `npm run test:viz`              | Run unit tests (Karma, Chrome)  |
+| `npm run cypress:component:viz` | Run Cypress component tests     |
+| `npm run lint:viz`              | Lint the library                |
+| `npm run build:demo-app`        | Build the documentation site    |
 
-- [Covid Cohort](https://github.com/mathematica-org/covid-cohort)
-- [Scorecard](https://github.com/mathematica-org/MACScorecard-Frontend) Uses viz bars, lines, and
-  geographies. Uses image and data download services. Examples of custom/extended bars, lines, and
-  geographies components. Geography is US map, and has small state squares w/hover & click actions.
-  Also uses ui dropdown, tabs, and table.
+Further developer documentation lives in [`docs/`](docs/):
 
-## Feedback, Bugs, and Issues
+- [Development environment](docs/dev-environment.md)
+- [Coding standards](docs/coding-standards.md)
+- [Library architecture](docs/library-architecture/)
+- [Documentation site](docs/demo-app.md)
+- [Versioning](docs/VERSIONING.md)
 
-Please submit any feedback, bugs, or issues to the repository's issue tracker. This keeps everything
-in one location, rather than having Jira tickets scattered across different projects. You're welcome
-to create jira tickets in external projects to track as well, but there should be a Github Issue to
-track any work that needs to be done in this repository.
+## History and attribution
 
-See the Contributing section for more information.
+Vizmarks is a fork of
+[mathematica-pub/frontend-shared-packages](https://github.com/mathematica-pub/frontend-shared-packages),
+where the library was created by Stephanie Tuerk in 2022 and developed at
+[Mathematica](https://www.mathematica.org/) with contributions from Claire McShane, Tom Coile, Ellie
+Irish, Julia Woelmer, Nissa Mai-Rose, and others. Mathematica open sourced it under the MIT license
+and continues to publish it as [`@mathstack/viz`](https://www.npmjs.com/package/@mathstack/viz).
 
-## Maintainers
+This fork continues development of the visualization library independently. It drops the upstream
+`ui` component library and retains the full commit history of the original repository.
 
-Maintainers of this package can help integrate this shared package into a project, triage bugs, and
-review pull requests. To become a maintainer, you need to have contributed at least five pull
-requests to the shared package and demonstrate an overall understanding of the architecture used.
-(We want more maintainers!)
+## License
 
-Maintainers are jointly responsible for reviewing issue requests and PRs in a timely manner.
-
-Our current maintainers are:
-
-- Stephanie Tuerk
-- Claire McShane
-- Tom Coile
-
-[See more on the role of maintainers here.](https://mathematicampr.atlassian.net/wiki/spaces/WEB/pages/2519892380/Shared+Package+Maintenance+and+Development)
-
-## Contributing
-
-1. Creating an issue
-
-Anyone who has access to the repo may
-[open an issue](https://github.com/mathematica-pub/frontend-shared-packages/issues) to track a bug,
-request documentation, or suggest a feature.
-
-After creating a GitHub issue, drop a link to it in our
-[Slack channel](https://astwebcloud.slack.com/archives/C06865ECFFE).
-
-Eventually, we'll probably have some automated alerts sent directly to the Slack channel, but for
-now, see
-[this Confluence document](https://mathematicampr.atlassian.net/wiki/spaces/WEB/pages/2593784468/Integrating+Github+and+Slack)
-for info on how to get Slack alerts for updates to issues and PRs.
-
-2. Issue approval
-
-After any issue is created, it will receive the label "awaiting approval."
-
-Before development work begins, three people aside from the person who opened the issue need to
-leave a comment on the issue granting approval. Two of these people need to be maintainers.
-
-Potential approvers should ask clarifying questions in the issue comments if necessary before
-approving. Approving entails agreement that the feature, as detailed in the issue, is a good fit for
-the package.
-
-3. Code design.
-
-During the approval process, any approver/maintainer can tag the issue with the label "needs code
-design document".
-
-This entails scoping out what code will be changed, and how. Code design documentation should
-describe any functions' or configs' input/output changes, planned testing, etc. If necessary, a
-draft PR can be opened to describe changes; otherwise, GitHub comments on the issue will suffice.
-
-All approvers of the issue must sign off on the code design document before the issue moves to
-development.
-
-3. Development.
-
-Any issue that is marked as "ready for development" can be self-assigned by any contributor or
-maintainer. Once assigned, we want ongoing development progress to be made in the form of commits
-pushed to a draft PR or comments written to the issue or draft PR. If you don't have time to make
-weekly progress on an issue, we ask that you push all your progress to the repo (in the form of a
-draft PR or issue comments) and unassign yourself from the issue.
-
-(Unassignment will be automated eventually.)
-
-4. Code review
-
-Once you are ready for review, change your draft PR to a normal PR, and ask for reviews in
-[hsi-viz' Slack channel](https://astwebcloud.slack.com/archives/C06865ECFFE).
-
-Two people (at least one maintainer) need to review the PR for it to be merged.
-
-## Development Best Practices
-
-TODO: add some info about best practices
+[MIT](LICENSE). Copyright (c) 2022 Mathematica; see the license file for details.

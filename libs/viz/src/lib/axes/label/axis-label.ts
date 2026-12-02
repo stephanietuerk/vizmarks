@@ -1,4 +1,4 @@
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { SvgTextWrap } from '../../svg-text-wrap';
 import { AxisLabelOptions } from './axis-label-options';
 

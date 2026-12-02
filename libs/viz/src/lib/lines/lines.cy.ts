@@ -1,4 +1,3 @@
-/* eslint-disable @angular-eslint/prefer-standalone */
 import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import {
@@ -20,7 +19,7 @@ import {
   VicXyAxisModule,
   VicYQuantitativeAxisConfig,
   VicYQuantitativeAxisConfigBuilder,
-} from '@mathstack/viz';
+} from 'vizmarks';
 import 'cypress-real-events';
 import { curveBasis, schemeTableau10 } from 'd3';
 import { beforeEach, cy, describe, expect, it } from 'local-cypress';
@@ -51,7 +50,6 @@ const markerSelector = '.vic-lines-marker';
 // Set up Lines component -- can use with Date or numeric values for x axis
 // ***********************************************************
 @Component({
-  // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'app-test-lines',
   template: `
     <vic-xy-chart [config]="chartConfig">
@@ -80,13 +78,13 @@ const markerSelector = '.vic-lines-marker';
     </vic-xy-chart>
 
     <ng-template #htmlTooltip>
-      <ng-container *ngIf="tooltipData$ | async as tooltipData">
+      @if (tooltipData$ | async; as tooltipData) {
         <p class="tooltip-text">{{ tooltipData.values.strokeColor }}</p>
         <p class="tooltip-text">{{
           getYearFromStringDate(tooltipData.values.x)
         }}</p>
         <p class="tooltip-text">{{ tooltipData.values.y }}</p>
-      </ng-container>
+      }
     </ng-template>
   `,
   styles: [
@@ -692,7 +690,7 @@ describe('displays tooltips for correct data per hover position', () => {
   dateData.forEach((_, i) => {
     describe(`Data point at index ${i}`, () => {
       beforeEach(() => {
-        cy.get('.vic-lines-marker').eq(i).realHover();
+        cy.get('.vic-lines-marker').eq(i).realHoverAndWait();
       });
 
       it('displays a tooltip', () => {

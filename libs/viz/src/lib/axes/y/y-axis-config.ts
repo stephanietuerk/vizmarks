@@ -1,5 +1,4 @@
-import { Directive } from '@angular/core';
-import { safeAssign } from '@mathstack/app-kit';
+import { safeAssign } from 'vizmarks-app-kit';
 import { DataValue } from '../../core';
 import { AbstractConstructor } from '../../core/common-behaviors/constructor';
 import { XyAxisConfig } from '../base/config/xy-axis-config';
@@ -18,7 +17,6 @@ export function mixinYAxisConfig<
   TicksConfig extends Ticks<Tick>,
   T extends AbstractConstructor<XyAxisConfig<Tick, TicksConfig>>,
 >(Base: T) {
-  @Directive()
   abstract class Mixin extends Base implements YAxisOptions {
     side: 'left' | 'right';
 

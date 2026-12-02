@@ -10,9 +10,10 @@ import {
   SimpleChanges,
   ViewChild,
   inject,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NgOnChangesUtilities } from '@mathstack/app-kit';
+import { NgOnChangesUtilities } from 'vizmarks-app-kit';
 import { isEqual } from 'lodash-es';
 import {
   BehaviorSubject,
@@ -76,6 +77,7 @@ export interface ReactiveConfig {
   host: {
     class: 'vic-chart',
   },
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule],
 })
 export class ChartComponent implements Chart, OnInit, OnChanges {
@@ -179,8 +181,7 @@ export class ChartComponent implements Chart, OnInit, OnChanges {
   );
 
   protected destroyRef = inject(DestroyRef);
-
-  constructor(private ngZone: NgZone) {}
+  private ngZone = inject(NgZone);
 
   ngOnChanges(changes: SimpleChanges): void {
     if (NgOnChangesUtilities.inputObjectChanged(changes, 'config')) {
