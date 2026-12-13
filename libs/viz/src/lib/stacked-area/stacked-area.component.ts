@@ -7,7 +7,6 @@ import {
 } from '@angular/core';
 import { area, select, Selection, Transition } from 'd3';
 import { BehaviorSubject, filter } from 'rxjs';
-import { GenericScale } from '../core';
 import { ContinuousValue, DataValue } from '../core/types/values';
 import { ValueUtilities } from '../core/utilities/values';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
@@ -72,11 +71,11 @@ export class StackedAreaComponent<
   stackedAreas: BehaviorSubject<StackedAreaSelection<TCategoricalValue>> =
     new BehaviorSubject(null);
   stackedAreas$ = this.stackedAreas.asObservable().pipe(filter((s) => !!s));
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  override scales: { color: GenericScale<any, any> } & XyMarkScales<
-    ContinuousValue,
-    number
-  > = {
+  override scales: {
+    color: ReturnType<
+      StackedAreaConfig<Datum, TCategoricalValue>['color']['getScale']
+    >;
+  } & XyMarkScales<ContinuousValue, number> = {
     x: undefined,
     y: undefined,
     color: undefined,

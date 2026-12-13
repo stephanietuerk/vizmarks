@@ -9,7 +9,6 @@ import {
 import { area, line, map, select, Transition } from 'd3';
 import { Selection } from 'd3-selection';
 import { BehaviorSubject, filter } from 'rxjs';
-import { GenericScale } from '../core';
 import { ContinuousValue } from '../core/types/values';
 import { ValueUtilities } from '../core/utilities/values';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
@@ -83,11 +82,9 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
   markerIndexAttr = 'index';
   markers: BehaviorSubject<MarkerSelection> = new BehaviorSubject(null);
   markers$ = this.markers.asObservable().pipe(filter((d) => !!d));
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  override scales: { color: GenericScale<any, any> } & XyMarkScales<
-    ContinuousValue,
-    number
-  > = {
+  override scales: {
+    color: ReturnType<LinesConfig<Datum>['stroke']['color']['getScale']>;
+  } & XyMarkScales<ContinuousValue, number> = {
     x: undefined,
     y: undefined,
     color: undefined,
