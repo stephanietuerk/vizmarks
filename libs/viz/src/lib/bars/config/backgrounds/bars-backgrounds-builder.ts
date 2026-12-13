@@ -43,9 +43,9 @@ export class BarsBackgroundsBuilder {
    * This function is for internal use only and should never be called by the user.
    */
   _build(): BarsBackgrounds {
-    return new BarsBackgrounds({
+    return {
       color: this._color,
       events: this._events,
-    });
+    };
   }
 }

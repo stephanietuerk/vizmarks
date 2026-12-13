@@ -25,6 +25,26 @@ export function getBandwidth<Domain>(scale: PositionScale<Domain>): number {
 }
 
 /**
+ * Returns the position of a value that a mark's config says can be placed, or throws if the
+ *  scale has no position for it.
+ *
+ * @param markName A user-intelligible name for the mark. Used for error messages. Should be title cased.
+ */
+export function requirePosition<Domain>(
+  scale: PositionScale<Domain>,
+  value: NoInfer<Domain>,
+  markName: string
+): number {
+  const position = scale(value);
+  if (position === undefined) {
+    throw new Error(
+      `${markName}: the chart's scale has no position for "${String(value)}". The scales in the chart were not made from this config.`
+    );
+  }
+  return position;
+}
+
+/**
  * A scale that maps values from a map's attribute data to a range, typically of colors.
  *
  * Declares only what map marks and legends read, so that they do not need to know which D3

@@ -79,11 +79,11 @@ export class BarsLabelsBuilder<Datum> {
    * This function is for internal use only and should never be called by the user.
    */
   _build(): BarsLabels<Datum> {
-    return new BarsLabels({
+    return {
       color: this._color,
       display: this._display,
       noValueFunction: this._noValueFunction,
       offset: this._offset,
-    });
+    };
   }
 }

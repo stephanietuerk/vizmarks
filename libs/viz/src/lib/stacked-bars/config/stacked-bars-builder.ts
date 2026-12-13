@@ -2,7 +2,9 @@ import { Injectable } from '@angular/core';
 import { safeAssign } from 'vizmarks-app-kit';
 import { Series, stackOffsetDiverging, stackOrderNone } from 'd3';
 import { BarsBaseConfigBuilder } from '../../bars/config/bars-builder';
+import { StackedBarsLayoutSpec } from '../../bars/config/bars-spec';
 import { DataValue } from '../../core/types/values';
+import { resolveStackedBars } from './resolve-stacked-bars';
 import { StackedBarsConfig } from './stacked-bars-config';
 
 const DEFAULT = {
@@ -24,13 +26,8 @@ export class VicStackedBarsConfigBuilder<
   Datum,
   TOrdinalValue extends DataValue,
 > extends BarsBaseConfigBuilder<Datum, TOrdinalValue> {
-  private _stackOffset: (
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    series: Series<any, any>[],
-    order: Iterable<number>
-  ) => void;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private _stackOrder: (x: any) => any;
+  private _stackOffset: StackedBarsLayoutSpec['offset'];
+  private _stackOrder: StackedBarsLayoutSpec['order'];
 
   constructor() {
     super();
@@ -85,22 +82,16 @@ export class VicStackedBarsConfigBuilder<
 
   getConfig(): StackedBarsConfig<Datum, TOrdinalValue> {
     this.validateBuilder('Stacked Bars');
-    return new StackedBarsConfig(this.dimensions, {
+    return resolveStackedBars({
+      ...this.buildSharedSpec(),
       marksClass: 'vic-stacked-bars',
-      color: this.colorDimensionBuilder._build('Color'),
-      customFills: this._customFills,
-      data: this._data,
-      datumClass: this._datumClass,
-      mixBlendMode: this._mixBlendMode,
-      ordinal: this.ordinalDimensionBuilder._build(
-        'band',
-        this.getOrdinalDimensionName()
-      ),
-      quantitative: this.quantitativeDimensionBuilder._build(
-        this.getQuantitativeDimensionName()
-      ),
-      stackOffset: this._stackOffset,
-      stackOrder: this._stackOrder,
+      backgrounds: undefined,
+      labels: undefined,
+      layout: {
+        kind: 'stacked',
+        offset: this._stackOffset,
+        order: this._stackOrder,
+      },
     });
   }
 }

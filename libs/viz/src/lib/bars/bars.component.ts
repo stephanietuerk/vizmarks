@@ -9,8 +9,12 @@ import {
 import { select, Transition } from 'd3';
 import { Selection } from 'd3-selection';
 import { BehaviorSubject, filter } from 'rxjs';
-import { getBandwidth, PositionScale } from '../core/types/scale';
-import { DataValue } from '../core/types/values';
+import {
+  getBandwidth,
+  PositionScale,
+  requirePosition,
+} from '../core/types/scale';
+import { DataValue, NumberValue } from '../core/types/values';
 import { ColorUtilities } from '../core/utilities/colors';
 import { FillUtilities } from '../core/utilities/fill-utilities';
 import { isNumber } from '../core/utilities/type-guards';
@@ -18,6 +22,7 @@ import { ValueUtilities } from '../core/utilities/values';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import { XyMarkScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
+import { BandSlots, getBandSlots } from './band-slots';
 import { BarsConfig } from './config/bars-config';
 
 // Ideally we would be able to use generic T with the component, but Angular doesn't yet support this, so we use "unknown"
@@ -47,7 +52,7 @@ export type BarLabelSelection = Selection<
 
 export type BarDatum<T> = {
   index: number;
-  quantitative: number;
+  quantitative: NumberValue;
   ordinal: T;
   color: string;
 };
@@ -75,8 +80,8 @@ type BarsSvgElement = 'g' | 'bar' | 'label' | 'background';
     { provide: BARS, useExisting: BarsComponent },
   ],
   host: {
-    '[class]': 'config.marksClass',
-    '[style.mixBlendMode]': 'config.mixBlendMode',
+    '[class]': 'config.spec.marksClass',
+    '[style.mixBlendMode]': 'config.spec.mixBlendMode',
   },
 })
 export class BarsComponent<
@@ -88,22 +93,24 @@ export class BarsComponent<
   bars$ = this.bars.asObservable().pipe(filter((s) => !!s));
   labels: BehaviorSubject<BarLabelSelection> = new BehaviorSubject(null);
   labels$ = this.labels.asObservable().pipe(filter((s) => !!s));
-  override scales: {
-    color: ReturnType<BarsConfig<Datum, TOrdinalValue>['color']['getScale']>;
-  } & XyMarkScales<TOrdinalValue | number, TOrdinalValue | number> = {
+  override scales: XyMarkScales<
+    TOrdinalValue | number,
+    TOrdinalValue | number
+  > = {
     x: undefined,
     y: undefined,
-    color: undefined,
     useTransition: undefined,
   };
+  /** Set at the start of every draw, because it depends on the bandwidth of the ordinal scale. */
+  bandSlots: BandSlots;
   public elRef = inject(ElementRef<SVGGElement>);
 
   get class(): Record<BarsSvgElement, string> {
     return {
-      g: this.config.marksClass + '-group',
-      bar: this.config.marksClass + '-bar',
-      label: this.config.marksClass + '-label',
-      background: this.config.marksClass + '-background',
+      g: this.config.spec.marksClass + '-group',
+      bar: this.config.spec.marksClass + '-bar',
+      label: this.config.spec.marksClass + '-label',
+      background: this.config.spec.marksClass + '-background',
     };
   }
 
@@ -120,13 +127,12 @@ export class BarsComponent<
   }
 
   setChartScalesFromRanges(useTransition: boolean): void {
-    const x = this.config[this.config.dimensions.x].getScaleFromRange(
+    const x = this.config[this.config.dimensions.x].scaleForRange(
       this.ranges.x
     );
-    const y = this.config[this.config.dimensions.y].getScaleFromRange(
+    const y = this.config[this.config.dimensions.y].scaleForRange(
       this.ranges.y
     );
-    this.scales.color = this.config.color.getScale();
     this.chartScales.updateScales({
       x,
       y,
@@ -134,16 +140,40 @@ export class BarsComponent<
     });
   }
 
+  /**
+   * Draws nothing if the chart's scales do not fit the config. This happens when two primary
+   *  marks share a chart and both configs change: the first mark updates the scales before the
+   *  second has its new config. The second mark draws once it has set scales from that config.
+   */
   drawMarks(): void {
+    if (!this.scalesFitConfig()) {
+      return;
+    }
     const transitionDuration = this.getTransitionDuration();
+    this.bandSlots = getBandSlots(
+      this.config.layout,
+      getBandwidth(this.ordinalScale),
+      this.config.dimensions.isHorizontal
+    );
     this.drawBars(transitionDuration);
-    if (this.config.backgrounds) {
+    if (this.config.spec.backgrounds) {
       this.drawBackgrounds(transitionDuration);
     }
-    if (this.config.labels) {
+    if (this.config.spec.labels) {
       this.drawLabels(transitionDuration);
     }
     this.updateBarElements();
+  }
+
+  /** Whether the ordinal scale is a band or point scale with a position for every bar. */
+  private scalesFitConfig(): boolean {
+    const { ordinal, valueIndices } = this.config;
+    return (
+      this.ordinalScale.bandwidth !== undefined &&
+      valueIndices.every(
+        (i) => this.ordinalScale(ordinal.values[i]) !== undefined
+      )
+    );
   }
 
   drawBars(transitionDuration: number): void {
@@ -154,13 +184,13 @@ export class BarsComponent<
 
     this.barGroups = select(this.elRef.nativeElement)
       .selectAll<SVGGElement, number>(`.${this.class.g}`)
-      .data<number>(this.config.valueIndices, this.config.barsKeyFunction)
+      .data<number>(this.config.valueIndices, this.config.barKey)
       .join(
         (enter) =>
           enter
             .append('g')
             .attr('class', (i) =>
-              `${this.class.g} ${this.config.datumClass(this.config.data[i], i)}`.trim()
+              `${this.class.g} ${this.config.spec.datumClass(this.config.spec.data[i], i)}`.trim()
             )
             .attr('transform', (i) =>
               this.getBarGroupTransform(this.getBarDatumFromIndex(i))
@@ -212,7 +242,7 @@ export class BarsComponent<
           enter
             .append('rect')
             .attr('class', this.class.background)
-            .attr('fill', this.config.backgrounds.color)
+            .attr('fill', this.config.spec.backgrounds.color)
             .attr('transform', (d) => this.getBackgroundTransform(d))
             .attr('width', this.getBackgroundWidth())
             .attr('height', this.getBackgroundBarHeight()),
@@ -229,7 +259,7 @@ export class BarsComponent<
   }
 
   getBarGroupColorClass(i: number): string {
-    return this.config.color.calculatedDomain.length > 1
+    return this.config.color.domain.length > 1
       ? ValueUtilities.formatForHtmlAttribute(this.config.color.values[i])
       : '';
   }
@@ -250,7 +280,7 @@ export class BarsComponent<
   }
 
   getBarFill(datum: BarDatum<TOrdinalValue>): string {
-    return this.config.customFills
+    return this.config.spec.customFills
       ? this.getBarPattern(datum)
       : this.getBarColor(datum);
   }
@@ -278,7 +308,7 @@ export class BarsComponent<
           enter
             .append<SVGTextElement>('text')
             .attr('class', this.class.label)
-            .style('display', this.config.labels.display ? null : 'none')
+            .style('display', this.config.spec.labels.display ? null : 'none')
             .text((d) => this.getLabelText(d))
             .call((selection) => {
               selection.each((d, i, nodes) => {
@@ -323,18 +353,18 @@ export class BarsComponent<
   }
 
   getBarXOrdinal(d: BarDatum<TOrdinalValue>): number {
-    return this.ordinalScale(d.ordinal);
+    return this.getBarOrdinalPosition(d);
   }
 
   getBarXQuantitative(d: BarDatum<TOrdinalValue>): number {
     if (this.isZeroOrNonNumeric(d.quantitative)) {
       const origin = this.getBarQuantitativeOrigin();
-      return this.quantitativeScale(origin);
+      return requirePosition(this.quantitativeScale, origin, 'Bars');
     } else if (d.quantitative < 0) {
-      return this.quantitativeScale(d.quantitative);
+      return requirePosition(this.quantitativeScale, d.quantitative, 'Bars');
     }
     const origin = this.getBarQuantitativeOrigin();
-    return this.quantitativeScale(origin);
+    return requirePosition(this.quantitativeScale, origin, 'Bars');
   }
 
   getBarY(d: BarDatum<TOrdinalValue>): number {
@@ -345,20 +375,31 @@ export class BarsComponent<
   }
 
   getBarYOrdinal(d: BarDatum<TOrdinalValue>): number {
-    return this.ordinalScale(d.ordinal);
+    return this.getBarOrdinalPosition(d);
+  }
+
+  private getBarOrdinalPosition(d: BarDatum<TOrdinalValue>): number {
+    return (
+      requirePosition(this.ordinalScale, d.ordinal, 'Bars') +
+      this.bandSlots.offset(d.color)
+    );
   }
 
   getBarYQuantitative(d: BarDatum<TOrdinalValue>): number {
     if (this.isZeroOrNonNumeric(d.quantitative)) {
       const origin = this.getBarQuantitativeOrigin();
-      return this.quantitativeScale(origin);
+      return requirePosition(this.quantitativeScale, origin, 'Bars');
     } else if (d.quantitative < 0) {
       if (this.config.quantitative.domainIncludesZero) {
-        return this.quantitativeScale(0);
+        return requirePosition(this.quantitativeScale, 0, 'Bars');
       }
-      return this.quantitativeScale(this.getQuantitativeDomainFromScale()[1]);
+      return requirePosition(
+        this.quantitativeScale,
+        this.getQuantitativeDomainFromScale()[1],
+        'Bars'
+      );
     }
-    return this.quantitativeScale(d.quantitative);
+    return requirePosition(this.quantitativeScale, d.quantitative, 'Bars');
   }
 
   getQuantitativeDomainFromScale(): number[] {
@@ -373,7 +414,7 @@ export class BarsComponent<
   }
 
   getBarWidthOrdinal(): number {
-    return getBandwidth(this.scales.x);
+    return this.bandSlots.size;
   }
 
   getBarHeight(d: BarDatum<TOrdinalValue>): number {
@@ -384,7 +425,7 @@ export class BarsComponent<
   }
 
   getBarHeightOrdinal(): number {
-    return getBandwidth(this.scales.y);
+    return this.bandSlots.size;
   }
 
   getBackgroundTransform(d: BarDatum<TOrdinalValue>): string | null {
@@ -422,7 +463,8 @@ export class BarsComponent<
     }
     const origin = this.getBarQuantitativeOrigin();
     return Math.abs(
-      this.scales[dimension](d.quantitative) - this.scales[dimension](origin)
+      requirePosition(this.scales[dimension], d.quantitative, 'Bars') -
+        requirePosition(this.scales[dimension], origin, 'Bars')
     );
   }
 
@@ -437,29 +479,29 @@ export class BarsComponent<
   getBarPattern(d: BarDatum<TOrdinalValue>): string {
     const color = this.getBarColor(d);
     return FillUtilities.getFill(
-      this.config.data[d.index],
+      this.config.spec.data[d.index],
       color,
-      this.config.customFills
+      this.config.spec.customFills
     );
   }
 
   getBarColor(d: BarDatum<TOrdinalValue>): string {
-    return this.scales.color(d.color);
+    return this.config.color.scale(d.color);
   }
 
   getLabelText(d: BarDatum<TOrdinalValue>): string {
-    const datum = this.config.data[d.index];
+    const datum = this.config.spec.data[d.index];
     if (!isNumber(d.quantitative)) {
-      return this.config.labels.noValueFunction(datum);
+      return this.config.spec.labels.noValueFunction(datum);
     }
-    return this.config.quantitative.formatFunction
+    return this.config.spec.quantitative.formatFunction
       ? ValueUtilities.customFormat(
           datum,
-          this.config.quantitative.formatFunction
+          this.config.spec.quantitative.formatFunction
         )
       : ValueUtilities.d3Format(
           d.quantitative,
-          this.config.quantitative.formatSpecifier
+          this.config.spec.quantitative.formatSpecifier
         );
   }
 
@@ -502,30 +544,30 @@ export class BarsComponent<
       this.isZeroOrNonNumeric(d.quantitative) ||
       this.labelFitsOutsideBar(d, labelBbox)
     ) {
-      if (this.config.backgrounds) {
+      if (this.config.spec.backgrounds) {
         // try to use the default label color if it has enough contrast
         if (
           ColorUtilities.getContrastRatio(
-            this.config.labels.color.default,
-            this.config.backgrounds.color
+            this.config.spec.labels.color.default,
+            this.config.spec.backgrounds.color
           ) >= 4.5
         ) {
-          return this.config.labels.color.default;
+          return this.config.spec.labels.color.default;
         }
         // if it doesn't, user the color with the higher contrast against the background
         return ColorUtilities.getHigherContrastColorForBackground(
-          this.config.backgrounds.color,
-          this.config.labels.color.default,
-          this.config.labels.color.withinBarAlternative
+          this.config.spec.backgrounds.color,
+          this.config.spec.labels.color.default,
+          this.config.spec.labels.color.withinBarAlternative
         );
       }
-      return this.config.labels.color.default;
+      return this.config.spec.labels.color.default;
     }
     const barColor = this.getBarColor(d);
     return ColorUtilities.getHigherContrastColorForBackground(
       barColor,
-      this.config.labels.color.default,
-      this.config.labels.color.withinBarAlternative
+      this.config.spec.labels.color.default,
+      this.config.spec.labels.color.withinBarAlternative
     );
   }
 
@@ -535,13 +577,17 @@ export class BarsComponent<
     const distanceToChartEdge = this.getBarToChartEdgeDistance(
       isPositiveValue,
       this.ranges[this.config.dimensions.quantitative],
-      this.quantitativeScale(d.quantitative)
+      requirePosition(this.quantitativeScale, d.quantitative, 'Bars')
     );
 
     if (this.config.dimensions.isHorizontal) {
-      return distanceToChartEdge > labelBbox.width + this.config.labels.offset;
+      return (
+        distanceToChartEdge > labelBbox.width + this.config.spec.labels.offset
+      );
     }
-    return distanceToChartEdge > labelBbox.height + this.config.labels.offset;
+    return (
+      distanceToChartEdge > labelBbox.height + this.config.spec.labels.offset
+    );
   }
 
   getBarToChartEdgeDistance(
@@ -597,8 +643,8 @@ export class BarsComponent<
     return (positionInPositiveDirection &&
       this.config.dimensions.isHorizontal) ||
       (!positionInPositiveDirection && this.config.dimensions.isVertical)
-      ? this.config.labels.offset
-      : -this.config.labels.offset;
+      ? this.config.spec.labels.offset
+      : -this.config.spec.labels.offset;
   }
 
   getLabelPositionForNumericValue(
@@ -613,12 +659,12 @@ export class BarsComponent<
       (this.config.dimensions.isHorizontal && !placeLabelOutsideBar)
     ) {
       return isPositiveValue
-        ? origin - this.config.labels.offset
-        : origin + this.config.labels.offset;
+        ? origin - this.config.spec.labels.offset
+        : origin + this.config.spec.labels.offset;
     }
     return isPositiveValue
-      ? origin + this.config.labels.offset
-      : origin - this.config.labels.offset;
+      ? origin + this.config.spec.labels.offset
+      : origin - this.config.spec.labels.offset;
   }
 
   getLabelOrigin(d: BarDatum<TOrdinalValue>, isPositiveValue: boolean): number {
@@ -647,7 +693,7 @@ export class BarsComponent<
   }
 
   updateBarElements(): void {
-    const barEventElementsSelector = this.config.backgrounds?.events
+    const barEventElementsSelector = this.config.spec.backgrounds?.events
       ? `.${this.class.bar}, .${this.class.background}`
       : `.${this.class.bar}`;
     const bars = select(this.elRef.nativeElement).selectAll<
@@ -663,22 +709,27 @@ export class BarsComponent<
   }
 
   getTooltipData(datum: Datum): BarsTooltipDatum<Datum> {
-    const ordinalValue = this.config.ordinal.formatFunction
-      ? ValueUtilities.customFormat(datum, this.config.ordinal.formatFunction)
-      : this.config.ordinal.valueAccessor(datum).toString();
-    const quantitativeValue = this.config.quantitative.formatFunction
+    const ordinalValue = this.config.spec.ordinal.formatFunction
       ? ValueUtilities.customFormat(
           datum,
-          this.config.quantitative.formatFunction
+          this.config.spec.ordinal.formatFunction
+        )
+      : this.config.spec.ordinal
+          .valueAccessor(datum, this.config.spec.data.indexOf(datum))
+          .toString();
+    const quantitativeValue = this.config.spec.quantitative.formatFunction
+      ? ValueUtilities.customFormat(
+          datum,
+          this.config.spec.quantitative.formatFunction
         )
       : ValueUtilities.d3Format(
-          this.config.quantitative.valueAccessor(datum),
-          this.config.quantitative.formatSpecifier
+          this.config.spec.quantitative.valueAccessor(datum),
+          this.config.spec.quantitative.formatSpecifier
         );
-    const category = this.config.color.valueAccessor(datum);
+    const category = this.config.spec.color.valueAccessor(datum);
     const tooltipData: BarsTooltipDatum<Datum> = {
       datum,
-      color: this.scales.color(category),
+      color: this.config.color.scale(category),
       values: {
         x:
           this.config.dimensions.x === 'ordinal'
@@ -695,12 +746,12 @@ export class BarsComponent<
   }
 
   getSourceDatumFromBarDatum(barDatum: BarDatum<TOrdinalValue>): Datum {
-    return this.config.data.find(
-      (d) =>
+    return this.config.spec.data.find(
+      (d, i) =>
         this.config.ordinal.values[barDatum.index] ===
-          this.config.ordinal.valueAccessor(d) &&
+          this.config.spec.ordinal.valueAccessor(d, i) &&
         this.config.quantitative.values[barDatum.index] ===
-          this.config.quantitative.valueAccessor(d)
+          this.config.spec.quantitative.valueAccessor(d)
     );
   }
 }
