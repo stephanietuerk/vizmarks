@@ -218,21 +218,30 @@ describe('BarsComponent', () => {
       component.drawMarks();
       expect(component.updateBarElements).toHaveBeenCalledTimes(1);
     });
-    it('draws nothing if the ordinal scale has no position for one of the bars', () => {
-      component.scales.y = scaleBand<string | number>(['AL'], [0, 100]);
-      component.drawMarks();
-      expect(component.drawBars).not.toHaveBeenCalled();
-      expect(component.drawLabels).not.toHaveBeenCalled();
-      expect(component.updateBarElements).not.toHaveBeenCalled();
+  });
+
+  describe('scalesFitConfig()', () => {
+    beforeEach(() => {
+      component.config = horizontalConfig();
     });
-    it('draws nothing if the ordinal scale is not a band scale', () => {
+    it('is true if the ordinal scale is a band scale with a position for every bar', () => {
+      component.scales.y = scaleBand<string | number>(
+        component.config.ordinal.domain,
+        [0, 100]
+      );
+      expect(component['scalesFitConfig']()).toBeTrue();
+    });
+    it('is false if the ordinal scale has no position for one of the bars', () => {
+      component.scales.y = scaleBand<string | number>(['AL'], [0, 100]);
+      expect(component['scalesFitConfig']()).toBeFalse();
+    });
+    it('is false if the ordinal scale is not a band scale', () => {
       component.scales.y = Object.assign(() => 0, {
         domain: () => [0, 1],
         range: () => [0, 100],
         copy: () => component.scales.y,
       });
-      component.drawMarks();
-      expect(component.drawBars).not.toHaveBeenCalled();
+      expect(component['scalesFitConfig']()).toBeFalse();
     });
   });
 

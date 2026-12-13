@@ -47,10 +47,10 @@ export class LinesHoverMoveDefaultMarkersStyles<
       .getClosestMarker()
       .style('display', 'block')
       .attr('r', () => {
-        let r = host.marks.config.pointMarkers.radius;
+        let r = host.marks.config.spec.pointMarkers.radius;
         r =
-          host.marks.config.pointMarkers.radius +
-          host.marks.config.pointMarkers.growByOnHover;
+          host.marks.config.spec.pointMarkers.radius +
+          host.marks.config.spec.pointMarkers.growByOnHover;
         return r;
       })
       .raise();
@@ -62,7 +62,7 @@ export class LinesHoverMoveDefaultMarkersStyles<
     host.marks.lineGroups
       .selectAll<SVGCircleElement, LinesMarkerDatum>('circle')
       .style('display', (d) => d.display)
-      .attr('r', () => host.marks.config.pointMarkers.radius);
+      .attr('r', () => host.marks.config.spec.pointMarkers.radius);
   }
 }
 
@@ -86,14 +86,14 @@ export class LinesHoverMoveDefaultStyles<Datum> implements HoverMoveAction<
 
   onStart(host: LinesHost<Datum>) {
     this.linesStyles.onStart(host);
-    if (host.marks.config.pointMarkers) {
+    if (host.marks.config.spec.pointMarkers) {
       this.markersStyles.onStart(host);
     }
   }
 
   onEnd(host: LinesHost<Datum>) {
     this.linesStyles.onEnd(host);
-    if (host.marks.config.pointMarkers) {
+    if (host.marks.config.spec.pointMarkers) {
       this.markersStyles.onEnd(host);
     }
   }

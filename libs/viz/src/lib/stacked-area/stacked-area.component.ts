@@ -101,6 +101,12 @@ export class StackedAreaComponent<
     });
   }
 
+  // Placeholder, so a draw is never skipped. Replaced with a check of the x and y scales when
+  //  stacked area gets a resolved config (PR 3 of the config rollout).
+  protected scalesFitConfig(): boolean {
+    return true;
+  }
+
   drawMarks(): void {
     const transitionDuration = this.getTransitionDuration();
     this.setArea();

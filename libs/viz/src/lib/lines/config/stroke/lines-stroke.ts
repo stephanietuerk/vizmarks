@@ -1,15 +1,7 @@
-import { safeAssign } from 'vizmarks-app-kit';
-import { OrdinalVisualValueDimension } from '../../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value';
+import { OrdinalVisualValueSpec } from '../../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-spec';
 import { StrokeBase } from '../../../stroke/base/stroke-base';
-import { LinesStrokeOptions } from './lines-stroke-options';
-export class LinesStroke<Datum>
-  extends StrokeBase
-  implements LinesStrokeOptions<Datum>
-{
-  color: OrdinalVisualValueDimension<Datum, string, string>;
 
-  constructor(options: Partial<LinesStrokeOptions<Datum>>) {
-    super();
-    safeAssign(this, options);
-  }
+/** What the user asked for of the stroke of lines. */
+export interface LinesStrokeSpec<Datum> extends StrokeBase {
+  readonly color: OrdinalVisualValueSpec<Datum, string, string>;
 }

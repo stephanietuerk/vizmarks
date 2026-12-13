@@ -1,5 +1,5 @@
 import { Directive, EventEmitter, inject, Input, Output } from '@angular/core';
-import { least } from 'd3';
+import { least, sort } from 'd3';
 import { Observable, of } from 'rxjs';
 import { ChartLayoutService } from '../../charts/chart/chart-layout.service';
 import { ContinuousValue } from '../../core/types/values';
@@ -81,16 +81,14 @@ export class LinesEventsDirective<
   getClosestLineGroup(): LinesGroupSelection {
     return this.marks.lineGroups.filter(
       ([category]) =>
-        this.marks.config.stroke.color.values[this.getClosestPointIndex()] ===
-        category
+        this.marks.config.color.values[this.getClosestPointIndex()] === category
     );
   }
 
   getOtherLineGroups(): LinesGroupSelection {
     return this.marks.lineGroups.filter(
       ([category]) =>
-        this.marks.config.stroke.color.values[this.getClosestPointIndex()] !==
-        category
+        this.marks.config.color.values[this.getClosestPointIndex()] !== category
     );
   }
 
@@ -227,7 +225,11 @@ export class LinesEventsDirective<
   }
 
   protected _getClosestPointIndex(): number {
-    return least(this.lines.config.valueIndices, (i) =>
+    // In data order, so that if two points are equally close, the first in the data is chosen.
+    const drawnIndices = sort(
+      this.lines.config.lines.flatMap(([, indices]) => indices)
+    );
+    return least(drawnIndices, (i) =>
       this.getPointerDistanceFromPoint(
         this.lines.config.x.values[i],
         this.lines.config.y.values[i],
@@ -254,7 +256,7 @@ export class LinesEventsDirective<
     pointerX: number,
     pointerY: number
   ): boolean {
-    if (!this.lines.config.pointerDetectionRadius) {
+    if (!this.lines.config.spec.pointerDetectionRadius) {
       return true;
     } else {
       const cursorDistanceFromPoint = this.getPointerDistanceFromPoint(
@@ -263,7 +265,9 @@ export class LinesEventsDirective<
         pointerX,
         pointerY
       );
-      return cursorDistanceFromPoint < this.lines.config.pointerDetectionRadius;
+      return (
+        cursorDistanceFromPoint < this.lines.config.spec.pointerDetectionRadius
+      );
     }
   }
 

@@ -6,15 +6,27 @@ import {
   InjectionToken,
   ViewEncapsulation,
 } from '@angular/core';
-import { area, line, map, select, Transition } from 'd3';
+import { Area, area, Line, line, select, Transition } from 'd3';
 import { Selection } from 'd3-selection';
 import { BehaviorSubject, filter } from 'rxjs';
-import { ContinuousValue } from '../core/types/values';
-import { ValueUtilities } from '../core/utilities/values';
+import { requirePosition } from '../core/types/scale';
+import { DataValue } from '../core/types/values';
+import {
+  formatPositionValue,
+  scaleFitsPosition,
+} from '../data-dimensions/chart-position';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import { XyMarkScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
-import { LinesConfig, LinesMarkerDatum } from './config/lines-config';
+import {
+  LinesConfig,
+  LineSeries,
+  LinesMarkerDatum,
+} from './config/lines-config';
+import {
+  getDataFromCategory,
+  getLinesMarkerData,
+} from './config/resolve-lines';
 import { LinesInteractionOutput } from './events/lines-interaction-output';
 
 export type LinesGroupSelection = Selection<
@@ -24,7 +36,7 @@ export type LinesGroupSelection = Selection<
   unknown
 >;
 
-export type LinesGroupSelectionDatum = [string, number[]];
+export type LinesGroupSelectionDatum = LineSeries;
 
 export const LINES = new InjectionToken<LinesComponent<unknown>>(
   'LinesComponent'
@@ -60,12 +72,12 @@ export type MarkerSelection = Selection<
     { provide: LINES, useExisting: LinesComponent },
   ],
   host: {
-    '[class]': 'config.marksClass',
-    '[attr.stroke-linecap]': 'config.stroke.linecap',
-    '[attr.stroke-linejoin]': 'config.stroke.linejoin',
-    '[attr.stroke-width]': 'config.stroke.width',
-    '[attr.stroke-opacity]': 'config.stroke.opacity',
-    '[style.mix-blend-mode]': 'config.mixBlendMode',
+    '[class]': 'config.spec.marksClass',
+    '[attr.stroke-linecap]': 'config.spec.stroke.linecap',
+    '[attr.stroke-linejoin]': 'config.spec.stroke.linejoin',
+    '[attr.stroke-width]': 'config.spec.stroke.width',
+    '[attr.stroke-opacity]': 'config.spec.stroke.opacity',
+    '[style.mix-blend-mode]': 'config.spec.mixBlendMode',
     fill: 'none',
   },
 })
@@ -73,18 +85,16 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
   Datum,
   LinesConfig<Datum>
 > {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  line: (x: any[]) => any;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  lineArea: (x: any[]) => any;
+  line: Line<number>;
+  lineArea: Area<number>;
   lineGroups: LinesGroupSelection;
   lineLabelsRef: ElementRef<SVGSVGElement>;
   markerIndexAttr = 'index';
   markers: BehaviorSubject<MarkerSelection> = new BehaviorSubject(null);
   markers$ = this.markers.asObservable().pipe(filter((d) => !!d));
   override scales: {
-    color: ReturnType<LinesConfig<Datum>['stroke']['color']['getScale']>;
-  } & XyMarkScales<ContinuousValue, number> = {
+    color: LinesConfig<Datum>['color']['scale'];
+  } & XyMarkScales<DataValue, DataValue> = {
     x: undefined,
     y: undefined,
     color: undefined,
@@ -94,18 +104,18 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
 
   get class(): Record<LinesSvgElements, string> {
     return {
-      g: this.config.marksClass + '-group',
-      line: this.config.marksClass + '-line',
-      area: this.config.marksClass + '-area',
-      marker: this.config.marksClass + '-marker',
-      label: this.config.marksClass + '-label',
+      g: this.config.spec.marksClass + '-group',
+      line: this.config.spec.marksClass + '-line',
+      area: this.config.spec.marksClass + '-area',
+      marker: this.config.spec.marksClass + '-marker',
+      label: this.config.spec.marksClass + '-label',
     };
   }
 
   setChartScalesFromRanges(useTransition: boolean): void {
-    const x = this.config.x.getScaleFromRange(this.ranges.x);
-    const y = this.config.y.getScaleFromRange(this.ranges.y);
-    this.scales.color = this.config.stroke.color.getScale();
+    const x = this.config.x.scaleForRange(this.ranges.x);
+    const y = this.config.y.scaleForRange(this.ranges.y);
+    this.scales.color = this.config.color.scale;
     this.chartScales.updateScales({
       x,
       y,
@@ -113,54 +123,53 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
     });
   }
 
+  protected scalesFitConfig(): boolean {
+    return (
+      scaleFitsPosition(this.scales.x, this.config.x) &&
+      scaleFitsPosition(this.scales.y, this.config.y)
+    );
+  }
+
   drawMarks(): void {
     this.setLine();
     const transitionDuration = this.getTransitionDuration();
     this.drawLines(transitionDuration);
-    if (this.config.areaFills) {
+    if (this.config.spec.areaFills) {
       this.setAreaFunction();
       this.drawAreaFills(transitionDuration);
     }
-    if (this.config.pointMarkers) {
+    if (this.config.spec.pointMarkers) {
       this.drawPointMarkers(transitionDuration);
       this.updateMarkerElements();
     }
-    if (this.config.labelLines) {
+    if (this.config.spec.labelLines) {
       this.drawLineLabels();
     }
   }
 
   setLine(): void {
-    const isValid = map(this.config.data, this.isValidValue.bind(this));
-
-    this.line = line()
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .defined((i: any) => isValid[i] as boolean)
-      .curve(this.config.curve)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .x((i: any) => this.scales.x(this.config.x.values[i]))
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .y((i: any) => this.scales.y(this.config.y.values[i]));
+    this.line = line<number>()
+      .curve(this.config.spec.curve)
+      .x((i) => this.getX(i))
+      .y((i) => this.getY(i));
   }
 
   setAreaFunction(): void {
-    const isValid = map(this.config.data, this.isValidValue.bind(this));
-
-    this.lineArea = area()
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .defined((i: any) => isValid[i] as boolean)
-      .curve(this.config.curve)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .x((i: any) => this.scales.x(this.config.x.values[i]))
-      .y0(() => this.scales.y(0))
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .y1((i: any) => this.scales.y(this.config.y.values[i]));
+    this.lineArea = area<number>()
+      .curve(this.config.spec.curve)
+      .x((i) => this.getX(i))
+      .y0(() => requirePosition(this.scales.y, 0, 'Lines'))
+      .y1((i) => this.getY(i));
   }
 
-  isValidValue(d: Datum): boolean {
-    const xIsValid = this.config.x.isValidValue(this.config.x.valueAccessor(d));
-    const yIsValid = this.config.y.isValidValue(this.config.y.valueAccessor(d));
-    return xIsValid && yIsValid;
+  /** The x position of the datum at an index in `config.lines`. */
+  private getX(i: number): number {
+    return requirePosition(this.scales.x, this.config.x.values[i], 'Lines');
+  }
+
+  /** The y position of the datum at an index in `config.lines`. */
+  private getY(i: number): number {
+    return requirePosition(this.scales.y, this.config.y.values[i], 'Lines');
   }
 
   drawLines(transitionDuration: number): void {
@@ -172,8 +181,8 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
     this.lineGroups = select(this.elRef.nativeElement)
       .selectAll<SVGGElement, LinesGroupSelectionDatum>(`.${this.class.g}`)
       .data<LinesGroupSelectionDatum>(
-        this.config.linesD3Data,
-        this.config.linesKeyFunction
+        this.config.lines,
+        ([category]) => category
       )
       .join(
         (enter) => enter.append('g').attr('class', this.class.g),
@@ -191,25 +200,21 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
         (enter) =>
           enter
             .append('path')
-            .attr('class', ([category], i) =>
-              `${this.class.line} ${this.config.datumClass(this.config.getDataFromCategory(category)[0], i)}`.trim()
-            )
+            .attr('class', ([category], i) => this.getLineClass(category, i))
             .attr('stroke', ([category]) => this.scales.color(category))
-            .attr('stroke-dasharray', this.config.stroke.dasharray)
-            .attr('stroke-linecap', this.config.stroke.linecap)
-            .attr('stroke-linejoin', this.config.stroke.linejoin)
-            .attr('stroke-width', this.config.stroke.width)
+            .attr('stroke-dasharray', this.config.spec.stroke.dasharray)
+            .attr('stroke-linecap', this.config.spec.stroke.linecap)
+            .attr('stroke-linejoin', this.config.spec.stroke.linejoin)
+            .attr('stroke-width', this.config.spec.stroke.width)
             .attr('d', ([, lineData]) => this.line(lineData)),
         (update) =>
           update
-            .attr('class', ([category], i) =>
-              `${this.class.line} ${this.config.datumClass(this.config.getDataFromCategory(category)[0], i)}`.trim()
-            )
+            .attr('class', ([category], i) => this.getLineClass(category, i))
             .attr('stroke', ([category]) => this.scales.color(category))
-            .attr('stroke-dasharray', this.config.stroke.dasharray)
-            .attr('stroke-linecap', this.config.stroke.linecap)
-            .attr('stroke-linejoin', this.config.stroke.linejoin)
-            .attr('stroke-width', this.config.stroke.width)
+            .attr('stroke-dasharray', this.config.spec.stroke.dasharray)
+            .attr('stroke-linecap', this.config.spec.stroke.linecap)
+            .attr('stroke-linejoin', this.config.spec.stroke.linejoin)
+            .attr('stroke-width', this.config.spec.stroke.width)
             .call((update) =>
               update
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -218,6 +223,11 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
             ),
         (exit) => exit.remove()
       );
+  }
+
+  private getLineClass(category: string, i: number): string {
+    const [firstDatum] = getDataFromCategory(this.config, category);
+    return `${this.class.line} ${this.config.spec.datumClass(firstDatum, i)}`.trim();
   }
 
   drawAreaFills(transitionDuration: number): void {
@@ -239,17 +249,17 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
             .attr('fill', ([category, indices]) =>
               this.getAreaFill(category, indices)
             )
-            .attr('opacity', this.config.areaFills.opacity)
+            .attr('opacity', this.config.spec.areaFills.opacity)
             .attr('d', ([, lineData]) => this.lineArea(lineData))
             .attr('display', ([category]) =>
-              this.config.areaFills.display(category) ? null : 'none'
+              this.config.spec.areaFills.display(category) ? null : 'none'
             ),
         (update) =>
           update
             .attr('fill', ([category, indices]) =>
               this.getAreaFill(category, indices)
             )
-            .attr('opacity', this.config.areaFills.opacity)
+            .attr('opacity', this.config.spec.areaFills.opacity)
             .call((update) =>
               update
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -257,16 +267,16 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
                 .attr('d', ([, lineData]) => this.lineArea(lineData))
             )
             .attr('display', ([category]) =>
-              this.config.areaFills.display(category) ? null : 'none'
+              this.config.spec.areaFills.display(category) ? null : 'none'
             ),
         (exit) => exit.remove()
       );
   }
 
-  getAreaFill(category: string, lineDataIndices: number[]): string {
-    const firstPointInLine = this.config.data[lineDataIndices[0]];
-    if (this.config.areaFills.customFills) {
-      const fillDef = this.config.areaFills.customFills.find((def) =>
+  getAreaFill(category: string, lineDataIndices: readonly number[]): string {
+    const firstPointInLine = this.config.spec.data[lineDataIndices[0]];
+    if (this.config.spec.areaFills.customFills) {
+      const fillDef = this.config.spec.areaFills.customFills.find((def) =>
         def.shouldApply(firstPointInLine)
       );
       if (fillDef) {
@@ -275,8 +285,8 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
         return null;
       }
     }
-    if (this.config.areaFills.color) {
-      return this.config.areaFills.color(firstPointInLine);
+    if (this.config.spec.areaFills.color) {
+      return this.config.spec.areaFills.color(firstPointInLine);
     }
     return this.scales.color(category);
   }
@@ -290,34 +300,34 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
     this.lineGroups
       .selectAll<SVGCircleElement, LinesMarkerDatum>(`.${this.class.marker}`)
       .data<LinesMarkerDatum>(([, indices]) =>
-        this.config.getPointMarkersData(indices)
+        getLinesMarkerData(this.config, this.config.spec.pointMarkers, indices)
       )
       .join(
         (enter) =>
           enter
             .append('circle')
             .attr('class', (d) =>
-              `${this.class.marker} ${this.config.pointMarkers.datumClass(this.config.data[d.index], d.index)}`.trim()
+              `${this.class.marker} ${this.config.spec.pointMarkers.datumClass(this.config.spec.data[d.index], d.index)}`.trim()
             )
             .attr(this.markerIndexAttr, (d) => d.index)
-            .attr('cx', (d) => this.scales.x(this.config.x.values[d.index]))
-            .attr('cy', (d) => this.scales.y(this.config.y.values[d.index]))
-            .attr('r', this.config.pointMarkers.radius)
+            .attr('cx', (d) => this.getX(d.index))
+            .attr('cy', (d) => this.getY(d.index))
+            .attr('r', this.config.spec.pointMarkers.radius)
             .attr('fill', (d) =>
-              this.scales.color(this.config.stroke.color.values[d.index])
+              this.scales.color(this.config.color.values[d.index])
             )
             .style('display', (d) => d.display),
         (update) =>
           update
             .attr('fill', (d) =>
-              this.scales.color(this.config.stroke.color.values[d.index])
+              this.scales.color(this.config.color.values[d.index])
             )
             .call((update) =>
               update
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 .transition(t as any)
-                .attr('cx', (d) => this.scales.x(this.config.x.values[d.index]))
-                .attr('cy', (d) => this.scales.y(this.config.y.values[d.index]))
+                .attr('cx', (d) => this.getX(d.index))
+                .attr('cy', (d) => this.getY(d.index))
             ),
         (exit) => exit.remove()
       );
@@ -342,31 +352,19 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
             .attr('class', this.class.label)
             .attr('text-anchor', 'end')
             .attr('fill', (d) =>
-              this.scales.color(this.config.stroke.color.values[d.index])
+              this.scales.color(this.config.color.values[d.index])
             )
-            .attr(
-              'x',
-              (d) => `${this.scales.x(this.config.x.values[d.index]) - 4}px`
-            )
-            .attr(
-              'y',
-              (d) => `${this.scales.y(this.config.y.values[d.index]) - 12}px`
-            )
-            .text((d) => this.config.lineLabelsFormat(d.category)),
+            .attr('x', (d) => `${this.getX(d.index) - 4}px`)
+            .attr('y', (d) => `${this.getY(d.index) - 12}px`)
+            .text((d) => this.config.spec.lineLabelsFormat(d.category)),
         (update) =>
           update
             .attr('fill', (d) =>
-              this.scales.color(this.config.stroke.color.values[d.index])
+              this.scales.color(this.config.color.values[d.index])
             )
-            .attr(
-              'x',
-              (d) => `${this.scales.x(this.config.x.values[d.index]) - 4}px`
-            )
-            .attr(
-              'y',
-              (d) => `${this.scales.y(this.config.y.values[d.index]) - 12}px`
-            )
-            .text((d) => this.config.lineLabelsFormat(d.category)),
+            .attr('x', (d) => `${this.getX(d.index) - 4}px`)
+            .attr('y', (d) => `${this.getY(d.index) - 12}px`)
+            .text((d) => this.config.spec.lineLabelsFormat(d.category)),
         (exit) => exit.remove()
       );
   }
@@ -385,25 +383,17 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
     LinesInteractionOutput<Datum>,
     'type' | 'fromAnchor' | 'customPosition' | 'defaultPosition'
   > {
-    const datum = this.config.data[datumIndex];
+    const datum = this.config.spec.data[datumIndex];
+    const category = this.config.color.values[datumIndex];
     return {
       datum,
-      color: this.scales.color(this.config.stroke.color.valueAccessor(datum)),
+      color: this.scales.color(category),
       values: {
-        strokeColor: this.config.stroke.color.valueAccessor(datum),
-        x: this.config.x.formatFunction
-          ? ValueUtilities.customFormat(datum, this.config.x.formatFunction)
-          : ValueUtilities.d3Format(
-              this.config.x.valueAccessor(datum),
-              this.config.x.formatSpecifier
-            ),
-        y: this.config.y.formatFunction
-          ? ValueUtilities.customFormat(datum, this.config.y.formatFunction)
-          : ValueUtilities.d3Format(
-              this.config.y.valueAccessor(datum),
-              this.config.y.formatSpecifier
-            ),
+        strokeColor: category,
+        x: formatPositionValue(this.config.spec.x, datum, datumIndex),
+        y: formatPositionValue(this.config.spec.y, datum, datumIndex),
       },
+      // Not `requirePosition`, because a custom action can ask for a datum that is not drawn.
       anchor: {
         x: this.scales.x(this.config.x.values[datumIndex]),
         y: this.scales.y(this.config.y.values[datumIndex]),

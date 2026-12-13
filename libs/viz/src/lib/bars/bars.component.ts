@@ -140,15 +140,7 @@ export class BarsComponent<
     });
   }
 
-  /**
-   * Draws nothing if the chart's scales do not fit the config. This happens when two primary
-   *  marks share a chart and both configs change: the first mark updates the scales before the
-   *  second has its new config. The second mark draws once it has set scales from that config.
-   */
   drawMarks(): void {
-    if (!this.scalesFitConfig()) {
-      return;
-    }
     const transitionDuration = this.getTransitionDuration();
     this.bandSlots = getBandSlots(
       this.config.layout,
@@ -166,7 +158,7 @@ export class BarsComponent<
   }
 
   /** Whether the ordinal scale is a band or point scale with a position for every bar. */
-  private scalesFitConfig(): boolean {
+  protected scalesFitConfig(): boolean {
     const { ordinal, valueIndices } = this.config;
     return (
       this.ordinalScale.bandwidth !== undefined &&

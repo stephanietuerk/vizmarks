@@ -11,8 +11,8 @@ export class LinesMarkerClickEmitTooltipData<Datum> implements EventAction<
       .getClosestMarker()
       .attr('r', (): number => {
         const r =
-          host.marks.config.pointMarkers.radius +
-          host.marks.config.pointMarkers.growByOnHover;
+          host.marks.config.spec.pointMarkers.radius +
+          host.marks.config.spec.pointMarkers.growByOnHover;
         return r;
       })
       .raise();
@@ -22,7 +22,7 @@ export class LinesMarkerClickEmitTooltipData<Datum> implements EventAction<
   onEnd(host: LinesHost<Datum>) {
     host
       .getClosestMarker()
-      .attr('r', (): number => host.marks.config.pointMarkers.radius);
+      .attr('r', (): number => host.marks.config.spec.pointMarkers.radius);
     host.resumeOtherActions(EventType.Click);
     host.emitInteractionOutput(null);
   }

@@ -1,6 +1,7 @@
 import { safeAssign } from 'vizmarks-app-kit';
+import { schemeTableau10 } from 'd3';
 import { OrdinalVisualValueDimensionBuilder } from '../../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-builder';
-import { LinesStroke } from './lines-stroke';
+import { LinesStrokeSpec } from './lines-stroke';
 
 const DEFAULT = {
   _dasharray: 'none',
@@ -115,16 +116,19 @@ export class LinesStrokeBuilder<Datum> {
   /**
    * @internal This function is for internal use only and should never be called by the user.
    */
-  _build(): LinesStroke<Datum> {
+  _build(): LinesStrokeSpec<Datum> {
     this.validateBuilder();
-    return new LinesStroke<Datum>({
-      color: this.colorDimensionBuilder._build('Lines Stroke Color'),
+    return {
+      color: this.colorDimensionBuilder._buildSpec('Lines Stroke Color', {
+        range: schemeTableau10,
+        valueAccessor: () => '',
+      }),
       dasharray: this._dasharray,
       linecap: this._linecap,
       linejoin: this._linejoin,
       opacity: this._opacity,
       width: this._width,
-    });
+    };
   }
 
   validateBuilder(): void {

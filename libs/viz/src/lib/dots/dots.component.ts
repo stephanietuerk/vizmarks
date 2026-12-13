@@ -123,6 +123,12 @@ export class DotsComponent<Datum> extends VicXyPrimaryMarks<
     });
   }
 
+  // Placeholder, so a draw is never skipped. Replaced with a check of the x and y scales when
+  //  dots get a resolved config (PR 4 of the config rollout).
+  protected scalesFitConfig(): boolean {
+    return true;
+  }
+
   drawMarks(): void {
     const transitionDuration = this.getTransitionDuration();
     this.drawDots(transitionDuration);

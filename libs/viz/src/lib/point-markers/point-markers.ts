@@ -1,13 +1,7 @@
-import { safeAssign } from 'vizmarks-app-kit';
-import { PointMarkersOptions } from './point-markers-options';
-
-export class PointMarkers<Datum> implements PointMarkersOptions<Datum> {
+/** What the user asked for of the markers that are drawn for each datum. */
+export interface PointMarkers<Datum> {
   readonly datumClass: (d: Datum, i: number) => string;
   readonly display: (d: Datum) => boolean;
   readonly growByOnHover: number;
   readonly radius: number;
-
-  constructor(options: PointMarkersOptions<Datum>) {
-    safeAssign(this, options);
-  }
 }
