@@ -19,7 +19,7 @@ export abstract class CalculatedBinsAttributeDataDimensionBuilder<
   }
 
   /**
-   * OPTIONAL. A function that will be used to create a new range for the attribute data scale if the number of values in the range does not match the number of bins.
+   * OPTIONAL. A function that will be used to create a new range for the attribute data scale if there are fewer values in the range than there are bins.
    *
    * @default interpolateLab
    */

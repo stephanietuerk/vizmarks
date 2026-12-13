@@ -1,11 +1,6 @@
-import {
-  extent,
-  InterpolatorFactory,
-  range,
-  ScaleLinear,
-  scaleLinear,
-} from 'd3';
+import { InterpolatorFactory } from 'd3';
 import { AttributeDataDimension } from '../attribute-data/attribute-data-dimension';
+import { createBinRange } from '../attribute-data/bin-range';
 
 export abstract class CalculatedBinsAttributeDataDimension<
   Datum,
@@ -17,9 +12,10 @@ export abstract class CalculatedBinsAttributeDataDimension<
 
   protected setRange(): void {
     if (this.shouldCalculateBinColors(this.calculatedNumBins, this.range)) {
-      const binIndicies = range(this.calculatedNumBins);
-      this.range = binIndicies.map((i) =>
-        this.getColorGenerator(binIndicies)(i)
+      this.range = createBinRange(
+        this.range,
+        this.calculatedNumBins,
+        this.interpolator
       );
     }
   }
@@ -29,14 +25,5 @@ export abstract class CalculatedBinsAttributeDataDimension<
     range: RangeValue[]
   ): boolean {
     return numBins > 1 && range.length !== numBins;
-  }
-
-  private getColorGenerator(
-    binIndicies: number[]
-  ): ScaleLinear<RangeValue, RangeValue> {
-    return scaleLinear<RangeValue>()
-      .domain(extent(binIndicies))
-      .range(this.range)
-      .interpolate(this.interpolator);
   }
 }

@@ -75,6 +75,20 @@ describe('VicEqualValuesAttributeDataDimension', () => {
     });
   });
 
+  describe('integration: setRange', () => {
+    it('uses every color of the default range if there are more bins than colors', () => {
+      dimension = new EqualValueRangesBinsBuilder<any>()
+        .numBins(5)
+        .valueAccessor((d) => d)
+        ._build();
+      dimension.setPropertiesFromData([0, 10]);
+      expect(dimension.range.length).toEqual(5);
+      expect(dimension.range[0]).toEqual('rgb(255, 255, 255)');
+      expect(dimension.range[2]).toEqual('rgb(255, 192, 203)');
+      expect(dimension.range[4]).toEqual('rgb(255, 0, 0)');
+    });
+  });
+
   describe('integration: getScale', () => {
     let scale: any;
     beforeEach(() => {

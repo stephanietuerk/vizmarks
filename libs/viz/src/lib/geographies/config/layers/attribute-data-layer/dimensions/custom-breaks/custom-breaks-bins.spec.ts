@@ -79,6 +79,16 @@ describe('VicCustomBreaksAttributeDataDimension', () => {
       dimension.setPropertiesFromData();
       expect(dimension.range[1]).toEqual('rgb(128, 128, 128)');
     });
+    it('uses every color of the range if there are more bins than colors', () => {
+      dimension = new CustomBreaksBinsAttributeDataDimensionBuilder<any>()
+        .breakValues([0, 1, 2, 3, 4, 5])
+        .range(['white', 'pink', 'red'])
+        .valueAccessor((d) => d)
+        ._build();
+      dimension.setPropertiesFromData();
+      expect(dimension.range[2]).toEqual('rgb(255, 192, 203)');
+      expect(dimension.range[4]).toEqual('rgb(255, 0, 0)');
+    });
     it('creates one color per bin from the default range if none is provided', () => {
       dimension = new CustomBreaksBinsAttributeDataDimensionBuilder<any>()
         .breakValues([0, 1, 2, 3])
