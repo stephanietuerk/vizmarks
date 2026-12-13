@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { interpolateRgb } from 'd3';
 import { CustomBreaksBinsAttributeDataDimension } from './custom-breaks-bins';
 import { CustomBreaksBinsAttributeDataDimensionBuilder } from './custom-breaks-bins-builder';
 
@@ -47,6 +48,46 @@ describe('VicCustomBreaksAttributeDataDimension', () => {
       (dimension as any).breakValues = [0, 2, 5, 10, 50];
       (dimension as any).setNumBins();
       expect((dimension as any).calculatedNumBins).toEqual(4);
+    });
+  });
+
+  describe('integration: setRange', () => {
+    it('keeps the user-provided range if it has one value per bin', () => {
+      dimension.setPropertiesFromData();
+      expect(dimension.range).toEqual(['red', 'blue', 'yellow', 'green']);
+    });
+    it('creates one color per bin with interpolateLab by default', () => {
+      dimension = new CustomBreaksBinsAttributeDataDimensionBuilder<any>()
+        .breakValues([0, 1, 2, 3])
+        .range(['black', 'white'])
+        .valueAccessor((d) => d)
+        ._build();
+      dimension.setPropertiesFromData();
+      expect(dimension.range).toEqual([
+        'rgb(0, 0, 0)',
+        'rgb(119, 119, 119)',
+        'rgb(255, 255, 255)',
+      ]);
+    });
+    it('creates one color per bin with the user-provided interpolator', () => {
+      dimension = new CustomBreaksBinsAttributeDataDimensionBuilder<any>()
+        .breakValues([0, 1, 2, 3])
+        .range(['black', 'white'])
+        .interpolator(interpolateRgb)
+        .valueAccessor((d) => d)
+        ._build();
+      dimension.setPropertiesFromData();
+      expect(dimension.range[1]).toEqual('rgb(128, 128, 128)');
+    });
+    it('creates one color per bin from the default range if none is provided', () => {
+      dimension = new CustomBreaksBinsAttributeDataDimensionBuilder<any>()
+        .breakValues([0, 1, 2, 3])
+        .valueAccessor((d) => d)
+        ._build();
+      dimension.setPropertiesFromData();
+      expect(dimension.range.length).toEqual(3);
+      expect(dimension.range[0]).toEqual('rgb(255, 255, 255)');
+      expect(dimension.range[2]).toEqual('rgb(112, 128, 144)');
     });
   });
 

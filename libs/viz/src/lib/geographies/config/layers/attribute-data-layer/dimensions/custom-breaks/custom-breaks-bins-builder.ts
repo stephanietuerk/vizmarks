@@ -1,5 +1,5 @@
 import { safeAssign } from 'vizmarks-app-kit';
-import { interpolateLab, scaleThreshold } from 'd3';
+import { interpolateLab, InterpolatorFactory, scaleThreshold } from 'd3';
 import { AttributeDataDimensionBuilder } from '../attribute-data/attribute-data-dimension-builder';
 import { CustomBreaksBinsAttributeDataDimension } from './custom-breaks-bins';
 import { CustomBreaksScaleFactory } from './custom-breaks-bins-options';
@@ -7,6 +7,7 @@ import { CustomBreaksScaleFactory } from './custom-breaks-bins-options';
 const DEFAULT = {
   _interpolator: interpolateLab,
   _nullColor: 'whitesmoke',
+  _range: ['white', 'slategray'],
   _scale: scaleThreshold,
 };
 
@@ -16,6 +17,7 @@ export class CustomBreaksBinsAttributeDataDimensionBuilder<
 > extends AttributeDataDimensionBuilder<Datum, number, RangeValue> {
   private _breakValues: number[];
   private _formatSpecifier: string;
+  private _interpolator: InterpolatorFactory<RangeValue, RangeValue>;
   private _scale: CustomBreaksScaleFactory<RangeValue>;
 
   constructor() {
@@ -49,6 +51,18 @@ export class CustomBreaksBinsAttributeDataDimensionBuilder<
    */
   formatSpecifier(formatSpecifier: string): this {
     this._formatSpecifier = formatSpecifier;
+    return this;
+  }
+
+  /**
+   * OPTIONAL. A function that will be used to create a new range for the attribute data scale if there are fewer values in the range than there are bins.
+   *
+   * @default interpolateLab
+   */
+  interpolator(
+    interpolator: InterpolatorFactory<RangeValue, RangeValue>
+  ): this {
+    this._interpolator = interpolator;
     return this;
   }
 

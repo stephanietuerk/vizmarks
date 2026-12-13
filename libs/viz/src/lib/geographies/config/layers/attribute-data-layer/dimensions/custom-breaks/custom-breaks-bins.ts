@@ -1,5 +1,5 @@
 import { safeAssign } from 'vizmarks-app-kit';
-import { range, scaleLinear, ScaleThreshold } from 'd3';
+import { InterpolatorFactory, range, scaleLinear, ScaleThreshold } from 'd3';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import { AttributeDataDimension } from '../attribute-data/attribute-data-dimension';
 import {
@@ -26,6 +26,7 @@ export class CustomBreaksBinsAttributeDataDimension<
   private calculatedNumBins: number;
   private calculatedDomain: number[];
   readonly formatSpecifier: string;
+  interpolator: InterpolatorFactory<RangeValue, RangeValue>;
   scale: CustomBreaksScaleFactory<RangeValue>;
 
   constructor(
@@ -70,7 +71,8 @@ export class CustomBreaksBinsAttributeDataDimension<
     if (this.range.length < this.calculatedNumBins) {
       const scale = scaleLinear<RangeValue>()
         .domain([0, this.calculatedNumBins - 1])
-        .range(this.range);
+        .range(this.range)
+        .interpolate(this.interpolator);
       this.range = range(this.calculatedNumBins).map((i) => scale(i));
     }
   }

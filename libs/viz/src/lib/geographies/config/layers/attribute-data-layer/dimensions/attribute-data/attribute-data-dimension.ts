@@ -1,4 +1,3 @@
-import { InterpolatorFactory } from 'd3';
 import { AttributeScale } from '../../../../../../core/types/scale';
 import { DataValue } from '../../../../../../core/types/values';
 import { DataDimension } from '../../../../../../data-dimensions/dimension';
@@ -19,7 +18,6 @@ export abstract class AttributeDataDimension<
   implements AttributeDataDimensionOptions<Datum, AttributeValue, RangeValue>
 {
   binType: BinStrategy;
-  interpolator: InterpolatorFactory<RangeValue, RangeValue>;
   nullColor: string;
   range: RangeValue[];
 

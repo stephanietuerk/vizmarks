@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { interpolateLab, interpolateRgb } from 'd3';
+import { interpolateLab, interpolateRgb, scaleLinear, scaleSqrt } from 'd3';
 import { NoBinsAttributeDataDimensionBuilder } from '../../geographies/config/layers/attribute-data-layer/dimensions/no-bins/no-bins-builder';
 import { ContinuousLegendComponent } from './continuous-legend.component';
 
@@ -45,12 +45,14 @@ describe('ContinuousLegendComponent', () => {
   describe('integration: drawLinearGradient', () => {
     function getMiddlePixel(
       orientation: 'horizontal' | 'vertical',
-      interpolator: typeof interpolateLab
+      interpolator: typeof interpolateLab,
+      scale: typeof scaleLinear | typeof scaleSqrt = scaleLinear
     ): number[] {
       component.config = new NoBinsAttributeDataDimensionBuilder<number>()
         .valueAccessor((d) => d)
         .range(['black', 'white'])
         .interpolator(interpolator)
+        .scale(scale)
         ._build();
       component.config.setPropertiesFromData([0, 100]);
       component.scale = component.config.getScale();
@@ -77,6 +79,12 @@ describe('ContinuousLegendComponent', () => {
         );
         getMiddlePixel(orientation, interpolateRgb).forEach((channel) =>
           expect(Math.abs(channel - 128)).toBeLessThan(4)
+        );
+      });
+      it(`draws the ${orientation} gradient with the scale of the config`, () => {
+        // The square root scale maps the middle of the domain to about 0.71 of the range.
+        getMiddlePixel(orientation, interpolateRgb, scaleSqrt).forEach(
+          (channel) => expect(Math.abs(channel - 180)).toBeLessThan(4)
         );
       });
     });
