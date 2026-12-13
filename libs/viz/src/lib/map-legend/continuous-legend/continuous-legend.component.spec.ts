@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { interpolateLab, interpolateRgb } from 'd3';
+import { NoBinsAttributeDataDimensionBuilder } from '../../geographies/config/layers/attribute-data-layer/dimensions/no-bins/no-bins-builder';
 import { ContinuousLegendComponent } from './continuous-legend.component';
 
 describe('ContinuousLegendComponent', () => {
@@ -37,6 +39,46 @@ describe('ContinuousLegendComponent', () => {
     it('calls drawLinearGradient once', () => {
       component.ngOnChanges();
       expect(component.drawLinearGradient).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('integration: drawLinearGradient', () => {
+    function getMiddlePixel(
+      orientation: 'horizontal' | 'vertical',
+      interpolator: typeof interpolateLab
+    ): number[] {
+      component.config = new NoBinsAttributeDataDimensionBuilder<number>()
+        .valueAccessor((d) => d)
+        .range(['black', 'white'])
+        .interpolator(interpolator)
+        ._build();
+      component.config.setPropertiesFromData([0, 100]);
+      component.scale = component.config.getScale();
+      component.orientation = orientation;
+      component.width = 200;
+      component.height = 200;
+      component.ngOnChanges();
+      const canvas = component.canvasRef.nativeElement;
+      const { data } = canvas
+        .getContext('2d')
+        .getImageData(
+          Math.floor(canvas.width / 2),
+          Math.floor(canvas.height / 2),
+          1,
+          1
+        );
+      return Array.from(data.slice(0, 3));
+    }
+    (['horizontal', 'vertical'] as const).forEach((orientation) => {
+      it(`draws the ${orientation} gradient with the interpolator of the config`, () => {
+        // Halfway from black to white is about 119 in Lab and 128 in RGB.
+        getMiddlePixel(orientation, interpolateLab).forEach((channel) =>
+          expect(Math.abs(channel - 119)).toBeLessThan(4)
+        );
+        getMiddlePixel(orientation, interpolateRgb).forEach((channel) =>
+          expect(Math.abs(channel - 128)).toBeLessThan(4)
+        );
+      });
     });
   });
 

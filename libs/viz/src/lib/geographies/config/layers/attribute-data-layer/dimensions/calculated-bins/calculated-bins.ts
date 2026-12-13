@@ -1,4 +1,4 @@
-import { extent, range, scaleLinear } from 'd3';
+import { extent, range, ScaleLinear, scaleLinear } from 'd3';
 import { AttributeDataDimension } from '../attribute-data/attribute-data-dimension';
 
 export abstract class CalculatedBinsAttributeDataDimension<
@@ -24,8 +24,9 @@ export abstract class CalculatedBinsAttributeDataDimension<
     return numBins > 1 && range.length !== numBins;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private getColorGenerator(binIndicies: number[]): any {
+  private getColorGenerator(
+    binIndicies: number[]
+  ): ScaleLinear<RangeValue, RangeValue> {
     return scaleLinear<RangeValue>()
       .domain(extent(binIndicies))
       .range(this.range)

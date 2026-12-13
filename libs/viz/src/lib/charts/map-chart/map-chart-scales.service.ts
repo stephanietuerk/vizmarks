@@ -1,11 +1,16 @@
 import { Injectable, NgZone, inject, signal, untracked } from '@angular/core';
 import { BehaviorSubject, Observable, map } from 'rxjs';
+import { AttributeScale } from '../../core/types/scale';
 import { VicAttributeDataDimensionConfig } from '../../geographies/config/layers/attribute-data-layer/dimensions/attribute-data-bin-types';
 
 export interface MapChartAttributeProperties<Datum> {
   config: VicAttributeDataDimensionConfig<Datum>;
+  /**
+   * The value type is erased because the service does not know which values a map's attribute
+   *  data has. Consumers narrow it where they do know, as legends do.
+   */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  scale: any;
+  scale: AttributeScale<any, string>;
 }
 
 /**

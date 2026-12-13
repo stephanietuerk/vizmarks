@@ -107,7 +107,7 @@ describe('GeographiesComponent', () => {
       spyOn(
         component.config.attributeDataLayer.attributeDimension,
         'getScale'
-      ).and.returnValue('attribute data scale');
+      ).and.returnValue('attribute data scale' as any);
     });
     it('calls getScale once', () => {
       component.updateChartAttributeProperties();

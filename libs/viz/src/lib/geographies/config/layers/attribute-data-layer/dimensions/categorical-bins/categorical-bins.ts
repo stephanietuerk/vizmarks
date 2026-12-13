@@ -1,7 +1,11 @@
 import { safeAssign } from 'vizmarks-app-kit';
+import { ScaleOrdinal } from 'd3';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import { AttributeDataDimension } from '../attribute-data/attribute-data-dimension';
-import { CategoricalBinsOptions } from './categorical-bins-options';
+import {
+  CategoricalBinsOptions,
+  CategoricalBinsScaleFactory,
+} from './categorical-bins-options';
 
 /**
  * Configuration object for attribute data that is categorical.
@@ -12,12 +16,13 @@ export class CategoricalBinsAttributeDataDimension<
   Datum,
   RangeValue extends string | number = string,
 >
-  extends AttributeDataDimension<Datum, string>
-  implements CategoricalBinsOptions<Datum, string>
+  extends AttributeDataDimension<Datum, string, RangeValue>
+  implements CategoricalBinsOptions<Datum, RangeValue>
 {
   override readonly binType: BinStrategy.categorical;
   calculatedDomain: string[];
   readonly domain: string[];
+  scale: CategoricalBinsScaleFactory<RangeValue>;
   override interpolator: never;
 
   constructor(options: CategoricalBinsOptions<Datum, RangeValue>) {
@@ -45,7 +50,7 @@ export class CategoricalBinsAttributeDataDimension<
     this.range = this.range.slice(0, this.calculatedDomain.length);
   }
 
-  getScale() {
+  getScale(): ScaleOrdinal<string, RangeValue | string, string> {
     return this.scale()
       .domain(this.calculatedDomain)
       .range(this.range)

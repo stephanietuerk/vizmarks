@@ -1,5 +1,14 @@
-import { scaleBand, scaleLinear, scalePoint, scaleUtc } from 'd3';
-import { getBandwidth } from './scale';
+import {
+  scaleBand,
+  scaleLinear,
+  scaleOrdinal,
+  scalePoint,
+  scaleQuantile,
+  scaleQuantize,
+  scaleThreshold,
+  scaleUtc,
+} from 'd3';
+import { getBandwidth, getInvertExtent } from './scale';
 
 describe('getBandwidth()', () => {
   it('returns the bandwidth of a band scale', () => {
@@ -20,5 +29,36 @@ describe('getBandwidth()', () => {
   it('throws an error that names a band scale if given a time scale', () => {
     const scale = scaleUtc([new Date(0), new Date(1)], [0, 100]);
     expect(() => getBandwidth(scale)).toThrowError(/Expected a band scale/);
+  });
+});
+
+describe('getInvertExtent()', () => {
+  it('returns the extent of a range value for a quantize scale', () => {
+    const scale = scaleQuantize([0, 10], ['red', 'blue']);
+    expect(getInvertExtent(scale, 'blue')).toEqual([5, 10]);
+  });
+
+  it('returns the extent of a range value for a quantile scale', () => {
+    const scale = scaleQuantile([0, 2, 4, 6], ['red', 'blue']);
+    expect(getInvertExtent(scale, 'red')).toEqual([0, 3]);
+  });
+
+  it('returns an extent with an undefined bound for the first range value of a threshold scale', () => {
+    const scale = scaleThreshold([5], ['red', 'blue']);
+    expect(getInvertExtent(scale, 'red')).toEqual([undefined, 5]);
+  });
+
+  it('throws an error that names the expected scales if given a linear scale', () => {
+    const scale = scaleLinear([0, 1], ['red', 'blue']);
+    expect(() => getInvertExtent(scale, 'red')).toThrowError(
+      /Expected a quantize, quantile or threshold scale/
+    );
+  });
+
+  it('throws an error that names the expected scales if given an ordinal scale', () => {
+    const scale = scaleOrdinal(['a', 'b'], ['red', 'blue']);
+    expect(() => getInvertExtent(scale, 'red')).toThrowError(
+      /Expected a quantize, quantile or threshold scale/
+    );
   });
 });

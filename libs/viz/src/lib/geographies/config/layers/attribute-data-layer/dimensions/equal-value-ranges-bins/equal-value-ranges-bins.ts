@@ -1,8 +1,11 @@
 import { safeAssign } from 'vizmarks-app-kit';
-import { extent } from 'd3';
+import { extent, ScaleQuantize } from 'd3';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import { CalculatedBinsAttributeDataDimension } from '../calculated-bins/calculated-bins';
-import { EqualValueRangesAttributeDataDimensionOptions } from './equal-value-ranges-bins-options';
+import {
+  EqualValueRangesAttributeDataDimensionOptions,
+  EqualValueRangesScaleFactory,
+} from './equal-value-ranges-bins-options';
 
 /**
  * Configuration object for attribute data that is quantitative and will be binned into equal value ranges. For example, if the data is [0, 1, 2, 4, 60, 100] and numBins is 2, the bin ranges will be [0, 49] and [50, 100].
@@ -20,6 +23,7 @@ export class EqualValueRangesAttributeDataDimension<
   private calculatedDomain: [number, number];
   readonly domain: [number, number];
   readonly numBins: number;
+  scale: EqualValueRangesScaleFactory<RangeValue>;
 
   constructor(
     options: EqualValueRangesAttributeDataDimensionOptions<Datum, RangeValue>
@@ -80,7 +84,7 @@ export class EqualValueRangesAttributeDataDimension<
     return validated;
   }
 
-  getScale() {
+  getScale(): ScaleQuantize<RangeValue | string, string> {
     return this.scale()
       .domain(this.calculatedDomain)
       .range(this.range)

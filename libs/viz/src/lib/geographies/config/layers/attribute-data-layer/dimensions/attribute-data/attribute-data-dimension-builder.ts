@@ -1,3 +1,4 @@
+import { InterpolatorFactory } from 'd3';
 import { DataValue } from '../../../../../../core/types/values';
 import { DataDimensionBuilder } from '../../../../../../data-dimensions/dimension-builder';
 
@@ -6,12 +7,9 @@ export abstract class AttributeDataDimensionBuilder<
   AttributeValue extends DataValue,
   RangeValue extends string | number = string,
 > extends DataDimensionBuilder<Datum, AttributeValue> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  protected _interpolator: (...args: any) => any;
+  protected _interpolator: InterpolatorFactory<RangeValue, RangeValue>;
   protected _nullColor: string;
   protected _range: RangeValue[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  protected _scale: (...args: any) => string;
 
   /**
    * OPTIONAL. For binned dimensions, a function that will be used to create the a new range for the attribute data scale if the user's specified numBins is greater than the values in the user's specified range.
@@ -20,8 +18,9 @@ export abstract class AttributeDataDimensionBuilder<
    *
    * @default interpolateLab
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  interpolator(interpolator: (...args: any) => any): this {
+  interpolator(
+    interpolator: InterpolatorFactory<RangeValue, RangeValue>
+  ): this {
     this._interpolator = interpolator;
     return this;
   }
@@ -45,21 +44,6 @@ export abstract class AttributeDataDimensionBuilder<
    */
   range(range: RangeValue[]): this {
     this._range = range;
-    return this;
-  }
-
-  /**
-   * A function that will be used to create the scale for the attribute data.
-   *
-   * @default scaleOrdinal for Categorical Bins
-   * @default scaleThreshold for Custom Breaks Bins (cannot be overridden)
-   * @default scaleQuantile for Equal Frequencies Bins
-   * @default scaleQuantize for Equal Value Ranges Bins
-   * @default scaleLinear for No Bins
-   */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  scale(scale: (...args: any) => string): this {
-    this._scale = scale;
     return this;
   }
 }

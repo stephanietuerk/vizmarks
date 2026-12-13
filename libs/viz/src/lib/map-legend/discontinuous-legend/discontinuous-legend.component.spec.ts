@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { scaleQuantize } from 'd3';
+import { scaleLinear, scaleQuantize } from 'd3';
 import { BinStrategy } from '../../geographies/config/layers/attribute-data-layer/dimensions/attribute-data-bin-enums';
 import { CategoricalBinsAttributeDataDimension } from '../../geographies/config/layers/attribute-data-layer/dimensions/categorical-bins/categorical-bins';
 import { CategoricalBinsOptions } from '../../geographies/config/layers/attribute-data-layer/dimensions/categorical-bins/categorical-bins-options';
@@ -43,6 +43,14 @@ describe('DiscontinuousLegendComponent', () => {
       component.config.range = ['white', 'gray', 'black'];
       component.scale = scaleQuantize([0, 99], ['white', 'gray', 'black']);
       expect(component.getValuesFromScale()).toEqual([0, 33, 66, 99]);
+    });
+    it('integration: should throw an error that names the expected scales if the scale does not have extents', () => {
+      component.config = {} as any;
+      component.config.range = ['white', 'black'];
+      component.scale = scaleLinear([0, 99], ['white', 'black']);
+      expect(() => component.getValuesFromScale()).toThrowError(
+        /Expected a quantize, quantile or threshold scale/
+      );
     });
   });
 

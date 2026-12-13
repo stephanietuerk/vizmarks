@@ -1,6 +1,7 @@
 import { safeAssign } from 'vizmarks-app-kit';
 import { InternMap, select } from 'd3';
 import { Geometry, MultiPolygon, Polygon } from 'geojson';
+import { AttributeScale } from '../../../../core/types/scale';
 import { FillUtilities } from '../../../../core/utilities/fill-utilities';
 import { ValueUtilities } from '../../../../core/utilities/values';
 import { FillDefinition } from '../../../../fill-definitions/fill-definitions';
@@ -11,6 +12,7 @@ import {
 } from '../geographies-layer/geographies-layer';
 import { GeographiesAttributeDataLayerOptions } from './attribute-data-layer-options';
 import { BinStrategy } from './dimensions/attribute-data-bin-enums';
+import { VicAttributeDataDimensionConfig } from './dimensions/attribute-data-bin-types';
 import { CategoricalBinsAttributeDataDimension } from './dimensions/categorical-bins/categorical-bins';
 import { CustomBreaksBinsAttributeDataDimension } from './dimensions/custom-breaks/custom-breaks-bins';
 import { EqualFrequenciesAttributeDataDimension } from './dimensions/equal-frequencies-bins/equal-frequencies-bins';
@@ -38,8 +40,9 @@ export class GeographiesAttributeDataLayer<
     | EqualValueRangesAttributeDataDimension<Datum>
     | EqualFrequenciesAttributeDataDimension<Datum>
     | CustomBreaksBinsAttributeDataDimension<Datum>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  attributeScale: any;
+  attributeScale: ReturnType<
+    VicAttributeDataDimensionConfig<Datum>['getScale']
+  >;
   attributeValuesByGeographyIndex: InternMap<string, string | number>;
   readonly customFills: FillDefinition<Datum>[];
   readonly data: Datum[];
@@ -112,7 +115,12 @@ export class GeographiesAttributeDataLayer<
 
   getAttributeFill(geographyIndex: string): string {
     const dataValue = this.attributeValuesByGeographyIndex.get(geographyIndex);
-    return this.attributeScale(dataValue);
+    // The attribute dimension supplies both the scale and the values passed to it, so the two always match.
+    const scale = this.attributeScale as AttributeScale<
+      string | number,
+      string
+    >;
+    return scale(dataValue);
   }
 
   getTooltipData(path: SVGPathElement): GeographiesTooltipDatum<Datum> {

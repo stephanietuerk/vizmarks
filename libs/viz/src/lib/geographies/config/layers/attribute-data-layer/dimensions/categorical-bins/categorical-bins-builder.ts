@@ -2,6 +2,7 @@ import { safeAssign } from 'vizmarks-app-kit';
 import { scaleOrdinal } from 'd3';
 import { AttributeDataDimensionBuilder } from '../attribute-data/attribute-data-dimension-builder';
 import { CategoricalBinsAttributeDataDimension } from './categorical-bins';
+import { CategoricalBinsScaleFactory } from './categorical-bins-options';
 
 const DEFAULT = {
   _nullColor: 'whitesmoke',
@@ -13,8 +14,9 @@ const DEFAULT = {
 export class CategoricalBinsBuilder<
   Datum,
   RangeValue extends string | number = string,
-> extends AttributeDataDimensionBuilder<Datum, RangeValue> {
+> extends AttributeDataDimensionBuilder<Datum, string, RangeValue> {
   private _domain: string[];
+  private _scale: CategoricalBinsScaleFactory<RangeValue>;
 
   constructor() {
     super();
@@ -26,6 +28,16 @@ export class CategoricalBinsBuilder<
    */
   domain(domain: string[]): this {
     this._domain = domain;
+    return this;
+  }
+
+  /**
+   * OPTIONAL. A function that will be used to create the scale for the attribute data.
+   *
+   * @default scaleOrdinal
+   */
+  scale(scale: CategoricalBinsScaleFactory<RangeValue>): this {
+    this._scale = scale;
     return this;
   }
 

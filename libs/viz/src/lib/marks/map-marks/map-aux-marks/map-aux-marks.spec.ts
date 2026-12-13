@@ -39,7 +39,7 @@ describe('MapAuxMarksBase abstract class', () => {
     it('sets attributeDataConfig', () => {
       abstractClass.subscribeToAttributeDataProperties();
       TestBed.inject(MapChartScalesService).updateAttributeProperties({
-        scale: 'test scale',
+        scale: 'test scale' as any,
         config: 'test config' as any,
       });
       expect(abstractClass.attributeDataConfig).toEqual('test config' as any);
@@ -47,7 +47,7 @@ describe('MapAuxMarksBase abstract class', () => {
     it('sets attributeDataScale', () => {
       abstractClass.subscribeToAttributeDataProperties();
       TestBed.inject(MapChartScalesService).updateAttributeProperties({
-        scale: 'test scale',
+        scale: 'test scale' as any,
         config: 'test config' as any,
       });
       expect(abstractClass.attributeDataScale).toEqual('test scale' as any);
@@ -55,7 +55,7 @@ describe('MapAuxMarksBase abstract class', () => {
     it('calls drawMarks()', () => {
       abstractClass.subscribeToAttributeDataProperties();
       TestBed.inject(MapChartScalesService).updateAttributeProperties({
-        scale: 'test scale',
+        scale: 'test scale' as any,
         config: 'test config' as any,
       });
       expect(abstractClass.drawMarks).toHaveBeenCalledTimes(1);

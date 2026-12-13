@@ -1,14 +1,20 @@
 import { Directive, Input, OnChanges, OnInit } from '@angular/core';
 import { Orientation, Side } from '../core/types/layout';
+import { AttributeScale } from '../core/types/scale';
 import { ValueUtilities } from '../core/utilities/values';
 import { BinStrategy } from '../geographies/config/layers/attribute-data-layer/dimensions/attribute-data-bin-enums';
 import { VicAttributeDataDimensionConfig } from '../geographies/config/layers/attribute-data-layer/dimensions/attribute-data-bin-types';
 import { CalculatedBinsAttributeDataDimension } from '../geographies/config/layers/attribute-data-layer/dimensions/calculated-bins/calculated-bins';
 
+/** The scale of any bin type's attribute dimension, whose values are either numbers or categories. */
+export type MapLegendScale =
+  AttributeScale<number, string> | AttributeScale<string, string>;
+
 @Directive()
 export abstract class MapLegend<
   Datum,
   AttributeDimensionConfig extends VicAttributeDataDimensionConfig<Datum>,
+  Scale extends MapLegendScale = MapLegendScale,
 >
   implements OnChanges, OnInit
 {
@@ -16,12 +22,10 @@ export abstract class MapLegend<
   @Input() height: number;
   @Input() orientation: keyof typeof Orientation;
   @Input() valuesSide: keyof typeof Side;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  @Input() scale: any;
+  @Input() scale: Scale;
   @Input() config: AttributeDimensionConfig;
   @Input() outlineColor: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  values: any[];
+  values: string[];
   colors: string[];
   startValueSpace: number;
   endValueSpace: number;
