@@ -152,7 +152,7 @@ export class NumberChartPositionDimensionBuilder<
     ) => ScaleContinuousNumeric<number, number>
   ): this {
     if (scaleFn === null) {
-      this._scaleFn = undefined;
+      this._scaleFn = DEFAULT._scaleFn;
       return this;
     }
     this._scaleFn = scaleFn;

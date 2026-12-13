@@ -70,7 +70,7 @@ type DotsSvgElement = 'g' | 'dot';
   ],
   host: {
     '[class]': 'config.marksClass',
-    '[style.mixed-blend-mode]': 'config.mixBlendMode',
+    '[style.mix-blend-mode]': 'config.mixBlendMode',
   },
 })
 export class DotsComponent<Datum> extends VicXyPrimaryMarks<

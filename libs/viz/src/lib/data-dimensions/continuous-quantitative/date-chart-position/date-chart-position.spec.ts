@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { scaleTime, scaleUtc } from 'd3';
 import { DateChartPositionDimension } from './date-chart-position';
 import { DateChartPositionDimensionBuilder } from './date-chart-position-builder';
 
@@ -62,5 +63,20 @@ describe('DateChartPositionDimension', () => {
         ]);
       });
     });
+  });
+
+  it('uses the default scale function if scaleFn is called with null', () => {
+    dimension = new DateChartPositionDimensionBuilder<Date>()
+      .valueAccessor((d) => d)
+      .scaleFn(() => scaleTime())
+      .scaleFn(null)
+      ._build('Test');
+    dimension.setPropertiesFromData([
+      new Date('2020-01-01'),
+      new Date('2020-01-03'),
+    ]);
+    const scale = dimension.getScaleFromRange([0, 100]);
+    expect(dimension.scaleFn).toBe(scaleUtc);
+    expect(scale(new Date('2020-01-02'))).toBe(50);
   });
 });

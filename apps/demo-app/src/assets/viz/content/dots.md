@@ -186,7 +186,7 @@ methods:
     params:
       - name: radiusCategorical
         type: '((radius: OrdinalVisualValueDimensionBuilder<Datum, string, string>) => void) | null'
-        description: A callback that allows for specification of how categorical values will be transformed into numbers to be used as values for the r attribute for circles.
+        description: A callback that allows for specification of how categorical values will be transformed into numbers to be used as values for the r attribute for circles. Either a range or a scale must be provided.
   - name: radiusNumeric
     description: Create the specifications for the radius of the dots using number values.
     params:

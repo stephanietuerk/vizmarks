@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { safeAssign } from 'vizmarks-app-kit';
 import { Series, stackOffsetDiverging, stackOrderNone } from 'd3';
-import { VicBarsConfigBuilder } from '../../bars/config/bars-builder';
+import { BarsBaseConfigBuilder } from '../../bars/config/bars-builder';
 import { DataValue } from '../../core/types/values';
 import { StackedBarsConfig } from './stacked-bars-config';
 
@@ -23,7 +23,7 @@ const DEFAULT = {
 export class VicStackedBarsConfigBuilder<
   Datum,
   TOrdinalValue extends DataValue,
-> extends VicBarsConfigBuilder<Datum, TOrdinalValue> {
+> extends BarsBaseConfigBuilder<Datum, TOrdinalValue> {
   private _stackOffset: (
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     series: Series<any, any>[],
@@ -83,11 +83,10 @@ export class VicStackedBarsConfigBuilder<
     return this;
   }
 
-  override getConfig(): StackedBarsConfig<Datum, TOrdinalValue> {
+  getConfig(): StackedBarsConfig<Datum, TOrdinalValue> {
     this.validateBuilder('Stacked Bars');
     return new StackedBarsConfig(this.dimensions, {
       marksClass: 'vic-stacked-bars',
-      backgrounds: this.backgroundsBuilder?._build(),
       color: this.colorDimensionBuilder._build('Color'),
       customFills: this._customFills,
       data: this._data,
@@ -100,7 +99,6 @@ export class VicStackedBarsConfigBuilder<
       quantitative: this.quantitativeDimensionBuilder._build(
         this.getQuantitativeDimensionName()
       ),
-      labels: this.labelsBuilder?._build(),
       stackOffset: this._stackOffset,
       stackOrder: this._stackOrder,
     });

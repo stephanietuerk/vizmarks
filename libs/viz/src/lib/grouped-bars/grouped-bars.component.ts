@@ -52,10 +52,6 @@ export class GroupedBarsComponent<
     }
   }
 
-  override getBarColor(d: BarDatum<TOrdinalValue>): string {
-    return this.scales.color(d.color);
-  }
-
   override getBarXOrdinal(d: BarDatum<TOrdinalValue>): number {
     return this.ordinalScale(d.ordinal) + this.groupScale(d.color);
   }
@@ -70,10 +66,6 @@ export class GroupedBarsComponent<
 
   override getBarYOrdinal(d: BarDatum<TOrdinalValue>): number {
     return this.ordinalScale(d.ordinal) + this.groupScale(d.color);
-  }
-
-  override getBarYQuantitative(d: BarDatum<TOrdinalValue>): number {
-    return this.quantitativeScale(d.quantitative);
   }
 
   override getBarWidthOrdinal(): number {

@@ -87,7 +87,7 @@ export class BarsComponent<
   bars: BehaviorSubject<BarSelection> = new BehaviorSubject(null);
   bars$ = this.bars.asObservable().pipe(filter((s) => !!s));
   labels: BehaviorSubject<BarLabelSelection> = new BehaviorSubject(null);
-  labels$ = this.bars.asObservable().pipe(filter((s) => !!s));
+  labels$ = this.labels.asObservable().pipe(filter((s) => !!s));
   override scales: {
     color: ReturnType<BarsConfig<Datum, TOrdinalValue>['color']['getScale']>;
   } & XyMarkScales<TOrdinalValue | number, TOrdinalValue | number> = {
@@ -280,7 +280,6 @@ export class BarsComponent<
             .attr('class', this.class.label)
             .style('display', this.config.labels.display ? null : 'none')
             .text((d) => this.getLabelText(d))
-            .style('visiblity', 'hidden')
             .call((selection) => {
               selection.each((d, i, nodes) => {
                 const bbox = nodes[i].getBBox();
@@ -291,8 +290,7 @@ export class BarsComponent<
                     this.getLabelDominantBaseline(d, bbox)
                   )
                   .attr('x', this.getLabelX(d, bbox))
-                  .attr('y', this.getLabelY(d, bbox))
-                  .attr('visibility', 'visible');
+                  .attr('y', this.getLabelY(d, bbox));
               });
             }),
         (update) =>
@@ -300,7 +298,6 @@ export class BarsComponent<
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             .transition(t as any)
             .text((d) => this.getLabelText(d))
-            .style('visiblity', 'hidden')
             .call((selection) => {
               selection.each((d, i, nodes) => {
                 const bbox = nodes[i].getBBox();
@@ -311,8 +308,7 @@ export class BarsComponent<
                     this.getLabelDominantBaseline(d, bbox)
                   )
                   .attr('x', this.getLabelX(d, bbox))
-                  .attr('y', this.getLabelY(d, bbox))
-                  .attr('visibility', 'visible');
+                  .attr('y', this.getLabelY(d, bbox));
               });
             }),
         (exit) => exit.remove()
@@ -397,18 +393,10 @@ export class BarsComponent<
   getBackgroundTransform(d: BarDatum<TOrdinalValue>): string | null {
     if (this.config.dimensions.quantitativeDimension === 'width') {
       const range = this.quantitativeScale.range();
-      const offsetFromLeft =
-        d.quantitative < 0
-          ? this.quantitativeScale(d.quantitative)
-          : this.quantitativeScale(0);
-      return `translate(${range[0] - offsetFromLeft},0)`;
+      return `translate(${range[0] - this.getBarX(d)},0)`;
     }
     const range = this.quantitativeScale.range();
-    const offsetFromBottom =
-      d.quantitative < 0
-        ? this.quantitativeScale(0)
-        : this.quantitativeScale(d.quantitative);
-    return `translate(0,${range[1] - offsetFromBottom})`;
+    return `translate(0,${range[1] - this.getBarY(d)})`;
   }
 
   getBackgroundWidth(): number {
