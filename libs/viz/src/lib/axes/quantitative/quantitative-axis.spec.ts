@@ -272,6 +272,37 @@ describe('the QuantitativeAxis mixin', () => {
     });
   });
 
+  describe('integration: getSuggestedNumTicks with a format that includes a period', () => {
+    function getSuggestedNumTicks(tickFormat: string): number {
+      abstractClass.config = new VicXQuantitativeAxisConfigBuilder()
+        .ticks((t) => t.count(10))
+        .getConfig();
+      return (abstractClass as any).getSuggestedNumTicks(tickFormat);
+    }
+
+    it('does not read a period in a date format as a number of decimal places', () => {
+      abstractClass.scale = scaleUtc().domain([
+        new Date(Date.UTC(2020, 0, 1)),
+        new Date(Date.UTC(2020, 11, 31)),
+      ]);
+      expect(getSuggestedNumTicks('%d.%m.%Y')).toBe(10);
+    });
+    it('does not read a number of significant digits as a number of decimal places', () => {
+      abstractClass.scale = scaleLinear().domain([0, 0.004]);
+      expect(getSuggestedNumTicks('.2s')).toBe(10);
+    });
+    it('reads a number of decimal places that has two digits', () => {
+      abstractClass.scale = scaleLinear().domain([0, 0.0000001]);
+      expect(getSuggestedNumTicks('.10f')).toBe(10);
+    });
+    it('returns 1 if the domain is smaller than half of the smallest step the format can show', () => {
+      abstractClass.scale = scaleLinear().domain([0, 0.04]);
+      expect(getSuggestedNumTicks(',.1f')).toBe(1);
+      abstractClass.scale = scaleLinear().domain([0, 0.4]);
+      expect(getSuggestedNumTicks('.0f')).toBe(1);
+    });
+  });
+
   describe('getNumTicks', () => {
     beforeEach(() => {
       TestBed.inject(ChartLayoutService).setConfig(

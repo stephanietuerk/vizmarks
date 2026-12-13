@@ -12,7 +12,6 @@
     },
     "rootDir": "src"
   },
-  "baseUrl": "./",
   "exclude": [
     "cypress/**/*",
     "cypress.config.ts",

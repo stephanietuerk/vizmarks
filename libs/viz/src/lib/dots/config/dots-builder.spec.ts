@@ -56,6 +56,30 @@ describe('VicDotsConfigBuilder', () => {
     });
   });
 
+  describe('more than one fill or radius method', () => {
+    beforeEach(() => {
+      builder
+        .xNumeric((x) => x.valueAccessor((d) => d.value))
+        .yNumeric((y) => y.valueAccessor((d) => d.value));
+    });
+    it('throws with the number of fill methods that are called', () => {
+      builder
+        .fill('red')
+        .fillNumeric((fill) => fill.valueAccessor((d) => d.value));
+      expect(() => builder.getConfig()).toThrowError(
+        'Dots Builder: Only one fill method can be called with a truthy value. Currently 2 are called.'
+      );
+    });
+    it('throws with the number of radius methods that are called', () => {
+      builder
+        .radius(2)
+        .radiusNumeric((radius) => radius.valueAccessor((d) => d.value));
+      expect(() => builder.getConfig()).toThrowError(
+        'Dots Builder: Only one radius method can be called with a truthy value. Currently 2 are called.'
+      );
+    });
+  });
+
   describe('radiusCategorical', () => {
     beforeEach(() => {
       builder

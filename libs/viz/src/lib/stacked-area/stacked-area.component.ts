@@ -174,7 +174,7 @@ export class StackedAreaComponent<
   } {
     const data: StackedAreaTooltipDatum<Datum, TCategoricalValue>[] =
       closestXIndicies.map((i) => {
-        const datum = this.getDatumFromIndex(i);
+        const datum = this.config.data[i];
         return {
           datum: datum,
           values: {
@@ -185,10 +185,12 @@ export class StackedAreaComponent<
           color: this.scales.color(this.config.color.valueAccessor(datum)),
         };
       });
-    if (this.config.categoricalOrder) {
-      this.sortTooltipDataByCategoricalSortOrder(data);
-      categoryIndex = closestXIndicies.length - categoryIndex;
-    }
+    // categoryIndex counts the areas at the closest x value in series order, not in data order.
+    const hoveredDatumIndex = this.config.series
+      .flat()
+      .filter(({ i }) => closestXIndicies.includes(i))[categoryIndex]?.i;
+    const hoveredAreaDatum = data[closestXIndicies.indexOf(hoveredDatumIndex)];
+    this.sortTooltipDataByCategoricalSortOrder(data);
 
     return {
       data,
@@ -196,20 +198,12 @@ export class StackedAreaComponent<
         x: this.scales.x(this.config.x.values[closestXIndicies[0]]),
         yAreaTop: categoryYMin,
         yAreaBottom: categoryYMax,
-        yChartTop: this.scales.y.range()[0],
-        yChartBottom: this.scales.y.range()[1],
+        yChartTop: this.scales.y.range()[1],
+        yChartBottom: this.scales.y.range()[0],
       },
-      hoveredAreaDatum: data[categoryIndex],
+      hoveredAreaDatum,
       origin: this.layout.svgElement(),
     };
-  }
-
-  private getDatumFromIndex(i: number) {
-    return this.config.data.find(
-      (d) =>
-        this.config.x.valueAccessor(d) === this.config.x.values[i] &&
-        this.config.color.valueAccessor(d) === this.config.color.values[i]
-    );
   }
 
   private getXyDimensionValue(datum: Datum, dimension: 'x' | 'y'): string {

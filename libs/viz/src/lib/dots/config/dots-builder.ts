@@ -404,7 +404,7 @@ export class VicDotsConfigBuilder<
     }
     if (numFillBuilders > 1) {
       throw new Error(
-        `Dots Builder: Only one fill method can be called with a truthy value. Curently ${numFillBuilders} are called.`
+        `Dots Builder: Only one fill method can be called with a truthy value. Currently ${numFillBuilders} are called.`
       );
     }
     const radiusBuilders = [
@@ -421,7 +421,7 @@ export class VicDotsConfigBuilder<
     }
     if (numRadiusBuilders > 1) {
       throw new Error(
-        `Dots Builder: Only one radius method can be called with a truthy value. Curently ${numRadiusBuilders} are called.`
+        `Dots Builder: Only one radius method can be called with a truthy value. Currently ${numRadiusBuilders} are called.`
       );
     }
     if (

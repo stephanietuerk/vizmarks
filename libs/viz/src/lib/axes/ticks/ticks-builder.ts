@@ -16,11 +16,11 @@ export interface AxisSpecificQuantitativeTickBuilderOptions<
 const DEFAULT = {
   _class: () => '',
   _labelsDisplay: true,
+  _labelsStroke: 'none',
+  _labelsStrokeOpacity: 1,
+  _labelsStrokeWidth: 3,
   _marksDisplay: true,
   _remove: false,
-  _stroke: 'none',
-  _strokeOpacity: 1,
-  _strokeWidth: 3,
 };
 
 const QUANT_DEFAULT = {
@@ -124,7 +124,7 @@ export class TicksBuilder<Tick> {
    */
   labelsStroke(value: string | null): this {
     if (value === null) {
-      this._labelsStroke = DEFAULT._stroke;
+      this._labelsStroke = DEFAULT._labelsStroke;
       return this;
     }
     this._labelsStroke = value;
@@ -140,7 +140,7 @@ export class TicksBuilder<Tick> {
    */
   labelsStrokeOpacity(value: number | null): this {
     if (value === null) {
-      this._labelsStrokeOpacity = undefined;
+      this._labelsStrokeOpacity = DEFAULT._labelsStrokeOpacity;
       return this;
     }
     this._labelsStrokeOpacity = value;
@@ -156,7 +156,7 @@ export class TicksBuilder<Tick> {
    */
   labelsStrokeWidth(value: number | null): this {
     if (value === null) {
-      this._labelsStrokeWidth = undefined;
+      this._labelsStrokeWidth = DEFAULT._labelsStrokeWidth;
       return this;
     }
     this._labelsStrokeWidth = value;
@@ -180,7 +180,7 @@ export class TicksBuilder<Tick> {
    *
    * @param value - The rotation of the tick labels in degrees, or `null` to unset the rotation.
    *
-   * Positive values rotate clockwise, negative values rotate counterclockwise.
+   * Positive values rotate the labels counterclockwise, negative values rotate them clockwise.
    *
    * If not called, ticks will not be rotated.
    */
@@ -319,13 +319,13 @@ export class QuantitativeTicksBuilder<Tick> extends TicksBuilder<Tick> {
   /**
    * OPTIONAL. Specifies the an approximate spacing between ticks, in pixels.
    *
-   * @param value - The spacing between ticks in pixels, or null to unset the spacing.
+   * @param value - The spacing between ticks in pixels, or null to restore the default.
    *
    * If not called, the default value is 40. If `count` is set, this value will be ignored.
    */
   spacing(value: number | null): this {
     if (value === null) {
-      this._spacing = undefined;
+      this._spacing = QUANT_DEFAULT._spacing;
       return this;
     }
     this._spacing = value;
