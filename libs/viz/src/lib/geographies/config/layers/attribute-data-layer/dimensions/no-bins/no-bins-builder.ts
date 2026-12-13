@@ -2,6 +2,7 @@ import { safeAssign } from 'vizmarks-app-kit';
 import { interpolateLab, scaleLinear } from 'd3';
 import { AttributeDataDimensionBuilder } from '../attribute-data/attribute-data-dimension-builder';
 import { NoBinsAttributeDataDimension } from './no-bins';
+import { NoBinsScaleFactory } from './no-bins-options';
 
 const DEFAULT = {
   _interpolator: interpolateLab,
@@ -20,6 +21,7 @@ export class NoBinsAttributeDataDimensionBuilder<
 > extends AttributeDataDimensionBuilder<Datum, number> {
   private _domain: [number, number];
   private _formatSpecifier: string;
+  private _scale: NoBinsScaleFactory;
 
   constructor() {
     super();
@@ -41,6 +43,16 @@ export class NoBinsAttributeDataDimensionBuilder<
    */
   formatSpecifier(formatSpecifier: string): this {
     this._formatSpecifier = formatSpecifier;
+    return this;
+  }
+
+  /**
+   * OPTIONAL. A function that will be used to create the scale for the attribute data.
+   *
+   * @default scaleLinear
+   */
+  scale(scale: NoBinsScaleFactory): this {
+    this._scale = scale;
     return this;
   }
 

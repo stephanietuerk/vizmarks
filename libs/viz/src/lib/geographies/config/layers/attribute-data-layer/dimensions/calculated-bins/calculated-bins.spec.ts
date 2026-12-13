@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { interpolateLab } from 'd3';
+import { AttributeScale } from '../../../../../../core/types/scale';
 import { CalculatedBinsAttributeDataDimension } from './calculated-bins';
 
 class ConcreteCalculatedBins extends CalculatedBinsAttributeDataDimension<
@@ -9,8 +10,8 @@ class ConcreteCalculatedBins extends CalculatedBinsAttributeDataDimension<
   protected override setDomain(): void {
     return;
   }
-  override getScale() {
-    return;
+  override getScale(): AttributeScale<number, string> {
+    return undefined;
   }
   override setPropertiesFromData(): void {
     return;

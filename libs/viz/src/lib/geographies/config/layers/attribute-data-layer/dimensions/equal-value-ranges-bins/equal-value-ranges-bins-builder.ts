@@ -2,6 +2,7 @@ import { safeAssign } from 'vizmarks-app-kit';
 import { interpolateLab, scaleQuantize } from 'd3';
 import { CalculatedBinsAttributeDataDimensionBuilder } from '../calculated-bins/calculated-bins-builder';
 import { EqualValueRangesAttributeDataDimension } from './equal-value-ranges-bins';
+import { EqualValueRangesScaleFactory } from './equal-value-ranges-bins-options';
 
 const DEFAULT = {
   _interpolator: interpolateLab,
@@ -17,6 +18,7 @@ export class EqualValueRangesBinsBuilder<
 > extends CalculatedBinsAttributeDataDimensionBuilder<Datum, RangeValue> {
   private _domain: [number, number];
   private _numBins: number;
+  private _scale: EqualValueRangesScaleFactory<RangeValue>;
 
   constructor() {
     super();
@@ -38,6 +40,16 @@ export class EqualValueRangesBinsBuilder<
    */
   numBins(numBins: number): this {
     this._numBins = numBins;
+    return this;
+  }
+
+  /**
+   * OPTIONAL. A function that will be used to create the scale for the attribute data.
+   *
+   * @default scaleQuantize
+   */
+  scale(scale: EqualValueRangesScaleFactory<RangeValue>): this {
+    this._scale = scale;
     return this;
   }
 

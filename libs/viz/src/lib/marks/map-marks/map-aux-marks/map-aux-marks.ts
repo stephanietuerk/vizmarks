@@ -2,6 +2,7 @@ import { DestroyRef, Directive, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import {
+  MapChartAttributeProperties,
   MapChartScalesReader,
   MapChartScalesService,
 } from '../../../charts/map-chart/map-chart-scales.service';
@@ -15,8 +16,7 @@ export abstract class VicMapAuxMarks<Datum, TMarksConfig extends MarksConfig>
   implements OnInit
 {
   attributeDataConfig: VicAttributeDataDimensionConfig<Datum>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  attributeDataScale: any;
+  attributeDataScale: MapChartAttributeProperties<Datum>['scale'];
   readonly chartScales: MapChartScalesReader<Datum> = inject<
     MapChartScalesService<Datum>
   >(MapChartScalesService);

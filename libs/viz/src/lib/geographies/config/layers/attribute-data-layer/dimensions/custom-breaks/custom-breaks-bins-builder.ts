@@ -2,6 +2,7 @@ import { safeAssign } from 'vizmarks-app-kit';
 import { interpolateLab, scaleThreshold } from 'd3';
 import { AttributeDataDimensionBuilder } from '../attribute-data/attribute-data-dimension-builder';
 import { CustomBreaksBinsAttributeDataDimension } from './custom-breaks-bins';
+import { CustomBreaksScaleFactory } from './custom-breaks-bins-options';
 
 const DEFAULT = {
   _interpolator: interpolateLab,
@@ -15,6 +16,7 @@ export class CustomBreaksBinsAttributeDataDimensionBuilder<
 > extends AttributeDataDimensionBuilder<Datum, number, RangeValue> {
   private _breakValues: number[];
   private _formatSpecifier: string;
+  private _scale: CustomBreaksScaleFactory<RangeValue>;
 
   constructor() {
     super();

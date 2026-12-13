@@ -1,7 +1,10 @@
 import { Directive, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
-import { MapChartScalesService } from '../../../charts/map-chart/map-chart-scales.service';
+import {
+  MapChartAttributeProperties,
+  MapChartScalesService,
+} from '../../../charts/map-chart/map-chart-scales.service';
 import { VicAttributeDataDimensionConfig } from '../../../geographies/config/layers/attribute-data-layer/dimensions/attribute-data-bin-types';
 import { MarksConfig } from '../../config/marks-config';
 import { PrimaryMarks } from '../../primary-marks/primary-marks';
@@ -18,8 +21,7 @@ export abstract class MapPrimaryMarks<
   implements OnInit
 {
   attributeDataConfig: VicAttributeDataDimensionConfig<Datum>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  attributeDataScale: any;
+  attributeDataScale: MapChartAttributeProperties<Datum>['scale'];
   protected readonly chartScales = inject<MapChartScalesService<Datum>>(
     MapChartScalesService
   );

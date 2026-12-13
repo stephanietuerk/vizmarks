@@ -23,3 +23,34 @@ export function getBandwidth<Domain>(scale: PositionScale<Domain>): number {
   }
   return scale.bandwidth();
 }
+
+/**
+ * A scale that maps values from a map's attribute data to a range, typically of colors.
+ *
+ * Declares only what map marks and legends read, so that they do not need to know which D3
+ *  scale they were given. D3's continuous, quantize, quantile, threshold and ordinal scales all
+ *  satisfy it. Only quantize, quantile and threshold scales have `invertExtent`; use
+ *  `getInvertExtent` to read it.
+ */
+export interface AttributeScale<Value, Range> {
+  (value: Value): Range;
+  domain: () => Value[];
+  range: () => Range[];
+  invertExtent?: (value: Range) => [Value | undefined, Value | undefined];
+}
+
+/**
+ * Returns the extent of the domain values that an attribute scale maps to a range value, or
+ *  throws if the scale does not map extents to range values.
+ */
+export function getInvertExtent<Value, Range>(
+  scale: AttributeScale<Value, Range>,
+  value: Range
+): [Value | undefined, Value | undefined] {
+  if (scale.invertExtent === undefined) {
+    throw new Error(
+      'Expected a quantize, quantile or threshold scale, but the given attribute scale has no invertExtent. Use a binned quantitative dimension for this scale.'
+    );
+  }
+  return scale.invertExtent(value);
+}

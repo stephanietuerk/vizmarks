@@ -1,7 +1,11 @@
 import { safeAssign } from 'vizmarks-app-kit';
+import { ScaleQuantile } from 'd3';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import { CalculatedBinsAttributeDataDimension } from '../calculated-bins/calculated-bins';
-import { EqualFrequenciesAttributeDataDimensionOptions } from './equal-frequencies-bins-options';
+import {
+  EqualFrequenciesAttributeDataDimensionOptions,
+  EqualFrequenciesScaleFactory,
+} from './equal-frequencies-bins-options';
 
 /**
  * Configuration object for attribute data that is quantitative and will be binned into equal number of observations. For example, if the data is [0, 1, 2, 4, 60, 100] and numBins is 2, the bin ranges will be [0, 2] and [4, 100].
@@ -18,6 +22,7 @@ export class EqualFrequenciesAttributeDataDimension<
   override readonly binType: BinStrategy.equalFrequencies;
   private calculatedDomain: number[];
   readonly numBins: number;
+  scale: EqualFrequenciesScaleFactory<RangeValue>;
 
   constructor(
     options: EqualFrequenciesAttributeDataDimensionOptions<Datum, RangeValue>
@@ -47,7 +52,7 @@ export class EqualFrequenciesAttributeDataDimension<
     this.calculatedNumBins = this.numBins;
   }
 
-  getScale() {
+  getScale(): ScaleQuantile<RangeValue | string, string> {
     return this.scale()
       .domain(this.calculatedDomain)
       .range(this.range)

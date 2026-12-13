@@ -1,8 +1,11 @@
 import { safeAssign } from 'vizmarks-app-kit';
-import { extent } from 'd3';
+import { extent, ScaleLinear } from 'd3';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import { AttributeDataDimension } from '../attribute-data/attribute-data-dimension';
-import { NoBinsAttributeDataDimensionOptions } from './no-bins-options';
+import {
+  NoBinsAttributeDataDimensionOptions,
+  NoBinsScaleFactory,
+} from './no-bins-options';
 
 export class NoBinsAttributeDataDimension<Datum> extends AttributeDataDimension<
   Datum,
@@ -11,6 +14,7 @@ export class NoBinsAttributeDataDimension<Datum> extends AttributeDataDimension<
   override readonly binType: BinStrategy.none;
   domain: [number, number];
   formatSpecifier: string;
+  scale: NoBinsScaleFactory;
 
   constructor(options: NoBinsAttributeDataDimensionOptions<Datum>) {
     super('number');
@@ -33,10 +37,11 @@ export class NoBinsAttributeDataDimension<Datum> extends AttributeDataDimension<
     this.domain = extent(domainValues);
   }
 
-  getScale() {
+  getScale(): ScaleLinear<string, string, string> {
     return this.scale()
       .domain(this.domain)
       .range(this.range)
+      .interpolate(this.interpolator)
       .unknown(this.nullColor);
   }
 }

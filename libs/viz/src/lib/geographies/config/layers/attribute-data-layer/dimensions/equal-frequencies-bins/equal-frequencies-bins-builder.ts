@@ -2,6 +2,7 @@ import { safeAssign } from 'vizmarks-app-kit';
 import { interpolateLab, scaleQuantile } from 'd3';
 import { CalculatedBinsAttributeDataDimensionBuilder } from '../calculated-bins/calculated-bins-builder';
 import { EqualFrequenciesAttributeDataDimension } from './equal-frequencies-bins';
+import { EqualFrequenciesScaleFactory } from './equal-frequencies-bins-options';
 
 const DEFAULT = {
   _interpolator: interpolateLab,
@@ -16,6 +17,7 @@ export class EqualFrequenciesAttributeDataDimensionBuilder<
   RangeValue extends string | number = string,
 > extends CalculatedBinsAttributeDataDimensionBuilder<Datum, RangeValue> {
   private _numBins: number;
+  private _scale: EqualFrequenciesScaleFactory<RangeValue>;
 
   constructor() {
     super();
@@ -29,6 +31,16 @@ export class EqualFrequenciesAttributeDataDimensionBuilder<
    */
   numBins(numBins: number): this {
     this._numBins = numBins;
+    return this;
+  }
+
+  /**
+   * OPTIONAL. A function that will be used to create the scale for the attribute data.
+   *
+   * @default scaleQuantile
+   */
+  scale(scale: EqualFrequenciesScaleFactory<RangeValue>): this {
+    this._scale = scale;
     return this;
   }
 

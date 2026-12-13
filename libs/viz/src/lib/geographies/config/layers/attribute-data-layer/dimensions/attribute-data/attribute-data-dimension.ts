@@ -1,3 +1,5 @@
+import { InterpolatorFactory } from 'd3';
+import { AttributeScale } from '../../../../../../core/types/scale';
 import { DataValue } from '../../../../../../core/types/values';
 import { DataDimension } from '../../../../../../data-dimensions/dimension';
 import { BinStrategy } from '../attribute-data-bin-enums';
@@ -17,14 +19,12 @@ export abstract class AttributeDataDimension<
   implements AttributeDataDimensionOptions<Datum, AttributeValue, RangeValue>
 {
   binType: BinStrategy;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  interpolator: (...args: any) => any;
+  interpolator: InterpolatorFactory<RangeValue, RangeValue>;
   nullColor: string;
   range: RangeValue[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  scale: (...args: any) => any;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  abstract getScale(): any;
+
+  /** The scale returns `nullColor`, a string, for values it cannot map to a `RangeValue`. */
+  abstract getScale(): AttributeScale<AttributeValue, RangeValue | string>;
 
   constructor(dimensionType: 'number' | 'ordinal' | 'date') {
     super(dimensionType);

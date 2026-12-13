@@ -1,8 +1,11 @@
 import { safeAssign } from 'vizmarks-app-kit';
-import { range, scaleLinear } from 'd3';
+import { range, scaleLinear, ScaleThreshold } from 'd3';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import { AttributeDataDimension } from '../attribute-data/attribute-data-dimension';
-import { CustomBreaksBinsAttributeDataDimensionOptions } from './custom-breaks-bins-options';
+import {
+  CustomBreaksBinsAttributeDataDimensionOptions,
+  CustomBreaksScaleFactory,
+} from './custom-breaks-bins-options';
 
 /**
  * Configuration object for attribute data that is quantitative and will be binned into custom breaks.
@@ -23,6 +26,7 @@ export class CustomBreaksBinsAttributeDataDimension<
   private calculatedNumBins: number;
   private calculatedDomain: number[];
   readonly formatSpecifier: string;
+  scale: CustomBreaksScaleFactory<RangeValue>;
 
   constructor(
     options: CustomBreaksBinsAttributeDataDimensionOptions<Datum, RangeValue>
@@ -71,7 +75,7 @@ export class CustomBreaksBinsAttributeDataDimension<
     }
   }
 
-  getScale() {
+  getScale(): ScaleThreshold<number, RangeValue | string, string> {
     // the D3.ScaleThreshold domain is an array of naturally ordered values, which are typically numbers but could also be strings. Thus if scale is called with a string value here, it scale will return the first value of the range, not the nullColor. See https://d3js.org/d3-scale/threshold#threshold_domain.
     return this.scale()
       .domain(this.calculatedDomain)
