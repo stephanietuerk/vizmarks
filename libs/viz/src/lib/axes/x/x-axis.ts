@@ -1,5 +1,6 @@
 import { axisBottom, axisTop } from 'd3';
 import { AbstractConstructor } from '../../core/common-behaviors/constructor';
+import { PositionScale } from '../../core/types/scale';
 import { ContinuousValue, DataValue } from '../../core/types/values';
 import { XyAxis } from '../base/xy-axis-base';
 import { Ticks } from '../ticks/ticks';
@@ -26,27 +27,29 @@ export function xAxisMixin<
     }
 
     getTopTranslate(): number {
-      return this.scales.y.range()[1];
+      const yScale: PositionScale<DataValue> = this.scales.y;
+      return yScale.range()[1];
     }
 
     getBottomTranslate(): number {
-      return this.scales.y.range()[0];
+      const yScale: PositionScale<DataValue> = this.scales.y;
+      return yScale.range()[0];
     }
 
     getBaselineTranslate(): string | null {
       if (!this.otherAxisHasPosAndNegValues('x')) return null;
 
-      const yDomain = this.scales.y.domain();
-      if (yDomain[0] > 0 || yDomain[1] < 0) return null;
+      const yScale: PositionScale<DataValue> = this.scales.y;
+      const yDomain = yScale.domain();
+      if (Number(yDomain[0]) > 0 || Number(yDomain[1]) < 0) return null;
 
       const rangeIndexForSide = this.config.side === 'top' ? 1 : 0;
-      const translateDistance =
-        this.scales.y(0) - this.scales.y.range()[rangeIndexForSide];
+      const translateDistance = yScale(0) - yScale.range()[rangeIndexForSide];
       return `translate(0, ${translateDistance})`;
     }
 
     setScale(): void {
-      this.scale = this.scales.x;
+      this.updateScale(this.scales.x, 'x');
     }
 
     setAxisFunction(): void {
@@ -67,7 +70,7 @@ export function xAxisMixin<
           : this.layout.margin().bottom - spaceFromMarginEdge;
 
       let anchor: 'start' | 'middle' | 'end';
-      const range = this.scales.x.range();
+      const range = this.scale.range();
 
       if (config.position === 'start') {
         x += range[0];

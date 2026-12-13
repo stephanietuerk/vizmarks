@@ -1,5 +1,6 @@
 import { axisLeft, axisRight } from 'd3';
 import { AbstractConstructor } from '../../core/common-behaviors/constructor';
+import { PositionScale } from '../../core/types/scale';
 import { ContinuousValue, DataValue } from '../../core/types/values';
 import { XyAxis } from '../base/xy-axis-base';
 import { Ticks } from '../ticks/ticks';
@@ -29,7 +30,8 @@ export function yAxisMixin<
     }
 
     getTranslateDistance(): number {
-      const range = this.scales.x.range();
+      const xScale: PositionScale<DataValue> = this.scales.x;
+      const range = xScale.range();
       return this.config.side === 'left'
         ? this.getLeftTranslate(range)
         : this.getRightTranslate(range);
@@ -46,17 +48,17 @@ export function yAxisMixin<
     getBaselineTranslate(): string | null {
       if (!this.otherAxisHasPosAndNegValues('y')) return null;
 
-      const xDomain = this.scales.x.domain();
-      if (xDomain[0] > 0 || xDomain[1] < 0) return null;
+      const xScale: PositionScale<DataValue> = this.scales.x;
+      const xDomain = xScale.domain();
+      if (Number(xDomain[0]) > 0 || Number(xDomain[1]) < 0) return null;
 
       const rangeIndexForSide = this.config.side === 'left' ? 0 : 1;
-      const translateDistance =
-        this.scales.x(0) - this.scales.x.range()[rangeIndexForSide];
+      const translateDistance = xScale(0) - xScale.range()[rangeIndexForSide];
       return `translate(${translateDistance}, 0)`;
     }
 
     setScale(): void {
-      this.scale = this.scales.y;
+      this.updateScale(this.scales.y, 'y');
     }
 
     initNumTicks(): number {
@@ -78,7 +80,7 @@ export function yAxisMixin<
       let anchor: 'start' | 'middle' | 'end';
       let rotate: string | null = null;
       let alignmentBaseline = null;
-      const range = this.scales.y.range();
+      const range = this.scale.range();
 
       if (config.position === 'start') {
         y += range[1];

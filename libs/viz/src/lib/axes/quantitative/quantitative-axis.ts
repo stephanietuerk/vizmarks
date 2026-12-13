@@ -1,5 +1,6 @@
 import { AxisTimeInterval, format, utcFormat } from 'd3';
 import { AbstractConstructor } from '../../core/common-behaviors/constructor';
+import { PositionScale } from '../../core/types/scale';
 import { ContinuousValue } from '../../core/types/values';
 import { XyAxis } from '../base/xy-axis-base';
 import { QuantitativeTicks } from '../ticks/ticks';
@@ -11,6 +12,15 @@ export function quantitativeAxisMixin<
 >(Base: T) {
   abstract class Mixin extends Base {
     override config: QuantitativeAxisConfig<Tick>;
+
+    override getScaleMismatch(
+      scale: PositionScale<Tick>,
+      dimension: 'x' | 'y'
+    ): string | null {
+      return scale.bandwidth !== undefined
+        ? `The quantitative ${dimension} axis was given an ordinal scale. The axis must match the marks' ${dimension} dimension: use an ordinal ${dimension} axis, or give the marks a quantitative ${dimension} dimension.`
+        : null;
+    }
 
     setTicks(tickFormat: string | ((value: Tick) => string)): void {
       if (this.config.ticks.values) {
@@ -25,17 +35,24 @@ export function quantitativeAxisMixin<
     ): void {
       const validTickValues = this.getValidTickValues();
       this.axis.tickValues(validTickValues);
-      this.axis.tickFormat((d) => {
-        const formatter = d instanceof Date ? utcFormat : format;
-        return typeof tickFormat === 'function'
-          ? tickFormat(d)
-          : formatter(tickFormat)(d);
-      });
+      this.axis.tickFormat((d) => this.formatTick(d, tickFormat));
+    }
+
+    formatTick(
+      d: Tick,
+      tickFormat: string | ((value: Tick) => string)
+    ): string {
+      if (typeof tickFormat === 'function') {
+        return tickFormat(d);
+      }
+      return d instanceof Date
+        ? utcFormat(tickFormat)(d)
+        : format(tickFormat)(d);
     }
 
     getValidTickValues(): Tick[] {
       const domain = this.scale.domain();
-      const validValues = [];
+      const validValues: Tick[] = [];
       this.config.ticks.values.forEach((value) => {
         if (domain[0] <= value && value <= domain[1]) {
           validValues.push(value);
@@ -49,12 +66,7 @@ export function quantitativeAxisMixin<
     ): void {
       const validNumTicks = this.getSuggestedNumTicks(tickFormat);
       this.axis.ticks(validNumTicks);
-      this.axis.tickFormat((d) => {
-        const formatter = d instanceof Date ? utcFormat : format;
-        return typeof tickFormat === 'function'
-          ? tickFormat(d)
-          : formatter(tickFormat)(d);
-      });
+      this.axis.tickFormat((d) => this.formatTick(d, tickFormat));
     }
 
     getSuggestedNumTicks(
@@ -104,7 +116,7 @@ export function quantitativeAxisMixin<
         numDecimalPlaces = numDecimalPlaces + 2;
       }
       const [start, end] = this.scale.domain();
-      const range = end - start;
+      const range = Number(end) - Number(start);
       const minStep = Math.pow(10, -1 * numDecimalPlaces);
       const rawCount = range / minStep;
       const numValidTicks = Math.round(rawCount);
@@ -116,7 +128,10 @@ export function quantitativeAxisMixin<
     }
 
     getMaxTicksForDateFormat(tickFormat: string): number | null {
-      const [startDate, endDate] = this.scale.domain() as [Date, Date];
+      const [startDate, endDate] = this.scale.domain();
+      if (!(startDate instanceof Date) || !(endDate instanceof Date)) {
+        return null;
+      }
 
       // Year-only formatters: %Y, %y
       if (tickFormat === '%Y' || tickFormat === '%y') {

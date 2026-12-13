@@ -1,5 +1,12 @@
-import { Directive, ElementRef, inject } from '@angular/core';
-import { select, Selection } from 'd3';
+import {
+  AfterRenderRef,
+  afterNextRender,
+  Directive,
+  ElementRef,
+  inject,
+  Injector,
+} from '@angular/core';
+import { Axis, select, Selection, Transition } from 'd3';
 import { getBandwidth, PositionScale } from '../../core';
 import { ContinuousValue, DataValue } from '../../core/types/values';
 import { XyAuxMarks } from '../../marks';
@@ -7,13 +14,23 @@ import { SvgTextWrap } from '../../svg-text-wrap/svg-text-wrap';
 import { Ticks } from '../ticks/ticks';
 import { XyAxisConfig } from './config/xy-axis-config';
 
-export type XyAxisScale = {
-  useTransition: boolean;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  scale: PositionScale<any>;
-};
-
 type AxisSvgElements = 'gridGroup' | 'gridLine' | 'label' | 'axisGroup';
+
+/** The `<g>` that an axis or its grid is drawn into, appended to the host element. */
+type AxisGroupSelection = Selection<SVGGElement, unknown, null, undefined>;
+
+/** Tick label elements, to which D3's axis binds the tick values. */
+type TickTextSelection<Tick> = Selection<
+  SVGTextElement,
+  Tick,
+  SVGGElement,
+  unknown
+>;
+
+/** A D3 axis constructor, such as `axisBottom` or `axisLeft`. */
+type AxisFunction<Tick extends DataValue> = (
+  scale: PositionScale<Tick>
+) => Axis<Tick>;
 
 /**
  * A base directive for all axes.
@@ -23,22 +40,19 @@ export abstract class XyAxis<
   Tick extends DataValue | ContinuousValue,
   TicksConfig extends Ticks<Tick>,
 > extends XyAuxMarks<unknown, XyAxisConfig<Tick, TicksConfig>> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  axis: any;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  axisFunction: any;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  axisGroup: Selection<SVGGElement, any, SVGGElement, any>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  gridGroup: Selection<SVGGElement, any, SVGGElement, any>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  scale: any;
+  axis: Axis<Tick>;
+  axisFunction: AxisFunction<Tick>;
+  axisGroup: AxisGroupSelection;
+  gridGroup: AxisGroupSelection;
+  scale: PositionScale<Tick>;
   elRef = inject<ElementRef<SVGGElement>>(ElementRef);
   // used to ensure that a zero axis does not transition in position from baseline on first draw
   isFirstDraw = true;
+  readonly injector = inject(Injector);
+  /** Reports a scale of the wrong kind. Set from when one is received until a matching one is. */
+  scaleMismatchReport: AfterRenderRef | undefined;
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  abstract setAxisFunction(): any;
+  abstract setAxisFunction(): void;
   abstract setTranslate(): void;
   abstract setTicks(tickFormat: string | ((value: Tick) => string)): void;
   abstract setScale(): void;
@@ -52,6 +66,43 @@ export abstract class XyAxis<
       axisGroup: 'vic-axis-group',
       label: 'vic-axis-label',
     };
+  }
+
+  /**
+   * Returns an error message if the kind of the axis does not match the kind of `scale`, or null
+   *  if it does. The base axis accepts any scale; ordinal and quantitative axes override this.
+   */
+  getScaleMismatch(
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    scale: PositionScale<Tick>,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    dimension: 'x' | 'y'
+  ): string | null {
+    return null;
+  }
+
+  /**
+   * Sets `scale`, unless its kind does not match the axis. In that case the axis does not draw,
+   *  and throws after the next render if it still exists and has not received a matching scale.
+   *
+   * The wait is for charts whose marks swap their ordinal and quantitative dimensions. The marks
+   *  can publish the new scales before Angular removes the axes that matched the old ones.
+   */
+  updateScale(scale: PositionScale<Tick>, dimension: 'x' | 'y'): void {
+    const mismatch = this.getScaleMismatch(scale, dimension);
+    if (mismatch === null) {
+      this.scaleMismatchReport?.destroy();
+      this.scaleMismatchReport = undefined;
+      this.scale = scale;
+    } else if (!this.scaleMismatchReport) {
+      // Angular cancels the callback if the axis is destroyed first.
+      this.scaleMismatchReport = afterNextRender(
+        () => {
+          throw new Error(mismatch);
+        },
+        { injector: this.injector }
+      );
+    }
   }
 
   override initFromConfig(): void {
@@ -85,9 +136,10 @@ export abstract class XyAxis<
   }
 
   drawMarks(): void {
+    this.setScale();
+    if (this.scaleMismatchReport) return;
     this.setAxisFunction();
     this.setTranslate();
-    this.setScale();
     this.setAxisFromScaleAndConfig();
     this.drawAxis();
     this.isFirstDraw = false;
@@ -103,9 +155,7 @@ export abstract class XyAxis<
     // Remove domain to avoid odd baseline/zero-axis positioning during transitions
     this.axisGroup.select('.domain').remove();
 
-    this.axisGroup
-
-      .transition(this.getTransition(this.axisGroup))
+    this.getTransition(this.axisGroup)
       .call(this.axis)
       .on('end', () => {
         this.processTicks();
@@ -140,7 +190,10 @@ export abstract class XyAxis<
   }
 
   processTicks(): void {
-    const tickText = select(this.elRef.nativeElement).selectAll('.tick text');
+    const tickText = select(this.elRef.nativeElement).selectAll<
+      SVGTextElement,
+      Tick
+    >('.tick text');
     if (this.config.ticks.class) {
       select(this.elRef.nativeElement)
         .selectAll<SVGGElement, Tick>('.tick')
@@ -164,13 +217,11 @@ export abstract class XyAxis<
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  setTickFontSize(tickTextSelection: any): void {
+  setTickFontSize(tickTextSelection: TickTextSelection<Tick>): void {
     tickTextSelection.attr('font-size', this.config.ticks.fontSize);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  wrapAxisTickText(tickTextSelection: any): void {
+  wrapAxisTickText(tickTextSelection: TickTextSelection<Tick>): void {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { width, ...properties } = this.config.ticks.wrap;
 
@@ -245,11 +296,14 @@ export abstract class XyAxis<
 
   otherAxisHasPosAndNegValues(dimension: 'x' | 'y'): boolean {
     const otherDimension = dimension === 'x' ? 'y' : 'x';
-    const domain = this.scales[otherDimension].domain();
-    if (domain.length > 2 || isNaN(domain[0]) || isNaN(domain[1])) {
+    const otherScale: PositionScale<DataValue> = this.scales[otherDimension];
+    const domain = otherScale.domain();
+    const start = Number(domain[0]);
+    const end = Number(domain[1]);
+    if (domain.length > 2 || isNaN(start) || isNaN(end)) {
       return false;
     }
-    return domain[0] < 0 && domain[1] > 0;
+    return start < 0 && end > 0;
   }
 
   drawGrid(): void {
@@ -260,8 +314,7 @@ export abstract class XyAxis<
           .attr('class', this.class.gridGroup);
       }
 
-      this.gridGroup
-        .transition(this.getTransition(this.gridGroup))
+      this.getTransition(this.gridGroup)
         .call(this.axis.tickSizeInner(this.getGridLineLength()))
         .selectAll('.tick')
         .attr('class', `tick ${this.class.gridLine}`)
@@ -290,13 +343,14 @@ export abstract class XyAxis<
   }
 
   getGridLineLength(): number {
-    const gridLineScale =
+    const gridLineScale: PositionScale<DataValue> =
       this.config.grid.axis === 'x' ? this.scales.y : this.scales.x;
     return -1 * Math.abs(gridLineScale.range()[1] - gridLineScale.range()[0]);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  getTransition(selection: any): any {
+  getTransition(
+    selection: AxisGroupSelection
+  ): Transition<SVGGElement, unknown, null, undefined> {
     const transitionDuration = this.isFirstDraw
       ? 0
       : this.getTransitionDuration();

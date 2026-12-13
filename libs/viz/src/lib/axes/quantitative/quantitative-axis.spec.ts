@@ -6,12 +6,20 @@ import {
   VicChartConfigBuilder,
   XyChartScalesService,
 } from 'vizmarks';
-import { timeMonth } from 'd3';
+import {
+  Axis,
+  scaleBand,
+  scaleLinear,
+  ScaleTime,
+  scaleUtc,
+  timeMonth,
+} from 'd3';
+import { ContinuousValue } from '../../core/types/values';
 import { QuantitativeAxisStub } from '../../testing/stubs/quantitative-axis.stub';
 import { VicXQuantitativeAxisConfigBuilder } from '../x-quantitative/x-quantitative-axis-builder';
 
 describe('the QuantitativeAxis mixin', () => {
-  let abstractClass: QuantitativeAxisStub<number>;
+  let abstractClass: QuantitativeAxisStub<ContinuousValue>;
   const mockElementRef = {
     nativeElement: {
       querySelector: jasmine.createSpy('querySelector'),
@@ -29,7 +37,24 @@ describe('the QuantitativeAxis mixin', () => {
         { provide: ChangeDetectorRef, useValue: { markForCheck: () => {} } },
       ],
     });
-    abstractClass = TestBed.inject(QuantitativeAxisStub);
+    abstractClass =
+      TestBed.inject<QuantitativeAxisStub<ContinuousValue>>(
+        QuantitativeAxisStub
+      );
+  });
+
+  describe('getScaleMismatch', () => {
+    it('returns a message if the scale has a bandwidth', () => {
+      expect(
+        abstractClass.getScaleMismatch(scaleBand<ContinuousValue>(), 'x')
+      ).toMatch(
+        /^The quantitative x axis was given an ordinal scale\. The axis must match the marks' x dimension/
+      );
+    });
+    it('returns null if the scale has no bandwidth', () => {
+      expect(abstractClass.getScaleMismatch(scaleLinear(), 'x')).toBeNull();
+      expect(abstractClass.getScaleMismatch(scaleUtc(), 'x')).toBeNull();
+    });
   });
 
   describe('setTicks', () => {
@@ -68,12 +93,13 @@ describe('the QuantitativeAxis mixin', () => {
       spyOn(abstractClass as any, 'getValidTickValues').and.returnValue([
         1, 2, 3,
       ]);
-      tickValuesSpy = jasmine.createSpy('tickValues');
-      tickFormatSpy = jasmine.createSpy('tickFormat');
-      abstractClass.axis = {
-        tickValues: tickValuesSpy,
-        tickFormat: tickFormatSpy,
-      };
+      const axis = jasmine.createSpyObj<Axis<ContinuousValue>>('axis', [
+        'tickValues',
+        'tickFormat',
+      ]);
+      tickValuesSpy = axis.tickValues;
+      tickFormatSpy = axis.tickFormat;
+      abstractClass.axis = axis;
       (abstractClass as any).setSpecifiedTickValues(tickFormat);
     });
     it('calls getValidTickValues once', () => {
@@ -90,12 +116,8 @@ describe('the QuantitativeAxis mixin', () => {
   });
 
   describe('getValidTickValues', () => {
-    let domainSpy: jasmine.Spy;
     beforeEach(() => {
-      domainSpy = jasmine.createSpy('domain');
-      abstractClass.scale = {
-        domain: domainSpy.and.returnValue([0, 5]),
-      };
+      abstractClass.scale = scaleLinear().domain([0, 5]);
     });
     it('returns the original tickValues if all values are within the scale domain', () => {
       abstractClass.config = new VicXQuantitativeAxisConfigBuilder()
@@ -116,21 +138,17 @@ describe('the QuantitativeAxis mixin', () => {
   describe('setUnspecifiedTickValues', () => {
     let ticksSpy: jasmine.Spy;
     let tickFormatSpy: jasmine.Spy;
-    let domainSpy: jasmine.Spy;
     const tickFormat = '%Y';
     beforeEach(() => {
       spyOn(abstractClass as any, 'getSuggestedNumTicks').and.returnValue(10);
-      ticksSpy = jasmine.createSpy('ticks');
-      tickFormatSpy = jasmine.createSpy('tickFormat');
-      domainSpy = jasmine.createSpy('domain');
-      abstractClass.axis = {
-        ticks: ticksSpy,
-        tickFormat: tickFormatSpy,
-      };
-      abstractClass.scale = {
-        domain: domainSpy,
-      };
-      domainSpy.and.returnValue([0, 5]);
+      const axis = jasmine.createSpyObj<Axis<ContinuousValue>>('axis', [
+        'ticks',
+        'tickFormat',
+      ]);
+      ticksSpy = axis.ticks;
+      tickFormatSpy = axis.tickFormat;
+      abstractClass.axis = axis;
+      abstractClass.scale = scaleLinear().domain([0, 5]);
       (abstractClass as any).setUnspecifiedTickValues(tickFormat);
     });
     it('calls getSuggestedNumTicks once', () => {
@@ -151,7 +169,6 @@ describe('the QuantitativeAxis mixin', () => {
   describe('getSuggestedNumTicks', () => {
     let tickFormat: string | ((value: number | Date) => string);
     let getNumTicksSpy: jasmine.Spy;
-    let domainSpy: jasmine.Spy;
     let maxTicksFroDateFormatSpy: jasmine.Spy;
     beforeEach(() => {
       getNumTicksSpy = spyOn(
@@ -169,10 +186,7 @@ describe('the QuantitativeAxis mixin', () => {
       abstractClass.config = new VicXQuantitativeAxisConfigBuilder()
         .ticks((t) => t.count(1))
         .getConfig();
-      domainSpy = jasmine.createSpy('domain');
-      abstractClass.scale = {
-        domain: domainSpy.and.returnValue([0, 10]),
-      };
+      abstractClass.scale = scaleLinear().domain([0, 10]);
     });
     it('calls getNumTicks once', () => {
       tickFormat = ',.0f';
@@ -183,12 +197,10 @@ describe('the QuantitativeAxis mixin', () => {
     describe('if tickFormat is a date format', () => {
       beforeEach(() => {
         tickFormat = '%Y';
-        abstractClass.scale = {
-          domain: domainSpy.and.returnValue([
-            new Date(2020, 0, 1),
-            new Date(2021, 11, 31),
-          ]),
-        };
+        abstractClass.scale = scaleUtc().domain([
+          new Date(2020, 0, 1),
+          new Date(2021, 11, 31),
+        ]);
         maxTicksFroDateFormatSpy.and.returnValue(5);
       });
       it('calls getMaxTicksForDateFormat once with the correct value', () => {
@@ -287,38 +299,26 @@ describe('the QuantitativeAxis mixin', () => {
   });
 
   describe('getValidNumTicksForNumberFormatString', () => {
-    let domainSpy: jasmine.Spy;
-    beforeEach(() => {
-      domainSpy = jasmine.createSpy('domain');
-    });
     it('returns the numTicks argument if numTicks is valid', () => {
-      abstractClass.scale = {
-        domain: domainSpy.and.returnValue([0, 20]),
-      };
+      abstractClass.scale = scaleLinear().domain([0, 20]);
       expect(
         (abstractClass as any).getValidNumTicksForNumberFormatString(10, ',.0f')
       ).toEqual(10);
     });
     it('returns 1 if the first possible tick is greater than the end of the domain', () => {
-      abstractClass.scale = {
-        domain: domainSpy.and.returnValue([0, 0.5]),
-      };
+      abstractClass.scale = scaleLinear().domain([0, 0.5]);
       expect(
         (abstractClass as any).getValidNumTicksForNumberFormatString(10, ',.0f')
       ).toEqual(1);
     });
     it('returns the correct value if formatter is for ints and numTicks is too big given domain max', () => {
-      abstractClass.scale = {
-        domain: domainSpy.and.returnValue([0, 5]),
-      };
+      abstractClass.scale = scaleLinear().domain([0, 5]);
       expect(
         (abstractClass as any).getValidNumTicksForNumberFormatString(10, ',.0f')
       ).toEqual(5);
     });
     it('returns the correct value if formatter makes decimals and numTicks is too big given domain max', () => {
-      abstractClass.scale = {
-        domain: domainSpy.and.returnValue([0, 5]),
-      };
+      abstractClass.scale = scaleLinear().domain([0, 5]);
       expect(
         (abstractClass as any).getValidNumTicksForNumberFormatString(
           100,
@@ -327,9 +327,7 @@ describe('the QuantitativeAxis mixin', () => {
       ).toEqual(50);
     });
     it('returns the correct value if formatter makes percents and numTicks is too big given domain max', () => {
-      abstractClass.scale = {
-        domain: domainSpy.and.returnValue([0, 5]),
-      };
+      abstractClass.scale = scaleLinear().domain([0, 5]);
       expect(
         (abstractClass as any).getValidNumTicksForNumberFormatString(
           1000,
@@ -340,16 +338,14 @@ describe('the QuantitativeAxis mixin', () => {
   });
 
   describe('getMaxTicksForDateFormat', () => {
-    let domainSpy: jasmine.Spy;
+    let dateScale: ScaleTime<number, number>;
 
     beforeEach(() => {
-      domainSpy = jasmine.createSpy('domain');
-      abstractClass.scale = {
-        domain: domainSpy.and.returnValue([
-          new Date(Date.UTC(2020, 0, 1)),
-          new Date(Date.UTC(2021, 11, 31)),
-        ]),
-      };
+      dateScale = scaleUtc().domain([
+        new Date(Date.UTC(2020, 0, 1)),
+        new Date(Date.UTC(2021, 11, 31)),
+      ]);
+      abstractClass.scale = dateScale;
     });
 
     it('returns null if the tickFormat is not a date format', () => {
@@ -387,7 +383,7 @@ describe('the QuantitativeAxis mixin', () => {
 
       it('handles partial quarter ranges correctly', () => {
         // Test with a domain that starts mid-year
-        domainSpy.and.returnValue([
+        dateScale.domain([
           new Date(Date.UTC(2020, 6, 1)),
           new Date(Date.UTC(2021, 2, 31)),
         ]);
@@ -485,7 +481,7 @@ describe('the QuantitativeAxis mixin', () => {
 
     describe('Edge cases', () => {
       it('handles same start and end dates', () => {
-        domainSpy.and.returnValue([
+        dateScale.domain([
           new Date(Date.UTC(2020, 5, 15)),
           new Date(Date.UTC(2020, 5, 15)),
         ]);
@@ -502,7 +498,7 @@ describe('the QuantitativeAxis mixin', () => {
       });
 
       it('handles single day difference', () => {
-        domainSpy.and.returnValue([
+        dateScale.domain([
           new Date(Date.UTC(2020, 5, 15)),
           new Date(Date.UTC(2020, 5, 16)),
         ]);
@@ -519,7 +515,7 @@ describe('the QuantitativeAxis mixin', () => {
       });
 
       it('handles cross-month boundaries', () => {
-        domainSpy.and.returnValue([
+        dateScale.domain([
           new Date(Date.UTC(2020, 0, 31)),
           new Date(Date.UTC(2020, 1, 1)),
         ]);
@@ -534,7 +530,7 @@ describe('the QuantitativeAxis mixin', () => {
 
       it('handles leap year correctly', () => {
         // Feb 28, 2020 to Mar 1, 2020 (leap year)
-        domainSpy.and.returnValue([
+        dateScale.domain([
           new Date(Date.UTC(2020, 1, 28)),
           new Date(Date.UTC(2020, 2, 1)),
         ]);

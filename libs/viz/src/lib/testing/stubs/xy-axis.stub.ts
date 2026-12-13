@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Observable, of } from 'rxjs';
-import { XyAxis, XyAxisScale } from '../../axes/base/xy-axis-base';
+import { XyAxis } from '../../axes/base/xy-axis-base';
 import { Ticks } from '../../axes/ticks/ticks';
 import { DataValue } from '../../core/types/values';
 
@@ -21,9 +20,6 @@ export class XyAxisStub<
   }
   setScale(): void {
     return;
-  }
-  getScale(): Observable<XyAxisScale> {
-    return of({ scale: 'scale', useTransition: false } as any);
   }
   setAxisFunction() {
     return;

@@ -2,6 +2,7 @@
 import { ChangeDetectorRef, ElementRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ChartLayoutService, XyChartScalesService } from 'vizmarks';
+import { Axis } from 'd3';
 import { XyAxisStub } from '../../testing/stubs/xy-axis.stub';
 import { Ticks } from '../ticks/ticks';
 import { VicXOrdinalAxisConfigBuilder } from '../x-ordinal/x-ordinal-axis-builder';
@@ -26,7 +27,8 @@ describe('the XyAxis abstract class', () => {
         { provide: ChangeDetectorRef, useValue: { markForCheck: () => {} } },
       ],
     });
-    abstractClass = TestBed.inject(XyAxisStub);
+    abstractClass =
+      TestBed.inject<XyAxisStub<number, Ticks<number>>>(XyAxisStub);
   });
 
   describe('initFromConfig', () => {
@@ -42,14 +44,11 @@ describe('the XyAxis abstract class', () => {
   describe('setAxisFromScaleAndConfig', () => {
     let tickSizeOuterSpy: jasmine.Spy;
     beforeEach(() => {
-      tickSizeOuterSpy = jasmine
-        .createSpy('tickSizeOuter')
-        .and.returnValue('tick size' as any);
-      abstractClass.axisFunction = () => {
-        return {
-          tickSizeOuter: tickSizeOuterSpy,
-        };
-      };
+      const axis = jasmine.createSpyObj<Axis<number>>('axis', [
+        'tickSizeOuter',
+      ]);
+      tickSizeOuterSpy = axis.tickSizeOuter;
+      abstractClass.axisFunction = () => axis;
       spyOn(abstractClass, 'setTicks');
       abstractClass.scale = 'class scale' as any;
     });
