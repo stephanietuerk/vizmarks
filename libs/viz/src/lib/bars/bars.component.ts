@@ -280,7 +280,6 @@ export class BarsComponent<
             .attr('class', this.class.label)
             .style('display', this.config.labels.display ? null : 'none')
             .text((d) => this.getLabelText(d))
-            .style('visiblity', 'hidden')
             .call((selection) => {
               selection.each((d, i, nodes) => {
                 const bbox = nodes[i].getBBox();
@@ -291,8 +290,7 @@ export class BarsComponent<
                     this.getLabelDominantBaseline(d, bbox)
                   )
                   .attr('x', this.getLabelX(d, bbox))
-                  .attr('y', this.getLabelY(d, bbox))
-                  .attr('visibility', 'visible');
+                  .attr('y', this.getLabelY(d, bbox));
               });
             }),
         (update) =>
@@ -300,7 +298,6 @@ export class BarsComponent<
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             .transition(t as any)
             .text((d) => this.getLabelText(d))
-            .style('visiblity', 'hidden')
             .call((selection) => {
               selection.each((d, i, nodes) => {
                 const bbox = nodes[i].getBBox();
@@ -311,8 +308,7 @@ export class BarsComponent<
                     this.getLabelDominantBaseline(d, bbox)
                   )
                   .attr('x', this.getLabelX(d, bbox))
-                  .attr('y', this.getLabelY(d, bbox))
-                  .attr('visibility', 'visible');
+                  .attr('y', this.getLabelY(d, bbox));
               });
             }),
         (exit) => exit.remove()

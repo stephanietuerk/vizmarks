@@ -18,9 +18,15 @@ export class OrdinalVisualValueDimensionBuilder<
   private _range: Range[];
   private _scale: (category: Domain) => Range;
 
-  constructor() {
+  /**
+   * @param defaultRange The range to use if the user does not set one, or null if the user must set a range or a scale.
+   */
+  constructor(
+    private readonly defaultRange: Range[] | null = DEFAULT._range as Range[]
+  ) {
     super();
     safeAssign(this, DEFAULT);
+    this._range = defaultRange;
   }
 
   /**
@@ -54,7 +60,7 @@ export class OrdinalVisualValueDimensionBuilder<
   range(range: Range[]): this;
   range(range: Range[]): this {
     if (range === null) {
-      this._range = DEFAULT._range as Range[];
+      this._range = this.defaultRange;
       return this;
     }
     this._range = range;

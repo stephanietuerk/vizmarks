@@ -99,64 +99,25 @@ export class VerticalBarsDimensionsBuilder<
 }
 
 /**
- * Builds a configuration object for a BarsComponent.
- *
- * Must be added to a providers array in or above the component that consumes it if it is injected via the constructor. (e.g. `providers: [VicBarsConfigBuilder]` in the component decorator)
- *
- * The first generic parameter, Datum, is the type of the data that will be used to create the bars.
- *
- * The second generic parameter, TOrdinalValue, is the type of the ordinal data that will be used to position the bars.
+ * The builder methods that all bar configs share.
  */
-@Injectable()
-export class VicBarsConfigBuilder<
+export abstract class BarsBaseConfigBuilder<
   Datum,
   OrdinalDomain extends DataValue,
 > extends PrimaryMarksBuilder<Datum> {
   protected _customFills: FillDefinition<Datum>[];
   protected dimensions: BarsDimensions;
   protected _orientation: 'horizontal' | 'vertical';
-  protected backgroundsBuilder: BarsBackgroundsBuilder;
   protected colorDimensionBuilder: OrdinalVisualValueDimensionBuilder<
     Datum,
     string,
     string
   >;
-  protected labelsBuilder: BarsLabelsBuilder<Datum>;
   protected ordinalDimensionBuilder: OrdinalChartPositionDimensionBuilder<
     Datum,
     OrdinalDomain
   >;
   protected quantitativeDimensionBuilder: NumberChartPositionDimensionBuilder<Datum>;
-
-  constructor() {
-    super();
-  }
-
-  /**
-   * OPTIONAL. Specifies properties of bars to be drawn behind the bars that represent data values. The background bars span the full width of the chart.
-   *
-   * @param backgrounds - A function that specifies the color of background bars and whether they respond to events, or `null` to unset the backgrounds function.
-   *
-   * If called with no arguments, the default background will be `whitesmoke` and events will be `false`.
-   *
-   * If not called, no background bars will be created.
-   */
-  backgrounds(backgrounds: (backgrounds: BarsBackgroundsBuilder) => void): this;
-  backgrounds(): this;
-  backgrounds(backgrounds: null): this;
-  backgrounds(
-    backgrounds: ((backgrounds: BarsBackgroundsBuilder) => void) | null | void
-  ): this {
-    if (backgrounds === null) {
-      this.backgroundsBuilder = undefined;
-      return this;
-    }
-    this.backgroundsBuilder = new BarsBackgroundsBuilder();
-    if (backgrounds) {
-      backgrounds?.(this.backgroundsBuilder);
-    }
-    return this;
-  }
 
   /**
    * OPTIONAL. Specifies how values derived from `Datum` (of type `string`) set the color of the bars, and how those values are displayed.
@@ -236,25 +197,6 @@ export class VicBarsConfigBuilder<
   }
 
   /**
-   * OPTIONAL. Specifies properties of labels to be rendered at the end of bars, typically used to show bar values.
-   *
-   * @param labels - A function that specifies properties for the labels, or `null` to unset the labels.
-   *
-   * If not called, no labels will be created.
-   */
-  labels(labels: (labels: BarsLabelsBuilder<Datum>) => void): this;
-  labels(labels: null): this;
-  labels(labels: ((labels: BarsLabelsBuilder<Datum>) => void) | null): this {
-    if (labels === null) {
-      this.labelsBuilder = undefined;
-      return this;
-    }
-    this.labelsBuilder = new BarsLabelsBuilder<Datum>();
-    labels?.(this.labelsBuilder);
-    return this;
-  }
-
-  /**
    * REQUIRED FOR VERTICAL BAR CHART.
    *
    * @param bars - A function that specifies properties for the vertical bars, or `null` to not set the vertical orientation.
@@ -276,32 +218,6 @@ export class VicBarsConfigBuilder<
     this.ordinalDimensionBuilder = builder.ordinalDimensionBuilder;
     this.quantitativeDimensionBuilder = builder.quantitativeDimensionBuilder;
     return this;
-  }
-
-  /**
-   * REQUIRED. Validates and builds the configuration object for the bars that can be passed to BarsComponent.
-   *
-   * The user must call this at the end of the chain of methods to build the configuration object.
-   */
-  getConfig(): BarsConfig<Datum, OrdinalDomain> {
-    this.validateBuilder('Bars');
-    return new BarsConfig(this.dimensions, {
-      marksClass: 'vic-bars',
-      backgrounds: this.backgroundsBuilder?._build(),
-      color: this.colorDimensionBuilder._build('Color'),
-      customFills: this._customFills,
-      data: this._data,
-      datumClass: this._datumClass,
-      labels: this.labelsBuilder?._build(),
-      mixBlendMode: this._mixBlendMode,
-      ordinal: this.ordinalDimensionBuilder._build(
-        'band',
-        this.getOrdinalDimensionName()
-      ),
-      quantitative: this.quantitativeDimensionBuilder._build(
-        this.getQuantitativeDimensionName()
-      ),
-    });
   }
 
   protected override validateBuilder(componentName: string): void {
@@ -336,5 +252,94 @@ export class VicBarsConfigBuilder<
 
   protected getQuantitativeDimensionName(): string {
     return this._orientation === 'horizontal' ? 'X' : 'Y';
+  }
+}
+
+/**
+ * Builds a configuration object for a BarsComponent.
+ *
+ * Must be added to a providers array in or above the component that consumes it if it is injected via the constructor. (e.g. `providers: [VicBarsConfigBuilder]` in the component decorator)
+ *
+ * The first generic parameter, Datum, is the type of the data that will be used to create the bars.
+ *
+ * The second generic parameter, TOrdinalValue, is the type of the ordinal data that will be used to position the bars.
+ */
+@Injectable()
+export class VicBarsConfigBuilder<
+  Datum,
+  OrdinalDomain extends DataValue,
+> extends BarsBaseConfigBuilder<Datum, OrdinalDomain> {
+  protected backgroundsBuilder: BarsBackgroundsBuilder;
+  protected labelsBuilder: BarsLabelsBuilder<Datum>;
+
+  /**
+   * OPTIONAL. Specifies properties of bars to be drawn behind the bars that represent data values. The background bars span the full width of the chart.
+   *
+   * @param backgrounds - A function that specifies the color of background bars and whether they respond to events, or `null` to unset the backgrounds function.
+   *
+   * If called with no arguments, the default background will be `whitesmoke` and events will be `false`.
+   *
+   * If not called, no background bars will be created.
+   */
+  backgrounds(backgrounds: (backgrounds: BarsBackgroundsBuilder) => void): this;
+  backgrounds(): this;
+  backgrounds(backgrounds: null): this;
+  backgrounds(
+    backgrounds: ((backgrounds: BarsBackgroundsBuilder) => void) | null | void
+  ): this {
+    if (backgrounds === null) {
+      this.backgroundsBuilder = undefined;
+      return this;
+    }
+    this.backgroundsBuilder = new BarsBackgroundsBuilder();
+    if (backgrounds) {
+      backgrounds?.(this.backgroundsBuilder);
+    }
+    return this;
+  }
+
+  /**
+   * OPTIONAL. Specifies properties of labels to be rendered at the end of bars, typically used to show bar values.
+   *
+   * @param labels - A function that specifies properties for the labels, or `null` to unset the labels.
+   *
+   * If not called, no labels will be created.
+   */
+  labels(labels: (labels: BarsLabelsBuilder<Datum>) => void): this;
+  labels(labels: null): this;
+  labels(labels: ((labels: BarsLabelsBuilder<Datum>) => void) | null): this {
+    if (labels === null) {
+      this.labelsBuilder = undefined;
+      return this;
+    }
+    this.labelsBuilder = new BarsLabelsBuilder<Datum>();
+    labels?.(this.labelsBuilder);
+    return this;
+  }
+
+  /**
+   * REQUIRED. Validates and builds the configuration object for the bars that can be passed to BarsComponent.
+   *
+   * The user must call this at the end of the chain of methods to build the configuration object.
+   */
+  getConfig(): BarsConfig<Datum, OrdinalDomain> {
+    this.validateBuilder('Bars');
+    return new BarsConfig(this.dimensions, {
+      marksClass: 'vic-bars',
+      backgrounds: this.backgroundsBuilder?._build(),
+      color: this.colorDimensionBuilder._build('Color'),
+      customFills: this._customFills,
+      data: this._data,
+      datumClass: this._datumClass,
+      labels: this.labelsBuilder?._build(),
+      mixBlendMode: this._mixBlendMode,
+      ordinal: this.ordinalDimensionBuilder._build(
+        'band',
+        this.getOrdinalDimensionName()
+      ),
+      quantitative: this.quantitativeDimensionBuilder._build(
+        this.getQuantitativeDimensionName()
+      ),
+    });
   }
 }

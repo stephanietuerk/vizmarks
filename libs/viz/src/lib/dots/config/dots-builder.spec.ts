@@ -55,4 +55,44 @@ describe('VicDotsConfigBuilder', () => {
       expect(builder.getConfig().x.dimensionType).toBe('date');
     });
   });
+
+  describe('radiusCategorical', () => {
+    beforeEach(() => {
+      builder
+        .xNumeric((x) => x.valueAccessor((d) => d.value))
+        .yNumeric((y) => y.valueAccessor((d) => d.value));
+    });
+    it('throws if neither a range nor a scale is provided', () => {
+      builder.radiusCategorical((radius) =>
+        radius.valueAccessor((d) => d.name)
+      );
+      expect(() => builder.getConfig()).toThrowError(
+        'Dots Radius Dimension: Either a range or a scale must be provided.'
+      );
+    });
+    it('throws if the range is set to null', () => {
+      builder.radiusCategorical((radius) =>
+        radius
+          .valueAccessor((d) => d.name)
+          .range([1, 2])
+          .range(null)
+      );
+      expect(() => builder.getConfig()).toThrowError(
+        'Dots Radius Dimension: Either a range or a scale must be provided.'
+      );
+    });
+    it('uses the range if one is provided', () => {
+      builder.radiusCategorical((radius) =>
+        radius.valueAccessor((d) => d.name).range([3, 6])
+      );
+      const radius = builder.getConfig().radius;
+      expect(radius.range).toEqual([3, 6]);
+    });
+    it('uses the scale if one is provided', () => {
+      builder.radiusCategorical((radius) =>
+        radius.valueAccessor((d) => d.name).scale(() => 4)
+      );
+      expect(() => builder.getConfig()).not.toThrow();
+    });
+  });
 });

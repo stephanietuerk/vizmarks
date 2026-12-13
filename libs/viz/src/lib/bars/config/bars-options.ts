@@ -11,10 +11,10 @@ export interface BarsOptions<
   Datum,
   OrdinalDomain extends DataValue,
 > extends DataMarksOptions<Datum> {
-  backgrounds: BarsBackgrounds;
+  backgrounds?: BarsBackgrounds;
   color: OrdinalVisualValueDimension<Datum, string, string>;
   customFills: FillDefinition<Datum>[];
   ordinal: OrdinalChartPositionDimension<Datum, OrdinalDomain>;
   quantitative: NumberChartPositionDimension<Datum>;
-  labels: BarsLabels<Datum>;
+  labels?: BarsLabels<Datum>;
 }

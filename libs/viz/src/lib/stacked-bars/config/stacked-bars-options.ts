@@ -5,7 +5,7 @@ import { DataValue } from '../../core/types/values';
 export interface StackedBarsOptions<
   Datum,
   TOrdinalValue extends DataValue,
-> extends BarsOptions<Datum, TOrdinalValue> {
+> extends Omit<BarsOptions<Datum, TOrdinalValue>, 'backgrounds' | 'labels'> {
   stackOffset: (
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     series: Series<any, any>[],
