@@ -8,7 +8,7 @@ import {
 import { select } from 'd3';
 import { Selection } from 'd3-selection';
 import { BehaviorSubject, filter } from 'rxjs';
-import { DataValue, GenericScale } from '../core';
+import { DataValue } from '../core';
 import { ValueUtilities } from '../core/utilities/values';
 import { NumberDimension } from '../data-dimensions/continuous-quantitative/number-dimension/number-dimension';
 import { DataDimension } from '../data-dimensions/dimension';
@@ -81,10 +81,8 @@ export class DotsComponent<Datum> extends VicXyPrimaryMarks<
   dots: BehaviorSubject<DotSelection> = new BehaviorSubject(null);
   dots$ = this.dots.asObservable().pipe(filter((s) => !!s));
   override scales: {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    fill: GenericScale<any, any>;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    radius: GenericScale<any, any>;
+    fill: ReturnType<DotsConfig<Datum>['fill']['getScale']>;
+    radius: ReturnType<DotsConfig<Datum>['radius']['getScale']>;
   } & XyMarkScales<DataValue, DataValue> = {
     fill: undefined,
     radius: undefined,
@@ -99,6 +97,19 @@ export class DotsComponent<Datum> extends VicXyPrimaryMarks<
       g: this.config.marksClass + '-group',
       dot: this.config.marksClass + '-dot',
     };
+  }
+
+  /**
+   * The fill scale, callable with any dot's fill value. The config's fill dimension is ordinal or
+   *  numeric, and supplies both the scale and the values passed to it, so the two always match.
+   */
+  protected get fillScale(): (value: DotDatum['fill']) => string {
+    return this.scales.fill as (value: DotDatum['fill']) => string;
+  }
+
+  /** The radius scale, callable with any dot's radius value. See `fillScale`. */
+  protected get radiusScale(): (value: DotDatum['radius']) => number {
+    return this.scales.radius as (value: DotDatum['radius']) => number;
   }
 
   setChartScalesFromRanges(useTransition: boolean): void {
@@ -159,8 +170,8 @@ export class DotsComponent<Datum> extends VicXyPrimaryMarks<
           enter
             .append('circle')
             .attr('class', this.class.dot)
-            .attr('r', (d) => this.scales.radius(d.radius))
-            .attr('fill', (d) => this.scales.fill(d.fill))
+            .attr('r', (d) => this.radiusScale(d.radius))
+            .attr('fill', (d) => this.fillScale(d.fill))
             .attr('fill-opacity', this.config.opacity)
             .attr(
               'stroke',
@@ -190,8 +201,8 @@ export class DotsComponent<Datum> extends VicXyPrimaryMarks<
           update
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             .transition(t as any)
-            .attr('r', (d) => this.scales.radius(d.radius))
-            .attr('fill', (d) => this.scales.fill(d.fill))
+            .attr('r', (d) => this.radiusScale(d.radius))
+            .attr('fill', (d) => this.fillScale(d.fill))
             .attr(
               'stroke',
               this.config.stroke ? this.config.stroke.color : 'none'
@@ -249,7 +260,7 @@ export class DotsComponent<Datum> extends VicXyPrimaryMarks<
         x: this.getFormattedValue('x', datum),
         y: this.getFormattedValue('y', datum),
       },
-      color: this.scales.fill(valueFill),
+      color: this.fillScale(valueFill),
     };
     return tooltipData;
   }

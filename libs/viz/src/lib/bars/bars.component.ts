@@ -9,7 +9,6 @@ import {
 import { select, Transition } from 'd3';
 import { Selection } from 'd3-selection';
 import { BehaviorSubject, filter } from 'rxjs';
-import { GenericScale } from '../core';
 import { getBandwidth, PositionScale } from '../core/types/scale';
 import { DataValue } from '../core/types/values';
 import { ColorUtilities } from '../core/utilities/colors';
@@ -89,11 +88,9 @@ export class BarsComponent<
   bars$ = this.bars.asObservable().pipe(filter((s) => !!s));
   labels: BehaviorSubject<BarLabelSelection> = new BehaviorSubject(null);
   labels$ = this.bars.asObservable().pipe(filter((s) => !!s));
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  override scales: { color: GenericScale<any, any> } & XyMarkScales<
-    TOrdinalValue | number,
-    TOrdinalValue | number
-  > = {
+  override scales: {
+    color: ReturnType<BarsConfig<Datum, TOrdinalValue>['color']['getScale']>;
+  } & XyMarkScales<TOrdinalValue | number, TOrdinalValue | number> = {
     x: undefined,
     y: undefined,
     color: undefined,

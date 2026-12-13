@@ -1,10 +1,3 @@
-export interface GenericScale<Domain, Range> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (...args: any): Range;
-  domain?(): [Domain, Domain];
-  range?(): [Range, Range];
-}
-
 /**
  * A scale that maps values from a chart dimension to pixel positions along an axis.
  *
