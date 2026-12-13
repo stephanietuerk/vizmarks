@@ -20,6 +20,7 @@ export function mixinYAxisConfig<
   abstract class Mixin extends Base implements YAxisOptions {
     side: 'left' | 'right';
 
+    // TypeScript requires a mixin class constructor to take a single `...args: any[]` parameter.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     constructor(...args: any[]) {
       super(...args);
@@ -41,7 +42,29 @@ export function mixinYAxisConfig<
   return Mixin;
 }
 
+const YAxisConfigBase = mixinYAxisConfig(XyAxisConfig);
+
+/**
+ * A mixin applied once at module level has its type parameters fixed to their constraints, and
+ * those leak into every subclass (here `ticks` would gain `Ticks<DataValue>`). Typing the composed
+ * class per `Tick` lets a subclass's own `Tick` flow through. Types only: the runtime class is unchanged.
+ */
+const GenericYAxisConfig = YAxisConfigBase as unknown as abstract new <
+  Tick extends DataValue,
+  TicksConfig extends Ticks<Tick>,
+>(
+  ...args: ConstructorParameters<typeof YAxisConfigBase>
+) => InstanceType<
+  ReturnType<
+    typeof mixinYAxisConfig<
+      Tick,
+      TicksConfig,
+      AbstractConstructor<XyAxisConfig<Tick, TicksConfig>>
+    >
+  >
+>;
+
 export class YAxisConfig<
   Tick extends DataValue,
   TicksConfig extends Ticks<Tick>,
-> extends mixinYAxisConfig(XyAxisConfig)<Tick, TicksConfig> {}
+> extends GenericYAxisConfig<Tick, TicksConfig> {}

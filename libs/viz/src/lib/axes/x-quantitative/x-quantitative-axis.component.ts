@@ -14,11 +14,25 @@ type XyAxisType<T extends ContinuousValue> = AbstractConstructor<
   XyAxis<T, QuantitativeTicks<T>>
 >;
 
-const XQuantitativeAxis = xAxisMixin<
+const XQuantitativeAxisBase = xAxisMixin<
   ContinuousValue,
   Ticks<ContinuousValue>,
   XyAxisType<ContinuousValue>
 >(quantitativeAxisMixin<ContinuousValue, XyAxisType<ContinuousValue>>(XyAxis));
+
+/**
+ * Types only: the mixins above are applied once, with `ContinuousValue`. Re-typing the composed
+ * class per `Tick` lets the component accept a config of any quantitative tick type
+ * (`number`, `Date`, ...) instead of only `ContinuousValue`.
+ */
+const XQuantitativeAxis = XQuantitativeAxisBase as unknown as abstract new <
+  Tick extends ContinuousValue,
+>() => InstanceType<
+  ReturnType<typeof xAxisMixin<Tick, QuantitativeTicks<Tick>, XyAxisType<Tick>>>
+> &
+  InstanceType<
+    ReturnType<typeof quantitativeAxisMixin<Tick, XyAxisType<Tick>>>
+  >;
 
 @Component({
   selector: '[vic-x-quantitative-axis]',
@@ -41,4 +55,6 @@ const XQuantitativeAxis = xAxisMixin<
     '[attr.transform]': 'translate',
   },
 })
-export class XQuantitativeAxisComponent extends XQuantitativeAxis {}
+export class XQuantitativeAxisComponent<
+  Tick extends ContinuousValue = ContinuousValue,
+> extends XQuantitativeAxis<Tick> {}

@@ -20,6 +20,7 @@ export function mixinQuantitativeAxisConfig<
     extends Base
     implements VicQuantitativeAxisOptions<Tick>
   {
+    // TypeScript requires a mixin class constructor to take a single `...args: any[]` parameter.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     constructor(...args: any[]) {
       super(...args);
@@ -31,9 +32,28 @@ export function mixinQuantitativeAxisConfig<
   return Mixin;
 }
 
+const QuantitativeAxisConfigBase = mixinQuantitativeAxisConfig(XyAxisConfig);
+
+/**
+ * A mixin applied once at module level has its type parameters fixed to their constraints, and
+ * those leak into every subclass (here `ticks` would gain `QuantitativeTicks<ContinuousValue>`).
+ * Typing the composed class per `Tick` lets a subclass's own `Tick` flow through. Types only: the
+ * runtime class is unchanged.
+ */
+const GenericQuantitativeAxisConfig =
+  QuantitativeAxisConfigBase as unknown as abstract new <
+    Tick extends ContinuousValue,
+  >(
+    ...args: ConstructorParameters<typeof QuantitativeAxisConfigBase>
+  ) => InstanceType<
+    ReturnType<
+      typeof mixinQuantitativeAxisConfig<
+        Tick,
+        AbstractConstructor<XyAxisConfig<Tick, QuantitativeTicks<Tick>>>
+      >
+    >
+  >;
+
 export abstract class VicQuantitativeAxisConfig<
   Tick extends ContinuousValue,
-> extends mixinQuantitativeAxisConfig(XyAxisConfig)<
-  Tick,
-  QuantitativeTicks<Tick>
-> {}
+> extends GenericQuantitativeAxisConfig<Tick> {}

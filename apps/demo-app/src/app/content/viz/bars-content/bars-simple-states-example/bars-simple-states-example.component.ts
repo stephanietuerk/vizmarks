@@ -81,7 +81,7 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
   private bars = inject(VicBarsConfigBuilder<LocationCategoryDatum, string>);
   private xOrdinalAxis = inject(VicXOrdinalAxisConfigBuilder<string>);
   private xQuantitativeAxis = inject(VicXQuantitativeAxisConfigBuilder<number>);
-  private yOrdinalAxis = inject(VicYOrdinalAxisConfigBuilder<number>);
+  private yOrdinalAxis = inject(VicYOrdinalAxisConfigBuilder<string>);
   private yQuantitativeAxis = inject(VicYQuantitativeAxisConfigBuilder<number>);
 
   ngOnInit(): void {

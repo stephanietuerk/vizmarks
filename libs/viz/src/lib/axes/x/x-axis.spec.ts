@@ -2,7 +2,7 @@
 import { ChangeDetectorRef, ElementRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ChartLayoutService, XyChartScalesService } from 'vizmarks';
-import { axisBottom, axisTop } from 'd3';
+import { axisBottom, axisTop, scaleLinear } from 'd3';
 import { XAxisStub } from '../../testing/stubs/x-axis.stub';
 import { VicXQuantitativeAxisConfigBuilder } from '../x-quantitative/x-quantitative-axis-builder';
 
@@ -25,7 +25,7 @@ describe('the XAxis mixin', () => {
         { provide: ChangeDetectorRef, useValue: { markForCheck: () => {} } },
       ],
     });
-    abstractClass = TestBed.inject(XAxisStub);
+    abstractClass = TestBed.inject<XAxisStub<number>>(XAxisStub);
     abstractClass.scales = {
       y: {
         range: jasmine.createSpy().and.returnValue([100, 20]),
@@ -66,6 +66,21 @@ describe('the XAxis mixin', () => {
     it('sets scale to the correct value', () => {
       abstractClass.setScale();
       expect(abstractClass.scale).toBe('scale');
+    });
+    it('keeps the previous scale if the new one does not match the axis', () => {
+      abstractClass.setScale();
+      const previousScale = abstractClass.scale;
+      abstractClass.scales = { ...abstractClass.scales, x: scaleLinear() };
+      const getScaleMismatch = spyOn(
+        abstractClass,
+        'getScaleMismatch'
+      ).and.returnValue('mismatch');
+      abstractClass.setScale();
+      expect(getScaleMismatch).toHaveBeenCalledOnceWith(
+        abstractClass.scales.x,
+        'x'
+      );
+      expect(abstractClass.scale).toBe(previousScale);
     });
   });
 
