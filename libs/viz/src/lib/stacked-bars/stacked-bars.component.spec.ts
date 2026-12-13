@@ -97,3 +97,90 @@ describe('StackedBarsComponent category colors', () => {
     ]);
   });
 });
+
+describe('StackedBarsComponent rendered bars', () => {
+  const data: Datum[] = [
+    { year: '2020', fruit: 'apple', value: 1 },
+    { year: '2021', fruit: 'apple', value: 2 },
+    { year: '2021', fruit: 'banana', value: 3 },
+  ];
+
+  function renderBars(
+    orientation: 'horizontal' | 'vertical',
+    options: (
+      builder: VicStackedBarsConfigBuilder<Datum, string>
+    ) => void = () => undefined
+  ): Element[] {
+    const builder = new VicStackedBarsConfigBuilder<Datum, string>()
+      .data(data)
+      .color((color) =>
+        color.valueAccessor((d) => d.fruit).range(['red', 'yellow'])
+      );
+    if (orientation === 'horizontal') {
+      builder.horizontal((bars) =>
+        bars
+          .x((x) => x.valueAccessor((d) => d.value))
+          .y((y) => y.valueAccessor((d) => d.year))
+      );
+    } else {
+      builder.vertical((bars) =>
+        bars
+          .x((x) => x.valueAccessor((d) => d.year))
+          .y((y) => y.valueAccessor((d) => d.value))
+      );
+    }
+    options(builder);
+    const fixture = TestBed.createComponent(RenderedStackedBarsComponent);
+    fixture.componentInstance.barsConfig.set(builder.getConfig());
+    fixture.detectChanges();
+    return Array.from(
+      fixture.nativeElement.querySelectorAll('.vic-stacked-bars-bar')
+    );
+  }
+
+  function getNumber(element: Element, attribute: string): number {
+    return parseFloat(element.getAttribute(attribute));
+  }
+
+  (['horizontal', 'vertical'] as const).forEach((orientation) => {
+    it(`gives a ${orientation} bar no size if a category has no datum at an ordinal value`, () => {
+      const bars = renderBars(orientation);
+      const [ordinal, size] =
+        orientation === 'horizontal' ? ['y', 'width'] : ['x', 'height'];
+      expect(bars.length).toBe(4);
+      bars.forEach((bar) => {
+        ['x', 'y', 'width', 'height'].forEach((attribute) =>
+          expect(getNumber(bar, attribute)).not.toBeNaN()
+        );
+      });
+      const [apple2020, , banana2020] = bars;
+      expect(getNumber(banana2020, size)).toBe(0);
+      expect(getNumber(banana2020, ordinal)).toBe(
+        getNumber(apple2020, ordinal)
+      );
+    });
+  });
+
+  it('only passes existing data to datumClass', () => {
+    const bars = renderBars('vertical', (builder) =>
+      builder.datumClass((d) => d.fruit)
+    );
+    expect(bars.map((bar) => bar.parentElement.getAttribute('class'))).toEqual([
+      'vic-stacked-bars-group apple',
+      'vic-stacked-bars-group apple',
+      'vic-stacked-bars-group',
+      'vic-stacked-bars-group banana',
+    ]);
+  });
+
+  it('applies custom fills to the bars they match', () => {
+    const bars = renderBars('vertical', (builder) =>
+      builder.customFills([
+        { defId: 'dots', shouldApply: (d: Datum) => d.value === 2 },
+      ])
+    );
+    expect(
+      [bars[0], bars[1], bars[3]].map((b) => b.getAttribute('fill'))
+    ).toEqual(['red', 'url(#dots)', 'yellow']);
+  });
+});

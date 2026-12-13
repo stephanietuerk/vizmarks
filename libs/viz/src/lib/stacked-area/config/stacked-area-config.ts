@@ -1,5 +1,6 @@
 import { safeAssign } from 'vizmarks-app-kit';
 import {
+  ascending,
   CurveFactory,
   extent,
   InternMap,
@@ -91,9 +92,11 @@ export class StackedAreaConfig<Datum, CategoricalDomain extends DataValue>
       CategoricalDomain
     >()
       .keys(this.seriesCategories)
-      .value(([, I], category) => this.y.values[I.get(category)])
+      .value(([, I], category) => this.y.values[I.get(category)] ?? 0)
       .order(this.stackOrder)
-      .offset(this.stackOffset)(Array.from(rolledUpData))
+      .offset(this.stackOffset)(
+        Array.from(rolledUpData).sort(([a], [b]) => ascending(a, b))
+      )
       .map((s) =>
         s.map((d) =>
           Object.assign(d, {

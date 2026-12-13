@@ -79,4 +79,13 @@ describe('DateChartPositionDimension', () => {
     expect(dimension.scaleFn).toBe(scaleUtc);
     expect(scale(new Date('2020-01-02'))).toBe(50);
   });
+
+  it('uses the default format specifier if formatSpecifier is called with null', () => {
+    dimension = new DateChartPositionDimensionBuilder<Date>()
+      .valueAccessor((d) => d)
+      .formatSpecifier('%B')
+      .formatSpecifier(null)
+      ._build('Test');
+    expect(dimension.formatSpecifier).toBe('%Y %m');
+  });
 });
