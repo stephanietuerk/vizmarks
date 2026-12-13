@@ -1,6 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
+import { VicChartModule } from '../charts/chart.module';
 import { ChartLayoutService } from '../charts/chart/chart-layout.service';
 import { XyChartScalesService } from '../charts/xy-chart/xy-chart-scales.service';
 import { ColorUtilities } from '../core/utilities/colors';
@@ -9,6 +12,7 @@ import { ValueUtilities } from '../core/utilities/values';
 import { BarDatum, BarsComponent } from './bars.component';
 import { VicBarsConfigBuilder } from './config/bars-builder';
 import { BarsConfig } from './config/bars-config';
+import { VicBarsModule } from './bars.module';
 
 type Datum = { value: number; state: string; fruit: string };
 
@@ -1468,6 +1472,146 @@ describe('BarsComponent', () => {
           component.positionZeroOrNonNumericValueLabelInPositiveDirection()
         ).toEqual(false);
       });
+    });
+  });
+});
+
+type BarValue = { state: string; value: number };
+
+@Component({
+  selector: 'vic-test-rendered-bars',
+  template: `
+    <vic-xy-chart [config]="chartConfig">
+      <ng-container svg-elements>
+        <svg:g vic-primary-marks-bars [config]="barsConfig()"></svg:g>
+      </ng-container>
+    </vic-xy-chart>
+  `,
+  imports: [VicChartModule, VicBarsModule],
+})
+class RenderedBarsComponent {
+  chartConfig = new VicChartConfigBuilder()
+    .scalingStrategy('fixed')
+    .maxWidth(600)
+    .maxHeight(400)
+    .margin({ top: 10, right: 20, bottom: 30, left: 40 })
+    .getConfig();
+  barsConfig = signal<BarsConfig<BarValue, string>>(undefined);
+}
+
+describe('BarsComponent in a chart', () => {
+  const chartArea = { left: 40, right: 580, top: 10, bottom: 370 };
+
+  function renderBars(
+    orientation: 'horizontal' | 'vertical',
+    values: number[],
+    includeZeroInDomain = true
+  ): ComponentFixture<RenderedBarsComponent> {
+    const builder = new VicBarsConfigBuilder<BarValue, string>()
+      .data(values.map((value, i) => ({ state: `state-${i}`, value })))
+      .backgrounds()
+      .labels((labels) => labels.display(true));
+    if (orientation === 'horizontal') {
+      builder.horizontal((bars) =>
+        bars
+          .x((x) =>
+            x
+              .valueAccessor((d) => d.value)
+              .includeZeroInDomain(includeZeroInDomain)
+          )
+          .y((y) => y.valueAccessor((d) => d.state))
+      );
+    } else {
+      builder.vertical((bars) =>
+        bars
+          .x((x) => x.valueAccessor((d) => d.state))
+          .y((y) =>
+            y
+              .valueAccessor((d) => d.value)
+              .includeZeroInDomain(includeZeroInDomain)
+          )
+      );
+    }
+    const fixture = TestBed.createComponent(RenderedBarsComponent);
+    fixture.componentInstance.barsConfig.set(builder.getConfig());
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function getTranslate(element: Element): { x: number; y: number } {
+    const [x, y] = element
+      .getAttribute('transform')
+      .match(/translate\((.*),(.*)\)/)
+      .slice(1)
+      .map(Number);
+    return { x, y };
+  }
+
+  function getBackgroundStarts(
+    fixture: ComponentFixture<RenderedBarsComponent>,
+    dimension: 'x' | 'y'
+  ): number[] {
+    const backgrounds: Element[] = Array.from(
+      fixture.nativeElement.querySelectorAll('.vic-bars-background')
+    );
+    return backgrounds.map((background) =>
+      Math.round(
+        getTranslate(background.parentElement)[dimension] +
+          getTranslate(background)[dimension]
+      )
+    );
+  }
+
+  describe('backgrounds start at the edge of the chart area', () => {
+    it('when vertical bars have positive, negative, zero, and non-numeric values', () => {
+      const fixture = renderBars('vertical', [5, -5, 0, null, undefined]);
+      expect(getBackgroundStarts(fixture, 'y')).toEqual(
+        Array(5).fill(chartArea.top)
+      );
+    });
+    it('when horizontal bars have positive, negative, zero, and non-numeric values', () => {
+      const fixture = renderBars('horizontal', [5, -5, 0, null, undefined]);
+      expect(getBackgroundStarts(fixture, 'x')).toEqual(
+        Array(5).fill(chartArea.left)
+      );
+    });
+    it('when vertical bars have a positive domain that excludes zero', () => {
+      const fixture = renderBars('vertical', [5, 10, null], false);
+      expect(getBackgroundStarts(fixture, 'y')).toEqual(
+        Array(3).fill(chartArea.top)
+      );
+    });
+    it('when vertical bars have a negative domain that excludes zero', () => {
+      const fixture = renderBars('vertical', [-5, -10, null], false);
+      expect(getBackgroundStarts(fixture, 'y')).toEqual(
+        Array(3).fill(chartArea.top)
+      );
+    });
+    it('when horizontal bars have a positive domain that excludes zero', () => {
+      const fixture = renderBars('horizontal', [5, 10, null], false);
+      expect(getBackgroundStarts(fixture, 'x')).toEqual(
+        Array(3).fill(chartArea.left)
+      );
+    });
+    it('when horizontal bars have a negative domain that excludes zero', () => {
+      const fixture = renderBars('horizontal', [-5, -10, null], false);
+      expect(getBackgroundStarts(fixture, 'x')).toEqual(
+        Array(3).fill(chartArea.left)
+      );
+    });
+  });
+
+  describe('labels$', () => {
+    it('emits the label elements', () => {
+      const fixture = renderBars('horizontal', [5, 10]);
+      const bars: BarsComponent<BarValue, string> = fixture.debugElement.query(
+        By.directive(BarsComponent)
+      ).componentInstance;
+      let labels: Element[];
+      bars.labels$.subscribe((selection) => (labels = selection.nodes()));
+      expect(labels).toEqual(
+        Array.from(fixture.nativeElement.querySelectorAll('.vic-bars-label'))
+      );
     });
   });
 });

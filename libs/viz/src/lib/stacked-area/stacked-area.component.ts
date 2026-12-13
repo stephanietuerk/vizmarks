@@ -135,8 +135,8 @@ export class StackedAreaComponent<
                 `${this.class.area} ${this.config.datumClass(this.config.data[i], i)}`
             )
             // .property('key', ([{ i }]) => this.config.color.values[i])
-            .attr('fill', ([{ i }]) =>
-              this.scales.color(this.config.color.values[i])
+            .attr('fill', (_, i) =>
+              this.scales.color(this.config.seriesCategories[i])
             )
             .attr('d', this.area),
         (update) =>
@@ -145,8 +145,8 @@ export class StackedAreaComponent<
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               .transition(t as any)
               .attr('d', this.area)
-              .attr('fill', ([{ i }]) =>
-                this.scales.color(this.config.color.values[i])
+              .attr('fill', (_, i) =>
+                this.scales.color(this.config.seriesCategories[i])
               )
           ),
         (exit) => exit.remove()

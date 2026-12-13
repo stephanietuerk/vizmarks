@@ -22,7 +22,6 @@ export class GroupedBarsConfig<Datum, TOrdinalValue extends DataValue>
     super(dimensions, options);
     safeAssign(this, DEFAULT);
     safeAssign(this, options);
-    this.initPropertiesFromData();
   }
 
   override setValueIndices(): void {

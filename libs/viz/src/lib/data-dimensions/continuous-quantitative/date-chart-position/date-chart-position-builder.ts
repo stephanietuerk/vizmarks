@@ -4,7 +4,7 @@ import { DataDimensionBuilder } from '../../dimension-builder';
 import { DateChartPositionDimension } from './date-chart-position';
 
 const DEFAULT = {
-  _scaleFn: scaleUtc,
+  _scaleFn: scaleUtc<number, number, never>,
   _formatSpecifier: '%Y %m',
 };
 
@@ -76,7 +76,7 @@ export class DateChartPositionDimensionBuilder<
     ) => ScaleTime<number, number>
   ): this {
     if (scaleFn === null) {
-      this._scaleFn = undefined;
+      this._scaleFn = DEFAULT._scaleFn;
       return this;
     }
     this._scaleFn = scaleFn;

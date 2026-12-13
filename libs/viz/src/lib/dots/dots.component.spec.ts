@@ -1,10 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ChartLayoutService, XyChartScalesService } from '../charts';
+import {
+  ChartLayoutService,
+  VicChartConfigBuilder,
+  VicChartModule,
+  XyChartScalesService,
+} from '../charts';
 import { VicDotsConfigBuilder } from './config/dots-builder';
 import { DotsConfig } from './config/dots-config';
 import { DotsComponent } from './dots.component';
+import { VicDotsModule } from './dots.module';
 
 type Datum = {
   rain: number;
@@ -139,5 +145,37 @@ describe('DotsComponent', () => {
       component.drawMarks();
       expect(component.updateDotElements).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+@Component({
+  selector: 'vic-test-rendered-dots',
+  template: `
+    <vic-xy-chart [config]="chartConfig">
+      <ng-container svg-elements>
+        <svg:g vic-primary-marks-dots [config]="dotsConfig"></svg:g>
+      </ng-container>
+    </vic-xy-chart>
+  `,
+  imports: [VicChartModule, VicDotsModule],
+})
+class RenderedDotsComponent {
+  chartConfig = new VicChartConfigBuilder().getConfig();
+  dotsConfig = new VicDotsConfigBuilder<Datum>()
+    .data(testData)
+    .xNumeric((x) => x.valueAccessor((d) => d.year))
+    .yNumeric((y) => y.valueAccessor((d) => d.rain))
+    .mixBlendMode('multiply')
+    .getConfig();
+}
+
+describe('DotsComponent in a chart', () => {
+  it('applies the mix blend mode from the config', () => {
+    const fixture = TestBed.createComponent(RenderedDotsComponent);
+    fixture.detectChanges();
+    const dots = fixture.nativeElement.querySelector(
+      '[vic-primary-marks-dots]'
+    );
+    expect(getComputedStyle(dots).mixBlendMode).toBe('multiply');
   });
 });

@@ -189,9 +189,9 @@ export class VicDotsConfigBuilder<
     radius: (radius: NumberVisualValueDimensionBuilder<Datum, number>) => void
   ): this;
   radiusNumeric(
-    radius: (
-      radius: NumberVisualValueDimensionBuilder<Datum, number>
-    ) => void | null
+    radius:
+      | ((radius: NumberVisualValueDimensionBuilder<Datum, number>) => void)
+      | null
   ): this {
     if (radius === null) {
       this.radiusBuilderNumber = undefined;
@@ -270,7 +270,7 @@ export class VicDotsConfigBuilder<
       | null
   ): this {
     if (x === null) {
-      this.xBuilderDate = undefined;
+      this.xBuilderOrdinal = undefined;
       return this;
     }
     this.xBuilderOrdinal = new OrdinalChartPositionDimensionBuilder<
@@ -373,7 +373,7 @@ export class VicDotsConfigBuilder<
         : this.xBuilderNumeric
           ? this.xBuilderNumeric._build(xName)
           : this.xBuilderOrdinal._build('point', xName),
-      y: this.xBuilderDate
+      y: this.yBuilderDate
         ? this.yBuilderDate._build(yName)
         : this.yBuilderNumeric
           ? this.yBuilderNumeric._build(yName)

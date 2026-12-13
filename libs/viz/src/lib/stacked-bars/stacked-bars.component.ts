@@ -65,8 +65,8 @@ export class StackedBarsComponent<
       .data<StackDatum[]>(this.config.stackedData)
       .join('g')
       .attr('class', `${this.config.marksClass}-category-group`.trim())
-      .attr('fill', ([{ i }]: StackDatum[]) =>
-        this.scales.color(this.config.color.values[i])
+      .attr('fill', (_, i) =>
+        this.scales.color(this.config.color.calculatedDomain[i])
       )
       .selectAll(`.${this.class.g}`)
       .data((d) => d)
