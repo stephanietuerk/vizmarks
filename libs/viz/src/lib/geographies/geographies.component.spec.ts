@@ -51,7 +51,7 @@ describe('GeographiesComponent', () => {
         )
         .getConfig();
     });
-    it('calls setPropertiesFromRanges once', () => {
+    it('calls setChartScalesFromRanges once', () => {
       component.initFromConfig();
       expect(component.setChartScalesFromRanges).toHaveBeenCalledTimes(1);
     });
@@ -61,7 +61,7 @@ describe('GeographiesComponent', () => {
     });
   });
 
-  describe('setPropertiesFromRanges()', () => {
+  describe('setChartScalesFromRanges()', () => {
     beforeEach(() => {
       spyOn(component, 'setProjection');
       spyOn(component, 'setPath');

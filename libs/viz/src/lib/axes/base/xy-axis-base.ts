@@ -273,7 +273,7 @@ export abstract class XyAxis<
       this.axisGroup.call((g) =>
         g
           .selectAll('.tick text')
-          .style('transform', `rotate(-${this.config.ticks.rotate}deg)`)
+          .style('transform', `rotate(${-this.config.ticks.rotate}deg)`)
           .attr('text-anchor', 'end')
           .attr('alignment-baseline', 'start')
       );
@@ -298,6 +298,10 @@ export abstract class XyAxis<
     const otherDimension = dimension === 'x' ? 'y' : 'x';
     const otherScale: PositionScale<DataValue> = this.scales[otherDimension];
     const domain = otherScale.domain();
+    // An ordinal scale has no position for zero, and zero on a date scale is 1 January 1970.
+    if (otherScale.bandwidth !== undefined || domain[0] instanceof Date) {
+      return false;
+    }
     const start = Number(domain[0]);
     const end = Number(domain[1]);
     if (domain.length > 2 || isNaN(start) || isNaN(end)) {

@@ -1,4 +1,4 @@
-import { AxisTimeInterval, format, utcFormat } from 'd3';
+import { AxisTimeInterval, format, formatSpecifier, utcFormat } from 'd3';
 import { AbstractConstructor } from '../../core/common-behaviors/constructor';
 import { PositionScale } from '../../core/types/scale';
 import { ContinuousValue } from '../../core/types/values';
@@ -81,9 +81,9 @@ export function quantitativeAxisMixin<
 
         if (this.scale.domain()[0] instanceof Date) {
           const maxTicks = this.getMaxTicksForDateFormat(tickFormat);
-          if (maxTicks !== null) {
-            return Math.min(numSuggestedTicks, maxTicks);
-          }
+          return maxTicks === null
+            ? numSuggestedTicks
+            : Math.min(numSuggestedTicks, maxTicks);
         }
         if (tickFormat.includes('.')) {
           return this.getValidNumTicksForNumberFormatString(
@@ -111,15 +111,17 @@ export function quantitativeAxisMixin<
       numTicks: number,
       tickFormat: string
     ): number {
-      let numDecimalPlaces = Number(tickFormat.split('.')[1][0]);
-      if (tickFormat.includes('%')) {
-        numDecimalPlaces = numDecimalPlaces + 2;
+      const { type, precision } = formatSpecifier(tickFormat);
+      // For all other types, the precision is a number of significant digits or is ignored.
+      if (type !== 'f' && type !== '%') {
+        return numTicks;
       }
+      const numDecimalPlaces = type === '%' ? precision + 2 : precision;
       const [start, end] = this.scale.domain();
       const range = Number(end) - Number(start);
       const minStep = Math.pow(10, -1 * numDecimalPlaces);
       const rawCount = range / minStep;
-      const numValidTicks = Math.round(rawCount);
+      const numValidTicks = Math.max(1, Math.round(rawCount));
       if (numTicks < numValidTicks) {
         return numTicks;
       } else {

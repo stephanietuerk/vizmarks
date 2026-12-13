@@ -69,7 +69,7 @@ describe('XyPrimaryMarks abstract class', () => {
         } as any;
         abstractClass.requiredScales = ['x', 'y'];
       });
-      it('calls setPropertiesFromRanges once with the correct values', () => {
+      it('calls setChartScalesFromRanges once with the correct values', () => {
         abstractClass.subscribeToRanges();
         setChartScalesFromRangesSpy.calls.reset();
         setWidth(500);
@@ -82,7 +82,7 @@ describe('XyPrimaryMarks abstract class', () => {
         abstractClass.scales = null as any;
         abstractClass.requiredScales = ['x', 'y'];
       });
-      it('does not call setPropertiesFromRanges', () => {
+      it('does not call setChartScalesFromRanges', () => {
         abstractClass.subscribeToRanges();
         setChartScalesFromRangesSpy.calls.reset();
         setWidth(500);
@@ -102,7 +102,7 @@ describe('XyPrimaryMarks abstract class', () => {
         } as any;
         abstractClass.requiredScales = ['x', 'y'];
       });
-      it('does not call setPropertiesFromRanges', () => {
+      it('does not call setChartScalesFromRanges', () => {
         abstractClass.subscribeToRanges();
         setChartScalesFromRangesSpy.calls.reset();
         setWidth(500);

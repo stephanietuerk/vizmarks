@@ -2,11 +2,13 @@
 import { ChangeDetectorRef, ElementRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ChartLayoutService, XyChartScalesService } from 'vizmarks';
-import { Axis } from 'd3';
+import { Axis, scaleBand, scaleLinear, scalePoint, scaleUtc, select } from 'd3';
 import { XyAxisStub } from '../../testing/stubs/xy-axis.stub';
 import { Ticks } from '../ticks/ticks';
 import { VicXOrdinalAxisConfigBuilder } from '../x-ordinal/x-ordinal-axis-builder';
 import { VicXQuantitativeAxisConfigBuilder } from '../x-quantitative/x-quantitative-axis-builder';
+
+const svgNamespace = 'http://www.w3.org/2000/svg';
 
 describe('the XyAxis abstract class', () => {
   let abstractClass: XyAxisStub<number, Ticks<number>>;
@@ -77,6 +79,57 @@ describe('the XyAxis abstract class', () => {
       abstractClass.config = new VicXOrdinalAxisConfigBuilder().getConfig();
       abstractClass.setAxisFromScaleAndConfig();
       expect(abstractClass.setTicks).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('otherAxisHasPosAndNegValues', () => {
+    (['x', 'y'] as const).forEach((dimension) => {
+      const otherDimension = dimension === 'x' ? 'y' : 'x';
+
+      function hasPosAndNegValues(otherScale: unknown): boolean {
+        abstractClass.scales = { [otherDimension]: otherScale } as any;
+        return abstractClass.otherAxisHasPosAndNegValues(dimension);
+      }
+
+      describe(`for the ${dimension} axis`, () => {
+        it('returns true if the other axis has numbers on both sides of zero', () => {
+          expect(hasPosAndNegValues(scaleLinear([-1, 1], [0, 100]))).toBeTrue();
+        });
+        it('returns false if the other axis has numbers on one side of zero', () => {
+          expect(hasPosAndNegValues(scaleLinear([1, 2], [0, 100]))).toBeFalse();
+        });
+        it('returns false if the other axis has dates on both sides of 1970', () => {
+          const domain = [new Date('1960-01-01'), new Date('1980-01-01')];
+          expect(hasPosAndNegValues(scaleUtc(domain, [0, 100]))).toBeFalse();
+        });
+        it('returns false if the other axis is ordinal with two numbers on both sides of zero', () => {
+          expect(hasPosAndNegValues(scaleBand([-1, 1], [0, 100]))).toBeFalse();
+          expect(hasPosAndNegValues(scalePoint([-1, 1], [0, 100]))).toBeFalse();
+        });
+      });
+    });
+  });
+
+  describe('processTickLabels', () => {
+    function getTransform(degrees: number): string {
+      const svg = select(document.createElementNS(svgNamespace, 'svg'));
+      abstractClass.axisGroup = svg.append('g') as any;
+      const label = abstractClass.axisGroup
+        .append('g')
+        .attr('class', 'tick')
+        .append('text');
+      abstractClass.config = new VicXOrdinalAxisConfigBuilder()
+        .ticks((t) => t.rotate(degrees))
+        .getConfig();
+      abstractClass.processTickLabels();
+      return label.style('transform');
+    }
+
+    it('rotates the tick labels counterclockwise if the rotation is positive', () => {
+      expect(getTransform(30)).toBe('rotate(-30deg)');
+    });
+    it('rotates the tick labels clockwise if the rotation is negative', () => {
+      expect(getTransform(-30)).toBe('rotate(30deg)');
     });
   });
 

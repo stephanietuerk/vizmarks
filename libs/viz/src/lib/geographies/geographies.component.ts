@@ -192,7 +192,7 @@ export class GeographiesComponent<
               .attr('stroke', layer.stroke.color)
               .attr('stroke-dasharray', layer.stroke.dasharray)
               .attr('stroke-linecap', layer.stroke.linecap)
-              .attr('stroke-join', layer.stroke.linejoin)
+              .attr('stroke-linejoin', layer.stroke.linejoin)
               .attr('stroke-opacity', layer.stroke.opacity)
               .attr('stroke-width', layer.stroke.width)
               .attr('fill', (feature) => layer.getFill(feature)),
@@ -207,7 +207,7 @@ export class GeographiesComponent<
                 .attr('stroke', layer.stroke.color)
                 .attr('stroke-dasharray', layer.stroke.dasharray)
                 .attr('stroke-linecap', layer.stroke.linecap)
-                .attr('stroke-join', layer.stroke.linejoin)
+                .attr('stroke-linejoin', layer.stroke.linejoin)
                 .attr('stroke-opacity', layer.stroke.opacity)
                 .attr('stroke-width', layer.stroke.width)
             ),
