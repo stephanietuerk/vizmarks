@@ -91,13 +91,13 @@ export class StrokeBuilder {
    * @internal This function is for internal use only and should never be called by the user.
    */
   _build(): Stroke {
-    return new Stroke({
+    return {
       color: this._color,
       dasharray: this._dasharray,
       linecap: this._linecap,
       linejoin: this._linejoin,
       opacity: this._opacity,
       width: this._width,
-    });
+    };
   }
 }

@@ -1,6 +1,6 @@
 export * from './config/dots-builder';
 export * from './config/dots-config';
-export * from './config/dots-options';
+export * from './config/dots-spec';
 export * from './dots.component';
 export * from './dots.module';
 export * from './events/actions/dots-hover-actions';

@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { ScaleLinear, scaleLinear, scalePoint } from 'd3';
 import {
   ChartLayoutService,
   VicChartConfigBuilder,
@@ -74,46 +76,25 @@ describe('DotsComponent', () => {
       } as any;
       spyOn(TestBed.inject(XyChartScalesService), 'updateScales');
       component.config = getNewConfig(testData);
-      spyOn(component.config.x, 'getScaleFromRange').and.returnValue(
+      spyOn(component.config.x, 'scaleForRange').and.returnValue(
         'xScale' as any
       );
-      spyOn(component.config.y, 'getScaleFromRange').and.returnValue(
+      spyOn(component.config.y, 'scaleForRange').and.returnValue(
         'yScale' as any
       );
-      spyOn(component.config.fill, 'getScale').and.returnValue(
-        'fillScale' as any
-      );
-      spyOn(component.config.radius, 'getScale').and.returnValue(
-        'radiusScale' as any
-      );
     });
-    it('calls x.getScaleFromRange once', () => {
+    it('calls x.scaleForRange once', () => {
       component.setChartScalesFromRanges(false);
-      expect(component.config.x.getScaleFromRange).toHaveBeenCalledOnceWith([
-        1, 2,
-      ]);
+      expect(component.config.x.scaleForRange).toHaveBeenCalledOnceWith([1, 2]);
     });
-    it('calls y.getScaleFromRange once', () => {
+    it('calls y.scaleForRange once', () => {
       component.setChartScalesFromRanges(false);
-      expect(component.config.y.getScaleFromRange).toHaveBeenCalledOnceWith([
-        3, 4,
-      ]);
+      expect(component.config.y.scaleForRange).toHaveBeenCalledOnceWith([3, 4]);
     });
-    it('calls fill.getScale once', () => {
+    it('sets scales.fill and scales.radius to the scales in the config', () => {
       component.setChartScalesFromRanges(false);
-      expect(component.config.fill.getScale).toHaveBeenCalledTimes(1);
-    });
-    it('sets scales.fill with the return values from fill.getScale', () => {
-      component.setChartScalesFromRanges(false);
-      expect(component.scales.fill).toEqual('fillScale');
-    });
-    it('calls radius.getScale once', () => {
-      component.setChartScalesFromRanges(false);
-      expect(component.config.radius.getScale).toHaveBeenCalledTimes(1);
-    });
-    it('sets scales.radius with the return values from radius.getScale', () => {
-      component.setChartScalesFromRanges(false);
-      expect(component.scales.radius).toEqual('radiusScale');
+      expect(component.scales.fill).toBe(component.config.fill.scale);
+      expect(component.scales.radius).toBe(component.config.radius.scale);
     });
     it('calls updateScales once', () => {
       component.setChartScalesFromRanges(false);
@@ -146,6 +127,37 @@ describe('DotsComponent', () => {
       expect(component.updateDotElements).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('scalesFitConfig', () => {
+    beforeEach(() => {
+      component.config = new VicDotsConfigBuilder<Datum>()
+        .data(testData)
+        .xNumeric((x) => x.valueAccessor((d) => d.year))
+        .yOrdinal((y) => y.valueAccessor((d) => d.state))
+        .getConfig();
+      Object.assign(component.scales, {
+        x: scaleLinear(),
+        y: scalePoint(['AL', 'AK', 'AZ', 'CA', 'CO'], [0, 1]),
+      });
+    });
+    it('is true if each scale could have been made from the config', () => {
+      expect(component['scalesFitConfig']()).toBeTrue();
+    });
+    it('is false if a continuous dimension has a band or point scale', () => {
+      Object.assign(component.scales, {
+        x: scalePoint(['2020', '2021'], [0, 1]),
+      });
+      expect(component['scalesFitConfig']()).toBeFalse();
+    });
+    it('is false if an ordinal dimension has a continuous scale', () => {
+      Object.assign(component.scales, { y: scaleLinear() });
+      expect(component['scalesFitConfig']()).toBeFalse();
+    });
+    it('is false if an ordinal scale has no position for a value in the domain', () => {
+      Object.assign(component.scales, { y: scalePoint(['AL', 'AK'], [0, 1]) });
+      expect(component['scalesFitConfig']()).toBeFalse();
+    });
+  });
 });
 
 @Component({
@@ -159,23 +171,24 @@ describe('DotsComponent', () => {
   `,
   imports: [VicChartModule, VicDotsModule],
 })
-class RenderedDotsComponent {
+class RenderedDotsComponent<TDatum> {
   chartConfig = new VicChartConfigBuilder()
     .scalingStrategy('fixed')
     .maxWidth(600)
     .maxHeight(400)
     .getConfig();
-  dotsConfig = new VicDotsConfigBuilder<Datum>()
-    .data(testData)
-    .xNumeric((x) => x.valueAccessor((d) => d.year))
-    .yNumeric((y) => y.valueAccessor((d) => d.rain))
-    .mixBlendMode('multiply')
-    .getConfig();
+  dotsConfig: DotsConfig<TDatum>;
 }
 
 describe('DotsComponent in a chart', () => {
   it('applies the mix blend mode from the config to each dot, so that dots blend with each other', () => {
-    const fixture = TestBed.createComponent(RenderedDotsComponent);
+    const fixture = TestBed.createComponent(RenderedDotsComponent<Datum>);
+    fixture.componentInstance.dotsConfig = new VicDotsConfigBuilder<Datum>()
+      .data(testData)
+      .xNumeric((x) => x.valueAccessor((d) => d.year))
+      .yNumeric((y) => y.valueAccessor((d) => d.rain))
+      .mixBlendMode('multiply')
+      .getConfig();
     fixture.detectChanges();
     const marks: Element = fixture.nativeElement.querySelector(
       '[vic-primary-marks-dots]'
@@ -186,5 +199,151 @@ describe('DotsComponent in a chart', () => {
     dotGroups.forEach((group) =>
       expect(getComputedStyle(group).mixBlendMode).toBe('multiply')
     );
+  });
+
+  describe('with data that has missing values', () => {
+    type Row = { x: number; y: number; state: string; value: number };
+    const rows: Row[] = [
+      { x: 1, y: 1, state: 'AL', value: 0 },
+      { x: 2, y: 2, state: 'AK', value: null },
+      { x: 3, y: 3, state: 'AZ', value: 10 },
+    ];
+    let fixture: ComponentFixture<RenderedDotsComponent<Row>>;
+
+    function getBuilder(data: Row[] = rows): VicDotsConfigBuilder<Row> {
+      return new VicDotsConfigBuilder<Row>()
+        .data(data)
+        .xNumeric((x) => x.valueAccessor((d) => d.x))
+        .yNumeric((y) => y.valueAccessor((d) => d.y));
+    }
+
+    function draw(config: DotsConfig<Row>): void {
+      fixture = TestBed.createComponent(RenderedDotsComponent<Row>);
+      fixture.componentInstance.dotsConfig = config;
+      fixture.detectChanges();
+    }
+
+    function getAttributes(selector: string, name: string): string[] {
+      const elements: Element[] = Array.from(
+        fixture.nativeElement.querySelectorAll(selector)
+      );
+      return elements.map((element) => element.getAttribute(name));
+    }
+
+    it('draws a dot without a numeric fill value in gray', () => {
+      draw(
+        getBuilder()
+          .fillNumeric((fill) =>
+            fill.valueAccessor((d) => d.value).range(['white', 'red'])
+          )
+          .getConfig()
+      );
+      expect(getAttributes('circle', 'fill')).toEqual([
+        'rgb(255, 255, 255)',
+        'gray',
+        'rgb(255, 0, 0)',
+      ]);
+    });
+
+    it('draws a dot without a numeric fill value in the unknown color of the scale', () => {
+      draw(
+        getBuilder()
+          .fillNumeric((fill) =>
+            fill
+              .valueAccessor((d) => d.value)
+              .range(['white', 'red'])
+              .scaleFn(() => scaleLinear<string>().unknown('pink'))
+          )
+          .getConfig()
+      );
+      expect(getAttributes('circle', 'fill')[1]).toBe('pink');
+    });
+
+    it("calls the user's fill scale with a missing value", () => {
+      draw(
+        getBuilder()
+          .fillNumeric((fill) =>
+            fill
+              .valueAccessor((d) => d.value)
+              .scale((value) => (value === null ? 'pink' : 'red'))
+          )
+          .getConfig()
+      );
+      expect(getAttributes('circle', 'fill')).toEqual(['red', 'pink', 'red']);
+    });
+
+    it('draws a dot without a numeric radius value with a radius of 0, or the unknown radius of the scale', () => {
+      const getConfig = (
+        scaleFn: () => ScaleLinear<number, number, number | undefined>
+      ) =>
+        getBuilder()
+          .radiusNumeric((radius) =>
+            radius
+              .valueAccessor((d) => d.value)
+              .range([2, 4])
+              .scaleFn(scaleFn)
+          )
+          .getConfig();
+      draw(getConfig(() => scaleLinear()));
+      expect(getAttributes('circle', 'r')).toEqual(['2', '0', '4']);
+      draw(getConfig(() => scaleLinear().unknown(7)));
+      expect(getAttributes('circle', 'r')).toEqual(['2', '7', '4']);
+    });
+
+    it('does not draw rows that have no position', () => {
+      draw(
+        getBuilder([
+          rows[0],
+          { ...rows[1], x: null },
+          { ...rows[1], y: NaN },
+          rows[2],
+        ])
+          .datumClass((d) => d.state)
+          .getConfig()
+      );
+      expect(getAttributes('.vic-dots-group', 'class')).toEqual([
+        'vic-dots-group AL',
+        'vic-dots-group AZ',
+      ]);
+      getAttributes('.vic-dots-group', 'transform').forEach((transform) =>
+        expect(transform).not.toMatch(/undefined|NaN/)
+      );
+    });
+
+    it('does not draw rows whose ordinal value is not in the domain', () => {
+      draw(
+        new VicDotsConfigBuilder<Row>()
+          .data(rows)
+          .xNumeric((x) => x.valueAccessor((d) => d.x))
+          .yOrdinal((y) => y.valueAccessor((d) => d.state).domain(['AL', 'AZ']))
+          .datumClass((d) => d.state)
+          .getConfig()
+      );
+      expect(getAttributes('.vic-dots-group', 'class')).toEqual([
+        'vic-dots-group AL',
+        'vic-dots-group AZ',
+      ]);
+    });
+
+    it('gives the formatted positions, raw fill and radius values and drawn color of a dot for a tooltip', () => {
+      draw(
+        new VicDotsConfigBuilder<Row>()
+          .data(rows)
+          .xNumeric((x) => x.valueAccessor((d) => d.x).formatSpecifier('.1f'))
+          .yOrdinal((y) => y.valueAccessor((d) => d.state))
+          .fillNumeric((fill) =>
+            fill.valueAccessor((d) => d.value).range(['white', 'red'])
+          )
+          .getConfig()
+      );
+      const dots: DotsComponent<Row> = fixture.debugElement.query(
+        By.directive(DotsComponent)
+      ).componentInstance;
+      expect(dots.getTooltipData(dots.getDotDatumFromIndex(1))).toEqual({
+        datum: rows[1],
+        values: { x: '2.0', y: 'AK', fill: null, radius: '' },
+        color: 'gray',
+      });
+    });
   });
 });

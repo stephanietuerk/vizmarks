@@ -11,6 +11,10 @@ and y dimensions can be either ordinal or continuous-quantitative dimensions. Us
 continuous-quantitative dimensions will create a scatterplot, but you can also use an ordinal
 dimension for one or both of the axes to create other types of charts that also feature circles.
 
+A circle is drawn only for data that can be positioned on both axes. A datum is left out if it has
+no value for a continuous-quantitative dimension, or if its value for an ordinal dimension is not in
+the domain that you set.
+
 ```custom-angular
 small examples
 ```
@@ -151,7 +155,7 @@ methods:
     params:
       - name: fillNumeric
         type: '((fill: OrdinalVisualValueDimensionBuilder<Datum, number, string>) => void) | null'
-        description: A callback that allows for specification of how numeric values will be transformed into string values (named HTML colors or hex codes) to be used as values for the fill attribute for circles.
+        description: A callback that allows for specification of how numeric values will be transformed into string values (named HTML colors or hex codes) to be used as values for the fill attribute for circles. A circle whose datum has no value is gray, unless the scale has a color for a missing value (for example, a D3 scale with `unknown`).
 ```
 
 ```builder-method
@@ -192,7 +196,7 @@ methods:
     params:
       - name: radiusNumeric
         type: '((radius: OrdinalVisualValueDimensionBuilder<Datum, number, string>) => void) | null'
-        description: A callback that allows for specification of how numeric values will be transformed into numbers to be used as values for the the r attribute for circles.
+        description: A callback that allows for specification of how numeric values will be transformed into numbers to be used as values for the the r attribute for circles. A circle whose datum has no value has a radius of 0, unless the scale has a radius for a missing value (for example, a D3 scale with `unknown`).
 ```
 
 ```builder-method
