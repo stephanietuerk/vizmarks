@@ -1614,4 +1614,47 @@ describe('BarsComponent in a chart', () => {
       );
     });
   });
+
+  it('draws negative horizontal bars from the right edge to their value if the domain excludes zero', () => {
+    const fixture = renderBars('horizontal', [-5, -10], false);
+    const bars: Element[] = Array.from(
+      fixture.nativeElement.querySelectorAll('.vic-bars-bar')
+    );
+    const extents = bars.map((bar) => {
+      const left = getTranslate(bar.parentElement).x;
+      return { left, right: left + Number(bar.getAttribute('width')) };
+    });
+    expect(extents).toEqual([
+      { left: chartArea.right, right: chartArea.right },
+      { left: chartArea.left, right: chartArea.right },
+    ]);
+  });
+
+  it('positions updated labels using the size of their new text', () => {
+    const fixture = renderBars('vertical', [1, 2]);
+    const measured: string[] = [];
+    const getBBox = SVGTextElement.prototype.getBBox;
+    spyOn(SVGTextElement.prototype, 'getBBox').and.callFake(function (
+      this: SVGTextElement
+    ) {
+      measured.push(this.textContent);
+      return getBBox.call(this);
+    });
+    fixture.componentInstance.barsConfig.set(
+      new VicBarsConfigBuilder<BarValue, string>()
+        .data([
+          { state: 'state-0', value: 1000 },
+          { state: 'state-1', value: 2000 },
+        ])
+        .vertical((bars) =>
+          bars
+            .x((x) => x.valueAccessor((d) => d.state))
+            .y((y) => y.valueAccessor((d) => d.value))
+        )
+        .labels((labels) => labels.display(true))
+        .getConfig()
+    );
+    fixture.detectChanges();
+    expect(measured).toEqual(['1000', '2000']);
+  });
 });

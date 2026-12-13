@@ -45,7 +45,7 @@ const YOrdinalAxis = YOrdinalAxisBase as unknown as abstract new <
   host: {
     '[class]': 'config.marksClass',
     class: 'vic-axis',
-    '[attr.mix-blend-mode]': 'config.mixBlendMode',
+    '[style.mix-blend-mode]': 'config.mixBlendMode',
     '[attr.transform]': 'translate',
   },
 })

@@ -50,7 +50,7 @@ export class StackedBarsConfig<Datum, TOrdinalValue extends DataValue>
     const stackedData = stack<[unknown, InternMap<string, number>]>()
       .keys(this.color.calculatedDomain)
       .value((d, key) => {
-        return this.quantitative.values[d[1].get(key)];
+        return this.quantitative.values[d[1].get(key)] ?? 0;
       })
       .order(this.stackOrder)
       .offset(this.stackOffset)(
@@ -66,6 +66,7 @@ export class StackedBarsConfig<Datum, TOrdinalValue extends DataValue>
       series.map((d) => {
         Object.assign(d, {
           i: d.data[1].get(series.key),
+          ordinal: d.data[0],
         });
         return d as unknown as StackDatum;
       })
