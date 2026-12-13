@@ -50,7 +50,7 @@ export class DateChartPositionDimensionBuilder<
   formatSpecifier(formatSpecifier: string): this;
   formatSpecifier(formatSpecifier: string): this {
     if (formatSpecifier === null) {
-      this._formatSpecifier = undefined;
+      this._formatSpecifier = DEFAULT._formatSpecifier;
       return this;
     }
     this._formatSpecifier = formatSpecifier;

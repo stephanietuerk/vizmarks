@@ -160,7 +160,11 @@ describe('DotsComponent', () => {
   imports: [VicChartModule, VicDotsModule],
 })
 class RenderedDotsComponent {
-  chartConfig = new VicChartConfigBuilder().getConfig();
+  chartConfig = new VicChartConfigBuilder()
+    .scalingStrategy('fixed')
+    .maxWidth(600)
+    .maxHeight(400)
+    .getConfig();
   dotsConfig = new VicDotsConfigBuilder<Datum>()
     .data(testData)
     .xNumeric((x) => x.valueAccessor((d) => d.year))
@@ -170,12 +174,17 @@ class RenderedDotsComponent {
 }
 
 describe('DotsComponent in a chart', () => {
-  it('applies the mix blend mode from the config', () => {
+  it('applies the mix blend mode from the config to each dot, so that dots blend with each other', () => {
     const fixture = TestBed.createComponent(RenderedDotsComponent);
     fixture.detectChanges();
-    const dots = fixture.nativeElement.querySelector(
+    const marks: Element = fixture.nativeElement.querySelector(
       '[vic-primary-marks-dots]'
     );
-    expect(getComputedStyle(dots).mixBlendMode).toBe('multiply');
+    const dotGroups = Array.from(marks.querySelectorAll('.vic-dots-group'));
+    expect(getComputedStyle(marks).mixBlendMode).toBe('normal');
+    expect(dotGroups.length).toBe(testData.length);
+    dotGroups.forEach((group) =>
+      expect(getComputedStyle(group).mixBlendMode).toBe('multiply')
+    );
   });
 });

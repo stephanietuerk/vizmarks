@@ -295,9 +295,9 @@ export class BarsComponent<
             }),
         (update) =>
           update
+            .text((d) => this.getLabelText(d))
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             .transition(t as any)
-            .text((d) => this.getLabelText(d))
             .call((selection) => {
               selection.each((d, i, nodes) => {
                 const bbox = nodes[i].getBBox();
@@ -331,10 +331,7 @@ export class BarsComponent<
       const origin = this.getBarQuantitativeOrigin();
       return this.quantitativeScale(origin);
     } else if (d.quantitative < 0) {
-      if (this.config.quantitative.domainIncludesZero) {
-        return this.quantitativeScale(d.quantitative);
-      }
-      return this.quantitativeScale(this.getQuantitativeDomainFromScale()[1]);
+      return this.quantitativeScale(d.quantitative);
     }
     const origin = this.getBarQuantitativeOrigin();
     return this.quantitativeScale(origin);

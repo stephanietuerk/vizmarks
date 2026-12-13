@@ -14,7 +14,9 @@ import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import { StackedBarsConfig } from './config/stacked-bars-config';
 
 export type StackDatum = SeriesPoint<{ [key: string]: number }> & {
-  i: number;
+  /** The index of the source datum, or undefined if the category has no datum at `ordinal`. */
+  i: number | undefined;
+  ordinal: DataValue;
 };
 
 export type StackedBarGroupSelection = Selection<
@@ -74,7 +76,7 @@ export class StackedBarsComponent<
         enter
           .append('g')
           .attr('class', (d) =>
-            `${this.class.g} ${this.config.datumClass(this.config.data[d.i], d.i)}`.trim()
+            `${this.class.g} ${d.i === undefined ? '' : this.config.datumClass(this.config.data[d.i], d.i)}`.trim()
           )
       );
 
@@ -89,7 +91,8 @@ export class StackedBarsComponent<
             .attr('x', (d) => this.getStackElementX(d))
             .attr('y', (d) => this.getStackElementY(d))
             .attr('width', (d) => this.getStackElementWidth(d))
-            .attr('height', (d) => this.getStackElementHeight(d)),
+            .attr('height', (d) => this.getStackElementHeight(d))
+            .attr('fill', (d) => this.getStackElementFill(d)),
         (update) =>
           update.call((update) =>
             update
@@ -99,6 +102,7 @@ export class StackedBarsComponent<
               .attr('y', (d) => this.getStackElementY(d))
               .attr('width', (d) => this.getStackElementWidth(d))
               .attr('height', (d) => this.getStackElementHeight(d))
+              .attr('fill', (d) => this.getStackElementFill(d))
           ),
         (exit) =>
           exit // fancy exit needs to be tested with actual/any data
@@ -113,7 +117,7 @@ export class StackedBarsComponent<
 
   getStackElementX(datum: StackDatum): number {
     if (this.config.dimensions.ordinal === 'x') {
-      return this.ordinalScale(this.config.ordinal.values[datum.i]);
+      return this.ordinalScale(datum.ordinal as TOrdinalValue);
     } else {
       return Math.min(
         this.quantitativeScale(datum[0]),
@@ -129,7 +133,7 @@ export class StackedBarsComponent<
         this.quantitativeScale(datum[1])
       );
     } else {
-      return this.ordinalScale(this.config.ordinal.values[datum.i]);
+      return this.ordinalScale(datum.ordinal as TOrdinalValue);
     }
   }
 
@@ -151,6 +155,14 @@ export class StackedBarsComponent<
     } else {
       return getBandwidth(this.scales.y);
     }
+  }
+
+  /** Returns null if the bar has no custom fill options, so that it inherits its category's color. */
+  getStackElementFill(datum: StackDatum): string | null {
+    if (!this.config.customFills || datum.i === undefined) {
+      return null;
+    }
+    return this.getBarPattern(this.getBarDatumFromIndex(datum.i));
   }
 
   getSourceDatumFromStackedBarDatum(datum: StackDatum): Datum {

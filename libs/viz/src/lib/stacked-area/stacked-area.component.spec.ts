@@ -132,3 +132,96 @@ describe('StackedAreaComponent area colors', () => {
     expect(getFills()).toEqual(['red', 'blue']);
   });
 });
+
+describe('StackedAreaComponent rendered areas', () => {
+  const day = (n: number) => new Date(Date.UTC(2020, 0, n));
+
+  function render(
+    data: Datum[],
+    options: (
+      builder: VicStackedAreaConfigBuilder<Datum, string>
+    ) => void = () => undefined
+  ): ComponentFixture<RenderedStackedAreaComponent> {
+    const builder = new VicStackedAreaConfigBuilder<Datum, string>()
+      .data(data)
+      .xDate((x) => x.valueAccessor((d) => d.date))
+      .y((y) => y.valueAccessor((d) => d.value))
+      .color((color) => color.valueAccessor((d) => d.category));
+    options(builder);
+    const fixture = TestBed.createComponent(RenderedStackedAreaComponent);
+    fixture.componentInstance.areaConfig.set(builder.getConfig());
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function getPaths(
+    fixture: ComponentFixture<RenderedStackedAreaComponent>
+  ): string[] {
+    const areas: Element[] = Array.from(
+      fixture.nativeElement.querySelectorAll('.vic-stacked-area-area')
+    );
+    return areas.map((area) => area.getAttribute('d'));
+  }
+
+  it('draws a missing datum as zero', () => {
+    const missing: Datum[] = [
+      { date: day(1), value: 1, category: 'a' },
+      { date: day(2), value: 2, category: 'a' },
+      { date: day(2), value: 5, category: 'b' },
+    ];
+    const zero = [...missing, { date: day(1), value: 0, category: 'b' }];
+    const paths = getPaths(render(missing));
+    expect(paths.join()).not.toContain('NaN');
+    expect(paths).toEqual(getPaths(render(zero)));
+  });
+
+  it('draws areas from left to right if the first category has no datum at the first x value', () => {
+    const missing: Datum[] = [
+      { date: day(2), value: 2, category: 'a' },
+      { date: day(3), value: 2, category: 'a' },
+      { date: day(1), value: 4, category: 'b' },
+      { date: day(2), value: 5, category: 'b' },
+      { date: day(3), value: 5, category: 'b' },
+    ];
+    const zero = [{ date: day(1), value: 0, category: 'a' }, ...missing];
+    expect(getPaths(render(missing))).toEqual(getPaths(render(zero)));
+  });
+
+  it('passes the first existing datum of each area to datumClass', () => {
+    const fixture = render(
+      [
+        { date: day(1), value: 1, category: 'a' },
+        { date: day(2), value: 2, category: 'a' },
+        { date: day(2), value: 5, category: 'b' },
+      ],
+      (builder) =>
+        builder
+          .color((color) =>
+            color.valueAccessor((d) => d.category).domain(['a', 'b', 'c'])
+          )
+          .datumClass((d) => `${d.category}-${d.value}`)
+    );
+    const areas: Element[] = Array.from(
+      fixture.nativeElement.querySelectorAll('.vic-stacked-area-area')
+    );
+    expect(areas.map((area) => area.getAttribute('class'))).toEqual([
+      'vic-stacked-area-area a-1',
+      'vic-stacked-area-area b-5',
+      'vic-stacked-area-area',
+    ]);
+  });
+
+  it('applies the mix blend mode from the config', () => {
+    const fixture = render(
+      [
+        { date: day(1), value: 1, category: 'a' },
+        { date: day(2), value: 2, category: 'a' },
+      ],
+      (builder) => builder.mixBlendMode('multiply')
+    );
+    const marks = fixture.nativeElement.querySelector(
+      '[vic-primary-marks-stacked-area]'
+    );
+    expect(getComputedStyle(marks).mixBlendMode).toBe('multiply');
+  });
+});

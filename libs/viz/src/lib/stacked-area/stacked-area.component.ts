@@ -57,6 +57,7 @@ export type StackedAreaSelection<CategoricalDomain> = Selection<
   ],
   host: {
     '[class]': 'config.marksClass',
+    '[style.mix-blend-mode]': 'config.mixBlendMode',
   },
 })
 export class StackedAreaComponent<
@@ -110,7 +111,7 @@ export class StackedAreaComponent<
   setArea(): void {
     this.area = area()
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .x(({ i }: any) => this.scales.x(this.config.x.values[i]))
+      .x(({ data }: any) => this.scales.x(data[0]))
       .y0(([y1]) => this.scales.y(y1))
       .y1(([, y2]) => this.scales.y(y2))
       .curve(this.config.curve);
@@ -129,10 +130,8 @@ export class StackedAreaComponent<
         (enter) =>
           enter
             .append('path')
-            .attr(
-              'class',
-              ([{ i }]) =>
-                `${this.class.area} ${this.config.datumClass(this.config.data[i], i)}`
+            .attr('class', (series) =>
+              `${this.class.area} ${this.getSeriesDatumClass(series)}`.trim()
             )
             // .property('key', ([{ i }]) => this.config.color.values[i])
             .attr('fill', (_, i) =>
@@ -151,6 +150,15 @@ export class StackedAreaComponent<
           ),
         (exit) => exit.remove()
       );
+  }
+
+  private getSeriesDatumClass(
+    series: StackedAreaDatum<TCategoricalValue>
+  ): string {
+    const i = series.find((point) => point.i !== undefined)?.i;
+    return i === undefined
+      ? ''
+      : this.config.datumClass(this.config.data[i], i);
   }
 
   getTooltipData(

@@ -70,7 +70,6 @@ type DotsSvgElement = 'g' | 'dot';
   ],
   host: {
     '[class]': 'config.marksClass',
-    '[style.mix-blend-mode]': 'config.mixBlendMode',
   },
 })
 export class DotsComponent<Datum> extends VicXyPrimaryMarks<
@@ -147,12 +146,14 @@ export class DotsComponent<Datum> extends VicXyPrimaryMarks<
             .attr('class', (d) =>
               `${this.class.g} ${this.config.datumClass(this.config.data[d.index], d.index)}`.trim()
             )
+            .style('mix-blend-mode', this.config.mixBlendMode)
             .attr(
               'transform',
               (d) => `translate(${this.scales.x(d.x)}, ${this.scales.y(d.y)})`
             ),
         (update) =>
           update
+            .style('mix-blend-mode', this.config.mixBlendMode)
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             .transition(t as any)
             .attr(
