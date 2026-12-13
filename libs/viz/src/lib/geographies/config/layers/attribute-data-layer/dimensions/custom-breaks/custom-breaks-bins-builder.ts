@@ -1,8 +1,10 @@
 import { safeAssign } from 'vizmarks-app-kit';
 import { interpolateLab, InterpolatorFactory, scaleThreshold } from 'd3';
+import { BinStrategy } from '../attribute-data-bin-enums';
 import { AttributeDataDimensionBuilder } from '../attribute-data/attribute-data-dimension-builder';
 import { CustomBreaksBinsAttributeDataDimension } from './custom-breaks-bins';
 import { CustomBreaksScaleFactory } from './custom-breaks-bins-options';
+import { CustomBreaksBinsSpec } from './custom-breaks-bins-spec';
 
 const DEFAULT = {
   _interpolator: interpolateLab,
@@ -77,5 +79,41 @@ export class CustomBreaksBinsAttributeDataDimensionBuilder<
       scale: this._scale,
       valueAccessor: this._valueAccessor,
     });
+  }
+
+  /**
+   * @internal This method is not intended to be used by consumers of this library.
+   *
+   * `this` has a range of strings because a spec has one: the fill of a geography is always a string.
+   */
+  _buildSpec(
+    this: CustomBreaksBinsAttributeDataDimensionBuilder<Datum, string>
+  ): CustomBreaksBinsSpec<Datum> {
+    this.validateValueAccessor('Custom Breaks Bins');
+    this.validateBreakValues('Custom Breaks Bins');
+    return {
+      binType: BinStrategy.customBreaks,
+      breakValues: this._breakValues,
+      formatFunction: this._formatFunction,
+      formatSpecifier: this._formatSpecifier,
+      interpolator: this._interpolator,
+      nullColor: this._nullColor,
+      range: this._range,
+      scale: this._scale,
+      valueAccessor: this._valueAccessor,
+    };
+  }
+
+  private validateBreakValues(dimensionName: string): void {
+    if (!this._breakValues) {
+      throw new Error(
+        `${dimensionName} Dimension: breakValues are required. Please use method 'breakValues' to set them.`
+      );
+    }
+    if (this._breakValues.length < 2) {
+      console.error(
+        `${dimensionName} Dimension: breakValues must have at least two values.`
+      );
+    }
   }
 }

@@ -1,8 +1,10 @@
 import { safeAssign } from 'vizmarks-app-kit';
 import { interpolateLab, InterpolatorFactory, scaleLinear } from 'd3';
+import { BinStrategy } from '../attribute-data-bin-enums';
 import { AttributeDataDimensionBuilder } from '../attribute-data/attribute-data-dimension-builder';
 import { NoBinsAttributeDataDimension } from './no-bins';
 import { NoBinsScaleFactory } from './no-bins-options';
+import { NoBinsSpec } from './no-bins-spec';
 
 const DEFAULT = {
   _interpolator: interpolateLab,
@@ -81,5 +83,23 @@ export class NoBinsAttributeDataDimensionBuilder<
       scale: this._scale,
       valueAccessor: this._valueAccessor,
     });
+  }
+
+  /**
+   * @internal This method is not intended to be used by consumers of this library.
+   */
+  _buildSpec(): NoBinsSpec<Datum> {
+    this.validateValueAccessor('No Bins');
+    return {
+      binType: BinStrategy.none,
+      domain: this._domain,
+      formatFunction: this._formatFunction,
+      formatSpecifier: this._formatSpecifier,
+      interpolator: this._interpolator,
+      nullColor: this._nullColor,
+      range: this._range,
+      scale: this._scale,
+      valueAccessor: this._valueAccessor,
+    };
   }
 }

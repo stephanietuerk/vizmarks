@@ -1,8 +1,10 @@
 import { safeAssign } from 'vizmarks-app-kit';
 import { interpolateLab, scaleQuantize } from 'd3';
+import { BinStrategy } from '../attribute-data-bin-enums';
 import { CalculatedBinsAttributeDataDimensionBuilder } from '../calculated-bins/calculated-bins-builder';
 import { EqualValueRangesAttributeDataDimension } from './equal-value-ranges-bins';
 import { EqualValueRangesScaleFactory } from './equal-value-ranges-bins-options';
+import { EqualValueRangesBinsSpec } from './equal-value-ranges-bins-spec';
 
 const DEFAULT = {
   _interpolator: interpolateLab,
@@ -68,5 +70,28 @@ export class EqualValueRangesBinsBuilder<
       scale: this._scale,
       valueAccessor: this._valueAccessor,
     });
+  }
+
+  /**
+   * @internal This method is not intended to be used by consumers of this library.
+   *
+   * `this` has a range of strings because a spec has one: the fill of a geography is always a string.
+   */
+  _buildSpec(
+    this: EqualValueRangesBinsBuilder<Datum, string>
+  ): EqualValueRangesBinsSpec<Datum> {
+    this.validateValueAccessor('Equal Value Ranges Bins');
+    return {
+      binType: BinStrategy.equalValueRanges,
+      domain: this._domain,
+      formatFunction: this._formatFunction,
+      formatSpecifier: this._formatSpecifier,
+      interpolator: this._interpolator,
+      nullColor: this._nullColor,
+      numBins: this._numBins,
+      range: this._range,
+      scale: this._scale,
+      valueAccessor: this._valueAccessor,
+    };
   }
 }

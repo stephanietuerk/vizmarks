@@ -1,8 +1,10 @@
 import { safeAssign } from 'vizmarks-app-kit';
 import { scaleOrdinal } from 'd3';
+import { BinStrategy } from '../attribute-data-bin-enums';
 import { AttributeDataDimensionBuilder } from '../attribute-data/attribute-data-dimension-builder';
 import { CategoricalBinsAttributeDataDimension } from './categorical-bins';
 import { CategoricalBinsScaleFactory } from './categorical-bins-options';
+import { CategoricalBinsSpec } from './categorical-bins-spec';
 
 const DEFAULT = {
   _nullColor: 'whitesmoke',
@@ -53,5 +55,25 @@ export class CategoricalBinsBuilder<
       scale: this._scale,
       valueAccessor: this._valueAccessor,
     });
+  }
+
+  /**
+   * @internal This method is not intended to be used by consumers of this library.
+   *
+   * `this` has a range of strings because a spec has one: the fill of a geography is always a string.
+   */
+  _buildSpec(
+    this: CategoricalBinsBuilder<Datum, string>
+  ): CategoricalBinsSpec<Datum> {
+    this.validateValueAccessor('Categorical Bins');
+    return {
+      binType: BinStrategy.categorical,
+      domain: this._domain,
+      formatFunction: this._formatFunction,
+      nullColor: this._nullColor,
+      range: this._range,
+      scale: this._scale,
+      valueAccessor: this._valueAccessor,
+    };
   }
 }
