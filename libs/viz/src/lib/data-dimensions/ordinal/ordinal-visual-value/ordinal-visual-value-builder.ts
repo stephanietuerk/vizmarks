@@ -3,6 +3,7 @@ import { schemeTableau10 } from 'd3';
 import { DataValue, VisualValue } from '../../../core/types/values';
 import { DataDimensionBuilder } from '../../dimension-builder';
 import { OrdinalVisualValueDimension } from './ordinal-visual-value';
+import { OrdinalVisualValueSpec } from './ordinal-visual-value-spec';
 
 const DEFAULT = {
   _range: schemeTableau10,
@@ -101,6 +102,24 @@ export class OrdinalVisualValueDimensionBuilder<
       scale: this._scale,
       valueAccessor: this._valueAccessor,
     });
+  }
+
+  /**
+   * @internal This method is not intended to be used by consumers of this library.
+   *
+   * @param dimensionName A user-intelligible name for the dimension being built. Used for error messages. Should be title cased.
+   */
+  _buildSpec(
+    dimensionName: string
+  ): OrdinalVisualValueSpec<Datum, Domain, Range> {
+    this.validateDimension(dimensionName);
+    return {
+      domain: this._domain,
+      formatFunction: this._formatFunction,
+      range: this._range,
+      scale: this._scale,
+      valueAccessor: this._valueAccessor,
+    };
   }
 
   private validateDimension(dimensionName: string): void {

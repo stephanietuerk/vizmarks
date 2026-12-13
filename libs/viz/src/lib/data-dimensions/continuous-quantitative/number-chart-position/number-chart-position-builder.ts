@@ -7,6 +7,7 @@ import { PixelDomainPadding } from './domain-padding/pixel/pixel';
 import { RoundUpToIntervalDomainPadding } from './domain-padding/round-to-interval/round-to-interval';
 import { RoundUpToSigFigDomainPadding } from './domain-padding/round-to-sig-fig/round-to-sig-fig';
 import { NumberChartPositionDimension } from './number-chart-position';
+import { NumberChartPositionSpec } from './number-chart-position-spec';
 
 const DEFAULT = {
   _includeZeroInDomain: true,
@@ -175,6 +176,24 @@ export class NumberChartPositionDimensionBuilder<
       scaleFn: this._scaleFn,
       valueAccessor: this._valueAccessor,
     });
+  }
+
+  /**
+   * @internal This method is not intended to be used by consumers of this library.
+   *
+   * @param dimensionName A user-intelligible name for the dimension being built. Used for error messages. Should be title cased.
+   */
+  _buildSpec(dimensionName: string): NumberChartPositionSpec<Datum> {
+    this.validateBuilder(dimensionName);
+    return {
+      domain: this._domain,
+      domainPadding: this._domainPadding,
+      formatFunction: this._formatFunction,
+      formatSpecifier: this._formatSpecifier,
+      includeZeroInDomain: this._includeZeroInDomain,
+      scaleFn: this._scaleFn,
+      valueAccessor: this._valueAccessor,
+    };
   }
 
   private validateBuilder(dimensionName: string): void {
