@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Component, CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { scaleBand } from 'd3';
 import { By } from '@angular/platform-browser';
 import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { VicChartModule } from '../charts/chart.module';
@@ -13,6 +14,9 @@ import { BarDatum, BarsComponent } from './bars.component';
 import { VicBarsConfigBuilder } from './config/bars-builder';
 import { BarsConfig } from './config/bars-config';
 import { VicBarsModule } from './bars.module';
+import { VicStackedBarsConfigBuilder } from '../stacked-bars/config/stacked-bars-builder';
+import { StackedBarsConfig } from '../stacked-bars/config/stacked-bars-config';
+import { VicStackedBarsModule } from '../stacked-bars/stacked-bars.module';
 
 type Datum = { value: number; state: string; fruit: string };
 
@@ -55,6 +59,32 @@ function verticalConfig(): BarsConfig<Datum, string> {
     .getConfig();
 }
 
+/** Returns a copy of a config with some of its spec replaced. */
+function withSpec(
+  config: BarsConfig<Datum, string>,
+  spec: Partial<BarsConfig<Datum, string>['spec']>
+): BarsConfig<Datum, string> {
+  return { ...config, spec: { ...config.spec, ...spec } };
+}
+
+/** Returns a copy of a config with some of its resolved quantitative dimension replaced. */
+function withQuantitative(
+  config: BarsConfig<Datum, string>,
+  quantitative: Partial<BarsConfig<Datum, string>['quantitative']>
+): BarsConfig<Datum, string> {
+  return {
+    ...config,
+    quantitative: { ...config.quantitative, ...quantitative },
+  };
+}
+
+function withLabelOffset(
+  config: BarsConfig<Datum, string>,
+  offset: number
+): BarsConfig<Datum, string> {
+  return withSpec(config, { labels: { ...config.spec.labels, offset } });
+}
+
 describe('BarsComponent', () => {
   let component: BarsComponent<any, string>;
   let fixture: ComponentFixture<BarsComponent<Datum, string>>;
@@ -83,28 +113,24 @@ describe('BarsComponent', () => {
     describe('chart is horizontal', () => {
       beforeEach(() => {
         component.config = horizontalConfig();
-        spyOn(component.config.color, 'getScale').and.returnValue(
-          'categorical scale' as any
-        );
-        spyOn(component.config.ordinal, 'getScaleFromRange').and.returnValue(
+        spyOn(component.config.ordinal, 'scaleForRange').and.returnValue(
           'ordinal scale' as any
         );
-        spyOn(
-          component.config.quantitative,
-          'getScaleFromRange'
-        ).and.returnValue('quantitative scale' as any);
+        spyOn(component.config.quantitative, 'scaleForRange').and.returnValue(
+          'quantitative scale' as any
+        );
       });
       it('calls the scale for x dimension once', () => {
         component.setChartScalesFromRanges(true);
         expect(
-          component.config.quantitative.getScaleFromRange
+          component.config.quantitative.scaleForRange
         ).toHaveBeenCalledOnceWith([1, 2]);
       });
       it('calls the scale for y dimension once', () => {
         component.setChartScalesFromRanges(false);
-        expect(
-          component.config.ordinal.getScaleFromRange
-        ).toHaveBeenCalledOnceWith([3, 4]);
+        expect(component.config.ordinal.scaleForRange).toHaveBeenCalledOnceWith(
+          [3, 4]
+        );
       });
       it('calls updateScales once with the correct value', () => {
         component.setChartScalesFromRanges(false);
@@ -120,27 +146,23 @@ describe('BarsComponent', () => {
     describe('chart is vertical', () => {
       beforeEach(() => {
         component.config = verticalConfig();
-        spyOn(component.config.color, 'getScale').and.returnValue(
-          'categorical scale' as any
-        );
-        spyOn(component.config.ordinal, 'getScaleFromRange').and.returnValue(
+        spyOn(component.config.ordinal, 'scaleForRange').and.returnValue(
           'ordinal scale' as any
         );
-        spyOn(
-          component.config.quantitative,
-          'getScaleFromRange'
-        ).and.returnValue('quantitative scale' as any);
+        spyOn(component.config.quantitative, 'scaleForRange').and.returnValue(
+          'quantitative scale' as any
+        );
       });
       it('calls the scale for x dimension once', () => {
         component.setChartScalesFromRanges(true);
-        expect(
-          component.config.ordinal.getScaleFromRange
-        ).toHaveBeenCalledOnceWith([1, 2]);
+        expect(component.config.ordinal.scaleForRange).toHaveBeenCalledOnceWith(
+          [1, 2]
+        );
       });
       it('calls the scale for y dimension once', () => {
         component.setChartScalesFromRanges(false);
         expect(
-          component.config.quantitative.getScaleFromRange
+          component.config.quantitative.scaleForRange
         ).toHaveBeenCalledOnceWith([3, 4]);
       });
       it('calls updateScales once with the correct value', () => {
@@ -163,6 +185,13 @@ describe('BarsComponent', () => {
       spyOn(component, 'updateBarElements');
       spyOn(component, 'getTransitionDuration').and.returnValue(100);
       component.config = horizontalConfig();
+      component.scales = {
+        ...component.scales,
+        y: scaleBand<string | number>(
+          component.config.ordinal.domain,
+          [0, 100]
+        ),
+      };
     });
     it('calls drawBars once with the correct parameter', () => {
       component.drawMarks();
@@ -173,13 +202,37 @@ describe('BarsComponent', () => {
       expect(component.drawLabels).toHaveBeenCalledOnceWith(100);
     });
     it('does not call drawBarLabels if config.labels is falsy', () => {
-      (component.config as any).labels = undefined;
+      component.config = withSpec(component.config, { labels: undefined });
       component.drawMarks();
       expect(component.drawLabels).not.toHaveBeenCalled();
+    });
+    it('sets bandSlots from the ordinal scale before it draws', () => {
+      let size: number;
+      (component.drawBars as jasmine.Spy).and.callFake(
+        () => (size = component.bandSlots.size)
+      );
+      component.drawMarks();
+      expect(size).toBeCloseTo(100 / component.config.ordinal.domain.length);
     });
     it('calls updateBarElements', () => {
       component.drawMarks();
       expect(component.updateBarElements).toHaveBeenCalledTimes(1);
+    });
+    it('draws nothing if the ordinal scale has no position for one of the bars', () => {
+      component.scales.y = scaleBand<string | number>(['AL'], [0, 100]);
+      component.drawMarks();
+      expect(component.drawBars).not.toHaveBeenCalled();
+      expect(component.drawLabels).not.toHaveBeenCalled();
+      expect(component.updateBarElements).not.toHaveBeenCalled();
+    });
+    it('draws nothing if the ordinal scale is not a band scale', () => {
+      component.scales.y = Object.assign(() => 0, {
+        domain: () => [0, 1],
+        range: () => [0, 100],
+        copy: () => component.scales.y,
+      });
+      component.drawMarks();
+      expect(component.drawBars).not.toHaveBeenCalled();
     });
   });
 
@@ -230,9 +283,9 @@ describe('BarsComponent', () => {
       expect(component.getBarFill(datum)).toEqual('bar color');
     });
     it('returns the result of getBarPattern if there are pattern fills specified', () => {
-      (component.config as any).customFills = [
-        { defId: 'pattern', shouldApply: () => true },
-      ];
+      component.config = withSpec(component.config, {
+        customFills: [{ defId: 'pattern', shouldApply: () => true }],
+      });
       expect(component.getBarFill(datum)).toEqual('bar pattern');
     });
   });
@@ -291,13 +344,23 @@ describe('BarsComponent', () => {
       component.scales = {
         x: xSpy,
       } as any;
+      component.bandSlots = {
+        size: 5,
+        offset: (category) => (category === 'banana' ? 3 : 0),
+      };
     });
     it('calls xScale once with the correct value', () => {
       component.getBarXOrdinal(datum);
       expect(component.scales.x).toHaveBeenCalledOnceWith(datum.ordinal);
     });
-    it('returns the correct value', () => {
-      expect(component.getBarXOrdinal(datum)).toEqual(10);
+    it('returns the position of the ordinal value plus the offset of the category', () => {
+      expect(component.getBarXOrdinal(datum)).toEqual(13);
+    });
+    it('throws if the scale has no position for the ordinal value', () => {
+      xSpy.and.returnValue(undefined);
+      expect(() => component.getBarXOrdinal(datum)).toThrowError(
+        /no position for "AZ"/
+      );
     });
   });
 
@@ -333,7 +396,10 @@ describe('BarsComponent', () => {
     });
     describe('hasNegativeValues is true', () => {
       beforeEach(() => {
-        component.config.hasNegativeValues = true;
+        component.config = {
+          ...component.config,
+          hasNegativeValues: true,
+        };
       });
       it('calls xScale once with quant value if quant value is less than 0', () => {
         datum.quantitative = -1;
@@ -348,7 +414,10 @@ describe('BarsComponent', () => {
     });
     describe('hasNegativeValues is false', () => {
       beforeEach(() => {
-        component.config.hasNegativeValues = false;
+        component.config = {
+          ...component.config,
+          hasNegativeValues: false,
+        };
       });
       it('calls xScale once with origin if quant value is greater than 0', () => {
         datum.quantitative = 3;
@@ -405,13 +474,23 @@ describe('BarsComponent', () => {
       component.scales = {
         y: ySpy,
       } as any;
+      component.bandSlots = {
+        size: 5,
+        offset: (category) => (category === 'banana' ? 3 : 0),
+      };
     });
     it('calls yScale once with the correct value', () => {
       component.getBarYOrdinal(datum);
       expect(component.scales.y).toHaveBeenCalledOnceWith(datum.ordinal);
     });
-    it('returns the correct value', () => {
-      expect(component.getBarYOrdinal(datum)).toEqual(10);
+    it('returns the position of the ordinal value plus the offset of the category', () => {
+      expect(component.getBarYOrdinal(datum)).toEqual(13);
+    });
+    it('throws if the scale has no position for the ordinal value', () => {
+      ySpy.and.returnValue(undefined);
+      expect(() => component.getBarYOrdinal(datum)).toThrowError(
+        /no position for "AZ"/
+      );
     });
   });
 
@@ -449,12 +528,16 @@ describe('BarsComponent', () => {
         datum.quantitative = -5;
       });
       it('calls yScale once with 0 if domainIncludesZero is true', () => {
-        component.config.quantitative.domainIncludesZero = true;
+        component.config = withQuantitative(component.config, {
+          domainIncludesZero: true,
+        });
         component.getBarYQuantitative(datum);
         expect(component.scales.y).toHaveBeenCalledWith(0);
       });
       it('calls yScale once with the correct value if domainIncludesZero is false', () => {
-        component.config.quantitative.domainIncludesZero = false;
+        component.config = withQuantitative(component.config, {
+          domainIncludesZero: false,
+        });
         component.getBarYQuantitative(datum);
         expect(component.scales.y).toHaveBeenCalledWith(4);
       });
@@ -522,18 +605,8 @@ describe('BarsComponent', () => {
   });
 
   describe('getBarWidthOrdinal()', () => {
-    let bandwidthSpy: jasmine.Spy;
-    beforeEach(() => {
-      bandwidthSpy = jasmine.createSpy('bandwidth').and.returnValue(10);
-      component.scales = {
-        x: { bandwidth: bandwidthSpy },
-      } as any;
-    });
-    it('calls bandwidth on x scale once', () => {
-      component.getBarWidthOrdinal();
-      expect((component.scales.x as any).bandwidth).toHaveBeenCalledTimes(1);
-    });
-    it('returns the value from bandwidth', () => {
+    it('returns the size of a bar in its band', () => {
+      component.bandSlots = { size: 10, offset: () => 0 };
       expect(component.getBarWidthOrdinal()).toEqual(10);
     });
   });
@@ -576,18 +649,8 @@ describe('BarsComponent', () => {
   });
 
   describe('getBarHeightOrdinal()', () => {
-    let bandwidthSpy: jasmine.Spy;
-    beforeEach(() => {
-      bandwidthSpy = jasmine.createSpy('bandwidth').and.returnValue(10);
-      component.scales = {
-        y: { bandwidth: bandwidthSpy },
-      } as any;
-    });
-    it('calls bandwidth on y scale once', () => {
-      component.getBarHeightOrdinal();
-      expect((component.scales.y as any).bandwidth).toHaveBeenCalledTimes(1);
-    });
-    it('returns the value from bandwidth', () => {
+    it('returns the size of a bar in its band', () => {
+      component.bandSlots = { size: 10, offset: () => 0 };
       expect(component.getBarHeightOrdinal()).toEqual(10);
     });
   });
@@ -651,19 +714,29 @@ describe('BarsComponent', () => {
       component.config = horizontalConfig();
     });
     it('returns 0 if domain includes 0', () => {
-      component.config.quantitative.domainIncludesZero = true;
+      component.config = withQuantitative(component.config, {
+        domainIncludesZero: true,
+      });
       expect(component.getBarQuantitativeOrigin()).toEqual(0);
     });
     describe('domainIncludesZero is false', () => {
       beforeEach(() => {
-        component.config.quantitative.domainIncludesZero = false;
+        component.config = withQuantitative(component.config, {
+          domainIncludesZero: false,
+        });
       });
       it('returns the second domain value if hasNegativeValues is true', () => {
-        component.config.hasNegativeValues = true;
+        component.config = {
+          ...component.config,
+          hasNegativeValues: true,
+        };
         expect(component.getBarQuantitativeOrigin()).toEqual(4);
       });
       it('returns the first domain value if hasNegativeValues is false', () => {
-        component.config.hasNegativeValues = false;
+        component.config = {
+          ...component.config,
+          hasNegativeValues: false,
+        };
         expect(component.getBarQuantitativeOrigin()).toEqual(2);
       });
     });
@@ -680,7 +753,9 @@ describe('BarsComponent', () => {
       spyOn(FillUtilities, 'getFill').and.returnValue('return-pattern');
       component.config = horizontalConfig();
       datum = component.getBarDatumFromIndex(2);
-      (component.config as any).customFills = [customFill];
+      component.config = withSpec(component.config, {
+        customFills: [customFill],
+      });
     });
     it('calls getBarColor once with the datum', () => {
       component.getBarPattern(datum);
@@ -695,22 +770,11 @@ describe('BarsComponent', () => {
   });
 
   describe('getBarColor()', () => {
-    let datum: BarDatum<string>;
-    let colorSpy: jasmine.Spy;
-    beforeEach(() => {
-      component.config = horizontalConfig();
-      datum = component.getBarDatumFromIndex(2);
-      colorSpy = jasmine.createSpy('color').and.returnValue('blue');
-      component.scales = {
-        color: colorSpy,
-      } as any;
-    });
-    it('calls categorical scale once with the correct value', () => {
-      component.getBarColor(datum);
-      expect(component.scales.color).toHaveBeenCalledOnceWith('banana');
-    });
-    it('returns the correct value', () => {
-      expect(component.getBarColor(datum)).toEqual('blue');
+    it("returns the color that the config's scale gives the category", () => {
+      component.config = verticalConfig();
+      expect(component.getBarColor(component.getBarDatumFromIndex(2))).toEqual(
+        'green'
+      );
     });
   });
 
@@ -729,19 +793,23 @@ describe('BarsComponent', () => {
       expect(component.getLabelText(datum)).toEqual('no value');
     });
     it('calls customFormat once with full datum if formatFunction exists', () => {
-      (component.config.quantitative as any).formatFunction = (d) =>
-        d.quantitative + '!';
+      component.config = withSpec(component.config, {
+        quantitative: {
+          ...component.config.spec.quantitative,
+          formatFunction: (d) => d.value + '!',
+        },
+      });
       component.getLabelText(datum);
       expect(ValueUtilities.customFormat).toHaveBeenCalledOnceWith(
         data[2],
-        component.config.quantitative.formatFunction
+        component.config.spec.quantitative.formatFunction
       );
     });
     it('calls formatValue once with the correct value if formatFunction does not exist', () => {
       component.getLabelText(datum);
       expect(ValueUtilities.d3Format).toHaveBeenCalledOnceWith(
         3,
-        component.config.quantitative.formatSpecifier
+        component.config.spec.quantitative.formatSpecifier
       );
     });
     it('returns the formatted value', () => {
@@ -909,13 +977,13 @@ describe('BarsComponent', () => {
     it('returns the default color if quant value is non-numeric', () => {
       datum.quantitative = 'not a number' as any;
       expect(component.getLabelColor(datum, bbox)).toEqual(
-        component.config.labels.color.default
+        component.config.spec.labels.color.default
       );
     });
     it('returns the default color if quant value is 0', () => {
       datum.quantitative = 0;
       expect(component.getLabelColor(datum, bbox)).toEqual(
-        component.config.labels.color.default
+        component.config.spec.labels.color.default
       );
     });
     describe('quant value is not 0 or non-numeric', () => {
@@ -926,7 +994,7 @@ describe('BarsComponent', () => {
       it('returns the default color if barLabelFitsOutsideBar returns true', () => {
         fitsOutsideSpy.and.returnValue(true);
         expect(component.getLabelColor(datum, bbox)).toEqual(
-          component.config.labels.color.default
+          component.config.spec.labels.color.default
         );
       });
       describe('barLabelFitsOutsideBar returns false', () => {
@@ -943,8 +1011,8 @@ describe('BarsComponent', () => {
             ColorUtilities.getHigherContrastColorForBackground
           ).toHaveBeenCalledOnceWith(
             'blue',
-            component.config.labels.color.default,
-            component.config.labels.color.withinBarAlternative
+            component.config.spec.labels.color.default,
+            component.config.spec.labels.color.withinBarAlternative
           );
         });
         it('returns the result of getHigherContrastColorForBackground', () => {
@@ -975,7 +1043,7 @@ describe('BarsComponent', () => {
     describe('bars are horizontal', () => {
       beforeEach(() => {
         component.config = horizontalConfig();
-        (component.config as any).labels = { offset: 4 };
+        component.config = withLabelOffset(component.config, 4);
         datum = component.getBarDatumFromIndex(2);
       });
       it('calls getBarToChartEdgeDistance once with the correct values - quant value is positive', () => {
@@ -1237,7 +1305,7 @@ describe('BarsComponent', () => {
     describe('bars are horizontal', () => {
       beforeEach(() => {
         component.config = horizontalConfig();
-        component.config.labels.offset = 20;
+        component.config = withLabelOffset(component.config, 20);
       });
       it('calls positionZeroOrNonNumericValueLabelInPositiveDirection once', () => {
         component.getLabelPositionForZeroOrNonnumericValue();
@@ -1259,7 +1327,7 @@ describe('BarsComponent', () => {
     describe('bars are vertical', () => {
       beforeEach(() => {
         component.config = verticalConfig();
-        component.config.labels.offset = 20;
+        component.config = withLabelOffset(component.config, 20);
       });
       it('calls positionZeroOrNonNumericValueLabelInPositiveDirection once', () => {
         component.getLabelPositionForZeroOrNonnumericValue();
@@ -1292,7 +1360,7 @@ describe('BarsComponent', () => {
       beforeEach(() => {
         component.config = horizontalConfig();
         datum = component.getBarDatumFromIndex(2);
-        component.config.labels.offset = 20;
+        component.config = withLabelOffset(component.config, 20);
       });
       describe('quantitative value is positive', () => {
         it('calls barLabelFitsOutsideBar once', () => {
@@ -1344,7 +1412,7 @@ describe('BarsComponent', () => {
       beforeEach(() => {
         component.config = verticalConfig();
         datum = component.getBarDatumFromIndex(2);
-        component.config.labels.offset = 20;
+        component.config = withLabelOffset(component.config, 20);
       });
       describe('quantitative value is positive', () => {
         it('returns the origin minus the offset if the label fits outside the bar', () => {
@@ -1389,7 +1457,7 @@ describe('BarsComponent', () => {
       beforeEach(() => {
         component.config = horizontalConfig();
         datum = component.getBarDatumFromIndex(2);
-        component.config.labels.offset = 20;
+        component.config = withLabelOffset(component.config, 20);
       });
       it('calls getBarDimensionQuantitative once with datum and x if value is positive', () => {
         component.getLabelOrigin(datum, true);
@@ -1409,7 +1477,7 @@ describe('BarsComponent', () => {
       beforeEach(() => {
         component.config = verticalConfig();
         datum = component.getBarDatumFromIndex(2);
-        component.config.labels.offset = 20;
+        component.config = withLabelOffset(component.config, 20);
       });
       it('calls getBarDimensionQuantitative once with datum and y if value is negative', () => {
         component.getLabelOrigin(datum, false);
@@ -1440,33 +1508,27 @@ describe('BarsComponent', () => {
     });
     describe('no values are positive', () => {
       it('returns true if the domain max is > 0 and all values are zero or non-numeric', () => {
-        component.config.quantitative.values = [
-          undefined,
-          0,
-          0,
-          null,
-          'hello',
-        ] as any;
+        component.config = withQuantitative(component.config, {
+          values: [undefined, 0, 0, null, 'hello'] as any,
+        });
         quantDomainSpy.and.returnValue([-10, 10]);
         expect(
           component.positionZeroOrNonNumericValueLabelInPositiveDirection()
         ).toEqual(true);
       });
       it('returns false if domain max is >= 0 and all values are zero or non-numeric', () => {
-        component.config.quantitative.values = [
-          undefined,
-          0,
-          0,
-          null,
-          'hello',
-        ] as any;
+        component.config = withQuantitative(component.config, {
+          values: [undefined, 0, 0, null, 'hello'] as any,
+        });
         quantDomainSpy.and.returnValue([-10, -2]);
         expect(
           component.positionZeroOrNonNumericValueLabelInPositiveDirection()
         ).toEqual(false);
       });
       it('returns false if the domain max is > 0 and values are not all zero or non-numeric', () => {
-        component.config.quantitative.values = [-1, -2, -10, -8];
+        component.config = withQuantitative(component.config, {
+          values: [-1, -2, -10, -8],
+        });
         quantDomainSpy.and.returnValue([-10, 2]);
         expect(
           component.positionZeroOrNonNumericValueLabelInPositiveDirection()
@@ -1656,5 +1718,122 @@ describe('BarsComponent in a chart', () => {
     );
     fixture.detectChanges();
     expect(measured).toEqual(['1000', '2000']);
+  });
+});
+
+@Component({
+  selector: 'vic-test-two-marks',
+  template: `
+    <vic-xy-chart [config]="chartConfig">
+      <ng-container svg-elements>
+        <svg:g vic-primary-marks-bars [config]="barsConfig()"></svg:g>
+        <svg:g
+          vic-primary-marks-stacked-bars
+          [config]="stackedBarsConfig()"
+        ></svg:g>
+        <svg:g vic-primary-marks-bars [config]="barsConfig()"></svg:g>
+      </ng-container>
+    </vic-xy-chart>
+  `,
+  imports: [VicChartModule, VicBarsModule, VicStackedBarsModule],
+})
+class SharedChartComponent {
+  chartConfig = new VicChartConfigBuilder()
+    .scalingStrategy('responsive-width')
+    .maxWidth(600)
+    .maxHeight(400)
+    .transitionDuration(0)
+    .getConfig();
+  barsConfig = signal<BarsConfig<BarValue, string>>(undefined);
+  stackedBarsConfig = signal<StackedBarsConfig<BarValue, string>>(undefined);
+}
+
+describe('bars components that share a chart', () => {
+  function createChart(): ComponentFixture<SharedChartComponent> {
+    const fixture = TestBed.createComponent(SharedChartComponent);
+    fixture.nativeElement.style.display = 'block';
+    fixture.nativeElement.style.width = '600px';
+    return fixture;
+  }
+
+  function setConfigs(
+    fixture: ComponentFixture<SharedChartComponent>,
+    orientation: 'horizontal' | 'vertical',
+    states: string[]
+  ): void {
+    const data = states.map((state, i) => ({ state, value: i + 1 }));
+    const bars = new VicBarsConfigBuilder<BarValue, string>();
+    const stackedBars = new VicStackedBarsConfigBuilder<BarValue, string>();
+    [bars, stackedBars].forEach((builder) => {
+      builder.data(data).color((color) => color.valueAccessor(() => 'all'));
+      if (orientation === 'horizontal') {
+        builder.horizontal((dimensions) =>
+          dimensions
+            .x((x) => x.valueAccessor((d) => d.value))
+            .y((y) => y.valueAccessor((d) => d.state))
+        );
+      } else {
+        builder.vertical((dimensions) =>
+          dimensions
+            .x((x) => x.valueAccessor((d) => d.state))
+            .y((y) => y.valueAccessor((d) => d.value))
+        );
+      }
+    });
+    fixture.componentInstance.barsConfig.set(bars.getConfig());
+    fixture.componentInstance.stackedBarsConfig.set(stackedBars.getConfig());
+    fixture.detectChanges();
+  }
+
+  function getBarRects(
+    fixture: ComponentFixture<SharedChartComponent>
+  ): { x: number; y: number; width: number; height: number }[][] {
+    const marks: Element[] = Array.from(
+      fixture.nativeElement.querySelectorAll('.vic-bars, .vic-stacked-bars')
+    );
+    return marks.map((mark) =>
+      Array.from(mark.querySelectorAll('rect')).map((rect) => {
+        const { x, y, width, height } = rect.getBoundingClientRect();
+        const svg = rect.ownerSVGElement.getBoundingClientRect();
+        return {
+          x: Math.round(x - svg.x),
+          y: Math.round(y - svg.y),
+          width: Math.round(width),
+          height: Math.round(height),
+        };
+      })
+    );
+  }
+
+  /** Waits for transitions to end. An error in a draw is thrown in a timeout, and fails the test. */
+  async function settle(): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+
+  async function expectSameAsNewChart(
+    orientation: 'horizontal' | 'vertical',
+    states: string[]
+  ): Promise<void> {
+    const changed = createChart();
+    setConfigs(changed, 'vertical', ['x', 'y']);
+    await settle();
+    setConfigs(changed, orientation, states);
+    await settle();
+    const rects = getBarRects(changed);
+    const created = createChart();
+    setConfigs(created, orientation, states);
+    await settle();
+    expect(rects.map((mark) => mark.length)).toEqual(
+      [0, 1, 2].map(() => states.length)
+    );
+    expect(rects).toEqual(getBarRects(created));
+  }
+
+  it('draw without errors when their configs change to new ordinal values together', async () => {
+    await expectSameAsNewChart('vertical', ['p', 'q', 'r']);
+  });
+
+  it('draw without errors when their orientations change together', async () => {
+    await expectSameAsNewChart('horizontal', ['x', 'y']);
   });
 });

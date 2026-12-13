@@ -8,7 +8,7 @@ import {
   scaleThreshold,
   scaleUtc,
 } from 'd3';
-import { getBandwidth, getInvertExtent } from './scale';
+import { getBandwidth, getInvertExtent, requirePosition } from './scale';
 
 describe('getBandwidth()', () => {
   it('returns the bandwidth of a band scale', () => {
@@ -29,6 +29,25 @@ describe('getBandwidth()', () => {
   it('throws an error that names a band scale if given a time scale', () => {
     const scale = scaleUtc([new Date(0), new Date(1)], [0, 100]);
     expect(() => getBandwidth(scale)).toThrowError(/Expected a band scale/);
+  });
+});
+
+describe('requirePosition()', () => {
+  it('returns the position of a value', () => {
+    expect(requirePosition(scaleBand(['a', 'b'], [0, 100]), 'b', 'Bars')).toBe(
+      50
+    );
+  });
+
+  it('returns a position of 0', () => {
+    expect(requirePosition(scaleLinear([0, 1], [0, 100]), 0, 'Bars')).toBe(0);
+  });
+
+  it('throws an error that names the mark and the value if the scale has no position for it', () => {
+    const scale = scaleBand(['a', 'b'], [0, 100]);
+    expect(() => requirePosition(scale, 'c', 'Bars')).toThrowError(
+      /^Bars: .* no position for "c"/
+    );
   });
 });
 

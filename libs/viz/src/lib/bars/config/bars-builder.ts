@@ -7,12 +7,9 @@ import { OrdinalVisualValueDimensionBuilder } from '../../data-dimensions/ordina
 import { PrimaryMarksBuilder } from '../../marks/primary-marks/config/primary-marks-builder';
 import { BarsBackgroundsBuilder } from './backgrounds/bars-backgrounds-builder';
 import { BarsConfig } from './bars-config';
-import {
-  BarsDimensions,
-  HORIZONTAL_BARS_DIMENSIONS,
-  VERTICAL_BARS_DIMENSIONS,
-} from './bars-dimensions';
+import { BarsSpec } from './bars-spec';
 import { BarsLabelsBuilder } from './labels/bars-labels-builder';
+import { resolveSimpleBars } from './resolve-bars';
 
 abstract class BaseDimensionsBuilder<Datum, TOrdinalValue extends DataValue> {
   protected _ordinalDimensionBuilder: OrdinalChartPositionDimensionBuilder<
@@ -98,6 +95,12 @@ export class VerticalBarsDimensionsBuilder<
   }
 }
 
+/** The parts of a bars spec that every bars builder sets in the same way. */
+type SharedBarsSpec<Datum, OrdinalDomain extends DataValue> = Omit<
+  BarsSpec<Datum, OrdinalDomain>,
+  'marksClass' | 'labels' | 'backgrounds' | 'layout'
+>;
+
 /**
  * The builder methods that all bar configs share.
  */
@@ -106,7 +109,6 @@ export abstract class BarsBaseConfigBuilder<
   OrdinalDomain extends DataValue,
 > extends PrimaryMarksBuilder<Datum> {
   protected _customFills: FillDefinition<Datum>[];
-  protected dimensions: BarsDimensions;
   protected _orientation: 'horizontal' | 'vertical';
   protected colorDimensionBuilder: OrdinalVisualValueDimensionBuilder<
     Datum,
@@ -188,7 +190,6 @@ export abstract class BarsBaseConfigBuilder<
     // .vertical(bars => !condition ? bars.stuff() : null)
     if (bars === null) return this;
     this._orientation = 'horizontal';
-    this.dimensions = HORIZONTAL_BARS_DIMENSIONS;
     const builder = new HorizontalBarsDimensionsBuilder<Datum, OrdinalDomain>();
     bars(builder);
     this.ordinalDimensionBuilder = builder.ordinalDimensionBuilder;
@@ -212,7 +213,6 @@ export abstract class BarsBaseConfigBuilder<
   ): this {
     if (bars === null) return this;
     this._orientation = 'vertical';
-    this.dimensions = VERTICAL_BARS_DIMENSIONS;
     const builder = new VerticalBarsDimensionsBuilder<Datum, OrdinalDomain>();
     bars(builder);
     this.ordinalDimensionBuilder = builder.ordinalDimensionBuilder;
@@ -244,6 +244,25 @@ export abstract class BarsBaseConfigBuilder<
         `${componentName} Builder: ${dimension} dimension is required. Please use ${dimension.toLowerCase()} method to create dimension.`
       );
     }
+  }
+
+  /** Must be called after `validateBuilder`. */
+  protected buildSharedSpec(): SharedBarsSpec<Datum, OrdinalDomain> {
+    return {
+      color: this.colorDimensionBuilder._buildSpec('Color'),
+      customFills: this._customFills,
+      data: this._data,
+      datumClass: this._datumClass,
+      mixBlendMode: this._mixBlendMode,
+      ordinal: this.ordinalDimensionBuilder._buildSpec(
+        'band',
+        this.getOrdinalDimensionName()
+      ),
+      orientation: this._orientation,
+      quantitative: this.quantitativeDimensionBuilder._buildSpec(
+        this.getQuantitativeDimensionName()
+      ),
+    };
   }
 
   protected getOrdinalDimensionName(): string {
@@ -324,22 +343,12 @@ export class VicBarsConfigBuilder<
    */
   getConfig(): BarsConfig<Datum, OrdinalDomain> {
     this.validateBuilder('Bars');
-    return new BarsConfig(this.dimensions, {
+    return resolveSimpleBars({
+      ...this.buildSharedSpec(),
       marksClass: 'vic-bars',
       backgrounds: this.backgroundsBuilder?._build(),
-      color: this.colorDimensionBuilder._build('Color'),
-      customFills: this._customFills,
-      data: this._data,
-      datumClass: this._datumClass,
       labels: this.labelsBuilder?._build(),
-      mixBlendMode: this._mixBlendMode,
-      ordinal: this.ordinalDimensionBuilder._build(
-        'band',
-        this.getOrdinalDimensionName()
-      ),
-      quantitative: this.quantitativeDimensionBuilder._build(
-        this.getQuantitativeDimensionName()
-      ),
+      layout: { kind: 'simple' },
     });
   }
 }

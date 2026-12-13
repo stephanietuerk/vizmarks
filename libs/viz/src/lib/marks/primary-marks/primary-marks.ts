@@ -7,7 +7,6 @@ import {
   inject,
 } from '@angular/core';
 import { Ranges } from '../../charts';
-import { DataMarksConfig, MarksConfig } from '../config/marks-config';
 import { Marks } from '../marks';
 
 export const VIC_PRIMARY_MARKS = new InjectionToken<
@@ -17,8 +16,10 @@ export const VIC_PRIMARY_MARKS = new InjectionToken<
 
 @Directive()
 export abstract class PrimaryMarks<
+  // Subclasses pass the type of their data, though nothing in this class reads it.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   Datum,
-  TPrimaryMarksConfig extends MarksConfig | DataMarksConfig<Datum>,
+  TPrimaryMarksConfig,
 >
   extends Marks
   implements Marks, OnChanges

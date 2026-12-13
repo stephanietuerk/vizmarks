@@ -1,10 +1,10 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, Input, ViewChild } from '@angular/core';
 import {
   BarsComponent,
   BarsConfig,
   ChartConfig,
+  NumberChartPositionDimensionBuilder,
   VicBarsConfigBuilder,
   VicBarsModule,
   VicChartConfigBuilder,
@@ -16,10 +16,6 @@ import {
 import { beforeEach, cy, describe, expect, it } from 'local-cypress';
 import { BehaviorSubject } from 'rxjs';
 import { expectDomain } from './domain-test-utility';
-import { PercentOverDomainPadding } from './percent-over/percent-over';
-import { PixelDomainPadding } from './pixel/pixel';
-import { RoundUpToIntervalDomainPadding } from './round-to-interval/round-to-interval';
-import { RoundUpToSigFigDomainPadding } from './round-to-sig-fig/round-to-sig-fig';
 
 type Datum = { state: string; value: number };
 const waitTime = 100; // time to wait for the chart to render and scales to be set
@@ -107,23 +103,41 @@ function getBarWidthByIndex(index: number): Cypress.Chainable {
   return cy.get('.vic-bars-bar').eq(index).invoke('attr', 'width');
 }
 
+/** Builds horizontal bars, and lets a test set the options of the quantitative dimension. */
+function getBarsConfig(
+  data: Datum[],
+  setOptions: (x: NumberChartPositionDimensionBuilder<Datum>) => void = () =>
+    undefined
+): BarsConfig<Datum, string> {
+  return new VicBarsConfigBuilder<Datum, string>()
+    .data(data)
+    .horizontal((bars) =>
+      bars
+        .x((x) => {
+          x.valueAccessor((d) => d.value);
+          setOptions(x);
+        })
+        .y((y) => y.valueAccessor((d) => d.state))
+    )
+    .labels((labels) => labels.display(true))
+    .getConfig();
+}
+
+/** Returns a copy of the data with new values for the given states. */
+function withValues(data: Datum[], values: Record<string, number>): Datum[] {
+  return data.map((d) => ({ ...d, value: values[d.state] ?? d.value }));
+}
+
 describe('it correctly sets quantitative domain - all values are positive, 0 is explicitly included in domain', () => {
+  const data: Datum[] = [
+    { state: 'Alabama', value: 1.1 },
+    { state: 'Alaska', value: 2.2 },
+    { state: 'Arizona', value: 30.3 },
+  ];
   let barsConfig: BarsConfig<Datum, string>;
   let axisConfig: VicXQuantitativeAxisConfig<number>;
   beforeEach(() => {
-    barsConfig = new VicBarsConfigBuilder<Datum, string>()
-      .data([
-        { state: 'Alabama', value: 1.1 },
-        { state: 'Alaska', value: 2.2 },
-        { state: 'Arizona', value: 30.3 },
-      ])
-      .horizontal((bars) =>
-        bars
-          .x((dimension) => dimension.valueAccessor((d) => d.value))
-          .y((dimension) => dimension.valueAccessor((d) => d.state))
-      )
-      .labels((labels) => labels.display(true))
-      .getConfig();
+    barsConfig = getBarsConfig(data);
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
       .getConfig();
@@ -146,10 +160,9 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
   });
   describe('roundUp domain padding - 1 sig digit', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding =
-        new RoundUpToSigFigDomainPadding({
-          sigFigures: () => 1,
-        });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.domainPaddingRoundUpToSigFig(() => 1)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -166,10 +179,9 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
   });
   describe('roundUp domain padding - 2 sig digits', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding =
-        new RoundUpToSigFigDomainPadding({
-          sigFigures: () => 2,
-        });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.domainPaddingRoundUpToSigFig(() => 2)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -186,10 +198,9 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
   });
   describe('roundUpToInterval domain padding', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding =
-        new RoundUpToIntervalDomainPadding({
-          interval: () => 5,
-        });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.domainPaddingRoundUpToInterval(() => 5)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -206,11 +217,9 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
   });
   describe('percent over domain padding', () => {
     beforeEach(() => {
-      barsConfig.data.find((d) => d.state === 'Arizona').value = 20;
-      (barsConfig.quantitative as any).domainPadding =
-        new PercentOverDomainPadding({
-          percentOver: 0.05,
-        });
+      barsConfig = getBarsConfig(withValues(data, { Arizona: 20 }), (x) =>
+        x.domainPaddingPercentOver(0.05)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -228,9 +237,7 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
   describe('pixel domain padding', () => {
     const numPixels = 50;
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding = new PixelDomainPadding({
-        numPixels,
-      });
+      barsConfig = getBarsConfig(data, (x) => x.domainPaddingPixels(numPixels));
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -246,22 +253,15 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
 });
 
 describe('it correctly sets quantitative domain - all values are positive, 0 is NOT in domain', () => {
+  const data: Datum[] = [
+    { state: 'Alabama', value: 1.1 },
+    { state: 'Alaska', value: 2.2 },
+    { state: 'Arizona', value: 30.3 },
+  ];
   let barsConfig: BarsConfig<Datum, string>;
   let axisConfig: VicXQuantitativeAxisConfig<number>;
   beforeEach(() => {
-    barsConfig = new VicBarsConfigBuilder<Datum, string>()
-      .data([
-        { state: 'Alabama', value: 1.1 },
-        { state: 'Alaska', value: 2.2 },
-        { state: 'Arizona', value: 30.3 },
-      ])
-      .horizontal((bars) =>
-        bars
-          .x((dimension) => dimension.valueAccessor((d) => d.value))
-          .y((dimension) => dimension.valueAccessor((d) => d.state))
-      )
-      .labels((labels) => labels.display(true))
-      .getConfig();
+    barsConfig = getBarsConfig(data, (x) => x.includeZeroInDomain(false));
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
       .getConfig();
@@ -284,10 +284,9 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
   });
   describe('roundUp domain padding - 1 sig digit', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding =
-        new RoundUpToSigFigDomainPadding({
-          sigFigures: () => 1,
-        });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.includeZeroInDomain(false).domainPaddingRoundUpToSigFig(() => 1)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -304,10 +303,9 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
   });
   describe('roundUp domain padding - 2 sig digits', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding =
-        new RoundUpToSigFigDomainPadding({
-          sigFigures: () => 2,
-        });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.includeZeroInDomain(false).domainPaddingRoundUpToSigFig(() => 2)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -324,16 +322,16 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
   });
   describe('roundUpToInterval domain padding', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding =
-        new RoundUpToIntervalDomainPadding({
-          interval: () => 5,
-        });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.includeZeroInDomain(false).domainPaddingRoundUpToInterval(() => 5)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
           xQuantitativeAxisConfig: axisConfig,
         },
       });
+      cy.wait(waitTime);
     });
     it('has a domain[0] of minValue and a domain[1] of maxValue rounded up to the nearest 10', () => {
       getDomainValues().then((values) =>
@@ -343,11 +341,9 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
   });
   describe('percent over domain padding', () => {
     beforeEach(() => {
-      barsConfig.data.find((d) => d.state === 'Arizona').value = 20;
-      (barsConfig.quantitative as any).domainPadding =
-        new PercentOverDomainPadding({
-          percentOver: 0.05,
-        });
+      barsConfig = getBarsConfig(withValues(data, { Arizona: 20 }), (x) =>
+        x.includeZeroInDomain(false).domainPaddingPercentOver(0.05)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -365,9 +361,9 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
   describe('pixel domain padding', () => {
     const numPixels = 50;
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding = new PixelDomainPadding({
-        numPixels,
-      });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.includeZeroInDomain(false).domainPaddingPixels(numPixels)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -383,22 +379,15 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
 });
 
 describe('it correctly sets quantitative domain - all values are negative, 0 is explicitly included in domain', () => {
+  const data: Datum[] = [
+    { state: 'Alabama', value: -1.1 },
+    { state: 'Alaska', value: -2.2 },
+    { state: 'Arizona', value: -30.3 },
+  ];
   let barsConfig: BarsConfig<Datum, string>;
   let axisConfig: VicXQuantitativeAxisConfig<number>;
   beforeEach(() => {
-    barsConfig = new VicBarsConfigBuilder<Datum, string>()
-      .data([
-        { state: 'Alabama', value: -1.1 },
-        { state: 'Alaska', value: -2.2 },
-        { state: 'Arizona', value: -30.3 },
-      ])
-      .horizontal((bars) =>
-        bars
-          .x((dimension) => dimension.valueAccessor((d) => d.value))
-          .y((dimension) => dimension.valueAccessor((d) => d.state))
-      )
-      .labels((labels) => labels.display(true))
-      .getConfig();
+    barsConfig = getBarsConfig(data);
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
       .getConfig();
@@ -421,7 +410,7 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
   });
   describe('X domain turns off including 0', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).includeZeroInDomain = false;
+      barsConfig = getBarsConfig(data, (x) => x.includeZeroInDomain(false));
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -438,10 +427,9 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
   });
   describe('roundUp domain padding - 1 sig digit', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding =
-        new RoundUpToSigFigDomainPadding({
-          sigFigures: () => 1,
-        });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.domainPaddingRoundUpToSigFig(() => 1)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -458,10 +446,9 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
   });
   describe('roundUp domain padding - 2 sig digits', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding =
-        new RoundUpToSigFigDomainPadding({
-          sigFigures: () => 2,
-        });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.domainPaddingRoundUpToSigFig(() => 2)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -478,10 +465,9 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
   });
   describe('roundUpToInterval domain padding', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding =
-        new RoundUpToIntervalDomainPadding({
-          interval: () => 5,
-        });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.domainPaddingRoundUpToInterval(() => 5)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -498,11 +484,9 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
   });
   describe('percent over domain padding', () => {
     beforeEach(() => {
-      barsConfig.data.find((d) => d.state === 'Arizona').value = -20;
-      (barsConfig.quantitative as any).domainPadding =
-        new PercentOverDomainPadding({
-          percentOver: 0.05,
-        });
+      barsConfig = getBarsConfig(withValues(data, { Arizona: -20 }), (x) =>
+        x.domainPaddingPercentOver(0.05)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -520,9 +504,7 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
   describe('pixel domain padding', () => {
     const numPixels = 40;
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding = new PixelDomainPadding({
-        numPixels,
-      });
+      barsConfig = getBarsConfig(data, (x) => x.domainPaddingPixels(numPixels));
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -538,22 +520,15 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
 });
 
 describe('it correctly sets quantitative domain - all values are negative, 0 is NOT in domain', () => {
+  const data: Datum[] = [
+    { state: 'Alabama', value: -1.1 },
+    { state: 'Alaska', value: -2.2 },
+    { state: 'Arizona', value: -30.3 },
+  ];
   let barsConfig: BarsConfig<Datum, string>;
   let axisConfig: VicXQuantitativeAxisConfig<number>;
   beforeEach(() => {
-    barsConfig = new VicBarsConfigBuilder<Datum, string>()
-      .data([
-        { state: 'Alabama', value: -1.1 },
-        { state: 'Alaska', value: -2.2 },
-        { state: 'Arizona', value: -30.3 },
-      ])
-      .horizontal((bars) =>
-        bars
-          .x((dimension) => dimension.valueAccessor((d) => d.value))
-          .y((dimension) => dimension.valueAccessor((d) => d.state))
-      )
-      .labels((labels) => labels.display(true))
-      .getConfig();
+    barsConfig = getBarsConfig(data, (x) => x.includeZeroInDomain(false));
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
       .getConfig();
@@ -576,10 +551,9 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
   });
   describe('roundUp domain padding - 1 sig digit', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding =
-        new RoundUpToSigFigDomainPadding({
-          sigFigures: () => 1,
-        });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.includeZeroInDomain(false).domainPaddingRoundUpToSigFig(() => 1)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -596,10 +570,9 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
   });
   describe('roundUp domain padding - 2 sig digits', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding =
-        new RoundUpToSigFigDomainPadding({
-          sigFigures: () => 2,
-        });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.includeZeroInDomain(false).domainPaddingRoundUpToSigFig(() => 2)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -616,8 +589,9 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
   });
   describe('roundUpToInterval domain padding', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding =
-        new RoundUpToIntervalDomainPadding({ interval: () => 5 });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.includeZeroInDomain(false).domainPaddingRoundUpToInterval(() => 5)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -634,11 +608,9 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
   });
   describe('percent over domain padding', () => {
     beforeEach(() => {
-      barsConfig.data.find((d) => d.state === 'Arizona').value = -20;
-      (barsConfig.quantitative as any).domainPadding =
-        new PercentOverDomainPadding({
-          percentOver: 0.05,
-        });
+      barsConfig = getBarsConfig(withValues(data, { Arizona: -20 }), (x) =>
+        x.includeZeroInDomain(false).domainPaddingPercentOver(0.05)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -656,9 +628,9 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
   describe('pixel domain padding', () => {
     const numPixels = 40;
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding = new PixelDomainPadding({
-        numPixels: numPixels,
-      });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.includeZeroInDomain(false).domainPaddingPixels(numPixels)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -674,24 +646,17 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
 });
 
 describe('it correctly sets quantitative domain - values are positive and negative', () => {
+  const data: Datum[] = [
+    { state: 'Alabama', value: 1.1 },
+    { state: 'Alaska', value: 2.2 },
+    { state: 'Arizona', value: 30.3 },
+    { state: 'Arkansas', value: -2.2 },
+    { state: 'California', value: -60.6 },
+  ];
   let barsConfig: BarsConfig<Datum, string>;
   let axisConfig: VicXQuantitativeAxisConfig<number>;
   beforeEach(() => {
-    barsConfig = new VicBarsConfigBuilder<Datum, string>()
-      .data([
-        { state: 'Alabama', value: 1.1 },
-        { state: 'Alaska', value: 2.2 },
-        { state: 'Arizona', value: 30.3 },
-        { state: 'Arkansas', value: -2.2 },
-        { state: 'California', value: -60.6 },
-      ])
-      .horizontal((bars) =>
-        bars
-          .x((dimension) => dimension.valueAccessor((d) => d.value))
-          .y((dimension) => dimension.valueAccessor((d) => d.state))
-      )
-      .labels((labels) => labels.display(true))
-      .getConfig();
+    barsConfig = getBarsConfig(data);
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
       .getConfig();
@@ -714,7 +679,7 @@ describe('it correctly sets quantitative domain - values are positive and negati
   });
   describe('X domain turns off including 0', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).includeZeroInDomain = false;
+      barsConfig = getBarsConfig(data, (x) => x.includeZeroInDomain(false));
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -731,10 +696,9 @@ describe('it correctly sets quantitative domain - values are positive and negati
   });
   describe('roundUp domain padding - 1 sig digit', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding =
-        new RoundUpToSigFigDomainPadding({
-          sigFigures: () => 1,
-        });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.domainPaddingRoundUpToSigFig(() => 1)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -751,10 +715,9 @@ describe('it correctly sets quantitative domain - values are positive and negati
   });
   describe('roundUp domain padding - 2 sig digits', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding =
-        new RoundUpToSigFigDomainPadding({
-          sigFigures: () => 2,
-        });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.domainPaddingRoundUpToSigFig(() => 2)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -771,8 +734,9 @@ describe('it correctly sets quantitative domain - values are positive and negati
   });
   describe('roundUpToInterval domain padding', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding =
-        new RoundUpToIntervalDomainPadding({ interval: () => 5 });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.domainPaddingRoundUpToInterval(() => 5)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -789,12 +753,10 @@ describe('it correctly sets quantitative domain - values are positive and negati
   });
   describe('percent over domain padding', () => {
     beforeEach(() => {
-      barsConfig.data.find((d) => d.state === 'Arizona').value = 20;
-      barsConfig.data.find((d) => d.state === 'California').value = -60;
-      (barsConfig.quantitative as any).domainPadding =
-        new PercentOverDomainPadding({
-          percentOver: 0.05,
-        });
+      barsConfig = getBarsConfig(
+        withValues(data, { Arizona: 20, California: -60 }),
+        (x) => x.domainPaddingPercentOver(0.05)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -812,9 +774,7 @@ describe('it correctly sets quantitative domain - values are positive and negati
   describe('pixel domain padding', () => {
     const numPixels = 60;
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding = new PixelDomainPadding({
-        numPixels: numPixels,
-      });
+      barsConfig = getBarsConfig(data, (x) => x.domainPaddingPixels(numPixels));
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -838,22 +798,15 @@ describe('it correctly sets quantitative domain - values are positive and negati
 });
 
 describe('it correctly sets quantitative domain - all values are positive and less than one, 0 is explicitly included in domain', () => {
+  const data: Datum[] = [
+    { state: 'Alabama', value: 0.01 },
+    { state: 'Alaska', value: 0.22 },
+    { state: 'Arizona', value: 0.303 },
+  ];
   let barsConfig: BarsConfig<Datum, string>;
   let axisConfig: VicXQuantitativeAxisConfig<number>;
   beforeEach(() => {
-    barsConfig = new VicBarsConfigBuilder<Datum, string>()
-      .data([
-        { state: 'Alabama', value: 0.01 },
-        { state: 'Alaska', value: 0.22 },
-        { state: 'Arizona', value: 0.303 },
-      ])
-      .horizontal((bars) =>
-        bars
-          .x((dimension) => dimension.valueAccessor((d) => d.value))
-          .y((dimension) => dimension.valueAccessor((d) => d.state))
-      )
-      .labels((labels) => labels.display(true))
-      .getConfig();
+    barsConfig = getBarsConfig(data);
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
       .getConfig();
@@ -876,10 +829,9 @@ describe('it correctly sets quantitative domain - all values are positive and le
   });
   describe('roundUp domain padding - 1 sig digit', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding =
-        new RoundUpToSigFigDomainPadding({
-          sigFigures: () => 1,
-        });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.domainPaddingRoundUpToSigFig(() => 1)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -896,10 +848,9 @@ describe('it correctly sets quantitative domain - all values are positive and le
   });
   describe('roundUp domain padding - 2 sig digits', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding =
-        new RoundUpToSigFigDomainPadding({
-          sigFigures: () => 2,
-        });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.domainPaddingRoundUpToSigFig(() => 2)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -916,8 +867,9 @@ describe('it correctly sets quantitative domain - all values are positive and le
   });
   describe('roundUpToInterval domain padding', () => {
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding =
-        new RoundUpToIntervalDomainPadding({ interval: () => 0.2 });
+      barsConfig = getBarsConfig(data, (x) =>
+        x.domainPaddingRoundUpToInterval(() => 0.2)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -934,11 +886,9 @@ describe('it correctly sets quantitative domain - all values are positive and le
   });
   describe('percent over domain padding', () => {
     beforeEach(() => {
-      barsConfig.data.find((d) => d.state === 'Arizona').value = 0.4;
-      (barsConfig.quantitative as any).domainPadding =
-        new PercentOverDomainPadding({
-          percentOver: 0.05,
-        });
+      barsConfig = getBarsConfig(withValues(data, { Arizona: 0.4 }), (x) =>
+        x.domainPaddingPercentOver(0.05)
+      );
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -959,9 +909,7 @@ describe('it correctly sets quantitative domain - all values are positive and le
   describe('pixel domain padding', () => {
     const numPixels = 30;
     beforeEach(() => {
-      (barsConfig.quantitative as any).domainPadding = new PixelDomainPadding({
-        numPixels: numPixels,
-      });
+      barsConfig = getBarsConfig(data, (x) => x.domainPaddingPixels(numPixels));
       cy.mount(TestXQuantitativeDomainComponent, {
         componentProperties: {
           barsConfig: barsConfig,

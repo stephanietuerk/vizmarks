@@ -15,11 +15,8 @@ import {
   UnlistenFunction,
 } from '../../events';
 import { TooltipPosition } from '../../tooltips';
-import {
-  StackDatum,
-  STACKED_BARS,
-  StackedBarsComponent,
-} from '../stacked-bars.component';
+import { StackDatum } from '../config/stack-datum';
+import { STACKED_BARS, StackedBarsComponent } from '../stacked-bars.component';
 
 export interface StackedBarsHost<
   Datum,

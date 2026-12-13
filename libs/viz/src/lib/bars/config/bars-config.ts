@@ -1,70 +1,51 @@
-import { safeAssign } from 'vizmarks-app-kit';
-import { min, range } from 'd3';
 import { DataValue } from '../../core/types/values';
-import { FillDefinition } from '../../data-dimensions';
-import { NumberChartPositionDimension } from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position';
-import { OrdinalChartPositionDimension } from '../../data-dimensions/ordinal/ordinal-chart-position/ordinal-chart-position';
-import { OrdinalVisualValueDimension } from '../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value';
-import { XyPrimaryMarksConfig } from '../../marks/xy-marks/xy-primary-marks/xy-primary-marks-config';
-import { BarsBackgrounds } from './backgrounds/bars-backgrounds';
+import { ResolvedNumberChartPosition } from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-spec';
+import { ResolvedOrdinalChartPosition } from '../../data-dimensions/ordinal/ordinal-chart-position/ordinal-chart-position-spec';
+import { ResolvedOrdinalVisualValue } from '../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-spec';
+import { StackDatum } from '../../stacked-bars/config/stack-datum';
 import { BarsDimensions } from './bars-dimensions';
-import { BarsOptions } from './bars-options';
-import { BarsLabels } from './labels/bars-labels';
+import { BarsSpec } from './bars-spec';
 
-export class BarsConfig<Datum, OrdinalDomain extends DataValue>
-  extends XyPrimaryMarksConfig<Datum>
-  implements BarsOptions<Datum, OrdinalDomain>
-{
-  barsKeyFunction: (i: number) => string;
-  readonly backgrounds: BarsBackgrounds;
-  readonly color: OrdinalVisualValueDimension<Datum, string, string>;
-  readonly customFills: FillDefinition<Datum>[];
+export interface SimpleBarsLayout {
+  readonly kind: 'simple';
+}
+
+export interface GroupedBarsLayout {
+  readonly kind: 'grouped';
+  /** The categories that share the band of an ordinal value, in order. */
+  readonly groups: readonly string[];
+  readonly intraGroupPadding: number;
+}
+
+export interface StackedBarsLayout<TOrdinalValue extends DataValue> {
+  readonly kind: 'stacked';
+  /** One array of stacked bars per category, in the order of `color.domain`. */
+  readonly series: readonly (readonly StackDatum<TOrdinalValue>[])[];
+}
+
+export type BarsLayout<TOrdinalValue extends DataValue> =
+  SimpleBarsLayout | GroupedBarsLayout | StackedBarsLayout<TOrdinalValue>;
+
+/**
+ * What a bars component draws: the user's spec, and everything that is derived from the
+ *  spec's data. Made in one step by `getConfig()` and never changed. To change a chart, make
+ *  a new config.
+ */
+export interface BarsConfig<
+  Datum,
+  TOrdinalValue extends DataValue,
+  TLayout extends BarsLayout<TOrdinalValue> = BarsLayout<TOrdinalValue>,
+> {
+  readonly spec: BarsSpec<Datum, TOrdinalValue>;
   readonly dimensions: BarsDimensions;
-  hasNegativeValues: boolean;
-  readonly labels: BarsLabels<Datum>;
-  readonly ordinal: OrdinalChartPositionDimension<Datum, OrdinalDomain>;
-  readonly quantitative: NumberChartPositionDimension<Datum>;
-
-  constructor(
-    dimensions: BarsDimensions,
-    options: BarsOptions<Datum, OrdinalDomain>
-  ) {
-    super();
-    safeAssign(this, options);
-    this.dimensions = dimensions;
-    this.initPropertiesFromData();
-  }
-
-  protected initPropertiesFromData(): void {
-    this.setDimensionPropertiesFromData();
-    this.setValueIndices();
-    this.setHasNegativeValues();
-    this.setBarsKeyFunction();
-  }
-
-  protected setDimensionPropertiesFromData(): void {
-    this.quantitative.setPropertiesFromData(this.data);
-    this.ordinal.setPropertiesFromData(this.data, this.dimensions.isHorizontal);
-    this.color.setPropertiesFromData(this.data);
-  }
-
-  protected setValueIndices(): void {
-    this.valueIndices = range(this.data.length).filter((i) => {
-      if (!this.ordinal.domainIncludes(this.ordinal.values[i])) {
-        return false;
-      } else {
-        const ordinalValue = this.ordinal.values[i];
-        const firstIndex = this.ordinal.values.indexOf(ordinalValue);
-        return i === firstIndex;
-      }
-    });
-  }
-
-  protected setHasNegativeValues(): void {
-    this.hasNegativeValues = min(this.quantitative.values) < 0;
-  }
-
-  protected setBarsKeyFunction(): void {
-    this.barsKeyFunction = (i: number): string => `${this.ordinal.values[i]}`;
-  }
+  readonly ordinal: ResolvedOrdinalChartPosition<TOrdinalValue>;
+  readonly quantitative: ResolvedNumberChartPosition;
+  readonly color: ResolvedOrdinalVisualValue<string, string>;
+  /** The indices of the data that are drawn. */
+  readonly valueIndices: readonly number[];
+  readonly hasNegativeValues: boolean;
+  /** Returns the key that joins the datum at an index to its elements when a chart redraws. */
+  readonly barKey: (i: number) => string;
+  /** How bars that share an ordinal value are arranged. */
+  readonly layout: TLayout;
 }

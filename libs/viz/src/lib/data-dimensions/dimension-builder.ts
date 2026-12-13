@@ -29,6 +29,8 @@ export abstract class DataDimensionBuilder<
    * REQUIRED. for quantitative dimensions.
    *
    * OPTIONAL. for categorical and ordinal dimensions, though if not provided, the properties of those dimensions cannot reflect the data values.
+   *
+   * REQUIRED. for the ordinal dimension of bars, grouped bars and stacked bars.
    */
   valueAccessor(valueAccessor: (d: Datum) => TDataValue): this {
     this._valueAccessor = valueAccessor;

@@ -95,7 +95,7 @@ description: 'Specifies how values derived from `Datum` set the x domain of the 
 params:
   - name: x
     type: '(x: (dimension: OrdinalChartPositionDimensionBuilder<Datum, TOrdinalValue>) => void) | x: (dimension: NumberChartPositionDimensionBuilder<Datum>) => void)'
-    description: 'If called from the `horizontal` orientation method, a function that specifies how quantitative values (of type `number`) will be used in the chart. If called from the `vertical` orientation method, a function that specifies how ordinal values (may be of type `string`, `number` or `Date`, thought typically `string`) will be used in the chart.'
+    description: 'If called from the `horizontal` orientation method, a function that specifies how quantitative values (of type `number`) will be used in the chart. If called from the `vertical` orientation method, a function that specifies how ordinal values (may be of type `string`, `number` or `Date`, thought typically `string`) will be used in the chart. `valueAccessor` must be called on the ordinal dimension.'
 ```
 
 ```builder-method
@@ -104,7 +104,7 @@ description: 'Specifies how values derived from `Datum` set the y domain of the 
 params:
   - name: y
     type: '(y: (dimension: OrdinalChartPositionDimensionBuilder<Datum, TOrdinalValue>) => void) | y: (dimension: NumberChartPositionDimensionBuilder<Datum>) => void)'
-    description: 'If called from the `horizontal` orientation method, a function that specifies how ordinal values (may be of type `string`, `number` or `Date`, thought typically `string`) will be used in the chart. If called from the `vertical` orientation method, a function that specifies how quantitative values (of type `number`) will be used in the chart.'
+    description: 'If called from the `horizontal` orientation method, a function that specifies how ordinal values (may be of type `string`, `number` or `Date`, thought typically `string`) will be used in the chart. `valueAccessor` must be called on the ordinal dimension. If called from the `vertical` orientation method, a function that specifies how quantitative values (of type `number`) will be used in the chart.'
 ```
 
 ### Optional Methods

@@ -5,25 +5,22 @@ import {
   Input,
   ViewEncapsulation,
 } from '@angular/core';
-import { BaseType, SeriesPoint, Transition, select } from 'd3';
+import { BaseType, Transition, select } from 'd3';
 import { Selection } from 'd3-selection';
 import { BarsComponent } from '../bars/bars.component';
-import { getBandwidth } from '../core/types/scale';
+import { getBandwidth, requirePosition } from '../core/types/scale';
 import { DataValue } from '../core/types/values';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
+import { StackDatum } from './config/stack-datum';
 import { StackedBarsConfig } from './config/stacked-bars-config';
 
-export type StackDatum = SeriesPoint<{ [key: string]: number }> & {
-  /** The index of the source datum, or undefined if the category has no datum at `ordinal`. */
-  i: number | undefined;
-  ordinal: DataValue;
-};
-
-export type StackedBarGroupSelection = Selection<
+export type StackedBarGroupSelection<
+  TOrdinalValue extends DataValue = DataValue,
+> = Selection<
   BaseType | SVGRectElement,
-  StackDatum,
+  StackDatum<TOrdinalValue>,
   SVGGElement | BaseType,
-  StackDatum[]
+  readonly StackDatum<TOrdinalValue>[]
 >;
 
 // Ideally we would be able to use generic T with the component, but Angular doesn't yet support this, so we use "unknown"
@@ -43,8 +40,8 @@ export const STACKED_BARS = new InjectionToken<
     { provide: STACKED_BARS, useExisting: StackedBarsComponent },
   ],
   host: {
-    '[class]': 'config.marksClass',
-    '[style.mixBlendMode]': 'config.mixBlendMode',
+    '[class]': 'config.spec.marksClass',
+    '[style.mixBlendMode]': 'config.spec.mixBlendMode',
   },
 })
 export class StackedBarsComponent<
@@ -52,7 +49,7 @@ export class StackedBarsComponent<
   TOrdinalValue extends DataValue,
 > extends BarsComponent<Datum, TOrdinalValue> {
   @Input() override config: StackedBarsConfig<Datum, TOrdinalValue>;
-  stackedBarGroups: StackedBarGroupSelection;
+  stackedBarGroups: StackedBarGroupSelection<TOrdinalValue>;
 
   override drawBars(transitionDuration: number): void {
     const t = select(this.layout.svgElement())
@@ -61,14 +58,14 @@ export class StackedBarsComponent<
       .duration(transitionDuration) as Transition<SVGSVGElement, any, any, any>;
 
     this.stackedBarGroups = select(this.elRef.nativeElement)
-      .selectAll<SVGGElement, StackDatum[]>(
-        `.${this.config.marksClass}-category-group`
+      .selectAll<SVGGElement, readonly StackDatum<TOrdinalValue>[]>(
+        `.${this.config.spec.marksClass}-category-group`
       )
-      .data<StackDatum[]>(this.config.stackedData)
+      .data<readonly StackDatum<TOrdinalValue>[]>(this.config.layout.series)
       .join('g')
-      .attr('class', `${this.config.marksClass}-category-group`.trim())
+      .attr('class', `${this.config.spec.marksClass}-category-group`.trim())
       .attr('fill', (_, i) =>
-        this.scales.color(this.config.color.calculatedDomain[i])
+        this.config.color.scale(this.config.color.domain[i])
       )
       .selectAll(`.${this.class.g}`)
       .data((d) => d)
@@ -76,7 +73,7 @@ export class StackedBarsComponent<
         enter
           .append('g')
           .attr('class', (d) =>
-            `${this.class.g} ${d.i === undefined ? '' : this.config.datumClass(this.config.data[d.i], d.i)}`.trim()
+            `${this.class.g} ${d.i === undefined ? '' : this.config.spec.datumClass(this.config.spec.data[d.i], d.i)}`.trim()
           )
       );
 
@@ -115,57 +112,61 @@ export class StackedBarsComponent<
       );
   }
 
-  getStackElementX(datum: StackDatum): number {
+  getStackElementX(datum: StackDatum<TOrdinalValue>): number {
     if (this.config.dimensions.ordinal === 'x') {
-      return this.ordinalScale(datum.ordinal as TOrdinalValue);
+      return requirePosition(this.ordinalScale, datum.ordinal, 'Stacked Bars');
     } else {
       return Math.min(
-        this.quantitativeScale(datum[0]),
-        this.quantitativeScale(datum[1])
+        this.getStackPosition(datum[0]),
+        this.getStackPosition(datum[1])
       );
     }
   }
 
-  getStackElementY(datum: StackDatum): number {
+  getStackElementY(datum: StackDatum<TOrdinalValue>): number {
     if (this.config.dimensions.ordinal === 'x') {
       return Math.min(
-        this.quantitativeScale(datum[0]),
-        this.quantitativeScale(datum[1])
+        this.getStackPosition(datum[0]),
+        this.getStackPosition(datum[1])
       );
     } else {
-      return this.ordinalScale(datum.ordinal as TOrdinalValue);
+      return requirePosition(this.ordinalScale, datum.ordinal, 'Stacked Bars');
     }
   }
 
-  getStackElementWidth(datum: StackDatum): number {
+  getStackElementWidth(datum: StackDatum<TOrdinalValue>): number {
     if (this.config.dimensions.ordinal === 'x') {
       return getBandwidth(this.scales.x);
     } else {
       return Math.abs(
-        this.quantitativeScale(datum[0]) - this.quantitativeScale(datum[1])
+        this.getStackPosition(datum[0]) - this.getStackPosition(datum[1])
       );
     }
   }
 
-  getStackElementHeight(datum: StackDatum): number {
+  getStackElementHeight(datum: StackDatum<TOrdinalValue>): number {
     if (this.config.dimensions.ordinal === 'x') {
       return Math.abs(
-        this.quantitativeScale(datum[0]) - this.quantitativeScale(datum[1])
+        this.getStackPosition(datum[0]) - this.getStackPosition(datum[1])
       );
     } else {
       return getBandwidth(this.scales.y);
     }
   }
 
+  private getStackPosition(value: number): number {
+    return requirePosition(this.quantitativeScale, value, 'Stacked Bars');
+  }
+
   /** Returns null if the bar has no custom fill options, so that it inherits its category's color. */
-  getStackElementFill(datum: StackDatum): string | null {
-    if (!this.config.customFills || datum.i === undefined) {
+  getStackElementFill(datum: StackDatum<TOrdinalValue>): string | null {
+    if (!this.config.spec.customFills || datum.i === undefined) {
       return null;
     }
     return this.getBarPattern(this.getBarDatumFromIndex(datum.i));
   }
 
   getSourceDatumFromStackedBarDatum(datum: StackDatum): Datum {
-    return this.config.data[datum.i];
+    return this.config.spec.data[datum.i];
   }
 }

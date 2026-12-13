@@ -15,6 +15,7 @@ export * from './continuous-quantitative/number-chart-position/domain-padding/ro
 export * from './continuous-quantitative/number-chart-position/number-chart-position';
 export * from './continuous-quantitative/number-chart-position/number-chart-position-builder';
 export * from './continuous-quantitative/number-chart-position/number-chart-position-options';
+export * from './continuous-quantitative/number-chart-position/number-chart-position-spec';
 export * from './continuous-quantitative/number-dimension/number-dimension';
 export * from './continuous-quantitative/number-dimension/number-dimension-options';
 export * from './continuous-quantitative/number-visual-value/number-visual-value';
@@ -26,6 +27,8 @@ export * from './dimension-options';
 export * from './ordinal/ordinal-chart-position/ordinal-chart-position';
 export * from './ordinal/ordinal-chart-position/ordinal-chart-position-builder';
 export * from './ordinal/ordinal-chart-position/ordinal-chart-position-options';
+export * from './ordinal/ordinal-chart-position/ordinal-chart-position-spec';
 export * from './ordinal/ordinal-visual-value/ordinal-visual-value';
 export * from './ordinal/ordinal-visual-value/ordinal-visual-value-builder';
 export * from './ordinal/ordinal-visual-value/ordinal-visual-value-options';
+export * from './ordinal/ordinal-visual-value/ordinal-visual-value-spec';

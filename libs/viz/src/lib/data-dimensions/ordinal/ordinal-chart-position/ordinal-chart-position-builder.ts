@@ -2,6 +2,7 @@ import { safeAssign } from 'vizmarks-app-kit';
 import { DataValue } from '../../../core/types/values';
 import { DataDimensionBuilder } from '../../dimension-builder';
 import { OrdinalChartPositionDimension } from './ordinal-chart-position';
+import { OrdinalChartPositionSpec } from './ordinal-chart-position-spec';
 
 const DEFAULT = {
   _align: 0.5,
@@ -114,6 +115,34 @@ export class OrdinalChartPositionDimensionBuilder<
       paddingOuter: this._paddingOuter,
       valueAccessor: this._valueAccessor,
     });
+  }
+
+  /**
+   * @internal This method is not intended to be used by consumers of this library.
+   *
+   * Throws if the user has not set `valueAccessor`. The default accessor returns the index of a datum, which is not a `Domain` unless `Domain` is `number`.
+   *
+   * @param dimensionName A user-intelligible name for the dimension being built. Used for error messages. Should be title cased.
+   */
+  _buildSpec(
+    scaleType: 'band' | 'point',
+    dimensionName: string
+  ): OrdinalChartPositionSpec<Datum, Domain> {
+    this.validateDimension(dimensionName);
+    if (this._valueAccessor === DEFAULT._valueAccessor) {
+      throw new Error(
+        `${dimensionName} Dimension: valueAccessor is required. Please use method 'valueAccessor' to set it.`
+      );
+    }
+    return {
+      align: this._align,
+      domain: this._domain,
+      formatFunction: this._formatFunction,
+      paddingInner: this._paddingInner,
+      paddingOuter: this._paddingOuter,
+      scaleType,
+      valueAccessor: this._valueAccessor,
+    };
   }
 
   private validateDimension(dimensionName: string): void {

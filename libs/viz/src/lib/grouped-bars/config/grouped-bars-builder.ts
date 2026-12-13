@@ -3,6 +3,7 @@ import { safeAssign } from 'vizmarks-app-kit';
 import { VicBarsConfigBuilder } from '../../bars/config/bars-builder';
 import { DataValue } from '../../core/types/values';
 import { GroupedBarsConfig } from './grouped-bars-config';
+import { resolveGroupedBars } from './resolve-grouped-bars';
 
 const DEFAULT = {
   _intraGroupPadding: 0.05,
@@ -44,23 +45,12 @@ export class VicGroupedBarsConfigBuilder<
    */
   override getConfig(): GroupedBarsConfig<Datum, TOrdinalValue> {
     this.validateBuilder('Grouped Bars');
-    return new GroupedBarsConfig(this.dimensions, {
+    return resolveGroupedBars({
+      ...this.buildSharedSpec(),
       marksClass: 'vic-grouped-bars',
       backgrounds: this.backgroundsBuilder?._build(),
-      color: this.colorDimensionBuilder._build('Color'),
-      customFills: this._customFills,
-      data: this._data,
-      datumClass: this._datumClass,
-      intraGroupPadding: this._intraGroupPadding,
       labels: this.labelsBuilder?._build(),
-      mixBlendMode: this._mixBlendMode,
-      ordinal: this.ordinalDimensionBuilder._build(
-        'band',
-        this.getOrdinalDimensionName()
-      ),
-      quantitative: this.quantitativeDimensionBuilder._build(
-        this.getQuantitativeDimensionName()
-      ),
+      layout: { kind: 'grouped', intraGroupPadding: this._intraGroupPadding },
     });
   }
 }

@@ -1,6 +1,6 @@
 import { Component, inject, Input, OnInit } from '@angular/core';
 import {
-  BarsOptions,
+  BarsConfig,
   ChartConfig,
   VicBarsConfigBuilder,
   VicBarsModule,
@@ -44,7 +44,7 @@ const tickTextSelector = '.vic-axis-x-quantitative .tick text';
   ],
 })
 class TestXQuantitativeAxisComponent implements OnInit {
-  @Input() barsConfig: BarsOptions<{ state: string; value: number }, string>;
+  @Input() barsConfig: BarsConfig<{ state: string; value: number }, string>;
   @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<number>;
   chartConfig: ChartConfig;
 
@@ -60,7 +60,7 @@ class TestXQuantitativeAxisComponent implements OnInit {
 }
 
 describe('it correctly sets ticks', () => {
-  let barsConfig: BarsOptions<{ state: string; value: number }, string>;
+  let barsConfig: BarsConfig<{ state: string; value: number }, string>;
   let axisConfig: VicXQuantitativeAxisConfig<number>;
   beforeEach(() => {
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
@@ -97,7 +97,9 @@ describe('it correctly sets ticks', () => {
       cy.get(tickTextSelector).then((ticks) => {
         const lastTick = ticks[ticks.length - 1];
         expect(Number(lastTick.textContent)).to.be.at.most(
-          barsConfig.data.map((d) => d.value).reduce((a, b) => Math.max(a, b))
+          barsConfig.spec.data
+            .map((d) => d.value)
+            .reduce((a, b) => Math.max(a, b))
         );
       });
     });
@@ -146,7 +148,7 @@ describe('it correctly sets ticks', () => {
 
 describe('integer formatted ticks', () => {
   let validFormatRegex: RegExp;
-  let barsConfig: BarsOptions<{ state: string; value: number }, string>;
+  let barsConfig: BarsConfig<{ state: string; value: number }, string>;
   let axisConfig: VicXQuantitativeAxisConfig<number>;
   beforeEach(() => {
     barsConfig = new VicBarsConfigBuilder<
@@ -353,7 +355,7 @@ describe('integer formatted ticks', () => {
 
 describe('float formatted ticks', () => {
   let validFormatRegex: RegExp;
-  let barsConfig: BarsOptions<{ state: string; value: number }, string>;
+  let barsConfig: BarsConfig<{ state: string; value: number }, string>;
   let axisConfig: VicXQuantitativeAxisConfig<number>;
   beforeEach(() => {
     barsConfig = new VicBarsConfigBuilder<
@@ -439,7 +441,7 @@ describe('float formatted ticks', () => {
         .getConfig();
       const numDecimalPlaces = 1;
       possibleValues =
-        extent(barsConfig.data.map((d) => d.value))[1] *
+        extent(barsConfig.spec.data.map((d) => d.value))[1] *
           Math.pow(10, numDecimalPlaces) +
         1;
       cy.mount(TestXQuantitativeAxisComponent, {
@@ -518,7 +520,7 @@ describe('float formatted ticks', () => {
 
 describe('percent formatted ticks', () => {
   let validFormatRegex: RegExp;
-  let barsConfig: BarsOptions<{ state: string; value: number }, string>;
+  let barsConfig: BarsConfig<{ state: string; value: number }, string>;
   let axisConfig: VicXQuantitativeAxisConfig<number>;
   beforeEach(() => {
     barsConfig = new VicBarsConfigBuilder<
@@ -590,7 +592,7 @@ describe('percent formatted ticks', () => {
         .getConfig();
       const numDecimalPlaces = 2;
       possibleValues =
-        extent(barsConfig.data.map((d) => d.value))[1] *
+        extent(barsConfig.spec.data.map((d) => d.value))[1] *
           Math.pow(10, numDecimalPlaces) +
         1;
       cy.mount(TestXQuantitativeAxisComponent, {
@@ -668,7 +670,7 @@ describe('percent formatted ticks', () => {
 });
 
 describe('grid lines', () => {
-  let barsConfig: BarsOptions<{ state: string; value: number }, string>;
+  let barsConfig: BarsConfig<{ state: string; value: number }, string>;
   let axisConfig: VicXQuantitativeAxisConfig<number>;
   beforeEach(() => {
     barsConfig = new VicBarsConfigBuilder<

@@ -157,6 +157,9 @@ Currently, there is no default value for `QuantitativeDimension.valueAccessor` a
 `DateDimension.valueAccessor`. If a user does not provide values for those properties, an error will
 be thrown in the console.
 
+The ordinal dimension of `Bars`, `GroupedBars` and `StackedBars` has no default `valueAccessor`
+either, and the builder throws an error if a user does not provide one.
+
 ### Configuration classes - architecture perspective
 
 For each
@@ -181,8 +184,47 @@ dimension that will be used to draw marks, such as a domain, a range, a scale, a
 Any functionality that requires values from multiple dimensions -- for example, setting the
 `valueIndices` used to draw marks, should be located on the `config`. Likewise, data dimensions
 should never handle functionality related to a particular DataMarks component/that is a property of
-the DataMarks chart in its totality. For example, although the `barsKeyFunction` on the Bars
+the DataMarks chart in its totality. For example, although the `barKey` function on the Bars
 `config` only requires ordinal values, this should exist on the Bars `config` since it is only
 needed by the `Bars` component, and dimensions are intended to be used across a variety of Data
 Marks components. (If multiple Data Marks components needed that functionality, then we would likely
 move it to the ordinal dimension class.)
+
+### Configuration of bars: spec and resolved config
+
+`Bars`, `GroupedBars` and `StackedBars` do not use the config classes described above. Their config
+is a plain, readonly object that is made in one step when the user calls `getConfig()`, and that is
+never changed afterwards. It has two parts:
+
+1. The _spec_ holds what the user asked for: the data, the value accessors, any domains, and the
+   options for labels, backgrounds and fills, with default values filled in. It is the type
+   `BarsSpec`, and is available on the config as `config.spec`.
+2. The _resolved_ properties hold everything that is derived from the spec and its data, such as
+   `config.ordinal.domain`, `config.valueIndices` and `config.hasNegativeValues`.
+
+We keep the two parts separate so that a reader can always tell whether a value came from the user
+or was computed by the library. For example, `config.spec.ordinal.domain` is the domain that the
+user set, or `undefined`, while `config.ordinal.domain` is the domain that the chart uses.
+
+The builder makes the spec, and then passes it to a function that returns the config:
+`resolveSimpleBars`, `resolveGroupedBars` or `resolveStackedBars`. These functions call one resolve
+function for each data dimension (`resolveOrdinalChartPosition`, `resolveNumberChartPosition` and
+`resolveOrdinalVisualValue`), and then derive the properties that require values from multiple
+dimensions. Resolve functions should never change their arguments, and should return every property
+at once, so that no property depends on the order in which methods are called.
+
+The three kinds of bars differ only in how bars that share an ordinal value are arranged.
+`config.layout` describes that arrangement, and its `kind` is `'simple'`, `'grouped'` or
+`'stacked'`. Code that needs a property of one layout, such as the `series` of a stacked layout,
+should check `kind` first.
+
+Anything that depends on the size of the chart cannot be part of the config. Each resolved position
+dimension has a `scaleForRange` method, which the component calls with the chart's current range,
+and the component computes `bandSlots`, the size and offset of bars within a band, at the start of
+each draw.
+
+A chart should have only one primary marks component, since that component sets the chart's scales.
+However, the library does not enforce this. If a chart has two, a mark can be asked to draw with
+scales that the other mark set from a newer config. In this case the bars components skip the draw,
+and draw once their own new config has set the scales. Note that if the two configs never agree on
+their ordinal values, the bars will not be redrawn, and no error is thrown.

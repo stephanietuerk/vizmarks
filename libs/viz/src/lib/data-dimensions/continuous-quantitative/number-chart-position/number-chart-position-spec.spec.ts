@@ -1,0 +1,153 @@
+import { scaleLinear, scaleSqrt } from 'd3';
+import { PercentOverDomainPadding } from './domain-padding/percent-over/percent-over';
+import { PixelDomainPadding } from './domain-padding/pixel/pixel';
+import { NumberChartPositionDimensionBuilder } from './number-chart-position-builder';
+import {
+  getNumberValues,
+  NumberChartPositionSpec,
+  resolveNumberChartPosition,
+} from './number-chart-position-spec';
+
+const spec: NumberChartPositionSpec<{ value: number | null }> = {
+  valueAccessor: (d) => d.value,
+  formatFunction: undefined,
+  formatSpecifier: undefined,
+  domain: undefined,
+  includeZeroInDomain: false,
+  domainPadding: undefined,
+  scaleFn: scaleLinear,
+};
+
+describe('getNumberValues()', () => {
+  it('returns one value per datum, in data order, and keeps missing values', () => {
+    expect(
+      getNumberValues(spec, [{ value: 2 }, { value: null }, { value: 1 }])
+    ).toEqual([2, null, 1]);
+  });
+});
+
+describe('resolveNumberChartPosition()', () => {
+  describe('domain', () => {
+    it('is the [min, max] of the values', () => {
+      expect(resolveNumberChartPosition(spec, [3, 1, 5, 2]).domain).toEqual([
+        1, 5,
+      ]);
+    });
+    it('ignores missing values', () => {
+      expect(
+        resolveNumberChartPosition(spec, [3, null, 5, undefined]).domain
+      ).toEqual([3, 5]);
+    });
+    it('is the derived extent if given', () => {
+      expect(resolveNumberChartPosition(spec, [1, 5], [20, 80]).domain).toEqual(
+        [20, 80]
+      );
+    });
+    it("is the user's domain if set, even with a derived extent", () => {
+      const userSpec = { ...spec, domain: [5, 1] } as const;
+      expect(resolveNumberChartPosition(userSpec, [2, 9]).domain).toEqual([
+        5, 1,
+      ]);
+      expect(
+        resolveNumberChartPosition(userSpec, [2, 9], [20, 80]).domain
+      ).toEqual([5, 1]);
+    });
+    it('is [0, 0] if there are no numeric values', () => {
+      [true, false].forEach((includeZeroInDomain) => {
+        const zeroSpec = { ...spec, includeZeroInDomain };
+        expect(resolveNumberChartPosition(zeroSpec, []).domain).toEqual([0, 0]);
+        expect(
+          resolveNumberChartPosition(zeroSpec, [null, undefined]).domain
+        ).toEqual([0, 0]);
+      });
+    });
+    it('is extended to zero if includeZeroInDomain is true', () => {
+      const zeroSpec = { ...spec, includeZeroInDomain: true };
+      expect(resolveNumberChartPosition(zeroSpec, [1, 5]).domain).toEqual([
+        0, 5,
+      ]);
+      expect(resolveNumberChartPosition(zeroSpec, [-5, -1]).domain).toEqual([
+        -5, 0,
+      ]);
+      expect(resolveNumberChartPosition(zeroSpec, [-5, 5]).domain).toEqual([
+        -5, 5,
+      ]);
+      expect(
+        resolveNumberChartPosition(zeroSpec, [1, 5], [20, 80]).domain
+      ).toEqual([0, 80]);
+      expect(
+        resolveNumberChartPosition({ ...zeroSpec, domain: [2, 4] }, []).domain
+      ).toEqual([0, 4]);
+    });
+  });
+
+  it('says whether zero is in the domain', () => {
+    const includesZero = (low: number, high: number) =>
+      resolveNumberChartPosition(spec, [low, high]).domainIncludesZero;
+    expect(includesZero(0, 5)).toBeTrue();
+    expect(includesZero(-5, 5)).toBeTrue();
+    expect(includesZero(-5, 0)).toBeTrue();
+    expect(includesZero(-5, -1)).toBeFalse();
+    expect(includesZero(1, 5)).toBeFalse();
+  });
+
+  describe('scaleForRange()', () => {
+    it("makes a scale from the spec's scale function, the domain and the range", () => {
+      const scale = resolveNumberChartPosition(
+        { ...spec, scaleFn: scaleSqrt },
+        [0, 100]
+      ).scaleForRange([0, 10]);
+      expect(scale.domain()).toEqual([0, 100]);
+      expect(scale.range()).toEqual([0, 10]);
+      expect(scale(25)).toBeCloseTo(5);
+    });
+    it('pads the domain of the scale, and not the resolved domain', () => {
+      const resolved = resolveNumberChartPosition(
+        {
+          ...spec,
+          domainPadding: new PercentOverDomainPadding({ percentOver: 0.1 }),
+        },
+        [0, 100]
+      );
+      const [low, high] = resolved.scaleForRange([0, 10]).domain();
+      expect(low).toBe(0);
+      expect(high).toBeCloseTo(110);
+      expect(resolved.domain).toEqual([0, 100]);
+    });
+    it('computes pixel padding again for each range', () => {
+      const { scaleForRange } = resolveNumberChartPosition(
+        { ...spec, domainPadding: new PixelDomainPadding({ numPixels: 20 }) },
+        [0, 100]
+      );
+      expect(scaleForRange([0, 100])(100)).toBeCloseTo(80);
+      expect(scaleForRange([0, 400])(100)).toBeCloseTo(380);
+      expect(scaleForRange([0, 100])(100)).toBeCloseTo(80);
+    });
+  });
+});
+
+describe('NumberChartPositionDimensionBuilder _buildSpec()', () => {
+  it('returns what the user set, and the defaults for the rest', () => {
+    const valueAccessor = (d: number) => d;
+    expect(
+      new NumberChartPositionDimensionBuilder<number>()
+        .valueAccessor(valueAccessor)
+        .domain([1, 2])
+        .formatSpecifier('.1f')
+        ._buildSpec('X')
+    ).toEqual({
+      domain: [1, 2],
+      domainPadding: undefined,
+      formatFunction: undefined,
+      formatSpecifier: '.1f',
+      includeZeroInDomain: true,
+      scaleFn: scaleLinear,
+      valueAccessor,
+    });
+  });
+  it('throws if the user has not set valueAccessor', () => {
+    expect(() =>
+      new NumberChartPositionDimensionBuilder<number>()._buildSpec('X')
+    ).toThrowError(/^X Dimension: valueAccessor is required/);
+  });
+});
