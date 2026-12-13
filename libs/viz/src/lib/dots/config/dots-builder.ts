@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { safeAssign } from 'vizmarks-app-kit';
 import { schemeTableau10 } from 'd3';
+import { safeAssign } from 'vizmarks-app-kit';
 import { DataValue } from '../../core';
 import { DateChartPositionDimensionBuilder } from '../../data-dimensions/continuous-quantitative/date-chart-position/date-chart-position-builder';
 import { NumberChartPositionDimensionBuilder } from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-builder';
@@ -382,7 +382,7 @@ export class VicDotsConfigBuilder<
   }
 
   protected override validateBuilder(): void {
-    super.validateBuilder('Lines');
+    super.validateBuilder('Dots');
     const fillBuilders = [
       this.fillBuilderCategorical,
       this.fillBuilderNumber,

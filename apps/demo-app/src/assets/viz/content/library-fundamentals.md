@@ -44,8 +44,6 @@ export class MyCustomComponent {
 }
 ```
 
-The signal's value is `null` until the `PrimaryMarks` component has set the scales.
-
 The library provides users with abstract `XyAuxMarks` and `VicMapAuxMarks` classes that will
 automatically subscribe to the chart's scales and call an abstract `drawMarks` method when the
 scales update. Users can extend these classes to create their own components, and the library also
