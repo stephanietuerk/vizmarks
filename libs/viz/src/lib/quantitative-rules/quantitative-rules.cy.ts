@@ -99,7 +99,7 @@ class TestQuantitativeRulesHorizontalBarsComponent {
 const mountHorizontalBarsComponent = (
   rulesConfig: QuantitativeRulesConfig<number>
 ): void => {
-  const xAxisConfig = new VicXQuantitativeAxisConfigBuilder()
+  const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format(',.0f'))
     .getConfig();
   const yAxisConfig = new VicYOrdinalAxisConfigBuilder().getConfig();
@@ -175,7 +175,7 @@ const mountVerticalBarsComponent = (
   rulesConfig: QuantitativeRulesConfig<number>
 ): void => {
   const xAxisConfig = new VicXOrdinalAxisConfigBuilder().getConfig();
-  const yAxisConfig = new VicYQuantitativeAxisConfigBuilder()
+  const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
     .getConfig();
   const barsConfig = new VicBarsConfigBuilder<CountryFactsDatum, string>()

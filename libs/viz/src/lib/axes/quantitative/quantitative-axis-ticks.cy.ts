@@ -63,7 +63,7 @@ describe('it correctly sets ticks', () => {
   let barsConfig: BarsOptions<{ state: string; value: number }, string>;
   let axisConfig: VicXQuantitativeAxisConfig<number>;
   beforeEach(() => {
-    axisConfig = new VicXQuantitativeAxisConfigBuilder()
+    axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
       .getConfig();
     barsConfig = new VicBarsConfigBuilder<
@@ -104,7 +104,7 @@ describe('it correctly sets ticks', () => {
   });
   describe('tick values are specified by user', () => {
     beforeEach(() => {
-      axisConfig = new VicXQuantitativeAxisConfigBuilder()
+      axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0f').values([1, 2, 7, 21]))
         .getConfig();
       cy.mount(TestXQuantitativeAxisComponent, {
@@ -124,7 +124,7 @@ describe('it correctly sets ticks', () => {
   });
   describe('tick values are specified by user - tick values are outside of data range', () => {
     beforeEach(() => {
-      axisConfig = new VicXQuantitativeAxisConfigBuilder()
+      axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0f').values([-1, 1, 2, 7, 21, 100]))
         .getConfig();
       cy.mount(TestXQuantitativeAxisComponent, {
@@ -165,7 +165,7 @@ describe('integer formatted ticks', () => {
       )
       .labels((labels) => labels.display(true))
       .getConfig();
-    axisConfig = new VicXQuantitativeAxisConfigBuilder()
+    axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f').count(2))
       .getConfig();
     validFormatRegex = /^\d+$/;
@@ -245,7 +245,7 @@ describe('integer formatted ticks', () => {
   });
   describe('tick values are specified by user - specified values are not integers', () => {
     beforeEach(() => {
-      axisConfig = new VicXQuantitativeAxisConfigBuilder()
+      axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0f').values([1.1, 2.2, 7.7, 21.21]))
         .getConfig();
       cy.mount(TestXQuantitativeAxisComponent, {
@@ -281,7 +281,7 @@ describe('integer formatted ticks', () => {
         )
         .labels((labels) => labels.display(true))
         .getConfig();
-      axisConfig = new VicXQuantitativeAxisConfigBuilder()
+      axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0f').count(100))
         .getConfig();
       cy.mount(TestXQuantitativeAxisComponent, {
@@ -324,7 +324,7 @@ describe('integer formatted ticks', () => {
         )
         .labels((labels) => labels.display(true))
         .getConfig();
-      axisConfig = new VicXQuantitativeAxisConfigBuilder()
+      axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0f').count(10))
         .getConfig();
       cy.mount(TestXQuantitativeAxisComponent, {
@@ -372,7 +372,7 @@ describe('float formatted ticks', () => {
       )
       .labels((labels) => labels.display(true))
       .getConfig();
-    axisConfig = new VicXQuantitativeAxisConfigBuilder()
+    axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.1f'))
       .getConfig();
     validFormatRegex = /^(\d|[1-9]\d+)\.\d$/;
@@ -397,7 +397,7 @@ describe('float formatted ticks', () => {
   });
   describe('tick values are specified by user - specified values are not the correct format', () => {
     beforeEach(() => {
-      axisConfig = new VicXQuantitativeAxisConfigBuilder()
+      axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.1f').values([1, 2.27, 7.0, 21.21]))
         .getConfig();
       cy.mount(TestXQuantitativeAxisComponent, {
@@ -434,7 +434,7 @@ describe('float formatted ticks', () => {
         )
         .labels((labels) => labels.display(true))
         .getConfig();
-      axisConfig = new VicXQuantitativeAxisConfigBuilder()
+      axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.1f').count(100))
         .getConfig();
       const numDecimalPlaces = 1;
@@ -489,7 +489,7 @@ describe('float formatted ticks', () => {
         )
         .labels((labels) => labels.display(true))
         .getConfig();
-      axisConfig = new VicXQuantitativeAxisConfigBuilder()
+      axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.1f').count(10))
         .getConfig();
       cy.mount(TestXQuantitativeAxisComponent, {
@@ -537,7 +537,7 @@ describe('percent formatted ticks', () => {
       )
       .labels((labels) => labels.display(true))
       .getConfig();
-    axisConfig = new VicXQuantitativeAxisConfigBuilder()
+    axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0%'))
       .getConfig();
     validFormatRegex = /^(\d|[1-9]\d+)%$/;
@@ -562,7 +562,7 @@ describe('percent formatted ticks', () => {
   });
   describe('tick values are specified by user - specified values are not the correct format', () => {
     beforeEach(() => {
-      axisConfig = new VicXQuantitativeAxisConfigBuilder()
+      axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) =>
           ticks.format('.0%').values([0.01, 0.027, 0.07, 0.2121])
         )
@@ -585,7 +585,7 @@ describe('percent formatted ticks', () => {
   describe('user specifies numTicks and data range has fewer possible formatted values than numTicks', () => {
     let possibleValues: number;
     beforeEach(() => {
-      axisConfig = new VicXQuantitativeAxisConfigBuilder()
+      axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0%').count(100))
         .getConfig();
       const numDecimalPlaces = 2;
@@ -640,7 +640,7 @@ describe('percent formatted ticks', () => {
         )
         .labels((labels) => labels.display(true))
         .getConfig();
-      axisConfig = new VicXQuantitativeAxisConfigBuilder()
+      axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0%').count(10))
         .getConfig();
       cy.mount(TestXQuantitativeAxisComponent, {
@@ -688,7 +688,9 @@ describe('grid lines', () => {
       .getConfig();
   });
   it('height matches chart area', () => {
-    axisConfig = new VicXQuantitativeAxisConfigBuilder().grid().getConfig();
+    axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
+      .grid()
+      .getConfig();
     cy.mount(TestXQuantitativeAxisComponent, {
       componentProperties: {
         barsConfig: barsConfig,
@@ -710,7 +712,7 @@ describe('grid lines', () => {
       });
   });
   it('number of lines matches number of ticks if no filter is specified', () => {
-    axisConfig = new VicXQuantitativeAxisConfigBuilder()
+    axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.count(4))
       .grid()
       .getConfig();
@@ -724,7 +726,7 @@ describe('grid lines', () => {
     cy.get('.vic-grid-line').should('have.length', 4);
   });
   it('lines are visible for every other tick given a filter (excluding line overlapping axis)', () => {
-    axisConfig = new VicXQuantitativeAxisConfigBuilder()
+    axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.count(4))
       .grid((grid) => grid.filter((i) => i % 2 === 0))
       .getConfig();

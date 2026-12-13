@@ -96,7 +96,7 @@ const mountHorizontalBarsComponent = (
   barsConfig: BarsConfig<Datum, string>,
   yAxisConfig: VicYOrdinalAxisConfig<DataValue>
 ): void => {
-  const xAxisConfig = new VicXQuantitativeAxisConfigBuilder()
+  const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
     .getConfig();
 
@@ -275,7 +275,7 @@ const mountVerticalBarsComponent = (
   barsConfig: BarsConfig<Datum, string>,
   xAxisConfig: VicXOrdinalAxisConfig<DataValue>
 ): void => {
-  const yAxisConfig = new VicYQuantitativeAxisConfigBuilder()
+  const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
     .getConfig();
 
