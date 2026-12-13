@@ -68,12 +68,11 @@ export class ContinuousLegendComponent<Datum>
   ): void {
     canvas.height = 1;
     canvas.width = this.width - this.startValueSpace - this.endValueSpace - 2;
-    const rectScale = scaleLinear<string>()
+    const valueScale = scaleLinear()
       .domain([0, canvas.width])
-      .range(this.colors)
-      .interpolate(this.config.interpolator);
+      .range(this.scale.domain());
     for (let i = 0; i < canvas.width; ++i) {
-      ctx.fillStyle = rectScale(i);
+      ctx.fillStyle = this.scale(valueScale(i));
       ctx.fillRect(i, 0, 1, 1);
     }
   }
@@ -84,12 +83,11 @@ export class ContinuousLegendComponent<Datum>
   ): void {
     canvas.height = this.height - 16;
     canvas.width = 1;
-    const rectScale = scaleLinear<string>()
+    const valueScale = scaleLinear()
       .domain([0, canvas.height])
-      .range(this.colors)
-      .interpolate(this.config.interpolator);
+      .range(this.scale.domain().slice().reverse());
     for (let i = 0; i < canvas.height; ++i) {
-      ctx.fillStyle = rectScale(i);
+      ctx.fillStyle = this.scale(valueScale(i));
       ctx.fillRect(0, i, 1, 1);
     }
   }

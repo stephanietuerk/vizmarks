@@ -23,7 +23,6 @@ export class CategoricalBinsAttributeDataDimension<
   calculatedDomain: string[];
   readonly domain: string[];
   scale: CategoricalBinsScaleFactory<RangeValue>;
-  override interpolator: never;
 
   constructor(options: CategoricalBinsOptions<Datum, RangeValue>) {
     super('ordinal');

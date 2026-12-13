@@ -265,7 +265,7 @@ export class GeographiesExampleComponent implements OnInit {
           : null
       )
       .equalValueRangesBins(
-        this.attributeDataBinType.value === BinStrategy.equalFrequencies
+        this.attributeDataBinType.value === BinStrategy.equalValueRanges
           ? (dimension) =>
               dimension
                 .valueAccessor((d) => d.income)
@@ -275,7 +275,7 @@ export class GeographiesExampleComponent implements OnInit {
           : null
       )
       .equalFrequenciesBins(
-        this.attributeDataBinType.value === BinStrategy.equalValueRanges
+        this.attributeDataBinType.value === BinStrategy.equalFrequencies
           ? (dimension) =>
               dimension
                 .valueAccessor((d) => d.income)

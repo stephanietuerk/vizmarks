@@ -1,5 +1,5 @@
 import { safeAssign } from 'vizmarks-app-kit';
-import { extent, ScaleLinear } from 'd3';
+import { extent, InterpolatorFactory, ScaleLinear } from 'd3';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import { AttributeDataDimension } from '../attribute-data/attribute-data-dimension';
 import {
@@ -14,6 +14,7 @@ export class NoBinsAttributeDataDimension<Datum> extends AttributeDataDimension<
   override readonly binType: BinStrategy.none;
   domain: [number, number];
   formatSpecifier: string;
+  interpolator: InterpolatorFactory<string, string>;
   scale: NoBinsScaleFactory;
 
   constructor(options: NoBinsAttributeDataDimensionOptions<Datum>) {

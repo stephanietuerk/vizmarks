@@ -1,5 +1,5 @@
 import { safeAssign } from 'vizmarks-app-kit';
-import { interpolateLab, scaleLinear } from 'd3';
+import { interpolateLab, InterpolatorFactory, scaleLinear } from 'd3';
 import { AttributeDataDimensionBuilder } from '../attribute-data/attribute-data-dimension-builder';
 import { NoBinsAttributeDataDimension } from './no-bins';
 import { NoBinsScaleFactory } from './no-bins-options';
@@ -21,6 +21,7 @@ export class NoBinsAttributeDataDimensionBuilder<
 > extends AttributeDataDimensionBuilder<Datum, number> {
   private _domain: [number, number];
   private _formatSpecifier: string;
+  private _interpolator: InterpolatorFactory<string, string>;
   private _scale: NoBinsScaleFactory;
 
   constructor() {
@@ -43,6 +44,16 @@ export class NoBinsAttributeDataDimensionBuilder<
    */
   formatSpecifier(formatSpecifier: string): this {
     this._formatSpecifier = formatSpecifier;
+    return this;
+  }
+
+  /**
+   * OPTIONAL. A function that will be used to interpolate between the two colors in the range.
+   *
+   * @default interpolateLab
+   */
+  interpolator(interpolator: InterpolatorFactory<string, string>): this {
+    this._interpolator = interpolator;
     return this;
   }
 

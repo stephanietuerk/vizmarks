@@ -48,7 +48,6 @@ export class CategoricalBinsBuilder<
     return new CategoricalBinsAttributeDataDimension({
       domain: this._domain,
       formatFunction: this._formatFunction,
-      interpolator: this._interpolator,
       nullColor: this._nullColor,
       range: this._range,
       scale: this._scale,
