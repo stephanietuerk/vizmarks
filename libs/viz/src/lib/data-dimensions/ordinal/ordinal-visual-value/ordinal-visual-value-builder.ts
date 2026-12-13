@@ -6,9 +6,24 @@ import { OrdinalVisualValueDimension } from './ordinal-visual-value';
 import { OrdinalVisualValueSpec } from './ordinal-visual-value-spec';
 
 const DEFAULT = {
-  _range: schemeTableau10,
+  // A copy, so that `_buildSpec` can tell a user who set `schemeTableau10` from one who set no range.
+  _range: [...schemeTableau10],
   _valueAccessor: () => '',
 };
+
+/**
+ * What a mark uses for a categorical dimension where the user has set nothing.
+ *
+ * The mark gives these because only the mark knows `Domain` and `Range`. A constant accessor such as `() => ''` returns a `Domain` only if `Domain` is `string`.
+ */
+export interface OrdinalVisualValueDefaults<
+  Datum,
+  Domain extends DataValue,
+  Range extends VisualValue,
+> {
+  readonly range?: readonly Range[];
+  readonly valueAccessor?: (d: Datum) => Domain;
+}
 
 export class OrdinalVisualValueDimensionBuilder<
   Datum,
@@ -18,6 +33,7 @@ export class OrdinalVisualValueDimensionBuilder<
   private _domain: Domain[];
   private _range: Range[];
   private _scale: (category: Domain) => Range;
+  private readonly defaultValueAccessor: (d: Datum) => Domain;
 
   /**
    * @param defaultRange The range to use if the user does not set one, or null if the user must set a range or a scale.
@@ -27,6 +43,7 @@ export class OrdinalVisualValueDimensionBuilder<
   ) {
     super();
     safeAssign(this, DEFAULT);
+    this.defaultValueAccessor = this._valueAccessor;
     this._range = defaultRange;
   }
 
@@ -108,23 +125,44 @@ export class OrdinalVisualValueDimensionBuilder<
    * @internal This method is not intended to be used by consumers of this library.
    *
    * @param dimensionName A user-intelligible name for the dimension being built. Used for error messages. Should be title cased.
+   * @param defaults What to use where the user has not set an accessor or a range. Replaces the defaults that `_build` uses, including the `defaultRange` given to the constructor.
    */
   _buildSpec(
-    dimensionName: string
+    dimensionName: string,
+    defaults: OrdinalVisualValueDefaults<Datum, Domain, Range> = {}
   ): OrdinalVisualValueSpec<Datum, Domain, Range> {
-    this.validateDimension(dimensionName);
+    const valueAccessor =
+      this._valueAccessor === this.defaultValueAccessor
+        ? defaults.valueAccessor
+        : this._valueAccessor;
+    if (!valueAccessor) {
+      throw new Error(
+        `${dimensionName} Dimension: a valueAccessor is required.`
+      );
+    }
+    const range =
+      this._range === this.defaultRange ? defaults.range : this._range;
+    this.validateRangeOrScale(range, dimensionName);
     return {
+      kind: 'ordinal',
       domain: this._domain,
       formatFunction: this._formatFunction,
-      range: this._range,
+      range,
       scale: this._scale,
-      valueAccessor: this._valueAccessor,
+      valueAccessor,
     };
   }
 
   private validateDimension(dimensionName: string): void {
     this.validateValueAccessor(dimensionName);
-    if (!this._range && !this._scale) {
+    this.validateRangeOrScale(this._range, dimensionName);
+  }
+
+  private validateRangeOrScale(
+    range: readonly Range[] | undefined,
+    dimensionName: string
+  ): void {
+    if (!range && !this._scale) {
       throw new Error(
         `${dimensionName} Dimension: Either a range or a scale must be provided.`
       );

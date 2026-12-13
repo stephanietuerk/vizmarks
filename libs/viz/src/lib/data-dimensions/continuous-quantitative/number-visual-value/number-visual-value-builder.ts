@@ -3,6 +3,7 @@ import { ScaleContinuousNumeric, scaleLinear } from 'd3';
 import { VisualValue } from '../../../core';
 import { DataDimensionBuilder } from '../../dimension-builder';
 import { NumberVisualValueDimension } from './number-visual-value';
+import { NumberVisualValueSpec } from './number-visual-value-spec';
 
 const DEFAULT = {
   _includeZeroInDomain: false,
@@ -153,6 +154,26 @@ export class NumberVisualValueDimensionBuilder<
       scale: this._scale,
       valueAccessor: this._valueAccessor,
     });
+  }
+
+  /**
+   * @internal This method is not intended to be used by consumers of this library.
+   *
+   * @param dimensionName A user-intelligible name for the dimension being built. Used for error messages. Should be title cased.
+   */
+  _buildSpec(dimensionName: string): NumberVisualValueSpec<Datum, Range> {
+    this.validateBuilder(dimensionName);
+    return {
+      kind: 'number',
+      domain: this._domain,
+      formatFunction: this._formatFunction,
+      formatSpecifier: this._formatSpecifier,
+      includeZeroInDomain: this._includeZeroInDomain,
+      range: this._range,
+      scale: this._scale,
+      scaleFn: this._scaleFn,
+      valueAccessor: this._valueAccessor,
+    };
   }
 
   private validateBuilder(dimensionName: string): void {

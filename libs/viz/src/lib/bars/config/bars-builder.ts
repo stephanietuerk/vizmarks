@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { schemeTableau10 } from 'd3';
 import { DataValue } from '../../core/types/values';
 import { FillDefinition } from '../../data-dimensions';
 import { NumberChartPositionDimensionBuilder } from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-builder';
@@ -249,7 +250,10 @@ export abstract class BarsBaseConfigBuilder<
   /** Must be called after `validateBuilder`. */
   protected buildSharedSpec(): SharedBarsSpec<Datum, OrdinalDomain> {
     return {
-      color: this.colorDimensionBuilder._buildSpec('Color'),
+      color: this.colorDimensionBuilder._buildSpec('Color', {
+        range: schemeTableau10,
+        valueAccessor: () => '',
+      }),
       customFills: this._customFills,
       data: this._data,
       datumClass: this._datumClass,

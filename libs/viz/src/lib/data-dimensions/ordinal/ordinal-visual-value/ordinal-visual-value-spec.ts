@@ -7,6 +7,7 @@ export interface OrdinalVisualValueSpec<
   Domain extends DataValue,
   Range extends VisualValue,
 > {
+  readonly kind: 'ordinal';
   readonly valueAccessor: (d: Datum) => Domain;
   readonly formatFunction: ((d: Datum) => string) | undefined;
   /** The domain the user set, or undefined to take it from the data. */
@@ -22,6 +23,7 @@ export interface ResolvedOrdinalVisualValue<
   Domain extends DataValue,
   Range extends VisualValue,
 > {
+  readonly kind: 'ordinal';
   /** One value per row of the data, in data order. */
   readonly values: readonly Domain[];
   /** The unique values of the user's domain if set, otherwise of the data. */
@@ -46,6 +48,7 @@ export function resolveOrdinalVisualValue<
   const domainSet = new InternSet<Domain>(spec.domain ?? values);
   const domain = [...domainSet.values()];
   return {
+    kind: 'ordinal',
     values,
     domain,
     domainIncludes: (value) => domainSet.has(value),

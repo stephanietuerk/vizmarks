@@ -8,7 +8,26 @@ import {
   scaleThreshold,
   scaleUtc,
 } from 'd3';
-import { getBandwidth, getInvertExtent, requirePosition } from './scale';
+import {
+  getBandwidth,
+  getInvertExtent,
+  hasBandwidth,
+  requirePosition,
+} from './scale';
+
+describe('hasBandwidth()', () => {
+  it('is true for band and point scales', () => {
+    expect(hasBandwidth(scaleBand(['a'], [0, 100]))).toBeTrue();
+    expect(hasBandwidth(scalePoint(['a'], [0, 100]))).toBeTrue();
+  });
+
+  it('is false for continuous and time scales', () => {
+    expect(hasBandwidth(scaleLinear([0, 1], [0, 100]))).toBeFalse();
+    expect(
+      hasBandwidth(scaleUtc([new Date(0), new Date(1)], [0, 100]))
+    ).toBeFalse();
+  });
+});
 
 describe('getBandwidth()', () => {
   it('returns the bandwidth of a band scale', () => {
@@ -47,6 +66,38 @@ describe('requirePosition()', () => {
     const scale = scaleBand(['a', 'b'], [0, 100]);
     expect(() => requirePosition(scale, 'c', 'Bars')).toThrowError(
       /^Bars: .* no position for "c"/
+    );
+  });
+
+  it('throws an error that names the mark if given a missing value and a continuous scale', () => {
+    const dates = [new Date(0), new Date(1)];
+    [null, undefined].forEach((missing) => {
+      [scaleLinear([0, 1], [0, 100]), scaleUtc(dates, [0, 100])].forEach(
+        (scale) => {
+          expect(() =>
+            requirePosition<Date | number>(scale, missing, 'Lines')
+          ).toThrowError(/^Lines: .* has no value to position/);
+        }
+      );
+    });
+  });
+
+  it('throws if given a missing value and a continuous scale whose unknown is a position', () => {
+    const scale = scaleLinear([0, 1], [0, 100]).unknown(50);
+    expect(() => requirePosition(scale, null, 'Lines')).toThrowError(
+      /^Lines: .* has no value to position/
+    );
+  });
+
+  it('returns the position of a missing value that is in the domain of a band scale', () => {
+    const scale = scaleBand(['a', null], [0, 100]);
+    expect(requirePosition(scale, null, 'Bars')).toBe(50);
+  });
+
+  it('throws if given a missing value that is not in the domain of a band scale', () => {
+    const scale = scaleBand(['a', 'b'], [0, 100]);
+    expect(() => requirePosition(scale, null, 'Bars')).toThrowError(
+      /^Bars: .* no position for "null"/
     );
   });
 });
