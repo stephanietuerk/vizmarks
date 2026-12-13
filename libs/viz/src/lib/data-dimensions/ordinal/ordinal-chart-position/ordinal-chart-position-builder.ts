@@ -135,6 +135,7 @@ export class OrdinalChartPositionDimensionBuilder<
       );
     }
     return {
+      kind: 'ordinal',
       align: this._align,
       domain: this._domain,
       formatFunction: this._formatFunction,

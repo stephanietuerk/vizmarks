@@ -6,9 +6,11 @@ import {
   getNumberValues,
   NumberChartPositionSpec,
   resolveNumberChartPosition,
+  resolveNumberDomain,
 } from './number-chart-position-spec';
 
 const spec: NumberChartPositionSpec<{ value: number | null }> = {
+  kind: 'number',
   valueAccessor: (d) => d.value,
   formatFunction: undefined,
   formatSpecifier: undefined,
@@ -26,7 +28,33 @@ describe('getNumberValues()', () => {
   });
 });
 
+describe('resolveNumberDomain()', () => {
+  const options = { domain: undefined, includeZeroInDomain: false };
+
+  it("is the user's domain, then the derived extent, then the [min, max] of the values", () => {
+    expect(
+      resolveNumberDomain({ ...options, domain: [5, 1] }, [2, 9], [20, 80])
+    ).toEqual([5, 1]);
+    expect(resolveNumberDomain(options, [2, 9], [20, 80])).toEqual([20, 80]);
+    expect(resolveNumberDomain(options, [9, null, 2])).toEqual([2, 9]);
+  });
+
+  it('is [0, 0] if there are no numeric values', () => {
+    expect(resolveNumberDomain(options, [null, undefined])).toEqual([0, 0]);
+  });
+
+  it('is extended to zero if includeZeroInDomain is true', () => {
+    const zeroOptions = { ...options, includeZeroInDomain: true };
+    expect(resolveNumberDomain(zeroOptions, [2, 9])).toEqual([0, 9]);
+    expect(resolveNumberDomain(zeroOptions, [-9, -2])).toEqual([-9, 0]);
+  });
+});
+
 describe('resolveNumberChartPosition()', () => {
+  it("sets kind to 'number'", () => {
+    expect(resolveNumberChartPosition(spec, []).kind).toBe('number');
+  });
+
   describe('domain', () => {
     it('is the [min, max] of the values', () => {
       expect(resolveNumberChartPosition(spec, [3, 1, 5, 2]).domain).toEqual([
@@ -136,6 +164,7 @@ describe('NumberChartPositionDimensionBuilder _buildSpec()', () => {
         .formatSpecifier('.1f')
         ._buildSpec('X')
     ).toEqual({
+      kind: 'number',
       domain: [1, 2],
       domainPadding: undefined,
       formatFunction: undefined,

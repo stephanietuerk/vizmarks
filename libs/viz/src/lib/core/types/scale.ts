@@ -14,6 +14,11 @@ export interface PositionScale<Domain> {
   bandwidth?: () => number;
 }
 
+/** Whether a position scale is a band or point scale. */
+export function hasBandwidth<Domain>(scale: PositionScale<Domain>): boolean {
+  return scale.bandwidth !== undefined;
+}
+
 /** Returns the bandwidth of a position scale, or throws if the scale does not have one. */
 export function getBandwidth<Domain>(scale: PositionScale<Domain>): number {
   if (scale.bandwidth === undefined) {
@@ -28,13 +33,22 @@ export function getBandwidth<Domain>(scale: PositionScale<Domain>): number {
  * Returns the position of a value that a mark's config says can be placed, or throws if the
  *  scale has no position for it.
  *
+ * Also throws for a missing value if the scale is continuous, even if the scale's `unknown`
+ *  would give it a position. A band or point scale can hold null or undefined in its domain, as
+ *  it holds any other ordinal value.
+ *
  * @param markName A user-intelligible name for the mark. Used for error messages. Should be title cased.
  */
 export function requirePosition<Domain>(
   scale: PositionScale<Domain>,
-  value: NoInfer<Domain>,
+  value: NoInfer<Domain> | null | undefined,
   markName: string
 ): number {
+  if ((value === null || value === undefined) && !hasBandwidth(scale)) {
+    throw new Error(
+      `${markName}: a row that the config says can be drawn has no value to position.`
+    );
+  }
   const position = scale(value);
   if (position === undefined) {
     throw new Error(

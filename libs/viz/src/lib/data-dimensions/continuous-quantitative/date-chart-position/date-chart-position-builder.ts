@@ -2,6 +2,7 @@ import { safeAssign } from 'vizmarks-app-kit';
 import { ScaleTime, scaleUtc } from 'd3';
 import { DataDimensionBuilder } from '../../dimension-builder';
 import { DateChartPositionDimension } from './date-chart-position';
+import { DateChartPositionSpec } from './date-chart-position-spec';
 
 const DEFAULT = {
   _scaleFn: scaleUtc<number, number, never>,
@@ -97,6 +98,23 @@ export class DateChartPositionDimensionBuilder<
       scaleFn: this._scaleFn,
       valueAccessor: this._valueAccessor,
     });
+  }
+
+  /**
+   * @internal This method is not intended to be used by consumers of this library.
+   *
+   * @param dimensionName A user-intelligible name for the dimension being built. Used for error messages. Should be title cased.
+   */
+  _buildSpec(dimensionName: string): DateChartPositionSpec<Datum> {
+    this.validateBuilder(dimensionName);
+    return {
+      kind: 'date',
+      domain: this._domain,
+      formatFunction: this._formatFunction,
+      formatSpecifier: this._formatSpecifier,
+      scaleFn: this._scaleFn,
+      valueAccessor: this._valueAccessor,
+    };
   }
 
   private validateBuilder(dimensionName): void {

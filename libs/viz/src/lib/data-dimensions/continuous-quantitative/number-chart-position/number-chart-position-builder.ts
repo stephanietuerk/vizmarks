@@ -186,6 +186,7 @@ export class NumberChartPositionDimensionBuilder<
   _buildSpec(dimensionName: string): NumberChartPositionSpec<Datum> {
     this.validateBuilder(dimensionName);
     return {
+      kind: 'number',
       domain: this._domain,
       domainPadding: this._domainPadding,
       formatFunction: this._formatFunction,

@@ -15,6 +15,7 @@ const data: Datum[] = [
 ];
 
 const spec: OrdinalChartPositionSpec<Datum, string> = {
+  kind: 'ordinal',
   valueAccessor: (d) => d.category,
   formatFunction: undefined,
   domain: undefined,
@@ -25,6 +26,13 @@ const spec: OrdinalChartPositionSpec<Datum, string> = {
 };
 
 describe('resolveOrdinalChartPosition()', () => {
+  it("sets kind to 'ordinal'", () => {
+    const { kind } = resolveOrdinalChartPosition(spec, data, {
+      reverseDomain: false,
+    });
+    expect(kind).toBe('ordinal');
+  });
+
   it('returns one value per datum, in data order', () => {
     const { values } = resolveOrdinalChartPosition(spec, data, {
       reverseDomain: false,
@@ -142,6 +150,7 @@ describe('OrdinalChartPositionDimensionBuilder _buildSpec()', () => {
         .domain(['a'])
         ._buildSpec('point', 'X')
     ).toEqual({
+      kind: 'ordinal',
       align: 0.5,
       domain: ['a'],
       formatFunction: undefined,

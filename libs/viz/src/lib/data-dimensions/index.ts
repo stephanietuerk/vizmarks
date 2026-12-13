@@ -1,7 +1,9 @@
 export * from '../fill-definitions/fill-definitions';
+export * from './chart-position';
 export * from './continuous-quantitative/date-chart-position/date-chart-position';
 export * from './continuous-quantitative/date-chart-position/date-chart-position-builder';
 export * from './continuous-quantitative/date-chart-position/date-chart-position-options';
+export * from './continuous-quantitative/date-chart-position/date-chart-position-spec';
 export * from './continuous-quantitative/number-chart-position/domain-padding/concrete-domain-padding';
 export * from './continuous-quantitative/number-chart-position/domain-padding/domain-padding';
 export * from './continuous-quantitative/number-chart-position/domain-padding/percent-over/percent-over';
@@ -21,6 +23,7 @@ export * from './continuous-quantitative/number-dimension/number-dimension-optio
 export * from './continuous-quantitative/number-visual-value/number-visual-value';
 export * from './continuous-quantitative/number-visual-value/number-visual-value-builder';
 export * from './continuous-quantitative/number-visual-value/number-visual-value-options';
+export * from './continuous-quantitative/number-visual-value/number-visual-value-spec';
 export * from './dimension';
 export * from './dimension-builder';
 export * from './dimension-options';
@@ -32,3 +35,4 @@ export * from './ordinal/ordinal-visual-value/ordinal-visual-value';
 export * from './ordinal/ordinal-visual-value/ordinal-visual-value-builder';
 export * from './ordinal/ordinal-visual-value/ordinal-visual-value-options';
 export * from './ordinal/ordinal-visual-value/ordinal-visual-value-spec';
+export * from './visual-value';
