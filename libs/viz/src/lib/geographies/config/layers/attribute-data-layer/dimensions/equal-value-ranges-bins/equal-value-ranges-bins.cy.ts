@@ -1,7 +1,9 @@
 import { Component, Input } from '@angular/core';
 import {
+  AttributeScale,
   ChartConfig,
   GeographiesConfig,
+  getInvertExtent,
   VicChartConfigBuilder,
   VicChartModule,
   VicGeographiesConfigBuilder,
@@ -125,11 +127,14 @@ describe('the Equal Value Ranges Bins Attribute Data dimension', () => {
         .getConfig();
       mountGeographiesComponent(geographiesConfig);
       const scale =
-        geographiesConfig.attributeDataLayer.attributeDimension.getScale();
+        geographiesConfig.attributeDataLayer.attributeDimension.getScale() as AttributeScale<
+          number,
+          string
+        >;
       const ranges = {
-        white: scale.invertExtent('white'),
-        pink: scale.invertExtent('pink'),
-        red: scale.invertExtent('red'),
+        white: getInvertExtent(scale, 'white'),
+        pink: getInvertExtent(scale, 'pink'),
+        red: getInvertExtent(scale, 'red'),
       };
       const whiteRange = ranges.white[1] - ranges.white[0];
       const pinkRange = ranges.pink[1] - ranges.pink[0];
