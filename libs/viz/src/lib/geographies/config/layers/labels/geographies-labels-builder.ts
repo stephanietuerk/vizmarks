@@ -183,7 +183,7 @@ export class GeographiesLabelsBuilder<
   }
 
   _build(): GeographiesLabels<TProperties, TGeometry> {
-    return new GeographiesLabels<TProperties, TGeometry>({
+    return {
       alignmentBaseline: this._alignmentBaseline,
       color: this._color,
       cursor: this._cursor,
@@ -195,7 +195,7 @@ export class GeographiesLabelsBuilder<
       position: this._position,
       textAnchor: this._textAnchor,
       valueAccessor: this._valueAccessor,
-    });
+    };
   }
 
   /**

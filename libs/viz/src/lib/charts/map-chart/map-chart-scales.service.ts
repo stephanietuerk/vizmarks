@@ -1,16 +1,12 @@
 import { Injectable, NgZone, inject, signal, untracked } from '@angular/core';
 import { BehaviorSubject, Observable, map } from 'rxjs';
-import { AttributeScale } from '../../core/types/scale';
-import { VicAttributeDataDimensionConfig } from '../../geographies/config/layers/attribute-data-layer/dimensions/attribute-data-bin-types';
+import { ResolvedAttributeDimension } from '../../geographies/config/layers/attribute-data-layer/dimensions/attribute-data/attribute-dimension-spec';
 
-export interface MapChartAttributeProperties<Datum> {
-  config: VicAttributeDataDimensionConfig<Datum>;
-  /**
-   * The value type is erased because the service does not know which values a map's attribute
-   *  data has. Consumers narrow it where they do know, as legends do.
-   */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  scale: AttributeScale<any, string>;
+export interface MapChartAttributeProperties {
+  /** Narrow on its `binType` to read a scale of number values or of categories from it. */
+  config: ResolvedAttributeDimension | undefined;
+  /** The scale of `config`. */
+  scale: ResolvedAttributeDimension['scale'] | undefined;
 }
 
 /**
@@ -21,12 +17,17 @@ export interface MapChartAttributeProperties<Datum> {
  *  update.
  */
 @Injectable()
-export class MapChartScalesService<Datum> {
+export class MapChartScalesService<
+  // Kept so that code that gives the service a type argument compiles, though nothing reads it.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  Datum = unknown,
+> {
   private readonly ngZone = inject(NgZone);
 
-  private readonly _attributeProperties = signal<
-    MapChartAttributeProperties<Datum>
-  >({ config: undefined, scale: undefined });
+  private readonly _attributeProperties = signal<MapChartAttributeProperties>({
+    config: undefined,
+    scale: undefined,
+  });
 
   /** Emits after every write to `_attributeProperties`, and immediately to new subscribers. */
   private readonly stateChanged = new BehaviorSubject<void>(undefined);
@@ -41,13 +42,10 @@ export class MapChartScalesService<Datum> {
    * An effect on `attributeProperties` is not equivalent: it would draw during the next
    *  change detection pass rather than during the update, and once for several updates.
    */
-  readonly attributeProperties$: Observable<
-    MapChartAttributeProperties<Datum>
-  > = this.stateChanged.pipe(map(() => untracked(this.attributeProperties)));
+  readonly attributeProperties$: Observable<MapChartAttributeProperties> =
+    this.stateChanged.pipe(map(() => untracked(this.attributeProperties)));
 
-  updateAttributeProperties(
-    properties: MapChartAttributeProperties<Datum>
-  ): void {
+  updateAttributeProperties(properties: MapChartAttributeProperties): void {
     this.ngZone.run(() => {
       this._attributeProperties.set({
         config: properties.config,
@@ -63,7 +61,7 @@ export class MapChartScalesService<Datum> {
  * The parts of `MapChartScalesService` that auxiliary marks read. Leaves out
  *  `updateAttributeProperties`, which only primary marks call.
  */
-export type MapChartScalesReader<Datum> = Omit<
-  MapChartScalesService<Datum>,
+export type MapChartScalesReader = Omit<
+  MapChartScalesService,
   'updateAttributeProperties'
 >;

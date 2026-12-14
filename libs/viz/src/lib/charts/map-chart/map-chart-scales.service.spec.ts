@@ -7,8 +7,8 @@ import {
 } from './map-chart-scales.service';
 
 describe('MapChartScalesService', () => {
-  let service: MapChartScalesService<any>;
-  let values: MapChartAttributeProperties<any>[];
+  let service: MapChartScalesService;
+  let values: MapChartAttributeProperties[];
   const initial = { config: undefined, scale: undefined };
   const properties = { config: { binType: 'none' }, scale: () => 'red' } as any;
 

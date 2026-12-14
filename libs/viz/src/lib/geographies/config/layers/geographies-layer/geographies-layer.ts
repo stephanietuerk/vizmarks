@@ -9,13 +9,7 @@ import {
   GeographiesLabelsFontWeightOptions,
 } from '../labels/geographies-labels-options';
 import { GeographiesLayerOptions } from './geographies-layer-options';
-
-export interface GeographiesTooltipDatum<Datum> {
-  attributeValue?: string;
-  color: string;
-  datum?: Datum;
-  geography: string;
-}
+import { GeographiesTooltipDatum } from './geographies-layer-spec';
 
 export abstract class GeographiesLayer<
   Datum,

@@ -12,10 +12,15 @@ import { GeoJsonProperties, Geometry, MultiPolygon, Polygon } from 'geojson';
 import { BehaviorSubject, filter, Observable } from 'rxjs';
 import { MapPrimaryMarks } from '../marks/map-marks/map-primary-marks/map-primary-marks';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
-import { GeographiesConfig } from './config/geographies-config';
-import { GeographiesAttributeDataLayer } from './config/layers/attribute-data-layer/attribute-data-layer';
-import { GeographiesGeojsonPropertiesLayer } from './config/layers/geojson-properties-layer/geojson-properties-layer';
-import { GeographiesLabels } from './config/layers/labels/geographies-labels';
+import {
+  GeographiesConfig,
+  ResolvedGeographiesLayer,
+} from './config/geographies-config';
+import {
+  GeographiesLabels,
+  getGeographyLabelColor,
+  getGeographyLabelFontWeight,
+} from './config/layers/labels/geographies-labels';
 import { GeographiesFeature } from './geographies-feature';
 
 export type LayersGroup = Selection<SVGGElement, unknown, null, undefined>;
@@ -40,8 +45,8 @@ export type GeographiesSvgElement = 'layer' | 'g' | 'feature' | 'label';
     },
   ],
   host: {
-    '[class]': 'config.marksClass',
-    '[style.mix-blend-mode]': 'config.mixBlendMode',
+    '[class]': 'config.spec.marksClass',
+    '[style.mix-blend-mode]': 'config.spec.mixBlendMode',
   },
 })
 export class GeographiesComponent<
@@ -74,10 +79,10 @@ export class GeographiesComponent<
 
   get class(): Record<GeographiesSvgElement, string> {
     return {
-      layer: this.config.marksClass + '-layer',
-      g: this.config.marksClass + '-group',
-      feature: this.config.marksClass + '-feature',
-      label: this.config.marksClass + '-label',
+      layer: this.config.spec.marksClass + '-layer',
+      g: this.config.spec.marksClass + '-group',
+      feature: this.config.spec.marksClass + '-feature',
+      label: this.config.spec.marksClass + '-label',
     };
   }
 
@@ -96,12 +101,12 @@ export class GeographiesComponent<
   }
 
   setProjection(): void {
-    this.projection = this.config.projection.fitSize(
+    this.projection = this.config.spec.projection.fitSize(
       [
         this.ranges.x[1] - this.ranges.x[0],
         this.ranges.y[0] - this.ranges.y[1],
       ],
-      this.config.boundary
+      this.config.spec.boundary
     );
   }
 
@@ -110,9 +115,10 @@ export class GeographiesComponent<
   }
 
   updateChartAttributeProperties(): void {
+    const { attributeDimension } = this.config.attributeDataLayer;
     this.chartScales.updateAttributeProperties({
-      scale: this.config.attributeDataLayer.attributeDimension.getScale(),
-      config: this.config.attributeDataLayer.attributeDimension,
+      scale: attributeDimension.scale,
+      config: attributeDimension,
     });
   }
 
@@ -138,13 +144,12 @@ export class GeographiesComponent<
       )
       .selectAll<
         SVGGElement,
-        | GeographiesAttributeDataLayer<Datum, TProperties, TGeometry>
-        | GeographiesGeojsonPropertiesLayer<TProperties, TGeometry>
+        ResolvedGeographiesLayer<Datum, TProperties, TGeometry>
       >(`.${this.class.layer}`)
-      .data<
-        | GeographiesAttributeDataLayer<Datum, TProperties, TGeometry>
-        | GeographiesGeojsonPropertiesLayer<TProperties, TGeometry>
-      >(this.config.layers, (layer) => layer.id)
+      .data<ResolvedGeographiesLayer<Datum, TProperties, TGeometry>>(
+        this.config.layers,
+        (layer) => layer.id
+      )
       .join(
         (enter) =>
           enter
@@ -152,7 +157,7 @@ export class GeographiesComponent<
             .attr(
               'class',
               (layer) =>
-                `${this.class.layer} ${this.class.layer}-${layer.id} ${layer.marksClass}`
+                `${this.class.layer} ${this.class.layer}-${layer.id} ${layer.spec.marksClass}`
             ),
         (update) => update,
         (exit) => exit.remove()
@@ -165,12 +170,12 @@ export class GeographiesComponent<
           `.${this.class.g}`
         )
         .data<GeographiesFeature<TProperties, TGeometry>>(
-          (d) => d.geographies,
-          (d) => this.config.featureIndexAccessor(d)
+          (d) => d.spec.geographies,
+          (d) => this.config.spec.featureIndexAccessor(d)
         )
         .join('g')
         .attr('class', (d) =>
-          `${this.class.g} ${layer.featureClass(d.properties)}`.trim()
+          `${this.class.g} ${layer.spec.featureClass(d.properties)}`.trim()
         );
 
       geographyGroup
@@ -179,7 +184,7 @@ export class GeographiesComponent<
         )
         .data<GeographiesFeature<TProperties, TGeometry>>(
           (d) => [d],
-          (d) => this.config.featureIndexAccessor(d)
+          (d) => this.config.spec.featureIndexAccessor(d)
         )
         .join(
           (enter) =>
@@ -189,13 +194,13 @@ export class GeographiesComponent<
               .attr('class', this.class.feature)
               // layer-index is used on event directives
               .attr('data-layer-index', layer.id)
-              .attr('stroke', layer.stroke.color)
-              .attr('stroke-dasharray', layer.stroke.dasharray)
-              .attr('stroke-linecap', layer.stroke.linecap)
-              .attr('stroke-linejoin', layer.stroke.linejoin)
-              .attr('stroke-opacity', layer.stroke.opacity)
-              .attr('stroke-width', layer.stroke.width)
-              .attr('fill', (feature) => layer.getFill(feature)),
+              .attr('stroke', layer.spec.stroke.color)
+              .attr('stroke-dasharray', layer.spec.stroke.dasharray)
+              .attr('stroke-linecap', layer.spec.stroke.linecap)
+              .attr('stroke-linejoin', layer.spec.stroke.linejoin)
+              .attr('stroke-opacity', layer.spec.stroke.opacity)
+              .attr('stroke-width', layer.spec.stroke.width)
+              .attr('fill', (feature) => layer.fill(feature)),
           (update) =>
             update.call((update) =>
               update
@@ -203,29 +208,28 @@ export class GeographiesComponent<
                 .attr('class', this.class.feature)
                 .attr('data-layer-index', layer.id)
                 .transition(t)
-                .attr('fill', (feature) => layer.getFill(feature))
-                .attr('stroke', layer.stroke.color)
-                .attr('stroke-dasharray', layer.stroke.dasharray)
-                .attr('stroke-linecap', layer.stroke.linecap)
-                .attr('stroke-linejoin', layer.stroke.linejoin)
-                .attr('stroke-opacity', layer.stroke.opacity)
-                .attr('stroke-width', layer.stroke.width)
+                .attr('fill', (feature) => layer.fill(feature))
+                .attr('stroke', layer.spec.stroke.color)
+                .attr('stroke-dasharray', layer.spec.stroke.dasharray)
+                .attr('stroke-linecap', layer.spec.stroke.linecap)
+                .attr('stroke-linejoin', layer.spec.stroke.linejoin)
+                .attr('stroke-opacity', layer.spec.stroke.opacity)
+                .attr('stroke-width', layer.spec.stroke.width)
             ),
           (exit) => exit.remove()
         );
 
-      if (layer.labels) {
+      const labels = layer.spec.labels;
+      if (labels) {
         geographyGroup
-          .filter((feature) =>
-            layer.labels.display(layer.labels.valueAccessor(feature))
-          )
+          .filter((feature) => labels.display(labels.valueAccessor(feature)))
           .selectAll<
             SVGTextElement,
             GeographiesFeature<TProperties, TGeometry>
           >(`.${this.class.label}`)
           .data<GeographiesFeature<TProperties, TGeometry>>(
             (d) => [d],
-            (d) => this.config.featureIndexAccessor(d)
+            (d) => this.config.spec.featureIndexAccessor(d)
           )
           .join(
             (enter) =>
@@ -234,43 +238,55 @@ export class GeographiesComponent<
                 .attr('class', this.class.label)
                 // layer-index is used on event directives
                 .attr('data-layer-index', layer.id)
-                .attr('text-anchor', layer.labels.textAnchor)
-                .attr('alignment-baseline', layer.labels.alignmentBaseline)
-                .attr('dominant-baseline', layer.labels.dominantBaseline)
-                .style('cursor', layer.labels.cursor)
-                .attr('pointer-events', layer.labels.pointerEvents)
-                .text((feature) => layer.labels.valueAccessor(feature))
+                .attr('text-anchor', labels.textAnchor)
+                .attr('alignment-baseline', labels.alignmentBaseline)
+                .attr('dominant-baseline', labels.dominantBaseline)
+                .style('cursor', labels.cursor)
+                .attr('pointer-events', labels.pointerEvents)
+                .text((feature) => labels.valueAccessor(feature))
                 .attr(
                   'x',
-                  (feature) => this.getLabelPosition(feature, layer.labels).x
+                  (feature) => this.getLabelPosition(feature, labels).x
                 )
                 .attr(
                   'y',
-                  (feature) => this.getLabelPosition(feature, layer.labels).y
+                  (feature) => this.getLabelPosition(feature, labels).y
                 )
-                .attr('font-size', layer.labels.fontScale(this.ranges.x[1]))
-                .attr('fill', (feature) => layer.getLabelColor(feature))
+                .attr('font-size', labels.fontScale(this.ranges.x[1]))
+                .attr('fill', (feature) =>
+                  getGeographyLabelColor(labels.color, layer.fill(feature))
+                )
                 .attr('font-weight', (feature) =>
-                  layer.getLabelFontWeight(feature)
+                  getGeographyLabelFontWeight(
+                    labels.fontWeight,
+                    labels.color,
+                    layer.fill(feature)
+                  )
                 ),
             (update) =>
               update.call((update) =>
                 update
-                  .text((feature) => layer.labels.valueAccessor(feature))
+                  .text((feature) => labels.valueAccessor(feature))
                   .attr(
                     'y',
-                    (feature) => this.getLabelPosition(feature, layer.labels).y
+                    (feature) => this.getLabelPosition(feature, labels).y
                   )
                   .attr(
                     'x',
-                    (feature) => this.getLabelPosition(feature, layer.labels).x
+                    (feature) => this.getLabelPosition(feature, labels).x
                   )
-                  .attr('font-size', layer.labels.fontScale(this.ranges.x[1]))
+                  .attr('font-size', labels.fontScale(this.ranges.x[1]))
                   // eslint-disable-next-line @typescript-eslint/no-explicit-any
                   .transition(t as any)
-                  .attr('fill', (feature) => layer.getLabelColor(feature))
+                  .attr('fill', (feature) =>
+                    getGeographyLabelColor(labels.color, layer.fill(feature))
+                  )
                   .attr('font-weight', (feature) =>
-                    layer.getLabelFontWeight(feature)
+                    getGeographyLabelFontWeight(
+                      labels.fontWeight,
+                      labels.color,
+                      layer.fill(feature)
+                    )
                   )
               ),
             (exit) => exit.remove()
@@ -290,7 +306,7 @@ export class GeographiesComponent<
   updateGeographyElements(): void {
     const pathsByLayer = this.config.layers.reduce(
       (paths, layer, i) => {
-        if (layer.enableEventActions) {
+        if (layer.spec.enableEventActions) {
           paths.push(
             select(this.elRef.nativeElement).selectAll(
               `.${this.class.layer}-${i} .${this.class.feature}`

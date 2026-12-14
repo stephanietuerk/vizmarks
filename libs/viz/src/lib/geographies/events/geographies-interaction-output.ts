@@ -1,6 +1,6 @@
 import { InteractionOutput } from '../../events/interaction-output';
 import { HtmlTooltipCdkManagedPosition } from '../../tooltips';
-import { GeographiesTooltipDatum } from '../config/layers/geographies-layer/geographies-layer';
+import { GeographiesTooltipDatum } from '../config/layers/geographies-layer/geographies-layer-spec';
 
 export interface GeographiesInteractionOutput<Datum>
   extends InteractionOutput, GeographiesTooltipDatum<Datum> {

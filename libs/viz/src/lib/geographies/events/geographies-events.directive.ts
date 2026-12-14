@@ -13,8 +13,7 @@ import {
   UnlistenFunction,
 } from '../../events';
 import { TooltipPosition } from '../../tooltips';
-import { GeographiesAttributeDataLayer } from '../config/layers/attribute-data-layer/attribute-data-layer';
-import { GeographiesGeojsonPropertiesLayer } from '../config/layers/geojson-properties-layer/geojson-properties-layer';
+import { ResolvedGeographiesLayer } from '../config/geographies-config';
 import { GeographiesFeature } from '../geographies-feature';
 import { GEOGRAPHIES, GeographiesComponent } from '../geographies.component';
 import { GeographiesInteractionOutput } from './geographies-interaction-output';
@@ -61,9 +60,8 @@ export class GeographiesEventsDirective<
   >();
 
   bounds: [[number, number], [number, number]];
-  layer:
-    | GeographiesAttributeDataLayer<Datum, TProperties, TGeometry>
-    | GeographiesGeojsonPropertiesLayer<TProperties, TGeometry>;
+  feature: GeographiesFeature<TProperties, TGeometry>;
+  layer: ResolvedGeographiesLayer<Datum, TProperties, TGeometry>;
   path: SVGPathElement;
 
   public geographies = inject<TComponent>(GEOGRAPHIES);
@@ -172,15 +170,17 @@ export class GeographiesEventsDirective<
   initFromElement(el: Element): void {
     this.path = el as SVGPathElement;
     const layerIndex = parseFloat(this.path.dataset['layerIndex']);
-    this.layer =
-      layerIndex === 0
-        ? this.geographies.config.attributeDataLayer
-        : this.geographies.config.geojsonPropertiesLayers[layerIndex - 1];
-    const d = select(this.path).datum() as GeographiesFeature<
-      TProperties,
-      TGeometry
-    >;
-    this.bounds = this.geographies.path.bounds(d);
+    this.layer = this.geographies.config.layers[layerIndex];
+    if (!this.layer) {
+      throw new Error(
+        `Geographies: the config has no layer with the index ${layerIndex} of the element that has the event.`
+      );
+    }
+    this.feature = select<
+      SVGPathElement,
+      GeographiesFeature<TProperties, TGeometry>
+    >(this.path).datum();
+    this.bounds = this.geographies.path.bounds(this.feature);
   }
 
   setPositionsFromElement(): void {
@@ -189,7 +189,7 @@ export class GeographiesEventsDirective<
   }
 
   getInteractionOutput(type: EventType): GeographiesInteractionOutput<Datum> {
-    const tooltipData = this.layer.getTooltipData(this.path);
+    const tooltipData = this.layer.tooltipData(this.feature);
     const position = new GeographiesTooltipPositioner({
       x: this.positionX,
       y: this.positionY,
@@ -231,5 +231,6 @@ export class GeographiesEventsDirective<
     this.positionX = undefined;
     this.positionY = undefined;
     this.layer = undefined;
+    this.feature = undefined;
   }
 }

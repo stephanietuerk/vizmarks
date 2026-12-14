@@ -1,12 +1,12 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { VicAttributeDataDimensionConfig } from '../../geographies/config/layers/attribute-data-layer/dimensions/attribute-data-bin-types';
+import {
+  ResolvedAttributeDimension,
+  ResolvedNumberAttributeDimension,
+} from '../../geographies/config/layers/attribute-data-layer/dimensions/attribute-data/attribute-dimension-spec';
 import { MapLegend } from '../../map-legend/map-legend-base';
 
-export class MapLegendContentStub<Datum> extends MapLegend<
-  Datum,
-  VicAttributeDataDimensionConfig<Datum>
-> {
-  getValuesFromScale(): number[] {
+export class MapLegendContentStub extends MapLegend<ResolvedAttributeDimension> {
+  getNumberValues(config: ResolvedNumberAttributeDimension): readonly number[] {
     return [1, 12];
   }
 

@@ -1,20 +1,15 @@
 import { Directive, Input, OnChanges, OnInit } from '@angular/core';
 import { Orientation, Side } from '../core/types/layout';
-import { AttributeScale } from '../core/types/scale';
-import { ValueUtilities } from '../core/utilities/values';
 import { BinStrategy } from '../geographies/config/layers/attribute-data-layer/dimensions/attribute-data-bin-enums';
-import { VicAttributeDataDimensionConfig } from '../geographies/config/layers/attribute-data-layer/dimensions/attribute-data-bin-types';
-import { CalculatedBinsAttributeDataDimension } from '../geographies/config/layers/attribute-data-layer/dimensions/calculated-bins/calculated-bins';
-
-/** The scale of any bin type's attribute dimension, whose values are either numbers or categories. */
-export type MapLegendScale =
-  AttributeScale<number, string> | AttributeScale<string, string>;
+import {
+  ResolvedAttributeDimension,
+  ResolvedNumberAttributeDimension,
+} from '../geographies/config/layers/attribute-data-layer/dimensions/attribute-data/attribute-dimension-spec';
+import { ResolvedCategoricalBins } from '../geographies/config/layers/attribute-data-layer/dimensions/categorical-bins/categorical-bins-spec';
 
 @Directive()
 export abstract class MapLegend<
-  Datum,
-  AttributeDimensionConfig extends VicAttributeDataDimensionConfig<Datum>,
-  Scale extends MapLegendScale = MapLegendScale,
+  AttributeDimension extends ResolvedAttributeDimension,
 >
   implements OnChanges, OnInit
 {
@@ -22,8 +17,7 @@ export abstract class MapLegend<
   @Input() height: number;
   @Input() orientation: keyof typeof Orientation;
   @Input() valuesSide: keyof typeof Side;
-  @Input() scale: Scale;
-  @Input() config: AttributeDimensionConfig;
+  @Input() config: AttributeDimension;
   @Input() outlineColor: string;
   values: string[];
   colors: string[];
@@ -33,7 +27,10 @@ export abstract class MapLegend<
   leftOffset: number;
   VicValuesBin: typeof BinStrategy;
 
-  abstract getValuesFromScale(): string[] | number[];
+  /** Returns the numbers that the legend shows, from lowest to highest. */
+  abstract getNumberValues(
+    config: ResolvedNumberAttributeDimension
+  ): readonly number[];
   abstract getLeftOffset(values?: string[]): number;
 
   ngOnChanges(): void {
@@ -46,42 +43,28 @@ export abstract class MapLegend<
   }
 
   setValues(): void {
-    if (this.config.binType !== BinStrategy.categorical) {
-      this.setQuantitativeValues();
+    const config: ResolvedAttributeDimension = this.config;
+    if (config.binType !== BinStrategy.categorical) {
+      this.setQuantitativeValues(config);
     } else {
-      this.setCategoricalValues();
+      this.setCategoricalValues(config);
     }
   }
 
-  setQuantitativeValues(): void {
-    let values = this.getValuesFromScale() as number[];
-    if (this.orientation === Orientation.vertical) {
-      values = values.slice().reverse();
-    }
-    this.values = values.map((d) =>
-      ValueUtilities.d3Format(
-        d,
-        (this.config as CalculatedBinsAttributeDataDimension<Datum>)
-          .formatSpecifier
-      )
+  setQuantitativeValues(config: ResolvedNumberAttributeDimension): void {
+    this.values = this.orient(this.getNumberValues(config)).map((d) =>
+      config.formatValue(d)
     );
     this.setQuantitativeValueSpaces(this.values);
   }
 
-  setCategoricalValues(): void {
-    let values = this.getValuesFromScale() as string[];
-    if (this.orientation === Orientation.vertical) {
-      values = values.slice().reverse();
-    }
+  setCategoricalValues(config: ResolvedCategoricalBins): void {
     this.setCategoricalValueSpaces();
-    this.values = values;
+    this.values = this.orient(config.domain);
   }
 
   setColors(): void {
-    this.colors = this.config.range;
-    if (this.orientation === Orientation.vertical) {
-      this.colors = this.colors.slice().reverse();
-    }
+    this.colors = this.orient(this.config.range);
   }
 
   setQuantitativeValueSpaces(values: string[]): void {
@@ -99,5 +82,12 @@ export abstract class MapLegend<
     this.endValueSpace = 0;
     this.largerValueSpace = 0;
     this.leftOffset = 0;
+  }
+
+  /** Returns the items in the order they are drawn. A vertical legend has its first item at the bottom. */
+  private orient<T>(items: readonly T[]): T[] {
+    return this.orientation === Orientation.vertical
+      ? [...items].reverse()
+      : [...items];
   }
 }

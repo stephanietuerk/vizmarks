@@ -1,12 +1,12 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { interpolateLab, interpolateRgb, scaleLinear, scaleSqrt } from 'd3';
 import { NoBinsAttributeDataDimensionBuilder } from '../../geographies/config/layers/attribute-data-layer/dimensions/no-bins/no-bins-builder';
+import { resolveNoBins } from '../../geographies/config/layers/attribute-data-layer/dimensions/no-bins/no-bins-spec';
 import { ContinuousLegendComponent } from './continuous-legend.component';
 
 describe('ContinuousLegendComponent', () => {
-  let component: ContinuousLegendComponent<any>;
-  let fixture: ComponentFixture<ContinuousLegendComponent<any>>;
+  let component: ContinuousLegendComponent;
+  let fixture: ComponentFixture<ContinuousLegendComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -48,14 +48,15 @@ describe('ContinuousLegendComponent', () => {
       interpolator: typeof interpolateLab,
       scale: typeof scaleLinear | typeof scaleSqrt = scaleLinear
     ): number[] {
-      component.config = new NoBinsAttributeDataDimensionBuilder<number>()
-        .valueAccessor((d) => d)
-        .range(['black', 'white'])
-        .interpolator(interpolator)
-        .scale(scale)
-        ._build();
-      component.config.setPropertiesFromData([0, 100]);
-      component.scale = component.config.getScale();
+      component.config = resolveNoBins(
+        new NoBinsAttributeDataDimensionBuilder<number>()
+          .valueAccessor((d) => d)
+          .range(['black', 'white'])
+          .interpolator(interpolator)
+          .scale(scale)
+          ._buildSpec(),
+        [0, 100]
+      );
       component.orientation = orientation;
       component.width = 200;
       component.height = 200;

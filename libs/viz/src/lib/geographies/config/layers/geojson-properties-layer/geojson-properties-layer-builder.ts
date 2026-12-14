@@ -1,10 +1,11 @@
 import { safeAssign } from 'vizmarks-app-kit';
+import { schemeTableau10 } from 'd3';
 import { Geometry, MultiPolygon, Polygon } from 'geojson';
 import { OrdinalVisualValueDimensionBuilder } from '../../../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-builder';
 import { FillDefinition } from '../../../../fill-definitions/fill-definitions';
 import { GeographiesFeature } from '../../../geographies-feature';
 import { GeographiesLayerBuilder } from '../geographies-layer/geographies-layer-builder';
-import { GeographiesGeojsonPropertiesLayer } from './geojson-properties-layer';
+import { GeojsonPropertiesLayerSpec } from './geojson-properties-layer-spec';
 
 const DEFAULT = {
   _class: () => '',
@@ -85,19 +86,26 @@ export class GeographiesGeojsonPropertiesLayerBuilder<
     this.fillBuilder = new OrdinalVisualValueDimensionBuilder();
   }
 
-  _build(): GeographiesGeojsonPropertiesLayer<TProperties, TGeometry> {
+  /**
+   * @internal This method is not intended to be used by consumers of this library.
+   */
+  _build(): GeojsonPropertiesLayerSpec<TProperties, TGeometry> {
     this.validateBuilder();
-    return new GeographiesGeojsonPropertiesLayer({
+    return {
+      kind: 'geojsonProperties',
       marksClass: 'vic-geographies-geojson-properties-layer',
       customFills: this._customFills,
       featureClass: this._class,
       enableEventActions: this._enableEventActions,
-      fill: this.fillBuilder._build('Fill'),
+      fill: this.fillBuilder._buildSpec('Fill', {
+        range: schemeTableau10,
+        valueAccessor: () => '',
+      }),
       geographies: this._geographies,
       labels: this.labelsBuilder?._build(),
       mixBlendMode: this._mixBlendMode,
-      stroke: this.strokeBuilder?._build(),
-    });
+      stroke: this.strokeBuilder._build(),
+    };
   }
 
   validateBuilder(): void {

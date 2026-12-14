@@ -1,13 +1,27 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { ValueUtilities } from '../core/utilities/values';
-import { CategoricalBinsAttributeDataDimension } from '../geographies/config/layers/attribute-data-layer/dimensions/categorical-bins/categorical-bins';
 import { CategoricalBinsBuilder } from '../geographies/config/layers/attribute-data-layer/dimensions/categorical-bins/categorical-bins-builder';
-import { CategoricalBinsOptions } from '../geographies/config/layers/attribute-data-layer/dimensions/categorical-bins/categorical-bins-options';
+import { resolveCategoricalBins } from '../geographies/config/layers/attribute-data-layer/dimensions/categorical-bins/categorical-bins-spec';
 import { EqualValueRangesBinsBuilder } from '../geographies/config/layers/attribute-data-layer/dimensions/equal-value-ranges-bins/equal-value-ranges-bins-builder';
+import { resolveEqualValueRangesBins } from '../geographies/config/layers/attribute-data-layer/dimensions/equal-value-ranges-bins/equal-value-ranges-bins-spec';
 import { MapLegendContentStub } from '../testing/stubs/map-legend-content.stub';
 
+const categoricalConfig = resolveCategoricalBins(
+  new CategoricalBinsBuilder<string>()
+    .valueAccessor((d) => d)
+    .range(['red', 'blue'])
+    ._buildSpec(),
+  ['a', 'b']
+);
+const quantitativeConfig = resolveEqualValueRangesBins(
+  new EqualValueRangesBinsBuilder<number>()
+    .valueAccessor((d) => d)
+    .formatSpecifier('.0%')
+    ._buildSpec(),
+  [0.01, 0.02]
+);
+
 describe('the MapLegendContent abstract class', () => {
-  let directive: MapLegendContentStub<any>;
+  let directive: MapLegendContentStub;
 
   beforeEach(() => {
     directive = new MapLegendContentStub();
@@ -34,46 +48,44 @@ describe('the MapLegendContent abstract class', () => {
       spyOn(directive, 'setQuantitativeValues');
     });
     it('calls setCategoricalValues once if binType is categorical', () => {
-      directive.config = new CategoricalBinsBuilder<string>()
-        .valueAccessor((d) => d)
-        ._build();
+      directive.config = categoricalConfig;
       directive.setValues();
-      expect(directive.setCategoricalValues).toHaveBeenCalledTimes(1);
+      expect(directive.setCategoricalValues).toHaveBeenCalledOnceWith(
+        categoricalConfig
+      );
     });
     it('calls setQuantitativeValues once if binType is not categorical', () => {
-      directive.config = new EqualValueRangesBinsBuilder<number>()
-        .valueAccessor((d) => d)
-        ._build();
+      directive.config = quantitativeConfig;
       directive.setValues();
-      expect(directive.setQuantitativeValues).toHaveBeenCalledTimes(1);
+      expect(directive.setQuantitativeValues).toHaveBeenCalledOnceWith(
+        quantitativeConfig
+      );
     });
   });
 
   describe('setQuantitativeValues', () => {
     let formatSpy: jasmine.Spy;
     beforeEach(() => {
-      spyOn(directive, 'getValuesFromScale').and.returnValue([0.01, 0.02]);
+      spyOn(directive, 'getNumberValues').and.returnValue([0.01, 0.02]);
       spyOn(directive, 'setQuantitativeValueSpaces');
       formatSpy = spyOn(ValueUtilities, 'd3Format').and.callThrough();
       directive.orientation = 'horizontal';
-      directive.config = new EqualValueRangesBinsBuilder<number>()
-        .valueAccessor((d) => d)
-        .formatSpecifier('.0%')
-        ._build();
     });
-    it('calls getValuesFromScale once', () => {
-      directive.setQuantitativeValues();
-      expect(directive.getValuesFromScale).toHaveBeenCalledTimes(1);
+    it('calls getNumberValues once', () => {
+      directive.setQuantitativeValues(quantitativeConfig);
+      expect(directive.getNumberValues).toHaveBeenCalledOnceWith(
+        quantitativeConfig
+      );
     });
     it('calls setQuantitativeValueSpaces once with the correct values if orientation is horizontal', () => {
-      directive.setQuantitativeValues();
+      directive.setQuantitativeValues(quantitativeConfig);
       expect(directive.setQuantitativeValueSpaces).toHaveBeenCalledWith([
         '1%',
         '2%',
       ]);
     });
     it('calls d3Format once with the correct values if orientation is horizontal', () => {
-      directive.setQuantitativeValues();
+      directive.setQuantitativeValues(quantitativeConfig);
       expect(formatSpy.calls.allArgs()).toEqual([
         [0.01, '.0%'],
         [0.02, '.0%'],
@@ -81,55 +93,46 @@ describe('the MapLegendContent abstract class', () => {
     });
     it('calls d3Format once with the correct values if orientation is vertical', () => {
       directive.orientation = 'vertical';
-      directive.setQuantitativeValues();
+      directive.setQuantitativeValues(quantitativeConfig);
       expect(formatSpy.calls.allArgs()).toEqual([
         [0.02, '.0%'],
         [0.01, '.0%'],
       ]);
     });
     it('sets values to the correct values - orientation is horizontal', () => {
-      directive.setQuantitativeValues();
+      directive.setQuantitativeValues(quantitativeConfig);
       expect(directive.values).toEqual(['1%', '2%']);
     });
     it('sets values to the correct values - orientation is vertical', () => {
       directive.orientation = 'vertical';
-      directive.setQuantitativeValues();
+      directive.setQuantitativeValues(quantitativeConfig);
       expect(directive.values).toEqual(['2%', '1%']);
     });
   });
 
   describe('setCategoricalValues', () => {
     beforeEach(() => {
-      spyOn(directive, 'getValuesFromScale').and.returnValue(['a', 'b'] as any);
       spyOn(directive, 'setCategoricalValueSpaces');
       directive.orientation = 'horizontal';
     });
-    it('calls getValuesFromScale once', () => {
-      directive.setCategoricalValues();
-      expect(directive.getValuesFromScale).toHaveBeenCalledTimes(1);
-    });
     it('calls setCategoricalValueSpaces once', () => {
-      directive.setCategoricalValues();
+      directive.setCategoricalValues(categoricalConfig);
       expect(directive.setCategoricalValueSpaces).toHaveBeenCalledTimes(1);
     });
     it('sets values to the correct values - orientation is horizontal', () => {
-      directive.setCategoricalValues();
+      directive.setCategoricalValues(categoricalConfig);
       expect(directive.values).toEqual(['a', 'b']);
     });
     it('sets values to the correct values - orientation is vertical', () => {
       directive.orientation = 'vertical';
-      directive.setCategoricalValues();
+      directive.setCategoricalValues(categoricalConfig);
       expect(directive.values).toEqual(['b', 'a']);
     });
   });
 
   describe('setColors', () => {
     beforeEach(() => {
-      directive.config = new CategoricalBinsAttributeDataDimension(
-        {} as CategoricalBinsOptions<any>
-      );
-      (directive.config as any).domain = ['a', 'b'];
-      directive.config.range = ['red', 'blue'];
+      directive.config = categoricalConfig;
     });
     it('should set colors to scale.range if orientation is not vertical', () => {
       directive.orientation = 'horizontal';

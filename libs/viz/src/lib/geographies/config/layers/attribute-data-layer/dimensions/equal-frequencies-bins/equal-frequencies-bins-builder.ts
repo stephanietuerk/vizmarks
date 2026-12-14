@@ -16,10 +16,9 @@ const DEFAULT = {
 
 export class EqualFrequenciesAttributeDataDimensionBuilder<
   Datum,
-  RangeValue extends string | number = string,
-> extends CalculatedBinsAttributeDataDimensionBuilder<Datum, RangeValue> {
+> extends CalculatedBinsAttributeDataDimensionBuilder<Datum> {
   private _numBins: number;
-  private _scale: EqualFrequenciesScaleFactory<RangeValue>;
+  private _scale: EqualFrequenciesScaleFactory;
 
   constructor() {
     super();
@@ -41,7 +40,7 @@ export class EqualFrequenciesAttributeDataDimensionBuilder<
    *
    * @default scaleQuantile
    */
-  scale(scale: EqualFrequenciesScaleFactory<RangeValue>): this {
+  scale(scale: EqualFrequenciesScaleFactory): this {
     this._scale = scale;
     return this;
   }
@@ -49,7 +48,7 @@ export class EqualFrequenciesAttributeDataDimensionBuilder<
   /**
    * @internal This method is not intended to be used by consumers of this library.
    */
-  _build(): EqualFrequenciesAttributeDataDimension<Datum, RangeValue> {
+  _build(): EqualFrequenciesAttributeDataDimension<Datum> {
     return new EqualFrequenciesAttributeDataDimension({
       formatFunction: this._formatFunction,
       formatSpecifier: this._formatSpecifier,
@@ -64,12 +63,8 @@ export class EqualFrequenciesAttributeDataDimensionBuilder<
 
   /**
    * @internal This method is not intended to be used by consumers of this library.
-   *
-   * `this` has a range of strings because a spec has one: the fill of a geography is always a string.
    */
-  _buildSpec(
-    this: EqualFrequenciesAttributeDataDimensionBuilder<Datum, string>
-  ): EqualFrequenciesBinsSpec<Datum> {
+  _buildSpec(): EqualFrequenciesBinsSpec<Datum> {
     this.validateValueAccessor('Equal Frequencies Bins');
     return {
       binType: BinStrategy.equalFrequencies,

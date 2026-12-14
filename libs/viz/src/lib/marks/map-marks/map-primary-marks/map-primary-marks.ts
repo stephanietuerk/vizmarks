@@ -5,26 +5,20 @@ import {
   MapChartAttributeProperties,
   MapChartScalesService,
 } from '../../../charts/map-chart/map-chart-scales.service';
-import { VicAttributeDataDimensionConfig } from '../../../geographies/config/layers/attribute-data-layer/dimensions/attribute-data-bin-types';
-import { MarksConfig } from '../../config/marks-config';
+import { ResolvedAttributeDimension } from '../../../geographies/config/layers/attribute-data-layer/dimensions/attribute-data/attribute-dimension-spec';
 import { PrimaryMarks } from '../../primary-marks/primary-marks';
 
 /**
  * @internal
  */
 @Directive()
-export abstract class MapPrimaryMarks<
-  Datum,
-  TPrimaryMarksConfig extends MarksConfig,
->
+export abstract class MapPrimaryMarks<Datum, TPrimaryMarksConfig>
   extends PrimaryMarks<Datum, TPrimaryMarksConfig>
   implements OnInit
 {
-  attributeDataConfig: VicAttributeDataDimensionConfig<Datum>;
-  attributeDataScale: MapChartAttributeProperties<Datum>['scale'];
-  protected readonly chartScales = inject<MapChartScalesService<Datum>>(
-    MapChartScalesService
-  );
+  attributeDataConfig: ResolvedAttributeDimension;
+  attributeDataScale: MapChartAttributeProperties['scale'];
+  protected readonly chartScales = inject(MapChartScalesService);
 
   ngOnInit(): void {
     this.subscribeToRanges();

@@ -16,11 +16,10 @@ const DEFAULT = {
 
 export class EqualValueRangesBinsBuilder<
   Datum,
-  RangeValue extends string | number = string,
-> extends CalculatedBinsAttributeDataDimensionBuilder<Datum, RangeValue> {
+> extends CalculatedBinsAttributeDataDimensionBuilder<Datum> {
   private _domain: [number, number];
   private _numBins: number;
-  private _scale: EqualValueRangesScaleFactory<RangeValue>;
+  private _scale: EqualValueRangesScaleFactory;
 
   constructor() {
     super();
@@ -50,7 +49,7 @@ export class EqualValueRangesBinsBuilder<
    *
    * @default scaleQuantize
    */
-  scale(scale: EqualValueRangesScaleFactory<RangeValue>): this {
+  scale(scale: EqualValueRangesScaleFactory): this {
     this._scale = scale;
     return this;
   }
@@ -58,7 +57,7 @@ export class EqualValueRangesBinsBuilder<
   /**
    * @internal This method is not intended to be used by consumers of this library.
    */
-  _build(): EqualValueRangesAttributeDataDimension<Datum, RangeValue> {
+  _build(): EqualValueRangesAttributeDataDimension<Datum> {
     return new EqualValueRangesAttributeDataDimension({
       domain: this._domain,
       formatFunction: this._formatFunction,
@@ -74,12 +73,8 @@ export class EqualValueRangesBinsBuilder<
 
   /**
    * @internal This method is not intended to be used by consumers of this library.
-   *
-   * `this` has a range of strings because a spec has one: the fill of a geography is always a string.
    */
-  _buildSpec(
-    this: EqualValueRangesBinsBuilder<Datum, string>
-  ): EqualValueRangesBinsSpec<Datum> {
+  _buildSpec(): EqualValueRangesBinsSpec<Datum> {
     this.validateValueAccessor('Equal Value Ranges Bins');
     return {
       binType: BinStrategy.equalValueRanges,

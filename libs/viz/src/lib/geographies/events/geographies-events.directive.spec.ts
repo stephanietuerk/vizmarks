@@ -1,11 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Renderer2 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { selectAll } from 'd3';
+import { select, selectAll } from 'd3';
 import { of } from 'rxjs';
 import { EventType } from '../../events';
 import { GEOGRAPHIES } from '../geographies.component';
 import { GeographiesEventsDirective } from './geographies-events.directive';
+
+function createPath(layerIndex: number): HTMLElement {
+  const path = document.createElement('path');
+  path.dataset['layerIndex'] = `${layerIndex}`;
+  select<HTMLElement, any>(path).datum({ id: 'feature' });
+  return path;
+}
 
 describe('GeographiesEventsDirective', () => {
   let directive: GeographiesEventsDirective<any, any, any, any>;
@@ -20,8 +27,10 @@ describe('GeographiesEventsDirective', () => {
         }),
       },
       config: {
-        attributeDataLayer: { getTooltipData: () => ({ foo: 'bar' }) },
-        geojsonPropertiesLayers: [{ getTooltipData: () => ({ foo: 'baz' }) }],
+        layers: [
+          { tooltipData: () => ({ foo: 'bar' }) },
+          { tooltipData: () => ({ foo: 'baz' }) },
+        ],
       },
       path: {
         bounds: () => [
@@ -54,7 +63,7 @@ describe('GeographiesEventsDirective', () => {
   });
 
   it('should call initFromElement and run hoverActions on onEnter (Hover)', () => {
-    const el = document.createElement('path');
+    const el = createPath(0);
     const action = { onStart: jasmine.createSpy('onStart') } as any;
     directive.hoverActions = [action];
     (directive as any).isEventAllowed = (type: any) => type === EventType.Hover;
@@ -67,7 +76,7 @@ describe('GeographiesEventsDirective', () => {
   });
 
   it('should call runActions with hoverMoveActions on onEnter (HoverMove)', () => {
-    const el = document.createElement('path');
+    const el = createPath(0);
     const action = { initialize: jasmine.createSpy('initialize') } as any;
     directive.hoverMoveActions = [action];
     (directive as any).isEventAllowed = (type: any) =>
@@ -111,7 +120,7 @@ describe('GeographiesEventsDirective', () => {
   });
 
   it('should call setPositionsFromElement and run clickActions on onClick if not prevented and has Hover', () => {
-    const el = document.createElement('path');
+    const el = createPath(0);
     const action = { onStart: jasmine.createSpy('onStart') } as any;
     directive.clickActions = [action];
     directive.preventAction = {
@@ -130,7 +139,7 @@ describe('GeographiesEventsDirective', () => {
   });
 
   it('should call setPositionsFromPointer and run clickActions on onClick if not prevented and no Hover', () => {
-    const el = document.createElement('path');
+    const el = createPath(0);
     const action = { onStart: jasmine.createSpy('onStart') } as any;
     directive.clickActions = [action];
     directive.preventAction = {
@@ -175,12 +184,8 @@ describe('GeographiesEventsDirective', () => {
   });
 
   it('should call select and set path, layer, and bounds in initFromElement', () => {
-    const el = document.createElement('path');
-    el.dataset['layerIndex'] = '0';
+    const el = createPath(0);
     spyOn<any>(window, 'getComputedStyle').and.returnValue({}); // for d3 select
-    directive.geographies.config.attributeDataLayer = {
-      getTooltipData: () => ({ foo: 'bar' }),
-    };
     directive.geographies.path = {
       bounds: () => [
         [0, 0],
@@ -189,10 +194,32 @@ describe('GeographiesEventsDirective', () => {
     };
     directive.initFromElement(el);
     expect(directive.path).toBe(el as any);
+    expect(directive.layer).toBe(geographiesStub.config.layers[0]);
+    expect(directive.feature.id).toBe('feature');
     expect(directive.bounds).toEqual([
       [0, 0],
       [10, 20],
     ]);
+  });
+
+  it('finds a layer by the index of the path, whether or not the first layer has attribute data', () => {
+    directive.initFromElement(createPath(1));
+    expect(directive.layer).toBe(geographiesStub.config.layers[1]);
+  });
+
+  it('throws if the config has no layer with the index of the path', () => {
+    expect(() => directive.initFromElement(createPath(2))).toThrowError(
+      /Geographies: the config has no layer with the index 2/
+    );
+  });
+
+  it('gets the tooltip data from the layer with the feature of the path', () => {
+    const layer = geographiesStub.config.layers[1];
+    const tooltipData = spyOn(layer, 'tooltipData').and.callThrough();
+    directive.initFromElement(createPath(1));
+    const output = directive.getInteractionOutput(EventType.Hover);
+    expect(tooltipData).toHaveBeenCalledOnceWith({ id: 'feature' });
+    expect('foo' in output && output.foo).toBe('baz');
   });
 
   it('should set positionX and positionY in setPositionsFromElement', () => {
