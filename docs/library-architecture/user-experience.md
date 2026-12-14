@@ -54,18 +54,20 @@ classes that are used to create configuration objects that the user provides to 
 All exported classes (components and configuration classes) should be prefixed with `Vic` to
 indicate that they are part of the library.
 
-The code that creates configuration objects should be in a separate directory called `config`.
-Within that directory, there should be three files: `[component-name].ts`,
-`[component-name]-options.ts`, and `[component-name]-builder.ts`. For example
+The code that creates configuration objects should be in a separate directory called `config`. For a
+`PrimaryMarks` component, that directory should contain four files: `[component-name]-spec.ts`,
+`[component-name]-config.ts`, `resolve-[component-name].ts`, and `[component-name]-builder.ts`. For
+example
 
 ```
 ├── lib
 │   ├── my-viz
 │   │   ├── config
-│   │   │   ├── my-viz-builder.ts // class VicMyVizBuilder
-│   │   │   ├── my-viz-options.ts // interface MyVizOptions
-│   │   │   ├── my-viz-config.spec.ts // tests for my-viz-config.ts
-│   │   │   ├── my-viz-config.ts // class MyVizConfig
+│   │   │   ├── my-viz-builder.ts // class VicMyVizConfigBuilder
+│   │   │   ├── my-viz-config.ts // interface MyVizConfig
+│   │   │   ├── my-viz-spec.ts // interface MyVizSpec
+│   │   │   ├── resolve-my-viz.spec.ts // tests for resolve-my-viz.ts
+│   │   │   ├── resolve-my-viz.ts // function resolveMyViz
 │   │   ├── my-viz.component.html // template for my-viz.component
 │   │   ├── my-viz.component.scss // styles for my-viz.component
 │   │   ├── my-viz.component.spec.ts // tests for my-viz.component
@@ -74,25 +76,25 @@ Within that directory, there should be three files: `[component-name].ts`,
 │   │   ├── my-viz.module.ts // NgModule for my-viz
 ```
 
-The "config" class (`config/my-viz-config.ts`) is a class that transforms a user's data and
-configuration specifications into methods and properties that the component can use to draw the
-visualization.
+The spec (`config/my-viz-spec.ts`) represents what the user asked for. It should include only
+properties that a user can provide values for, along with the few that the library sets on every
+config, such as `marksClass`.
 
-For all `PrimaryMarks` components, this should _extend_ a base `PrimaryMarksConfig` class and
-possibly and intermediary config like `XYPrimaryMarksConfig`. The config class should _implement_
-the corresponding "options" interface. The config class should also expect a required object of the
-options interface type (`MyVizOptions`). Config classes are expected to always be instantiated via
-the builder class.
+The config (`config/my-viz-config.ts`) holds the spec, and the properties that the component needs
+to draw the visualization and that are derived from the user's data. The resolve function
+(`config/resolve-my-viz.ts`) takes a spec and returns a config. Both the spec and the config should
+always be a readonly interface and never a class. The reasons for this design are described in
+[DataMarks](./data-marks-design.md).
 
-The options interface (`config/my-viz-options.ts`) represents the properties that a user should be
-able to provide values for. It should not include any properties on the config that a user cannot
-configure. Options should always be an interface and never a class.
+The configs of components that derive nothing from data, such as axes, are classes. These
+_implement_ an interface of options (`[component-name]-options.ts`), which plays the part of the
+spec.
 
-We allow the user to provide values for these options in the builder class
-(`config/my-viz-builder.ts` / `MyVizConfigBuilder`). Each builder class that a user interacts with
-should have a `getConfig` method that returns a new config class for the component that a user must
-call. All properties on the builder class should be `private` or, in the case that we extend the
-builder class for another component type, for example, with Bars and Stacked Bars, `protected.`
+We allow the user to provide values for the spec in the builder class (`config/my-viz-builder.ts` /
+`VicMyVizConfigBuilder`). Each builder class that a user interacts with should have a `getConfig`
+method that returns a new config for the component that a user must call. All properties on the
+builder class should be `private` or, in the case that we extend the builder class for another
+component type, for example, with Bars and Stacked Bars, `protected.`
 
 #### Sub-config configuration objects
 
@@ -116,7 +118,7 @@ default values for properties that can have defaults, and 2. validating the user
 To set defaults, we create a `DEFAULT` object that contains the default values that is assigned to
 the builder class in its constructor method.
 
-Validation should be run immediately before the creation of the config class in the `build` method.
+Validation should be run immediately before the creation of the config in the `getConfig` method.
 The validation method should new any sub-configs that it can in the case that a user did not
 manually configure (for example, if all properties on the sub-config have default values, we should
 make user configuration of that sub-config optional, and create it ourselves during validation), and

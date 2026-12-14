@@ -1,7 +1,6 @@
 import { safeAssign } from 'vizmarks-app-kit';
 import { ScaleTime, scaleUtc } from 'd3';
 import { DataDimensionBuilder } from '../../dimension-builder';
-import { DateChartPositionDimension } from './date-chart-position';
 import { DateChartPositionSpec } from './date-chart-position-spec';
 
 const DEFAULT = {
@@ -85,27 +84,11 @@ export class DateChartPositionDimensionBuilder<
   }
 
   /**
-   * @internal This function is for internal use only and should never be called by the user.
-   *
-   * @param dimensionName A user-intelligible name for the dimension being built. Used for error messages. Should be title cased.
-   */
-  _build(dimensionName: string): DateChartPositionDimension<Datum> {
-    this.validateBuilder(dimensionName);
-    return new DateChartPositionDimension<Datum>({
-      domain: this._domain,
-      formatFunction: this._formatFunction,
-      formatSpecifier: this._formatSpecifier,
-      scaleFn: this._scaleFn,
-      valueAccessor: this._valueAccessor,
-    });
-  }
-
-  /**
    * @internal This method is not intended to be used by consumers of this library.
    *
    * @param dimensionName A user-intelligible name for the dimension being built. Used for error messages. Should be title cased.
    */
-  _buildSpec(dimensionName: string): DateChartPositionSpec<Datum> {
+  _build(dimensionName: string): DateChartPositionSpec<Datum> {
     this.validateBuilder(dimensionName);
     return {
       kind: 'date',

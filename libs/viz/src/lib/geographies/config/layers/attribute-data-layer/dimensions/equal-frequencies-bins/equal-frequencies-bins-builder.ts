@@ -2,9 +2,10 @@ import { safeAssign } from 'vizmarks-app-kit';
 import { interpolateLab, scaleQuantile } from 'd3';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import { CalculatedBinsAttributeDataDimensionBuilder } from '../calculated-bins/calculated-bins-builder';
-import { EqualFrequenciesAttributeDataDimension } from './equal-frequencies-bins';
-import { EqualFrequenciesScaleFactory } from './equal-frequencies-bins-options';
-import { EqualFrequenciesBinsSpec } from './equal-frequencies-bins-spec';
+import {
+  EqualFrequenciesBinsSpec,
+  EqualFrequenciesScaleFactory,
+} from './equal-frequencies-bins-spec';
 
 const DEFAULT = {
   _interpolator: interpolateLab,
@@ -48,23 +49,7 @@ export class EqualFrequenciesAttributeDataDimensionBuilder<
   /**
    * @internal This method is not intended to be used by consumers of this library.
    */
-  _build(): EqualFrequenciesAttributeDataDimension<Datum> {
-    return new EqualFrequenciesAttributeDataDimension({
-      formatFunction: this._formatFunction,
-      formatSpecifier: this._formatSpecifier,
-      interpolator: this._interpolator,
-      nullColor: this._nullColor,
-      numBins: this._numBins,
-      range: this._range,
-      scale: this._scale,
-      valueAccessor: this._valueAccessor,
-    });
-  }
-
-  /**
-   * @internal This method is not intended to be used by consumers of this library.
-   */
-  _buildSpec(): EqualFrequenciesBinsSpec<Datum> {
+  _build(): EqualFrequenciesBinsSpec<Datum> {
     this.validateValueAccessor('Equal Frequencies Bins');
     return {
       binType: BinStrategy.equalFrequencies,

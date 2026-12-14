@@ -1,3 +1,4 @@
+import { ScaleLinear } from 'd3';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import {
   getNumberExtent,
@@ -5,7 +6,9 @@ import {
   resolveNumberAttributeDimensionBase,
   ResolvedNumberAttributeDimensionBase,
 } from '../attribute-data/attribute-dimension-base';
-import { NoBinsScaleFactory } from './no-bins-options';
+
+/** Creates the scale for attribute data without bins. D3's linear, power, square root and log scale factories satisfy it. */
+export type NoBinsScaleFactory = () => ScaleLinear<string, string, string>;
 
 /** What the user asked for of attribute data that is quantitative and does not have bins. */
 export interface NoBinsSpec<

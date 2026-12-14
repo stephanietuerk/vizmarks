@@ -91,7 +91,7 @@ describe('resolveEqualFrequenciesBins()', () => {
   });
 });
 
-describe('EqualFrequenciesAttributeDataDimensionBuilder _buildSpec()', () => {
+describe('EqualFrequenciesAttributeDataDimensionBuilder _build()', () => {
   const valueAccessor = (d: number) => d;
 
   it('returns what the user set', () => {
@@ -107,7 +107,7 @@ describe('EqualFrequenciesAttributeDataDimensionBuilder _buildSpec()', () => {
         .numBins(5)
         .range(['red', 'blue'])
         .scale(scale)
-        ._buildSpec()
+        ._build()
     ).toEqual({
       binType: BinStrategy.equalFrequencies,
       formatFunction,
@@ -124,7 +124,7 @@ describe('EqualFrequenciesAttributeDataDimensionBuilder _buildSpec()', () => {
     expect(
       new EqualFrequenciesAttributeDataDimensionBuilder<number>()
         .valueAccessor(valueAccessor)
-        ._buildSpec()
+        ._build()
     ).toEqual({
       binType: BinStrategy.equalFrequencies,
       formatFunction: undefined,
@@ -139,7 +139,7 @@ describe('EqualFrequenciesAttributeDataDimensionBuilder _buildSpec()', () => {
   });
   it('throws if the user has not set valueAccessor', () => {
     expect(() =>
-      new EqualFrequenciesAttributeDataDimensionBuilder<number>()._buildSpec()
+      new EqualFrequenciesAttributeDataDimensionBuilder<number>()._build()
     ).toThrowError(
       /^Equal Frequencies Bins Dimension: valueAccessor is required/
     );

@@ -2,7 +2,6 @@ import { safeAssign } from 'vizmarks-app-kit';
 import { ScaleContinuousNumeric, scaleLinear } from 'd3';
 import { VisualValue } from '../../../core';
 import { DataDimensionBuilder } from '../../dimension-builder';
-import { NumberVisualValueDimension } from './number-visual-value';
 import { NumberVisualValueSpec } from './number-visual-value-spec';
 
 const DEFAULT = {
@@ -142,26 +141,7 @@ export class NumberVisualValueDimensionBuilder<
    *
    * @param dimensionName A user-intelligible name for the dimension being built. Used for error messages. Should be title cased.
    */
-  _build(dimensionName: string): NumberVisualValueDimension<Datum, Range> {
-    this.validateBuilder(dimensionName);
-    return new NumberVisualValueDimension({
-      domain: this._domain,
-      formatFunction: this._formatFunction,
-      formatSpecifier: this._formatSpecifier,
-      includeZeroInDomain: this._includeZeroInDomain,
-      range: this._range,
-      scaleFn: this._scaleFn,
-      scale: this._scale,
-      valueAccessor: this._valueAccessor,
-    });
-  }
-
-  /**
-   * @internal This method is not intended to be used by consumers of this library.
-   *
-   * @param dimensionName A user-intelligible name for the dimension being built. Used for error messages. Should be title cased.
-   */
-  _buildSpec(dimensionName: string): NumberVisualValueSpec<Datum, Range> {
+  _build(dimensionName: string): NumberVisualValueSpec<Datum, Range> {
     this.validateBuilder(dimensionName);
     return {
       kind: 'number',

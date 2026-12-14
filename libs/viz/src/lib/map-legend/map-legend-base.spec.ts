@@ -9,14 +9,14 @@ const categoricalConfig = resolveCategoricalBins(
   new CategoricalBinsBuilder<string>()
     .valueAccessor((d) => d)
     .range(['red', 'blue'])
-    ._buildSpec(),
+    ._build(),
   ['a', 'b']
 );
 const quantitativeConfig = resolveEqualValueRangesBins(
   new EqualValueRangesBinsBuilder<number>()
     .valueAccessor((d) => d)
     .formatSpecifier('.0%')
-    ._buildSpec(),
+    ._build(),
   [0.01, 0.02]
 );
 

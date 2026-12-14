@@ -2,9 +2,10 @@ import { safeAssign } from 'vizmarks-app-kit';
 import { interpolateLab, InterpolatorFactory, scaleThreshold } from 'd3';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import { AttributeDataDimensionBuilder } from '../attribute-data/attribute-data-dimension-builder';
-import { CustomBreaksBinsAttributeDataDimension } from './custom-breaks-bins';
-import { CustomBreaksScaleFactory } from './custom-breaks-bins-options';
-import { CustomBreaksBinsSpec } from './custom-breaks-bins-spec';
+import {
+  CustomBreaksBinsSpec,
+  CustomBreaksScaleFactory,
+} from './custom-breaks-bins-spec';
 
 const DEFAULT = {
   _interpolator: interpolateLab,
@@ -65,23 +66,10 @@ export class CustomBreaksBinsAttributeDataDimensionBuilder<
     return this;
   }
 
-  _build(): CustomBreaksBinsAttributeDataDimension<Datum> {
-    return new CustomBreaksBinsAttributeDataDimension({
-      breakValues: this._breakValues,
-      formatFunction: this._formatFunction,
-      formatSpecifier: this._formatSpecifier,
-      interpolator: this._interpolator,
-      nullColor: this._nullColor,
-      range: this._range,
-      scale: this._scale,
-      valueAccessor: this._valueAccessor,
-    });
-  }
-
   /**
    * @internal This method is not intended to be used by consumers of this library.
    */
-  _buildSpec(): CustomBreaksBinsSpec<Datum> {
+  _build(): CustomBreaksBinsSpec<Datum> {
     this.validateValueAccessor('Custom Breaks Bins');
     this.validateBreakValues('Custom Breaks Bins');
     return {

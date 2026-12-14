@@ -6,7 +6,6 @@ import { PercentOverDomainPadding } from './domain-padding/percent-over/percent-
 import { PixelDomainPadding } from './domain-padding/pixel/pixel';
 import { RoundUpToIntervalDomainPadding } from './domain-padding/round-to-interval/round-to-interval';
 import { RoundUpToSigFigDomainPadding } from './domain-padding/round-to-sig-fig/round-to-sig-fig';
-import { NumberChartPositionDimension } from './number-chart-position';
 import { NumberChartPositionSpec } from './number-chart-position-spec';
 
 const DEFAULT = {
@@ -165,25 +164,7 @@ export class NumberChartPositionDimensionBuilder<
    *
    * @param dimensionName A user-intelligible name for the dimension being built. Used for error messages. Should be title cased.
    */
-  _build(dimensionName: string): NumberChartPositionDimension<Datum> {
-    this.validateBuilder(dimensionName);
-    return new NumberChartPositionDimension({
-      domain: this._domain,
-      formatFunction: this._formatFunction,
-      formatSpecifier: this._formatSpecifier,
-      includeZeroInDomain: this._includeZeroInDomain,
-      domainPadding: this._domainPadding,
-      scaleFn: this._scaleFn,
-      valueAccessor: this._valueAccessor,
-    });
-  }
-
-  /**
-   * @internal This method is not intended to be used by consumers of this library.
-   *
-   * @param dimensionName A user-intelligible name for the dimension being built. Used for error messages. Should be title cased.
-   */
-  _buildSpec(dimensionName: string): NumberChartPositionSpec<Datum> {
+  _build(dimensionName: string): NumberChartPositionSpec<Datum> {
     this.validateBuilder(dimensionName);
     return {
       kind: 'number',

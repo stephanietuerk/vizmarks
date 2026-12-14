@@ -38,7 +38,7 @@ describe('DiscontinuousLegendComponent', () => {
         new CategoricalBinsBuilder<string>()
           .valueAccessor((d) => d)
           .domain(['one', 'two', 'three'])
-          ._buildSpec(),
+          ._build(),
         []
       );
       component.setValues();
@@ -52,14 +52,14 @@ describe('DiscontinuousLegendComponent', () => {
         new CustomBreaksBinsAttributeDataDimensionBuilder<number>()
           .valueAccessor((d) => d)
           .breakValues([1, 2, 3])
-          ._buildSpec(),
+          ._build(),
         []
       );
       expect(component.getNumberValues(config)).toEqual([1, 2, 3]);
     });
     it('integration: returns the limits of the bins if binType is equalValueRanges', () => {
       const config = resolveEqualValueRangesBins(
-        getEqualValueRangesBuilder()._buildSpec(),
+        getEqualValueRangesBuilder()._build(),
         [0, 99]
       );
       expect(component.getNumberValues(config)).toEqual([0, 33, 66, 99]);
@@ -67,7 +67,7 @@ describe('DiscontinuousLegendComponent', () => {
     it('integration: throws an error that names the expected scales if the scale does not have extents', () => {
       const config = {
         ...resolveEqualValueRangesBins(
-          getEqualValueRangesBuilder()._buildSpec(),
+          getEqualValueRangesBuilder()._build(),
           [0, 99]
         ),
         scale: scaleLinear([0, 99], ['white', 'black']),

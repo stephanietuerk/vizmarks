@@ -97,7 +97,7 @@ export class GeographiesGeojsonPropertiesLayerBuilder<
       customFills: this._customFills,
       featureClass: this._class,
       enableEventActions: this._enableEventActions,
-      fill: this.fillBuilder._buildSpec('Fill', {
+      fill: this.fillBuilder._build('Fill', {
         range: schemeTableau10,
         valueAccessor: () => '',
       }),

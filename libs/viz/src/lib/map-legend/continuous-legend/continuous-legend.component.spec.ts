@@ -54,7 +54,7 @@ describe('ContinuousLegendComponent', () => {
           .range(['black', 'white'])
           .interpolator(interpolator)
           .scale(scale)
-          ._buildSpec(),
+          ._build(),
         [0, 100]
       );
       component.orientation = orientation;

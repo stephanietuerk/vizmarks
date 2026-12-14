@@ -26,11 +26,9 @@ export abstract class DataDimensionBuilder<
   /**
    * Sets a user-provided method that extracts the value for this dimension from a datum.
    *
-   * REQUIRED. for quantitative dimensions.
+   * REQUIRED. for quantitative dimensions, for ordinal dimensions that position marks, and for the color of stacked area.
    *
-   * OPTIONAL. for categorical and ordinal dimensions, though if not provided, the properties of those dimensions cannot reflect the data values.
-   *
-   * REQUIRED. for the ordinal dimension of bars, grouped bars and stacked bars.
+   * OPTIONAL. for other categorical dimensions, though if not provided, the properties of those dimensions cannot reflect the data values.
    */
   valueAccessor(valueAccessor: (d: Datum) => TDataValue): this {
     this._valueAccessor = valueAccessor;

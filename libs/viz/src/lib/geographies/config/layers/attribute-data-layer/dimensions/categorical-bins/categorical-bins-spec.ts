@@ -1,3 +1,4 @@
+import { ScaleOrdinal } from 'd3';
 import { AttributeScale } from '../../../../../../core/types/scale';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import {
@@ -5,7 +6,13 @@ import {
   getRowFunctions,
   ResolvedAttributeDimensionBase,
 } from '../attribute-data/attribute-dimension-base';
-import { CategoricalBinsScaleFactory } from './categorical-bins-options';
+
+/** Creates the scale for categorical attribute data. */
+export type CategoricalBinsScaleFactory = () => ScaleOrdinal<
+  string,
+  string,
+  string
+>;
 
 /** What the user asked for of attribute data that is categorical. */
 export interface CategoricalBinsSpec<

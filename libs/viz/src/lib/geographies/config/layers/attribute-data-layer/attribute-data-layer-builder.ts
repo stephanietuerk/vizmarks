@@ -175,7 +175,7 @@ export class GeographiesAttributeDataLayerBuilder<
     return {
       kind: 'attributeData',
       marksClass: 'vic-geographies-attribute-data-layer',
-      attributeDimension: this.binsBuilder._buildSpec(),
+      attributeDimension: this.binsBuilder._build(),
       customFills: this._customFills,
       data: this._data,
       featureClass: this._class,

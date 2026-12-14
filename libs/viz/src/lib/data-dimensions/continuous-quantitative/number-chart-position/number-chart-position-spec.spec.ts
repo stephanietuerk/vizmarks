@@ -154,7 +154,7 @@ describe('resolveNumberChartPosition()', () => {
   });
 });
 
-describe('NumberChartPositionDimensionBuilder _buildSpec()', () => {
+describe('NumberChartPositionDimensionBuilder _build()', () => {
   it('returns what the user set, and the defaults for the rest', () => {
     const valueAccessor = (d: number) => d;
     expect(
@@ -162,7 +162,7 @@ describe('NumberChartPositionDimensionBuilder _buildSpec()', () => {
         .valueAccessor(valueAccessor)
         .domain([1, 2])
         .formatSpecifier('.1f')
-        ._buildSpec('X')
+        ._build('X')
     ).toEqual({
       kind: 'number',
       domain: [1, 2],
@@ -174,9 +174,17 @@ describe('NumberChartPositionDimensionBuilder _buildSpec()', () => {
       valueAccessor,
     });
   });
+  it('returns the default scale function if the user has unset scaleFn with null', () => {
+    const { scaleFn } = new NumberChartPositionDimensionBuilder<number>()
+      .valueAccessor((d) => d)
+      .scaleFn(scaleSqrt)
+      .scaleFn(null)
+      ._build('X');
+    expect(scaleFn).toBe(scaleLinear);
+  });
   it('throws if the user has not set valueAccessor', () => {
     expect(() =>
-      new NumberChartPositionDimensionBuilder<number>()._buildSpec('X')
+      new NumberChartPositionDimensionBuilder<number>()._build('X')
     ).toThrowError(/^X Dimension: valueAccessor is required/);
   });
 });

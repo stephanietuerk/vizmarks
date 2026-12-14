@@ -1,3 +1,4 @@
+import { ScaleQuantize } from 'd3';
 import { NumberValue } from '../../../../../../core/types/values';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import {
@@ -7,7 +8,9 @@ import {
   resolveNumberAttributeDimensionBase,
   ResolvedNumberAttributeDimensionBase,
 } from '../attribute-data/attribute-dimension-base';
-import { EqualValueRangesScaleFactory } from './equal-value-ranges-bins-options';
+
+/** Creates the scale for attribute data that is binned into equal value ranges. */
+export type EqualValueRangesScaleFactory = () => ScaleQuantize<string, string>;
 
 /** What the user asked for of attribute data that is quantitative and binned into equal value ranges. */
 export interface EqualValueRangesBinsSpec<

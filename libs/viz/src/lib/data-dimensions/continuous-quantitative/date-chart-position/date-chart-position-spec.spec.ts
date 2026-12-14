@@ -79,7 +79,7 @@ describe('resolveDateChartPosition()', () => {
   });
 });
 
-describe('DateChartPositionDimensionBuilder _buildSpec()', () => {
+describe('DateChartPositionDimensionBuilder _build()', () => {
   const valueAccessor = (d: Date) => d;
 
   it('returns what the user set', () => {
@@ -92,7 +92,7 @@ describe('DateChartPositionDimensionBuilder _buildSpec()', () => {
         .formatFunction(formatFunction)
         .formatSpecifier('%Y')
         .scaleFn(scaleFn)
-        ._buildSpec('X')
+        ._build('X')
     ).toEqual({
       kind: 'date',
       domain: [early, late],
@@ -106,7 +106,7 @@ describe('DateChartPositionDimensionBuilder _buildSpec()', () => {
     expect(
       new DateChartPositionDimensionBuilder<Date>()
         .valueAccessor(valueAccessor)
-        ._buildSpec('X')
+        ._build('X')
     ).toEqual({
       kind: 'date',
       domain: undefined,
@@ -116,9 +116,21 @@ describe('DateChartPositionDimensionBuilder _buildSpec()', () => {
       valueAccessor,
     });
   });
+  it('returns the defaults for what the user has unset with null', () => {
+    const { formatSpecifier, scaleFn } =
+      new DateChartPositionDimensionBuilder<Date>()
+        .valueAccessor(valueAccessor)
+        .formatSpecifier('%B')
+        .formatSpecifier(null)
+        .scaleFn(() => scaleTime())
+        .scaleFn(null)
+        ._build('X');
+    expect(formatSpecifier).toBe('%Y %m');
+    expect(scaleFn).toBe(scaleUtc);
+  });
   it('throws if the user has not set valueAccessor', () => {
     expect(() =>
-      new DateChartPositionDimensionBuilder<Date>()._buildSpec('X')
+      new DateChartPositionDimensionBuilder<Date>()._build('X')
     ).toThrowError(/^X Dimension: valueAccessor is required/);
   });
 });
