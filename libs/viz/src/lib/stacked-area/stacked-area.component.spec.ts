@@ -1,10 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Component, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { scaleBand } from 'd3';
 import { VicChartModule } from '../charts/chart.module';
 import { ChartLayoutService } from '../charts/chart/chart-layout.service';
 import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { XyChartScalesService } from '../charts/xy-chart/xy-chart-scales.service';
+import { DataValue } from '../core/types/values';
 import { EventType } from '../events';
 import { VicStackedAreaConfigBuilder } from './config/stacked-area-builder';
 import { StackedAreaConfig } from './config/stacked-area-config';
@@ -190,6 +193,39 @@ describe('StackedAreaComponent rendered areas', () => {
     expect(getPaths(render(missing))).toEqual(getPaths(render(zero)));
   });
 
+  it('draws the same areas with and without a datum that has no x value', () => {
+    const rows: Datum[] = [
+      { date: day(1), value: 1, category: 'a' },
+      { date: day(2), value: 2, category: 'a' },
+      { date: day(1), value: 5, category: 'b' },
+      { date: day(2), value: 4, category: 'b' },
+    ];
+    const paths = getPaths(
+      render([...rows, { date: null, value: 50, category: 'b' }])
+    );
+    expect(paths.join()).not.toContain('NaN');
+    expect(paths).toEqual(getPaths(render(rows)));
+  });
+
+  it('draws nothing if the chart has scales that do not fit the config, and does not throw', () => {
+    const fixture = render([
+      { date: day(1), value: 1, category: 'a' },
+      { date: day(2), value: 2, category: 'a' },
+    ]);
+    const stackedArea: StackedAreaComponent<Datum, string> =
+      fixture.debugElement.query(
+        By.directive(StackedAreaComponent)
+      ).componentInstance;
+    const before = getPaths(fixture);
+    expect(stackedArea['scalesFitConfig']()).toBeTrue();
+    fixture.debugElement
+      .query(By.directive(StackedAreaComponent))
+      .injector.get(XyChartScalesService)
+      .updateScales({ x: scaleBand<DataValue>().domain(['a', 'b']) });
+    expect(stackedArea['scalesFitConfig']()).toBeFalse();
+    expect(getPaths(fixture)).toEqual(before);
+  });
+
   it('passes the first existing datum of each area to datumClass', () => {
     const fixture = render(
       [
@@ -348,6 +384,20 @@ describe('StackedAreaComponent tooltip data', () => {
       builder.xDate((x) => x.valueAccessor((d) => new Date(d.date)))
     );
     expectEachCategoryToBeFound(day(1), ['a', 'b', 'c']);
+  });
+
+  it('finds the hovered category if another datum has no x value', () => {
+    render(() => undefined, [{ date: null, value: 5, category: 'a' }, ...data]);
+    expectEachCategoryToBeFound(day(1), ['a', 'b', 'c']);
+  });
+
+  it('gives an empty string for a datum with no y value', () => {
+    render(
+      () => undefined,
+      [...data, { date: day(1), value: null, category: 'd' }]
+    );
+    const d = hover('a', day(1)).data.find((d) => d.values.color === 'd');
+    expect(d?.values.y).toBe('');
   });
 
   it('anchors the tooltip to the top and bottom of the chart', () => {

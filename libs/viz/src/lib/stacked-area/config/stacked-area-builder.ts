@@ -4,6 +4,7 @@ import {
   CurveFactory,
   curveLinear,
   InternMap,
+  schemeTableau10,
   Series,
   stackOffsetNone,
   stackOrderNone,
@@ -13,7 +14,9 @@ import { DateChartPositionDimensionBuilder } from '../../data-dimensions/continu
 import { NumberChartPositionDimensionBuilder } from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-builder';
 import { OrdinalVisualValueDimensionBuilder } from '../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-builder';
 import { PrimaryMarksBuilder } from '../../marks/primary-marks/config/primary-marks-builder';
+import { resolveStackedArea } from './resolve-stacked-area';
 import { StackedAreaConfig } from './stacked-area-config';
+import { StackedAreaSpec } from './stacked-area-spec';
 
 const DEFAULT = {
   _curve: curveLinear,
@@ -42,19 +45,11 @@ export class VicStackedAreaConfigBuilder<
   >;
   private _categoricalOrder: CategoricalDomain[];
   private _curve: CurveFactory;
-  private _stackOrder: (
-    series: Series<
-      [ContinuousValue, InternMap<CategoricalDomain, number>],
-      CategoricalDomain
-    >
-  ) => Iterable<number>;
-  private _stackOffset: (
-    series: Series<
-      [ContinuousValue, InternMap<CategoricalDomain, number>],
-      CategoricalDomain
-    >[],
-    order: number[]
-  ) => void;
+  private _stackOrder: StackedAreaSpec<Datum, CategoricalDomain>['stackOrder'];
+  private _stackOffset: StackedAreaSpec<
+    Datum,
+    CategoricalDomain
+  >['stackOffset'];
   private xDimensionBuilder:
     | NumberChartPositionDimensionBuilder<Datum>
     | DateChartPositionDimensionBuilder<Datum>;
@@ -67,6 +62,8 @@ export class VicStackedAreaConfigBuilder<
 
   /**
    * REQUIRED. Sets the categorical dimension for the stacked area chart.
+   *
+   * `valueAccessor` must be called on the dimension, since its values determine how the data are divided into areas.
    */
   color(
     color: (
@@ -184,6 +181,8 @@ export class VicStackedAreaConfigBuilder<
 
   /**
    * REQUIRED. Sets the x dimension for the stacked area chart when using Date data.
+   *
+   * Data with no x value are left out of the stack.
    */
   xDate(x: null): this;
   xDate(x: (x: DateChartPositionDimensionBuilder<Datum>) => void): this;
@@ -198,6 +197,8 @@ export class VicStackedAreaConfigBuilder<
 
   /**
    * REQUIRED. Sets the x dimension for the stacked area chart when using numeric data.
+   *
+   * Data with no x value are left out of the stack.
    */
   xNumeric(x: null): this;
   xNumeric(x: (x: NumberChartPositionDimensionBuilder<Datum>) => void): this;
@@ -228,9 +229,11 @@ export class VicStackedAreaConfigBuilder<
    */
   getConfig(): StackedAreaConfig<Datum, CategoricalDomain> {
     this.validateBuilder();
-    return new StackedAreaConfig({
+    return resolveStackedArea({
       marksClass: 'vic-stacked-area',
-      color: this.colorDimensionBuilder._build('Color'),
+      color: this.colorDimensionBuilder._buildSpec('Stacked Area Color', {
+        range: schemeTableau10,
+      }),
       categoricalOrder: this._categoricalOrder,
       curve: this._curve,
       data: this._data,
@@ -238,8 +241,8 @@ export class VicStackedAreaConfigBuilder<
       mixBlendMode: this._mixBlendMode,
       stackOrder: this._stackOrder,
       stackOffset: this._stackOffset,
-      x: this.xDimensionBuilder._build('X'),
-      y: this.yDimensionBuilder._build('Y'),
+      x: this.xDimensionBuilder._buildSpec('X'),
+      y: this.yDimensionBuilder._buildSpec('Y'),
     });
   }
 

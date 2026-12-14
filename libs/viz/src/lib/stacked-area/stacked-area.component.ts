@@ -5,16 +5,21 @@ import {
   inject,
   InjectionToken,
 } from '@angular/core';
-import { area, select, Selection, Transition } from 'd3';
+import { Area, area, select, Selection, Transition } from 'd3';
 import { BehaviorSubject, filter } from 'rxjs';
-import { ContinuousValue, DataValue } from '../core/types/values';
-import { ValueUtilities } from '../core/utilities/values';
+import { requirePosition } from '../core/types/scale';
+import { DataValue } from '../core/types/values';
+import {
+  formatPositionValue,
+  scaleFitsPosition,
+} from '../data-dimensions/chart-position';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import { XyMarkScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
 import {
   StackedAreaConfig,
   StackedAreaDatum,
+  StackedAreaPoint,
 } from './config/stacked-area-config';
 import { StackedAreaInteractionAnchor } from './events/stacked-area-interaction-output';
 
@@ -39,12 +44,13 @@ export interface StackedAreaTooltipDatum<
 
 type StackedAreaSvgElements = 'area';
 
-export type StackedAreaSelection<CategoricalDomain> = Selection<
-  SVGPathElement,
-  StackedAreaDatum<CategoricalDomain>,
-  SVGGElement,
-  unknown
->;
+export type StackedAreaSelection<CategoricalDomain extends DataValue> =
+  Selection<
+    SVGPathElement,
+    StackedAreaDatum<CategoricalDomain>,
+    SVGGElement,
+    unknown
+  >;
 
 @Component({
   selector: '[vic-primary-marks-stacked-area]',
@@ -56,8 +62,8 @@ export type StackedAreaSelection<CategoricalDomain> = Selection<
     { provide: STACKED_AREA, useExisting: StackedAreaComponent },
   ],
   host: {
-    '[class]': 'config.marksClass',
-    '[style.mix-blend-mode]': 'config.mixBlendMode',
+    '[class]': 'config.spec.marksClass',
+    '[style.mix-blend-mode]': 'config.spec.mixBlendMode',
   },
 })
 export class StackedAreaComponent<
@@ -67,33 +73,28 @@ export class StackedAreaComponent<
   Datum,
   StackedAreaConfig<Datum, TCategoricalValue>
 > {
-  area;
-  areas;
+  area: Area<StackedAreaPoint<TCategoricalValue>>;
+  areas: StackedAreaSelection<TCategoricalValue>;
   stackedAreas: BehaviorSubject<StackedAreaSelection<TCategoricalValue>> =
     new BehaviorSubject(null);
   stackedAreas$ = this.stackedAreas.asObservable().pipe(filter((s) => !!s));
-  override scales: {
-    color: ReturnType<
-      StackedAreaConfig<Datum, TCategoricalValue>['color']['getScale']
-    >;
-  } & XyMarkScales<ContinuousValue, number> = {
+  // The domains are those of any chart scale, because `scalesFitConfig` checks scales that another mark may have set.
+  override scales: XyMarkScales<DataValue, DataValue> = {
     x: undefined,
     y: undefined,
-    color: undefined,
     useTransition: undefined,
   };
-  protected elRef = inject<ElementRef<SVGSVGElement>>(ElementRef);
+  protected elRef = inject<ElementRef<SVGGElement>>(ElementRef);
 
   get class(): Record<StackedAreaSvgElements, string> {
     return {
-      area: this.config.marksClass + '-area',
+      area: this.config.spec.marksClass + '-area',
     };
   }
 
   setChartScalesFromRanges(useTransition: boolean): void {
-    const x = this.config.x.getScaleFromRange(this.ranges.x);
-    const y = this.config.y.getScaleFromRange(this.ranges.y);
-    this.scales.color = this.config.color.getScale();
+    const x = this.config.x.scaleForRange(this.ranges.x);
+    const y = this.config.y.scaleForRange(this.ranges.y);
     this.chartScales.updateScales({
       x,
       y,
@@ -101,10 +102,16 @@ export class StackedAreaComponent<
     });
   }
 
-  // Placeholder, so a draw is never skipped. Replaced with a check of the x and y scales when
-  //  stacked area gets a resolved config (PR 3 of the config rollout).
+  /**
+   * Whether the chart's scales could have been made from this config. They may not be if two
+   *  primary marks share a chart and both configs change: the first mark updates the scales
+   *  before the second has its new config.
+   */
   protected scalesFitConfig(): boolean {
-    return true;
+    return (
+      scaleFitsPosition(this.scales.x, this.config.x) &&
+      scaleFitsPosition(this.scales.y, this.config.y)
+    );
   }
 
   drawMarks(): void {
@@ -115,12 +122,13 @@ export class StackedAreaComponent<
   }
 
   setArea(): void {
-    this.area = area()
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .x(({ data }: any) => this.scales.x(data[0]))
-      .y0(([y1]) => this.scales.y(y1))
-      .y1(([, y2]) => this.scales.y(y2))
-      .curve(this.config.curve);
+    this.area = area<StackedAreaPoint<TCategoricalValue>>()
+      .x((point) =>
+        requirePosition(this.scales.x, point.data[0], 'Stacked Area')
+      )
+      .y0((point) => requirePosition(this.scales.y, point[0], 'Stacked Area'))
+      .y1((point) => requirePosition(this.scales.y, point[1], 'Stacked Area'))
+      .curve(this.config.spec.curve);
   }
 
   drawAreas(transitionDuration: number): void {
@@ -130,8 +138,10 @@ export class StackedAreaComponent<
       .duration(transitionDuration) as Transition<SVGSVGElement, any, any, any>;
 
     this.areas = select(this.elRef.nativeElement)
-      .selectAll(`.${this.class.area}`)
-      .data(this.config.series)
+      .selectAll<SVGPathElement, StackedAreaDatum<TCategoricalValue>>(
+        `.${this.class.area}`
+      )
+      .data<StackedAreaDatum<TCategoricalValue>>(this.config.series)
       .join(
         (enter) =>
           enter
@@ -139,9 +149,8 @@ export class StackedAreaComponent<
             .attr('class', (series) =>
               `${this.class.area} ${this.getSeriesDatumClass(series)}`.trim()
             )
-            // .property('key', ([{ i }]) => this.config.color.values[i])
             .attr('fill', (_, i) =>
-              this.scales.color(this.config.seriesCategories[i])
+              this.config.color.scale(this.config.seriesCategories[i])
             )
             .attr('d', this.area),
         (update) =>
@@ -151,7 +160,7 @@ export class StackedAreaComponent<
               .transition(t as any)
               .attr('d', this.area)
               .attr('fill', (_, i) =>
-                this.scales.color(this.config.seriesCategories[i])
+                this.config.color.scale(this.config.seriesCategories[i])
               )
           ),
         (exit) => exit.remove()
@@ -164,7 +173,7 @@ export class StackedAreaComponent<
     const i = series.find((point) => point.i !== undefined)?.i;
     return i === undefined
       ? ''
-      : this.config.datumClass(this.config.data[i], i);
+      : this.config.spec.datumClass(this.config.spec.data[i], i);
   }
 
   getTooltipData(
@@ -180,15 +189,16 @@ export class StackedAreaComponent<
   } {
     const data: StackedAreaTooltipDatum<Datum, TCategoricalValue>[] =
       closestXIndicies.map((i) => {
-        const datum = this.config.data[i];
+        const datum = this.config.spec.data[i];
+        const category = this.config.color.values[i];
         return {
           datum: datum,
           values: {
-            x: this.getXyDimensionValue(datum, 'x'),
-            y: this.getXyDimensionValue(datum, 'y'),
-            color: this.config.color.valueAccessor(datum),
+            x: formatPositionValue(this.config.spec.x, datum, i),
+            y: formatPositionValue(this.config.spec.y, datum, i),
+            color: category,
           },
-          color: this.scales.color(this.config.color.valueAccessor(datum)),
+          color: this.config.color.scale(category),
         };
       });
     // categoryIndex counts the areas at the closest x value in series order, not in data order.
@@ -212,26 +222,14 @@ export class StackedAreaComponent<
     };
   }
 
-  private getXyDimensionValue(datum: Datum, dimension: 'x' | 'y'): string {
-    return this.config[dimension].formatFunction
-      ? ValueUtilities.customFormat(
-          datum,
-          this.config[dimension].formatFunction
-        )
-      : ValueUtilities.d3Format(
-          this.config[dimension].valueAccessor(datum),
-          this.config[dimension].formatSpecifier
-        );
-  }
-
   private sortTooltipDataByCategoricalSortOrder(
     data: StackedAreaTooltipDatum<Datum, TCategoricalValue>[]
   ) {
-    if (this.config.categoricalOrder) {
+    if (this.config.spec.categoricalOrder) {
       data.sort((a, b) => {
         return (
-          this.config.categoricalOrder.indexOf(a.values.color) -
-          this.config.categoricalOrder.indexOf(b.values.color)
+          this.config.spec.categoricalOrder.indexOf(a.values.color) -
+          this.config.spec.categoricalOrder.indexOf(b.values.color)
         );
       });
     }
