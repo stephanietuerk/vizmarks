@@ -148,6 +148,41 @@ describe('XyPrimaryMarks abstract class', () => {
       });
     });
 
+    describe('if the scales do not fit the config', () => {
+      let markForCheck: jasmine.Spy;
+
+      beforeEach(() => {
+        abstractClass.scales = {
+          x: undefined as any,
+          y: undefined as any,
+          useTransition: undefined as any,
+        };
+        spyOn(abstractClass as any, 'scalesFitConfig').and.callFake(
+          () => (abstractClass.scales.x as any) === 'fits'
+        );
+        markForCheck = spyOn(TestBed.inject(ChangeDetectorRef), 'markForCheck');
+        abstractClass.subscribeToScales();
+        TestBed.inject(XyChartScalesService).updateScales({
+          x: 'does not fit' as any,
+          y: 'test y' as any,
+          useTransition: true,
+        });
+      });
+      it('sets scales but does not call drawMarks', () => {
+        expect(abstractClass.scales.x).toEqual('does not fit' as any);
+        expect(abstractClass.drawMarks).not.toHaveBeenCalled();
+      });
+      it('marks the component for check', () => {
+        expect(markForCheck).toHaveBeenCalledTimes(1);
+      });
+      it('calls drawMarks on the next update whose scales fit', () => {
+        TestBed.inject(XyChartScalesService).updateScales({
+          x: 'fits' as any,
+        });
+        expect(abstractClass.drawMarks).toHaveBeenCalledTimes(1);
+      });
+    });
+
     describe('if scales are not defined', () => {
       it('does not call drawMarks', () => {
         abstractClass.subscribeToScales();

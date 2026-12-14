@@ -1,14 +1,9 @@
-import { safeAssign } from 'vizmarks-app-kit';
 import { FillDefinition } from '../../../data-dimensions';
-import { AreaFillsOptions } from './area-fills-options';
 
-export class AreaFills<Datum> implements AreaFillsOptions<Datum> {
+/** What the user asked for of the fills under lines. */
+export interface AreaFills<Datum> {
   readonly display: (category: string) => boolean;
   readonly opacity: number;
-  readonly customFills: FillDefinition<Datum>[];
-  readonly color: (d: Datum) => string;
-
-  constructor(options: AreaFillsOptions<Datum>) {
-    safeAssign(this, options);
-  }
+  readonly customFills: readonly FillDefinition<Datum>[] | undefined;
+  readonly color: ((d: Datum) => string) | undefined;
 }

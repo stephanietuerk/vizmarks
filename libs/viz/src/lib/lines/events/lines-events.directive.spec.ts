@@ -17,10 +17,11 @@ describe('LinesEventsDirective', () => {
   beforeEach(() => {
     linesStub = {
       config: {
+        spec: { pointerDetectionRadius: 10 },
         valueIndices: [0, 1],
+        lines: [['a', [0, 1]]],
         x: { values: [1, 2] },
         y: { values: [3, 4] },
-        pointerDetectionRadius: 10,
       },
       scales: {
         x: genericScale,
@@ -81,6 +82,46 @@ describe('LinesEventsDirective', () => {
     directive.positionX = -10;
     directive.positionY = 50;
     expect(directive.pointerIsInChartArea()).toBeFalse();
+  });
+
+  describe('the closest point', () => {
+    const getClosestPointIndex = () =>
+      (directive as any)._getClosestPointIndex();
+
+    beforeEach(() => {
+      directive.positionX = 1;
+      directive.positionY = 3;
+    });
+
+    it('is the closest of the points in all lines', () => {
+      linesStub.config.x.values = [9, 5, 2];
+      linesStub.config.y.values = [9, 5, 3];
+      linesStub.config.lines = [
+        ['a', [0, 1]],
+        ['b', [2]],
+      ];
+      expect(getClosestPointIndex()).toBe(2);
+    });
+
+    it('is not a row that is in valueIndices but not in a line', () => {
+      linesStub.config.lines = [['a', [1]]];
+      expect(getClosestPointIndex()).toBe(1);
+    });
+
+    it('is the first in the data if two points are equally close', () => {
+      linesStub.config.x.values = [9, 2, 2];
+      linesStub.config.y.values = [9, 3, 3];
+      linesStub.config.lines = [
+        ['a', [0, 2]],
+        ['b', [1]],
+      ];
+      expect(getClosestPointIndex()).toBe(1);
+    });
+
+    it('is undefined if there are no lines', () => {
+      linesStub.config.lines = [];
+      expect(getClosestPointIndex()).toBeUndefined();
+    });
   });
 
   it('should emit interaction output', () => {

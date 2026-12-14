@@ -8,6 +8,7 @@ import { PointMarkersBuilder } from '../../point-markers/point-markers-builder';
 import { LinesStrokeBuilder } from '../config/stroke/lines-stroke-builder';
 import { AreaFillsBuilder } from './area-fills/area-fills-builder';
 import { LinesConfig } from './lines-config';
+import { resolveLines } from './resolve-lines';
 
 const DEFAULT = {
   _curve: curveLinear,
@@ -206,7 +207,7 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
    */
   getConfig(): LinesConfig<Datum> {
     this.validateBuilder();
-    return new LinesConfig({
+    return resolveLines({
       marksClass: 'vic-lines',
       curve: this._curve,
       data: this._data,
@@ -217,8 +218,8 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
       pointerDetectionRadius: this._pointerDetectionRadius,
       pointMarkers: this.pointMarkersBuilder?._build(),
       stroke: this.strokeBuilder._build(),
-      x: this.xDimensionBuilder._build('X'),
-      y: this.yDimensionBuilder._build('Y'),
+      x: this.xDimensionBuilder._buildSpec('X'),
+      y: this.yDimensionBuilder._buildSpec('Y'),
       areaFills: this.areaFillsBuilder?._build(),
     });
   }

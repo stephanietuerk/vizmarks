@@ -83,11 +83,11 @@ export class PointMarkersBuilder<Datum> {
    * @internal This function is for internal use only and should never be called by the user.
    */
   _build(): PointMarkers<Datum> {
-    return new PointMarkers({
+    return {
       datumClass: this._class,
       display: this._display,
       growByOnHover: this._growByOnHover,
       radius: this._radius,
-    });
+    };
   }
 }

@@ -24,6 +24,16 @@ export abstract class VicXyPrimaryMarks<Datum, TPrimaryMarksConfig>
   ];
   protected readonly chartScales = inject(XyChartScalesService);
 
+  /**
+   * Whether the chart's scales could have been made from this mark's config. If not, the mark
+   *  skips the draw.
+   *
+   * This happens when two primary marks share a chart and both configs change: the first mark
+   *  updates the scales before the second has its new config. The second mark draws once it has
+   *  set scales from that config.
+   */
+  protected abstract scalesFitConfig(): boolean;
+
   ngOnInit(): void {
     this.subscribeToRanges();
     this.subscribeToScales();
@@ -58,7 +68,9 @@ export abstract class VicXyPrimaryMarks<Datum, TPrimaryMarksConfig>
         this.scales.x = scales.x;
         this.scales.y = scales.y;
         this.scales.useTransition = scales.useTransition;
-        this.drawMarks();
+        if (this.scalesFitConfig()) {
+          this.drawMarks();
+        }
         this.changeDetectorRef.markForCheck();
       });
   }

@@ -23,13 +23,9 @@ export class HighlightLineForLabel<Datum> implements InputEventAction<
     host.marks.lineGroups
       .selectAll<SVGPathElement, LinesMarkerDatum>('circle')
       .style('fill', (d): string =>
-        label === host.marks.config.stroke.color.values[d.index]
-          ? null
-          : 'transparent'
+        label === host.marks.config.color.values[d.index] ? null : 'transparent'
       )
-      .filter(
-        (d): boolean => label === host.marks.config.stroke.color.values[d.index]
-      )
+      .filter((d): boolean => label === host.marks.config.color.values[d.index])
       .raise();
   }
 
