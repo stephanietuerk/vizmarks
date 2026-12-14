@@ -3,10 +3,9 @@ import { AttributeDataDimensionBuilder } from '../attribute-data/attribute-data-
 
 export abstract class CalculatedBinsAttributeDataDimensionBuilder<
   Datum,
-  RangeValue extends string | number = string,
-> extends AttributeDataDimensionBuilder<Datum, number, RangeValue> {
+> extends AttributeDataDimensionBuilder<Datum, number> {
   protected _formatSpecifier: string;
-  protected _interpolator: InterpolatorFactory<RangeValue, RangeValue>;
+  protected _interpolator: InterpolatorFactory<string, string>;
 
   /**
    * OPTIONAL. Sets a format specifier that will be applied to the value of this dimension using D3 format for display purposes.
@@ -23,9 +22,7 @@ export abstract class CalculatedBinsAttributeDataDimensionBuilder<
    *
    * @default interpolateLab
    */
-  interpolator(
-    interpolator: InterpolatorFactory<RangeValue, RangeValue>
-  ): this {
+  interpolator(interpolator: InterpolatorFactory<string, string>): this {
     this._interpolator = interpolator;
     return this;
   }

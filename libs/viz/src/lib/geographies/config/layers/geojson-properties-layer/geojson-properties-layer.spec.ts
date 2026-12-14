@@ -1,9 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { OrdinalVisualValueDimension } from '../../../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value';
+import { OrdinalVisualValueDimensionBuilder } from '../../../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-builder';
 import { GeographiesGeojsonPropertiesLayer } from './geojson-properties-layer';
-import { GeographiesGeojsonPropertiesLayerBuilder } from './geojson-properties-layer-builder';
 
-type FeatureProperties = { name: string };
 const features = [
   { name: 'Alabama' },
   { name: 'Alaska' },
@@ -15,10 +14,19 @@ function createLayer(): GeographiesGeojsonPropertiesLayer<
   { name: string },
   any
 > {
-  return new GeographiesGeojsonPropertiesLayerBuilder<FeatureProperties>()
-    .geographies(features as any)
-    .fill((dimension) => dimension.range(['lime']))
-    ._build();
+  return new GeographiesGeojsonPropertiesLayer<{ name: string }, any>({
+    customFills: undefined,
+    enableEventActions: false,
+    featureClass: () => '',
+    fill: new OrdinalVisualValueDimensionBuilder<any, string, string>()
+      .range(['lime'])
+      ._build('Fill'),
+    geographies: features as any,
+    labels: undefined,
+    marksClass: '',
+    mixBlendMode: 'normal',
+    stroke: undefined,
+  });
 }
 
 describe('GeographiesGeojsonPropertiesLayer', () => {

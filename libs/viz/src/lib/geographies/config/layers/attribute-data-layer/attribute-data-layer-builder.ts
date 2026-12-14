@@ -2,7 +2,7 @@ import { safeAssign } from 'vizmarks-app-kit';
 import { Geometry, MultiPolygon, Polygon } from 'geojson';
 import { FillDefinition } from '../../../../fill-definitions/fill-definitions';
 import { GeographiesLayerBuilder } from '../geographies-layer/geographies-layer-builder';
-import { GeographiesAttributeDataLayer } from './attribute-data-layer';
+import { AttributeDataLayerSpec } from './attribute-data-layer-spec';
 import { CategoricalBinsBuilder } from './dimensions/categorical-bins/categorical-bins-builder';
 import { CustomBreaksBinsAttributeDataDimensionBuilder } from './dimensions/custom-breaks/custom-breaks-bins-builder';
 import { EqualFrequenciesAttributeDataDimensionBuilder } from './dimensions/equal-frequencies-bins/equal-frequencies-bins-builder';
@@ -55,7 +55,7 @@ export class GeographiesAttributeDataLayerBuilder<
       this.categoricalBinsBuilder = undefined;
       return this;
     }
-    this.categoricalBinsBuilder = new CategoricalBinsBuilder<Datum, string>();
+    this.categoricalBinsBuilder = new CategoricalBinsBuilder<Datum>();
     bins(this.categoricalBinsBuilder);
     return this;
   }
@@ -167,11 +167,15 @@ export class GeographiesAttributeDataLayerBuilder<
     return this;
   }
 
-  _build(): GeographiesAttributeDataLayer<Datum, TProperties, TGeometry> {
+  /**
+   * @internal This method is not intended to be used by consumers of this library.
+   */
+  _build(): AttributeDataLayerSpec<Datum, TProperties, TGeometry> {
     this.validateBuilder();
-    return new GeographiesAttributeDataLayer({
+    return {
+      kind: 'attributeData',
       marksClass: 'vic-geographies-attribute-data-layer',
-      attributeDimension: this.binsBuilder._build(),
+      attributeDimension: this.binsBuilder._buildSpec(),
       customFills: this._customFills,
       data: this._data,
       featureClass: this._class,
@@ -180,8 +184,8 @@ export class GeographiesAttributeDataLayerBuilder<
       geographyIndexAccessor: this._geographyIndexAccessor,
       labels: this.labelsBuilder?._build(),
       mixBlendMode: this._mixBlendMode,
-      stroke: this.strokeBuilder?._build(),
-    });
+      stroke: this.strokeBuilder._build(),
+    };
   }
 
   private validateBuilder(): void {

@@ -1,6 +1,6 @@
 import { Component, Input } from '@angular/core';
 import {
-  AttributeScale,
+  BinStrategy,
   ChartConfig,
   GeographiesConfig,
   getInvertExtent,
@@ -126,11 +126,11 @@ describe('the Equal Value Ranges Bins Attribute Data dimension', () => {
         )
         .getConfig();
       mountGeographiesComponent(geographiesConfig);
-      const scale =
-        geographiesConfig.attributeDataLayer.attributeDimension.getScale() as AttributeScale<
-          number,
-          string
-        >;
+      const dimension = geographiesConfig.attributeDataLayer.attributeDimension;
+      if (dimension.binType !== BinStrategy.equalValueRanges) {
+        throw new Error(`Unexpected bin type: ${dimension.binType}`);
+      }
+      const scale = dimension.scale;
       const ranges = {
         white: getInvertExtent(scale, 'white'),
         pink: getInvertExtent(scale, 'pink'),

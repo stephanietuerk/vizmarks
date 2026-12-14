@@ -5,10 +5,8 @@ import { FillUtilities } from '../../../../core/utilities/fill-utilities';
 import { OrdinalVisualValueDimension } from '../../../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value';
 import { FillDefinition } from '../../../../fill-definitions/fill-definitions';
 import { GeographiesFeature } from '../../../geographies-feature';
-import {
-  GeographiesLayer,
-  GeographiesTooltipDatum,
-} from '../geographies-layer/geographies-layer';
+import { GeographiesLayer } from '../geographies-layer/geographies-layer';
+import { GeographiesTooltipDatum } from '../geographies-layer/geographies-layer-spec';
 import { GeographiesGeojsonPropertiesLayerOptions } from './geojson-properties-layer-options';
 
 export class GeographiesGeojsonPropertiesLayer<

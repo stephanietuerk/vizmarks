@@ -1,11 +1,10 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MapChartScalesService } from '../charts/map-chart/map-chart-scales.service';
 import { MapLegendComponent } from './map-legend.component';
 
 describe('MapLegendComponent', () => {
-  let component: MapLegendComponent<any>;
-  let fixture: ComponentFixture<MapLegendComponent<any>>;
+  let component: MapLegendComponent;
+  let fixture: ComponentFixture<MapLegendComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({

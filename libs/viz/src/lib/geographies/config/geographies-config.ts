@@ -1,81 +1,34 @@
-import { safeAssign } from 'vizmarks-app-kit';
-import {
-  ExtendedFeature,
-  ExtendedFeatureCollection,
-  ExtendedGeometryCollection,
-  GeoGeometryObjects,
-  GeoProjection,
-} from 'd3';
-import {
-  GeoJsonProperties,
-  GeometryObject as Geometry,
-  MultiPolygon,
-  Polygon,
-} from 'geojson';
-import { MarksConfig } from '../../marks';
-import { GeographiesFeature } from '../geographies-feature';
-import { GeographiesOptions } from './geographies-options';
-import { GeographiesAttributeDataLayer } from './layers/attribute-data-layer/attribute-data-layer';
-import { GeographiesGeojsonPropertiesLayer } from './layers/geojson-properties-layer/geojson-properties-layer';
+import { GeoJsonProperties, Geometry, MultiPolygon, Polygon } from 'geojson';
+import { GeographiesSpec } from './geographies-spec';
+import { ResolvedAttributeDataLayer } from './layers/attribute-data-layer/attribute-data-layer-spec';
+import { ResolvedGeojsonPropertiesLayer } from './layers/geojson-properties-layer/geojson-properties-layer-spec';
 
-export class GeographiesConfig<
+export type ResolvedGeographiesLayer<
   Datum,
   TProperties extends GeoJsonProperties,
   TGeometry extends Geometry = MultiPolygon | Polygon,
->
-  extends MarksConfig
-  implements GeographiesOptions<Datum, TProperties, TGeometry>
-{
-  readonly boundary:
-    | ExtendedFeature
-    | ExtendedFeatureCollection
-    | GeoGeometryObjects
-    | ExtendedGeometryCollection;
-  readonly attributeDataLayer: GeographiesAttributeDataLayer<
+> =
+  | ResolvedAttributeDataLayer<Datum, TProperties, TGeometry>
+  | ResolvedGeojsonPropertiesLayer<Datum, TProperties, TGeometry>;
+
+/**
+ * What a geographies component draws: the user's spec, and everything that is derived from the
+ *  spec's data and geographies. Made in one step by `getConfig()` and never changed. To change a
+ *  chart, make a new config.
+ */
+export interface GeographiesConfig<
+  Datum,
+  TProperties extends GeoJsonProperties,
+  TGeometry extends Geometry = MultiPolygon | Polygon,
+> {
+  readonly spec: GeographiesSpec<Datum, TProperties, TGeometry>;
+  /** In the order they are drawn: the attribute data layer, if there is one, then the geojson properties layers. */
+  readonly layers: readonly ResolvedGeographiesLayer<
     Datum,
     TProperties,
     TGeometry
-  >;
-  featureIndexAccessor: (
-    d: GeographiesFeature<TProperties, TGeometry>
-  ) => string;
-  layers: (
-    | GeographiesAttributeDataLayer<Datum, TProperties, TGeometry>
-    | GeographiesGeojsonPropertiesLayer<TProperties, TGeometry>
-  )[];
-  readonly geojsonPropertiesLayers: GeographiesGeojsonPropertiesLayer<
-    TProperties,
-    TGeometry
   >[];
-  readonly projection: GeoProjection;
-
-  constructor(options: GeographiesOptions<Datum, TProperties, TGeometry>) {
-    super();
-    safeAssign(this, options);
-    this.initPropertiesFromData();
-  }
-
-  protected initPropertiesFromData(): void {
-    this.setLayers();
-    this.setLayerFeatureIndexAccessors();
-  }
-
-  private setLayers(): void {
-    this.layers = [];
-    if (this.attributeDataLayer) {
-      this.layers.push(this.attributeDataLayer);
-    }
-    if (this.geojsonPropertiesLayers) {
-      this.layers.push(...this.geojsonPropertiesLayers);
-    }
-    this.layers.forEach((layer, i) => {
-      layer.id = i;
-    });
-  }
-
-  private setLayerFeatureIndexAccessors(): void {
-    this.layers.forEach((layer) =>
-      layer.setFeatureIndexAccessor(this.featureIndexAccessor)
-    );
-  }
+  /** The layer that the chart's legend describes. Also in `layers`. */
+  readonly attributeDataLayer:
+    ResolvedAttributeDataLayer<Datum, TProperties, TGeometry> | undefined;
 }

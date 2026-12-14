@@ -15,12 +15,11 @@ const DEFAULT = {
 
 export class CustomBreaksBinsAttributeDataDimensionBuilder<
   Datum,
-  RangeValue extends string | number = string,
-> extends AttributeDataDimensionBuilder<Datum, number, RangeValue> {
+> extends AttributeDataDimensionBuilder<Datum, number> {
   private _breakValues: number[];
   private _formatSpecifier: string;
-  private _interpolator: InterpolatorFactory<RangeValue, RangeValue>;
-  private _scale: CustomBreaksScaleFactory<RangeValue>;
+  private _interpolator: InterpolatorFactory<string, string>;
+  private _scale: CustomBreaksScaleFactory;
 
   constructor() {
     super();
@@ -61,14 +60,12 @@ export class CustomBreaksBinsAttributeDataDimensionBuilder<
    *
    * @default interpolateLab
    */
-  interpolator(
-    interpolator: InterpolatorFactory<RangeValue, RangeValue>
-  ): this {
+  interpolator(interpolator: InterpolatorFactory<string, string>): this {
     this._interpolator = interpolator;
     return this;
   }
 
-  _build(): CustomBreaksBinsAttributeDataDimension<Datum, RangeValue> {
+  _build(): CustomBreaksBinsAttributeDataDimension<Datum> {
     return new CustomBreaksBinsAttributeDataDimension({
       breakValues: this._breakValues,
       formatFunction: this._formatFunction,
@@ -83,12 +80,8 @@ export class CustomBreaksBinsAttributeDataDimensionBuilder<
 
   /**
    * @internal This method is not intended to be used by consumers of this library.
-   *
-   * `this` has a range of strings because a spec has one: the fill of a geography is always a string.
    */
-  _buildSpec(
-    this: CustomBreaksBinsAttributeDataDimensionBuilder<Datum, string>
-  ): CustomBreaksBinsSpec<Datum> {
+  _buildSpec(): CustomBreaksBinsSpec<Datum> {
     this.validateValueAccessor('Custom Breaks Bins');
     this.validateBreakValues('Custom Breaks Bins');
     return {

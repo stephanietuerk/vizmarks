@@ -133,9 +133,9 @@ describe('the Equal Frequencies Bins Attribute Data dimension', () => {
         })
         .sort((a, b) => ascending(Number(a.income), Number(b.income)));
       const binMaxValues = [
-        ...geographiesConfig.attributeDataLayer.attributeDimension
-          .getScale()
-          ['quantiles'](),
+        ...geographiesConfig.attributeDataLayer.attributeDimension.scale[
+          'quantiles'
+        ](),
         max(sortedAttributeData.map((x) => x.income)),
       ];
       const statesByBin = sortedAttributeData.reduce((acc, d) => {
@@ -229,9 +229,9 @@ describe('the Equal Frequencies Bins Attribute Data dimension', () => {
         })
         .sort((a, b) => ascending(Number(a.income), Number(b.income)));
       const binMaxValues = [
-        ...geographiesConfig.attributeDataLayer.attributeDimension
-          .getScale()
-          ['quantiles'](),
+        ...geographiesConfig.attributeDataLayer.attributeDimension.scale[
+          'quantiles'
+        ](),
         max(sortedAttributeData.map((x) => x.income)),
       ];
       const statesByBin = sortedAttributeData.reduce((acc, d) => {
@@ -307,9 +307,9 @@ describe('the Equal Frequencies Bins Attribute Data dimension', () => {
         })
         .sort((a, b) => ascending(Number(a.income), Number(b.income)));
       const binMaxValues = [
-        ...geographiesConfig.attributeDataLayer.attributeDimension
-          .getScale()
-          ['quantiles'](),
+        ...geographiesConfig.attributeDataLayer.attributeDimension.scale[
+          'quantiles'
+        ](),
         max(sortedAttributeData.map((x) => x.income)),
       ];
       const statesByBin = sortedAttributeData.reduce((acc, d) => {

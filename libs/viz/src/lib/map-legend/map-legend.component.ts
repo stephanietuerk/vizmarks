@@ -27,7 +27,7 @@ export enum VicLegendType {
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ContinuousLegendComponent, DiscontinuousLegendComponent],
 })
-export class MapLegendComponent<Datum> implements OnInit {
+export class MapLegendComponent implements OnInit {
   @Input() width: number;
   @Input() height: number;
   @Input() valuesSide: keyof typeof Side;
@@ -37,9 +37,7 @@ export class MapLegendComponent<Datum> implements OnInit {
   canvasRef: ElementRef<HTMLCanvasElement>;
   legendType: keyof typeof VicLegendType;
   orientation: keyof typeof Orientation;
-  protected readonly chartScales = inject<MapChartScalesService<Datum>>(
-    MapChartScalesService
-  );
+  protected readonly chartScales = inject(MapChartScalesService);
   destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {

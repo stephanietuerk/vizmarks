@@ -1,16 +1,14 @@
 import { CommonModule } from '@angular/common';
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { Orientation } from '../../core/types/layout';
-import { AttributeScale, getInvertExtent } from '../../core/types/scale';
+import { getInvertExtent } from '../../core/types/scale';
 import { BinStrategy } from '../../geographies/config/layers/attribute-data-layer/dimensions/attribute-data-bin-enums';
-import { VicAttributeDataDimensionConfig } from '../../geographies/config/layers/attribute-data-layer/dimensions/attribute-data-bin-types';
-import { NoBinsAttributeDataDimension } from '../../geographies/config/layers/attribute-data-layer/dimensions/no-bins/no-bins';
+import {
+  ResolvedBinnedAttributeDimension,
+  ResolvedNumberAttributeDimension,
+} from '../../geographies/config/layers/attribute-data-layer/dimensions/attribute-data/attribute-dimension-spec';
+import { ResolvedCategoricalBins } from '../../geographies/config/layers/attribute-data-layer/dimensions/categorical-bins/categorical-bins-spec';
 import { MapLegend } from '../map-legend-base';
-
-export type DiscontinuousAttributeDataDimensionConfig<Datum> = Exclude<
-  VicAttributeDataDimensionConfig<Datum>,
-  NoBinsAttributeDataDimension<Datum>
->;
 
 @Component({
   selector: 'vic-discontinuous-legend',
@@ -19,31 +17,18 @@ export type DiscontinuousAttributeDataDimensionConfig<Datum> = Exclude<
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule],
 })
-export class DiscontinuousLegendComponent<Datum> extends MapLegend<
-  Datum,
-  DiscontinuousAttributeDataDimensionConfig<Datum>
+export class DiscontinuousLegendComponent extends MapLegend<
+  ResolvedCategoricalBins | ResolvedBinnedAttributeDimension
 > {
-  getValuesFromScale(): string[] | number[] {
-    if (this.config.binType === BinStrategy.categorical) {
-      return this.config.getDomain();
-    } else {
-      return this.getQuantitativeValuesFromScale();
+  getNumberValues(config: ResolvedNumberAttributeDimension): readonly number[] {
+    if (config.binType === BinStrategy.customBreaks) {
+      return config.breakValues;
     }
-  }
-
-  getQuantitativeValuesFromScale(): number[] {
-    const binColors = this.config.range;
-    // Categorical dimensions, the only ones with string values, do not reach this method.
-    const scale = this.scale as AttributeScale<number, string>;
-    const values =
-      this.config.binType === BinStrategy.customBreaks
-        ? this.config.breakValues
-        : [
-            ...new Set(
-              binColors.map((color) => getInvertExtent(scale, color)).flat()
-            ),
-          ];
-    return values;
+    return [
+      ...new Set(
+        config.range.flatMap((color) => getInvertExtent(config.scale, color))
+      ),
+    ];
   }
 
   getLeftOffset(values: string[]): number {

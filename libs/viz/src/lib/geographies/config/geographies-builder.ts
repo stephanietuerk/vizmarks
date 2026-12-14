@@ -13,10 +13,10 @@ import { GeographiesFeature } from '../geographies-feature';
 import { GeographiesConfig } from './geographies-config';
 import { GeographiesAttributeDataLayerBuilder } from './layers/attribute-data-layer/attribute-data-layer-builder';
 import { GeographiesGeojsonPropertiesLayerBuilder } from './layers/geojson-properties-layer/geojson-properties-layer-builder';
+import { resolveGeographies } from './resolve-geographies';
 
 const DEFAULT = {
   _class: () => '',
-  _projection: geoAlbersUsa(),
   _mixBlendMode: 'normal',
 };
 
@@ -195,16 +195,17 @@ export class VicGeographiesConfigBuilder<
    */
   getConfig(): GeographiesConfig<Datum, TProperties, TGeometry> {
     this.validateBuilder();
-    const config = new GeographiesConfig<Datum, TProperties, TGeometry>({
+    const config = resolveGeographies({
       marksClass: 'vic-geographies',
       attributeDataLayer: this.attributeDataBuilder?._build(),
       boundary: this._boundary,
       mixBlendMode: this._mixBlendMode,
       featureIndexAccessor: this._featureIndexAccessor,
-      geojsonPropertiesLayers: this.geojsonBuilders.length
-        ? this.geojsonBuilders.map((builder) => builder._build())
-        : undefined,
-      projection: this._projection,
+      geojsonPropertiesLayers: this.geojsonBuilders.map((builder) =>
+        builder._build()
+      ),
+      // Made here so that configs do not share one, as the component changes it to fit the chart.
+      projection: this._projection ?? geoAlbersUsa(),
     });
     this.geojsonBuilders = [];
     return config;

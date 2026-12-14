@@ -104,23 +104,13 @@ describe('GeographiesComponent', () => {
             ])
         )
         .getConfig();
-      spyOn(
-        component.config.attributeDataLayer.attributeDimension,
-        'getScale'
-      ).and.returnValue('attribute data scale' as any);
-    });
-    it('calls getScale once', () => {
-      component.updateChartAttributeProperties();
-      expect(
-        component.config.attributeDataLayer.attributeDimension.getScale
-      ).toHaveBeenCalledOnceWith();
     });
     it('calls updateAttributeProperties once with the correct value', () => {
       component.updateChartAttributeProperties();
       expect(
         TestBed.inject(MapChartScalesService).updateAttributeProperties
       ).toHaveBeenCalledOnceWith({
-        scale: 'attribute data scale' as any,
+        scale: component.config.attributeDataLayer.attributeDimension.scale,
         config: component.config.attributeDataLayer.attributeDimension,
       });
     });

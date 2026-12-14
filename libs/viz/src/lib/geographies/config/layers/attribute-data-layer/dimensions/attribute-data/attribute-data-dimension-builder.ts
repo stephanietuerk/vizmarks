@@ -4,10 +4,9 @@ import { DataDimensionBuilder } from '../../../../../../data-dimensions/dimensio
 export abstract class AttributeDataDimensionBuilder<
   Datum,
   AttributeValue extends DataValue,
-  RangeValue extends string | number = string,
 > extends DataDimensionBuilder<Datum, AttributeValue> {
   protected _nullColor: string;
-  protected _range: RangeValue[];
+  protected _range: string[];
 
   /**
    * A color that will be used if there are any geojson features provided in this dimension's geographies that do not have attribute data.
@@ -28,7 +27,7 @@ export abstract class AttributeDataDimensionBuilder<
    * @default ['white', 'pink', 'red'] for Equal Value Ranges Bins
    * @default ['white', 'slategray'] for No Bins
    */
-  range(range: RangeValue[]): this {
+  range(range: string[]): this {
     this._range = range;
     return this;
   }

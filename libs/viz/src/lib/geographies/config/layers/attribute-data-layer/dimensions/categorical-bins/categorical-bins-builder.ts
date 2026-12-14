@@ -15,10 +15,9 @@ const DEFAULT = {
 
 export class CategoricalBinsBuilder<
   Datum,
-  RangeValue extends string | number = string,
-> extends AttributeDataDimensionBuilder<Datum, string, RangeValue> {
+> extends AttributeDataDimensionBuilder<Datum, string> {
   private _domain: string[];
-  private _scale: CategoricalBinsScaleFactory<RangeValue>;
+  private _scale: CategoricalBinsScaleFactory;
 
   constructor() {
     super();
@@ -38,7 +37,7 @@ export class CategoricalBinsBuilder<
    *
    * @default scaleOrdinal
    */
-  scale(scale: CategoricalBinsScaleFactory<RangeValue>): this {
+  scale(scale: CategoricalBinsScaleFactory): this {
     this._scale = scale;
     return this;
   }
@@ -46,7 +45,7 @@ export class CategoricalBinsBuilder<
   /**
    * @internal This method is not intended to be used by consumers of this library.
    */
-  _build(): CategoricalBinsAttributeDataDimension<Datum, RangeValue> {
+  _build(): CategoricalBinsAttributeDataDimension<Datum> {
     return new CategoricalBinsAttributeDataDimension({
       domain: this._domain,
       formatFunction: this._formatFunction,
@@ -59,12 +58,8 @@ export class CategoricalBinsBuilder<
 
   /**
    * @internal This method is not intended to be used by consumers of this library.
-   *
-   * `this` has a range of strings because a spec has one: the fill of a geography is always a string.
    */
-  _buildSpec(
-    this: CategoricalBinsBuilder<Datum, string>
-  ): CategoricalBinsSpec<Datum> {
+  _buildSpec(): CategoricalBinsSpec<Datum> {
     this.validateValueAccessor('Categorical Bins');
     return {
       binType: BinStrategy.categorical,

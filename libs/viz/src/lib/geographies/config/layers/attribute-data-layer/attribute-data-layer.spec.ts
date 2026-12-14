@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { GeographiesAttributeDataLayer } from './attribute-data-layer';
-import { GeographiesAttributeDataLayerBuilder } from './attribute-data-layer-builder';
+import { EqualValueRangesBinsBuilder } from './dimensions/equal-value-ranges-bins/equal-value-ranges-bins-builder';
 
 type Datum = { value: number; state: string };
 const data = [
@@ -16,13 +16,22 @@ function createLayer(): GeographiesAttributeDataLayer<
   { name: string },
   any
 > {
-  return new GeographiesAttributeDataLayerBuilder<Datum, { name: string }>()
-    .equalValueRangesBins((dimension) =>
-      dimension.valueAccessor((d) => d.value).numBins(5)
-    )
-    .geographyIndexAccessor((d) => d.state)
-    .data(data)
-    ._build();
+  return new GeographiesAttributeDataLayer<Datum, { name: string }, any>({
+    attributeDimension: new EqualValueRangesBinsBuilder<Datum>()
+      .valueAccessor((d) => d.value)
+      .numBins(5)
+      ._build(),
+    customFills: undefined,
+    data,
+    enableEventActions: true,
+    featureClass: () => '',
+    geographies: undefined,
+    geographyIndexAccessor: (d) => d.state,
+    labels: undefined,
+    marksClass: '',
+    mixBlendMode: 'normal',
+    stroke: undefined,
+  });
 }
 
 describe('GeographiesAttributeDataLayer', () => {

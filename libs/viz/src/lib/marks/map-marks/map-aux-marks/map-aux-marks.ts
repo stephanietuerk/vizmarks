@@ -6,7 +6,7 @@ import {
   MapChartScalesReader,
   MapChartScalesService,
 } from '../../../charts/map-chart/map-chart-scales.service';
-import { VicAttributeDataDimensionConfig } from '../../../geographies';
+import { ResolvedAttributeDimension } from '../../../geographies/config/layers/attribute-data-layer/dimensions/attribute-data/attribute-dimension-spec';
 import { AuxMarks } from '../../aux-marks/aux-marks';
 import { MarksConfig } from '../../config/marks-config';
 
@@ -15,11 +15,9 @@ export abstract class VicMapAuxMarks<Datum, TMarksConfig extends MarksConfig>
   extends AuxMarks<Datum, TMarksConfig>
   implements OnInit
 {
-  attributeDataConfig: VicAttributeDataDimensionConfig<Datum>;
-  attributeDataScale: MapChartAttributeProperties<Datum>['scale'];
-  readonly chartScales: MapChartScalesReader<Datum> = inject<
-    MapChartScalesService<Datum>
-  >(MapChartScalesService);
+  attributeDataConfig: ResolvedAttributeDimension;
+  attributeDataScale: MapChartAttributeProperties['scale'];
+  readonly chartScales: MapChartScalesReader = inject(MapChartScalesService);
   destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {

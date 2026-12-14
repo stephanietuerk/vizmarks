@@ -5,7 +5,7 @@ import { EqualFrequenciesAttributeDataDimensionBuilder } from './equal-frequenci
 describe('VicEqualNumObservationsBins', () => {
   let dimension: EqualFrequenciesAttributeDataDimension<any, string>;
   beforeEach(() => {
-    dimension = new EqualFrequenciesAttributeDataDimensionBuilder<any, string>()
+    dimension = new EqualFrequenciesAttributeDataDimensionBuilder<any>()
       .numBins(4)
       .range(['red', 'blue', 'yellow', 'green'])
       .valueAccessor((d) => d)
