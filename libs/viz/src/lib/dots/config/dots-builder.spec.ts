@@ -1,3 +1,5 @@
+import { schemeTableau10 } from 'd3';
+import { getVisualValue } from '../../data-dimensions/visual-value';
 import { VicDotsConfigBuilder } from './dots-builder';
 
 type Datum = { date: Date; value: number; name: string };
@@ -32,8 +34,8 @@ describe('VicDotsConfigBuilder', () => {
           setX[x]();
           setY[y]();
           const config = builder.getConfig();
-          expect(config.x.dimensionType).toBe(x);
-          expect(config.y.dimensionType).toBe(y);
+          expect(config.x.kind).toBe(x);
+          expect(config.y.kind).toBe(y);
         });
       });
     });
@@ -48,11 +50,11 @@ describe('VicDotsConfigBuilder', () => {
         .xOrdinal((x) => x.valueAccessor((d) => d.name))
         .xOrdinal(null)
         .xNumeric((x) => x.valueAccessor((d) => d.value));
-      expect(builder.getConfig().x.dimensionType).toBe('number');
+      expect(builder.getConfig().x.kind).toBe('number');
     });
     it('does not unset the date x dimension', () => {
       builder.xDate((x) => x.valueAccessor((d) => d.date)).xOrdinal(null);
-      expect(builder.getConfig().x.dimensionType).toBe('date');
+      expect(builder.getConfig().x.kind).toBe('date');
     });
   });
 
@@ -109,8 +111,9 @@ describe('VicDotsConfigBuilder', () => {
       builder.radiusCategorical((radius) =>
         radius.valueAccessor((d) => d.name).range([3, 6])
       );
-      const radius = builder.getConfig().radius;
-      expect(radius.range).toEqual([3, 6]);
+      const { spec, radius } = builder.getConfig();
+      expect(spec.radius.range).toEqual([3, 6]);
+      expect([0, 1].map((i) => getVisualValue(radius, i))).toEqual([3, 6]);
     });
     it('uses the scale if one is provided', () => {
       builder.radiusCategorical((radius) =>
@@ -118,5 +121,50 @@ describe('VicDotsConfigBuilder', () => {
       );
       expect(() => builder.getConfig()).not.toThrow();
     });
+  });
+
+  describe('fill and radius values of a dot', () => {
+    beforeEach(() => {
+      builder
+        .xNumeric((x) => x.valueAccessor((d) => d.value))
+        .yNumeric((y) => y.valueAccessor((d) => d.value));
+    });
+    function getFills(): string[] {
+      const { fill } = builder.getConfig();
+      return [0, 1].map((i) => getVisualValue(fill, i));
+    }
+    function getRadii(): number[] {
+      const { radius } = builder.getConfig();
+      return [0, 1].map((i) => getVisualValue(radius, i));
+    }
+    it('are the same for every dot by default', () => {
+      expect(getFills()).toEqual([schemeTableau10[0], schemeTableau10[0]]);
+      expect(getRadii()).toEqual([2, 2]);
+    });
+    it('are the values given to fill and radius', () => {
+      builder.fill('red').radius(5);
+      expect(getFills()).toEqual(['red', 'red']);
+      expect(getRadii()).toEqual([5, 5]);
+    });
+    it('use schemeTableau10 for a categorical fill without a range', () => {
+      builder.fillCategorical((fill) => fill.valueAccessor((d) => d.name));
+      expect(getFills()).toEqual([schemeTableau10[0], schemeTableau10[1]]);
+    });
+    it('do not need an accessor if categorical', () => {
+      builder
+        .fillCategorical((fill) => fill.range(['red', 'blue']))
+        .radiusCategorical((radius) => radius.range([3, 6]));
+      expect(getFills()).toEqual(['red', 'red']);
+      expect(getRadii()).toEqual([3, 3]);
+    });
+  });
+
+  it('cannot be built without the valueAccessor of an ordinal position', () => {
+    builder
+      .xOrdinal(() => undefined)
+      .yNumeric((y) => y.valueAccessor((d) => d.value));
+    expect(() => builder.getConfig()).toThrowError(
+      /^Dots X Dimension: valueAccessor is required/
+    );
   });
 });

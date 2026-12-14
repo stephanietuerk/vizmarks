@@ -10,12 +10,11 @@ import { OrdinalVisualValueDimensionBuilder } from '../../data-dimensions/ordina
 import { PrimaryMarksBuilder } from '../../marks/primary-marks/config/primary-marks-builder';
 import { StrokeBuilder } from '../../stroke/stroke-builder';
 import { DotsConfig } from './dots-config';
+import { resolveDots } from './resolve-dots';
 
 const DEFAULT = {
   _pointerDetectionRadius: 12,
-  _fill: 'lightgray',
   _opacity: 1,
-  _radius: 2,
 };
 
 @Injectable()
@@ -112,6 +111,13 @@ export class VicDotsConfigBuilder<
     return this;
   }
 
+  /**
+   * OPTIONAL. Specifies the fill of the dots using a numeric dimension.
+   *
+   * A dot whose datum has no value for the dimension is gray, unless the dimension's scale has a color for a missing value. To set that color, use a D3 scale with `unknown`, for example, `scaleFn(() => scaleLinear<string>().unknown('pink'))`.
+   *
+   * @param fill - A callback that specifies how number values are transformed into colors, or `null` to unset the numeric fill.
+   */
   fillNumeric(fill: null): this;
   fillNumeric(
     fill: (fill: NumberVisualValueDimensionBuilder<Datum, string>) => void
@@ -191,6 +197,13 @@ export class VicDotsConfigBuilder<
     return this;
   }
 
+  /**
+   * OPTIONAL. Specifies the radius of the dots using a numeric dimension.
+   *
+   * A dot whose datum has no value for the dimension has a radius of 0, unless the dimension's scale has a radius for a missing value.
+   *
+   * @param radius - A callback that specifies how number values are transformed into radii, or `null` to unset the numeric radius.
+   */
   radiusNumeric(radius: null): this;
   radiusNumeric(
     radius: (radius: NumberVisualValueDimensionBuilder<Datum, number>) => void
@@ -359,32 +372,39 @@ export class VicDotsConfigBuilder<
     const radiusName = 'Dots Radius';
     const xName = 'Dots X';
     const yName = 'Dots Y';
-    const fillBuilder = this.fillBuilderCategorical
-      ? this.fillBuilderCategorical
-      : this.fillBuilderNumber || this.fillBuilderConst;
-    const radiusBuilder = this.radiusBuilderCategorical
-      ? this.radiusBuilderCategorical
-      : this.radiusBuilderNumber || this.radiusBuilderConst;
-    return new DotsConfig<Datum, XOrdinalDomain, YOrdinalDomain>({
+    const ordinalFillBuilder =
+      this.fillBuilderCategorical ?? this.fillBuilderConst;
+    const ordinalRadiusBuilder =
+      this.radiusBuilderCategorical ?? this.radiusBuilderConst;
+    return resolveDots({
       marksClass: 'vic-dots',
       data: this._data,
       datumClass: this._datumClass,
-      fill: fillBuilder._build(fillName),
+      fill: ordinalFillBuilder
+        ? ordinalFillBuilder._buildSpec(fillName, {
+            range: schemeTableau10,
+            valueAccessor: () => '',
+          })
+        : this.fillBuilderNumber._buildSpec(fillName),
       mixBlendMode: this._mixBlendMode,
       opacity: this._opacity,
       pointerDetectionRadius: this._pointerDetectionRadius,
-      radius: radiusBuilder._build(radiusName),
+      radius: ordinalRadiusBuilder
+        ? ordinalRadiusBuilder._buildSpec(radiusName, {
+            valueAccessor: () => '',
+          })
+        : this.radiusBuilderNumber._buildSpec(radiusName),
       stroke: this.strokeBuilder?._build(),
       x: this.xBuilderDate
-        ? this.xBuilderDate._build(xName)
+        ? this.xBuilderDate._buildSpec(xName)
         : this.xBuilderNumeric
-          ? this.xBuilderNumeric._build(xName)
-          : this.xBuilderOrdinal._build('point', xName),
+          ? this.xBuilderNumeric._buildSpec(xName)
+          : this.xBuilderOrdinal._buildSpec('point', xName),
       y: this.yBuilderDate
-        ? this.yBuilderDate._build(yName)
+        ? this.yBuilderDate._buildSpec(yName)
         : this.yBuilderNumeric
-          ? this.yBuilderNumeric._build(yName)
-          : this.yBuilderOrdinal._build('point', yName),
+          ? this.yBuilderNumeric._buildSpec(yName)
+          : this.yBuilderOrdinal._buildSpec('point', yName),
     });
   }
 
