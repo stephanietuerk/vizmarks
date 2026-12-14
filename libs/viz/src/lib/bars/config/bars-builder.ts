@@ -250,7 +250,7 @@ export abstract class BarsBaseConfigBuilder<
   /** Must be called after `validateBuilder`. */
   protected buildSharedSpec(): SharedBarsSpec<Datum, OrdinalDomain> {
     return {
-      color: this.colorDimensionBuilder._buildSpec('Color', {
+      color: this.colorDimensionBuilder._build('Color', {
         range: schemeTableau10,
         valueAccessor: () => '',
       }),
@@ -258,12 +258,12 @@ export abstract class BarsBaseConfigBuilder<
       data: this._data,
       datumClass: this._datumClass,
       mixBlendMode: this._mixBlendMode,
-      ordinal: this.ordinalDimensionBuilder._buildSpec(
+      ordinal: this.ordinalDimensionBuilder._build(
         'band',
         this.getOrdinalDimensionName()
       ),
       orientation: this._orientation,
-      quantitative: this.quantitativeDimensionBuilder._buildSpec(
+      quantitative: this.quantitativeDimensionBuilder._build(
         this.getQuantitativeDimensionName()
       ),
     };

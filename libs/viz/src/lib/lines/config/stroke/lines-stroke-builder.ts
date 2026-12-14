@@ -119,7 +119,7 @@ export class LinesStrokeBuilder<Datum> {
   _build(): LinesStrokeSpec<Datum> {
     this.validateBuilder();
     return {
-      color: this.colorDimensionBuilder._buildSpec('Lines Stroke Color', {
+      color: this.colorDimensionBuilder._build('Lines Stroke Color', {
         range: schemeTableau10,
         valueAccessor: () => '',
       }),

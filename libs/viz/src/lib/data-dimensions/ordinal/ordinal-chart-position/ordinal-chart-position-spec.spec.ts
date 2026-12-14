@@ -141,14 +141,14 @@ describe('resolveOrdinalChartPosition()', () => {
   });
 });
 
-describe('OrdinalChartPositionDimensionBuilder _buildSpec()', () => {
+describe('OrdinalChartPositionDimensionBuilder _build()', () => {
   it('returns what the user set, and the defaults for the rest', () => {
     const valueAccessor = (d: Datum) => d.category;
     expect(
       new OrdinalChartPositionDimensionBuilder<Datum, string>()
         .valueAccessor(valueAccessor)
         .domain(['a'])
-        ._buildSpec('point', 'X')
+        ._build('point', 'X')
     ).toEqual({
       kind: 'ordinal',
       align: 0.5,
@@ -162,7 +162,7 @@ describe('OrdinalChartPositionDimensionBuilder _buildSpec()', () => {
   });
   it('throws if the user has not set valueAccessor', () => {
     const builder = new OrdinalChartPositionDimensionBuilder<Datum, string>();
-    expect(() => builder._buildSpec('band', 'X')).toThrowError(
+    expect(() => builder._build('band', 'X')).toThrowError(
       /^X Dimension: valueAccessor is required/
     );
   });

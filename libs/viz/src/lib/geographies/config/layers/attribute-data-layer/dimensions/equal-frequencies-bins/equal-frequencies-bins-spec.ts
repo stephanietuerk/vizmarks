@@ -1,3 +1,4 @@
+import { ScaleQuantile } from 'd3';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import {
   getCalculatedBinRange,
@@ -5,7 +6,9 @@ import {
   resolveNumberAttributeDimensionBase,
   ResolvedNumberAttributeDimensionBase,
 } from '../attribute-data/attribute-dimension-base';
-import { EqualFrequenciesScaleFactory } from './equal-frequencies-bins-options';
+
+/** Creates the scale for attribute data that is binned into equal numbers of observations. */
+export type EqualFrequenciesScaleFactory = () => ScaleQuantile<string, string>;
 
 /** What the user asked for of attribute data that is quantitative and binned into equal numbers of observations. */
 export interface EqualFrequenciesBinsSpec<

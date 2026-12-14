@@ -118,7 +118,7 @@ describe('resolveNumberVisualValue()', () => {
   });
 });
 
-describe('NumberVisualValueDimensionBuilder _buildSpec()', () => {
+describe('NumberVisualValueDimensionBuilder _build()', () => {
   const valueAccessor = (d: number) => d;
 
   it('returns what the user set', () => {
@@ -135,7 +135,7 @@ describe('NumberVisualValueDimensionBuilder _buildSpec()', () => {
         .range([3, 4])
         .scale(scale)
         .scaleFn(scaleFn)
-        ._buildSpec('Radius')
+        ._build('Radius')
     ).toEqual({
       kind: 'number',
       domain: [1, 2],
@@ -153,7 +153,7 @@ describe('NumberVisualValueDimensionBuilder _buildSpec()', () => {
       new NumberVisualValueDimensionBuilder<number, number>()
         .valueAccessor(valueAccessor)
         .range([3, 4])
-        ._buildSpec('Radius');
+        ._build('Radius');
     expect([domain, formatSpecifier, scale]).toEqual([
       undefined,
       undefined,
@@ -162,18 +162,27 @@ describe('NumberVisualValueDimensionBuilder _buildSpec()', () => {
     expect(includeZeroInDomain).toBeFalse();
     expect(scaleFn().domain([0, 1]).range([0, 10])(0.5)).toBe(5);
   });
+  it('returns the default scale function if the user has unset scaleFn with null', () => {
+    const { scaleFn } = new NumberVisualValueDimensionBuilder<number, number>()
+      .valueAccessor(valueAccessor)
+      .range([0, 100])
+      .scaleFn(() => scaleSqrt())
+      .scaleFn(null)
+      ._build('Radius');
+    expect(scaleFn().domain([0, 10]).range([0, 100])(5)).toBe(50);
+  });
   it('throws if the user has not set valueAccessor', () => {
     expect(() =>
       new NumberVisualValueDimensionBuilder<number, number>()
         .range([3, 4])
-        ._buildSpec('Radius')
+        ._build('Radius')
     ).toThrowError(/^Radius Dimension: valueAccessor is required/);
   });
   it('throws if there is no range or scale', () => {
     expect(() =>
       new NumberVisualValueDimensionBuilder<number, number>()
         .valueAccessor(valueAccessor)
-        ._buildSpec('Radius')
+        ._build('Radius')
     ).toThrowError(
       'Radius Dimension: Either a range or a scale must be provided.'
     );

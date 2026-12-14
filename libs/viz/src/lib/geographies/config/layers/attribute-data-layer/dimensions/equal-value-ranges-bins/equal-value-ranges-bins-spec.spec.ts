@@ -56,6 +56,31 @@ describe('resolveEqualValueRangesBins()', () => {
         'rgb(255, 255, 0)',
       ]);
     });
+    it('count every integer in a domain that includes zero', () => {
+      const { domain, numBins } = resolveEqualValueRangesBins(
+        { ...spec, formatSpecifier: '.0f' },
+        [-1, 1]
+      );
+      expect(domain).toEqual([-1, 2]);
+      expect(numBins).toBe(3);
+    });
+    it("round the user's domain if there are fewer integers than bins", () => {
+      const { domain, numBins } = resolveEqualValueRangesBins(
+        { ...spec, domain: [1.4, 3.6], numBins: 5, formatSpecifier: '.0f' },
+        [0, 10]
+      );
+      expect(domain).toEqual([1, 5]);
+      expect(numBins).toBe(4);
+    });
+    it('are one bin, with all the colors of the spec, if there is one integer', () => {
+      const { domain, numBins, range } = resolveEqualValueRangesBins(
+        { ...spec, formatSpecifier: '.0f' },
+        [4, 4, 4]
+      );
+      expect(domain).toEqual([4, 5]);
+      expect(numBins).toBe(1);
+      expect(range).toEqual(spec.range);
+    });
     it('are not changed for integers if there are as many integers as bins', () => {
       const { domain, numBins } = resolveEqualValueRangesBins(
         { ...spec, formatSpecifier: '.0f' },
@@ -136,7 +161,7 @@ describe('resolveEqualValueRangesBins()', () => {
   });
 });
 
-describe('EqualValueRangesBinsBuilder _buildSpec()', () => {
+describe('EqualValueRangesBinsBuilder _build()', () => {
   const valueAccessor = (d: number) => d;
 
   it('returns what the user set', () => {
@@ -153,7 +178,7 @@ describe('EqualValueRangesBinsBuilder _buildSpec()', () => {
         .numBins(5)
         .range(['red', 'blue'])
         .scale(scale)
-        ._buildSpec()
+        ._build()
     ).toEqual({
       binType: BinStrategy.equalValueRanges,
       domain: [1, 2],
@@ -171,7 +196,7 @@ describe('EqualValueRangesBinsBuilder _buildSpec()', () => {
     expect(
       new EqualValueRangesBinsBuilder<number>()
         .valueAccessor(valueAccessor)
-        ._buildSpec()
+        ._build()
     ).toEqual({
       binType: BinStrategy.equalValueRanges,
       domain: undefined,
@@ -187,7 +212,7 @@ describe('EqualValueRangesBinsBuilder _buildSpec()', () => {
   });
   it('throws if the user has not set valueAccessor', () => {
     expect(() =>
-      new EqualValueRangesBinsBuilder<number>()._buildSpec()
+      new EqualValueRangesBinsBuilder<number>()._build()
     ).toThrowError(
       /^Equal Value Ranges Bins Dimension: valueAccessor is required/
     );

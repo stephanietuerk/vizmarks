@@ -28,7 +28,7 @@ describe('resolveAttributeDimension()', () => {
     const dimension = resolve(
       new CategoricalBinsBuilder<Datum>()
         .valueAccessor((d) => d.category)
-        ._buildSpec()
+        ._build()
     );
     expect(dimension.binType).toBe(BinStrategy.categorical);
     expect(dimension.values).toEqual(['a', 'b']);
@@ -37,7 +37,7 @@ describe('resolveAttributeDimension()', () => {
     const dimension = resolve(
       new NoBinsAttributeDataDimensionBuilder<Datum>()
         .valueAccessor((d) => d.value)
-        ._buildSpec()
+        ._build()
     );
     expect(dimension.binType).toBe(BinStrategy.none);
     expect(dimension.values).toEqual([0, 9]);
@@ -46,7 +46,7 @@ describe('resolveAttributeDimension()', () => {
     const dimension = resolve(
       new EqualValueRangesBinsBuilder<Datum>()
         .valueAccessor((d) => d.value)
-        ._buildSpec()
+        ._build()
     );
     expect(dimension.binType).toBe(BinStrategy.equalValueRanges);
     expect(dimension.values).toEqual([0, 9]);
@@ -55,7 +55,7 @@ describe('resolveAttributeDimension()', () => {
     const dimension = resolve(
       new EqualFrequenciesAttributeDataDimensionBuilder<Datum>()
         .valueAccessor((d) => d.value)
-        ._buildSpec()
+        ._build()
     );
     expect(dimension.binType).toBe(BinStrategy.equalFrequencies);
     expect(dimension.values).toEqual([0, 9]);
@@ -65,7 +65,7 @@ describe('resolveAttributeDimension()', () => {
       new CustomBreaksBinsAttributeDataDimensionBuilder<Datum>()
         .valueAccessor((d) => d.value)
         .breakValues([0, 5, 10])
-        ._buildSpec()
+        ._build()
     );
     expect(dimension.binType).toBe(BinStrategy.customBreaks);
     expect(dimension.values).toEqual([0, 9]);

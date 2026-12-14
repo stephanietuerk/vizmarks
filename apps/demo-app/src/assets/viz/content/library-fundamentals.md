@@ -23,7 +23,7 @@ In the HTML, a minimal implementation of a visualization might look like this. N
 
 ```html
 <vic-xy-chart [margin]="margin" [height]="height" [width]="width">
-  <svg:g svg-elements vic-primary-marks-bars [config]="PrimaryMarksConfig"><svg:g>
+  <svg:g svg-elements vic-primary-marks-bars [config]="primaryMarksConfig"><svg:g>
 </vic-xy-chart>
 ```
 
@@ -219,11 +219,11 @@ but a `Chart` may have only one `PrimaryMarks` component.
 
 ### Data and Styling
 
-At minimum, the user must supply the `PrimaryMarks` component with a `PrimaryMarksConfig` that
-provides `data` (any[]), and value accessor functions for each of the components' required
-dimensions that tell the component how to find values for each dimension from a `data` array element
--- typically an object with properties. Note that properties that have no relation to the data
-visualization may remain on the object without consequence.
+At minimum, the user must supply the `PrimaryMarks` component with a `config` that provides `data`
+(any[]), and value accessor functions for each of the components' required dimensions that tell the
+component how to find values for each dimension from a `data` array element -- typically an object
+with properties. Note that properties that have no relation to the data visualization may remain on
+the object without consequence.
 
 The library provides minimal default styles for all components in the library, from `PrimaryMarks`
 components to add-on components such as axis components. Users may overwrite these style properties

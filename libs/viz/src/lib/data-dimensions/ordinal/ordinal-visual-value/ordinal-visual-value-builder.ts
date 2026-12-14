@@ -1,13 +1,10 @@
 import { safeAssign } from 'vizmarks-app-kit';
-import { schemeTableau10 } from 'd3';
 import { DataValue, VisualValue } from '../../../core/types/values';
 import { DataDimensionBuilder } from '../../dimension-builder';
-import { OrdinalVisualValueDimension } from './ordinal-visual-value';
 import { OrdinalVisualValueSpec } from './ordinal-visual-value-spec';
 
 const DEFAULT = {
-  // A copy, so that `_buildSpec` can tell a user who set `schemeTableau10` from one who set no range.
-  _range: [...schemeTableau10],
+  _range: null,
   _valueAccessor: () => '',
 };
 
@@ -31,20 +28,15 @@ export class OrdinalVisualValueDimensionBuilder<
   Range extends VisualValue,
 > extends DataDimensionBuilder<Datum, Domain> {
   private _domain: Domain[];
-  private _range: Range[];
+  /** Null if the user has not set a range. */
+  private _range: Range[] | null;
   private _scale: (category: Domain) => Range;
   private readonly defaultValueAccessor: (d: Datum) => Domain;
 
-  /**
-   * @param defaultRange The range to use if the user does not set one, or null if the user must set a range or a scale.
-   */
-  constructor(
-    private readonly defaultRange: Range[] | null = DEFAULT._range as Range[]
-  ) {
+  constructor() {
     super();
     safeAssign(this, DEFAULT);
     this.defaultValueAccessor = this._valueAccessor;
-    this._range = defaultRange;
   }
 
   /**
@@ -78,7 +70,7 @@ export class OrdinalVisualValueDimensionBuilder<
   range(range: Range[]): this;
   range(range: Range[]): this {
     if (range === null) {
-      this._range = this.defaultRange;
+      this._range = DEFAULT._range;
       return this;
     }
     this._range = range;
@@ -107,27 +99,9 @@ export class OrdinalVisualValueDimensionBuilder<
    * @internal This method is not intended to be used by consumers of this library.
    *
    * @param dimensionName A user-intelligible name for the dimension being built. Used for error messages. Should be title cased.
+   * @param defaults What to use where the user has not set an accessor or a range.
    */
   _build(
-    dimensionName: string
-  ): OrdinalVisualValueDimension<Datum, Domain, Range> {
-    this.validateDimension(dimensionName);
-    return new OrdinalVisualValueDimension({
-      domain: this._domain,
-      formatFunction: this._formatFunction,
-      range: this._range,
-      scale: this._scale,
-      valueAccessor: this._valueAccessor,
-    });
-  }
-
-  /**
-   * @internal This method is not intended to be used by consumers of this library.
-   *
-   * @param dimensionName A user-intelligible name for the dimension being built. Used for error messages. Should be title cased.
-   * @param defaults What to use where the user has not set an accessor or a range. Replaces the defaults that `_build` uses, including the `defaultRange` given to the constructor.
-   */
-  _buildSpec(
     dimensionName: string,
     defaults: OrdinalVisualValueDefaults<Datum, Domain, Range> = {}
   ): OrdinalVisualValueSpec<Datum, Domain, Range> {
@@ -140,8 +114,7 @@ export class OrdinalVisualValueDimensionBuilder<
         `${dimensionName} Dimension: a valueAccessor is required.`
       );
     }
-    const range =
-      this._range === this.defaultRange ? defaults.range : this._range;
+    const range = this._range === null ? defaults.range : this._range;
     this.validateRangeOrScale(range, dimensionName);
     return {
       kind: 'ordinal',
@@ -151,11 +124,6 @@ export class OrdinalVisualValueDimensionBuilder<
       scale: this._scale,
       valueAccessor,
     };
-  }
-
-  private validateDimension(dimensionName: string): void {
-    this.validateValueAccessor(dimensionName);
-    this.validateRangeOrScale(this._range, dimensionName);
   }
 
   private validateRangeOrScale(

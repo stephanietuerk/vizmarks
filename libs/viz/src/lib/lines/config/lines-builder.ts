@@ -218,8 +218,8 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
       pointerDetectionRadius: this._pointerDetectionRadius,
       pointMarkers: this.pointMarkersBuilder?._build(),
       stroke: this.strokeBuilder._build(),
-      x: this.xDimensionBuilder._buildSpec('X'),
-      y: this.yDimensionBuilder._buildSpec('Y'),
+      x: this.xDimensionBuilder._build('X'),
+      y: this.yDimensionBuilder._build('Y'),
       areaFills: this.areaFillsBuilder?._build(),
     });
   }

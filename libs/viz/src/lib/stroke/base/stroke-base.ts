@@ -1,6 +1,4 @@
-import { StrokeBaseOptions } from './stroke-base-options';
-
-export abstract class StrokeBase implements StrokeBaseOptions {
+export interface StrokeBase {
   readonly linecap: string;
   readonly linejoin: string;
   readonly opacity: number;

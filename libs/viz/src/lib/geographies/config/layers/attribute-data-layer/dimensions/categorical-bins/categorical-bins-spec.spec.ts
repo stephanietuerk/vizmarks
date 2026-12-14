@@ -75,6 +75,13 @@ describe('resolveCategoricalBins()', () => {
       const { fillAt } = resolveCategoricalBins(spec, [null, 'a', undefined]);
       expect([0, 1, 2].map(fillAt)).toEqual(['gray', 'red', 'gray']);
     });
+    it("returns nullColor for a row with no category if there is a user's domain", () => {
+      const { fillAt } = resolveCategoricalBins(
+        { ...spec, domain: ['a', 'b'] },
+        ['a', null, undefined]
+      );
+      expect([0, 1, 2].map(fillAt)).toEqual(['red', 'gray', 'gray']);
+    });
     it("returns nullColor for a category that is not in the user's domain", () => {
       const { fillAt } = resolveCategoricalBins({ ...spec, domain: ['b'] }, [
         'a',
@@ -108,7 +115,7 @@ describe('resolveCategoricalBins()', () => {
   });
 });
 
-describe('CategoricalBinsBuilder _buildSpec()', () => {
+describe('CategoricalBinsBuilder _build()', () => {
   it('returns what the user set', () => {
     const formatFunction = () => 'formatted';
     const scale = () => scaleOrdinal<string, string>();
@@ -121,7 +128,7 @@ describe('CategoricalBinsBuilder _buildSpec()', () => {
         .nullColor('gray')
         .range(['red'])
         .scale(scale)
-        ._buildSpec()
+        ._build()
     ).toEqual({
       binType: BinStrategy.categorical,
       domain: ['a'],
@@ -134,7 +141,7 @@ describe('CategoricalBinsBuilder _buildSpec()', () => {
   });
   it('returns the defaults for what the user did not set', () => {
     const { domain, nullColor, range, scale, valueAccessor } =
-      new CategoricalBinsBuilder<string>()._buildSpec();
+      new CategoricalBinsBuilder<string>()._build();
     expect(domain).toBeUndefined();
     expect(nullColor).toBe('whitesmoke');
     expect(range).toEqual(['white', 'lightslategray']);

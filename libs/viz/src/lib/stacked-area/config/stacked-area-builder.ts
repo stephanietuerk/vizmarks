@@ -231,7 +231,7 @@ export class VicStackedAreaConfigBuilder<
     this.validateBuilder();
     return resolveStackedArea({
       marksClass: 'vic-stacked-area',
-      color: this.colorDimensionBuilder._buildSpec('Stacked Area Color', {
+      color: this.colorDimensionBuilder._build('Stacked Area Color', {
         range: schemeTableau10,
       }),
       categoricalOrder: this._categoricalOrder,
@@ -241,8 +241,8 @@ export class VicStackedAreaConfigBuilder<
       mixBlendMode: this._mixBlendMode,
       stackOrder: this._stackOrder,
       stackOffset: this._stackOffset,
-      x: this.xDimensionBuilder._buildSpec('X'),
-      y: this.yDimensionBuilder._buildSpec('Y'),
+      x: this.xDimensionBuilder._build('X'),
+      y: this.yDimensionBuilder._build('Y'),
     });
   }
 

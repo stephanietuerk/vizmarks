@@ -67,7 +67,7 @@ describe('resolveOrdinalVisualValue()', () => {
   });
 });
 
-describe('OrdinalVisualValueDimensionBuilder _buildSpec()', () => {
+describe('OrdinalVisualValueDimensionBuilder _build()', () => {
   it('returns what the user set', () => {
     const valueAccessor = (d: string) => d;
     const scale = (d: string) => d;
@@ -77,7 +77,7 @@ describe('OrdinalVisualValueDimensionBuilder _buildSpec()', () => {
         .domain(['a'])
         .range(['red'])
         .scale(scale)
-        ._buildSpec('Color')
+        ._build('Color')
     ).toEqual({
       kind: 'ordinal',
       domain: ['a'],
@@ -97,31 +97,25 @@ describe('OrdinalVisualValueDimensionBuilder _buildSpec()', () => {
     });
 
     it('are used if the user has set no accessor and no range', () => {
-      const result = builder._buildSpec('Color', defaults);
+      const result = builder._build('Color', defaults);
       expect(result.valueAccessor).toBe(valueAccessor);
       expect(result.range).toEqual(['black']);
     });
     it('are used if the user has unset the range', () => {
       builder.range(['red']).range(null);
-      expect(builder._buildSpec('Color', defaults).range).toEqual(['black']);
+      expect(builder._build('Color', defaults).range).toEqual(['black']);
     });
     it('are not used if the user has set an accessor and a range', () => {
       const userAccessor = (d: string) => d;
       builder.valueAccessor(userAccessor).range(['red']);
-      const result = builder._buildSpec('Color', defaults);
+      const result = builder._build('Color', defaults);
       expect(result.valueAccessor).toBe(userAccessor);
       expect(result.range).toEqual(['red']);
     });
     it('are not used if the user has set the range to schemeTableau10', () => {
       const range = schemeTableau10 as string[];
       builder.range(range);
-      expect(builder._buildSpec('Color', defaults).range).toBe(range);
-    });
-    it('are not used by _build', () => {
-      builder._buildSpec('Color', defaults);
-      const dimension = builder._build('Color');
-      expect(dimension.range).toEqual([...schemeTableau10]);
-      expect(dimension.valueAccessor('a')).toBe('');
+      expect(builder._build('Color', defaults).range).toBe(range);
     });
   });
   it('throws if there is no accessor from the user or the defaults', () => {
@@ -130,10 +124,10 @@ describe('OrdinalVisualValueDimensionBuilder _buildSpec()', () => {
       string,
       string
     >();
-    expect(() =>
-      builder._buildSpec('Color', { range: ['black'] })
-    ).toThrowError('Color Dimension: a valueAccessor is required.');
-    expect(() => builder._buildSpec('Color')).toThrowError(
+    expect(() => builder._build('Color', { range: ['black'] })).toThrowError(
+      'Color Dimension: a valueAccessor is required.'
+    );
+    expect(() => builder._build('Color')).toThrowError(
       'Color Dimension: a valueAccessor is required.'
     );
   });
@@ -142,8 +136,8 @@ describe('OrdinalVisualValueDimensionBuilder _buildSpec()', () => {
       string,
       string,
       string
-    >(null).valueAccessor((d) => d);
-    expect(() => builder._buildSpec('Color')).toThrowError(
+    >().valueAccessor((d) => d);
+    expect(() => builder._build('Color')).toThrowError(
       /^Color Dimension: Either a range or a scale/
     );
   });

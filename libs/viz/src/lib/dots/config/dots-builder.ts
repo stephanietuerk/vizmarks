@@ -190,9 +190,7 @@ export class VicDotsConfigBuilder<
       this.radiusBuilderCategorical = undefined;
       return this;
     }
-    this.radiusBuilderCategorical = new OrdinalVisualValueDimensionBuilder(
-      null
-    );
+    this.radiusBuilderCategorical = new OrdinalVisualValueDimensionBuilder();
     radius(this.radiusBuilderCategorical);
     return this;
   }
@@ -381,30 +379,30 @@ export class VicDotsConfigBuilder<
       data: this._data,
       datumClass: this._datumClass,
       fill: ordinalFillBuilder
-        ? ordinalFillBuilder._buildSpec(fillName, {
+        ? ordinalFillBuilder._build(fillName, {
             range: schemeTableau10,
             valueAccessor: () => '',
           })
-        : this.fillBuilderNumber._buildSpec(fillName),
+        : this.fillBuilderNumber._build(fillName),
       mixBlendMode: this._mixBlendMode,
       opacity: this._opacity,
       pointerDetectionRadius: this._pointerDetectionRadius,
       radius: ordinalRadiusBuilder
-        ? ordinalRadiusBuilder._buildSpec(radiusName, {
+        ? ordinalRadiusBuilder._build(radiusName, {
             valueAccessor: () => '',
           })
-        : this.radiusBuilderNumber._buildSpec(radiusName),
+        : this.radiusBuilderNumber._build(radiusName),
       stroke: this.strokeBuilder?._build(),
       x: this.xBuilderDate
-        ? this.xBuilderDate._buildSpec(xName)
+        ? this.xBuilderDate._build(xName)
         : this.xBuilderNumeric
-          ? this.xBuilderNumeric._buildSpec(xName)
-          : this.xBuilderOrdinal._buildSpec('point', xName),
+          ? this.xBuilderNumeric._build(xName)
+          : this.xBuilderOrdinal._build('point', xName),
       y: this.yBuilderDate
-        ? this.yBuilderDate._buildSpec(yName)
+        ? this.yBuilderDate._build(yName)
         : this.yBuilderNumeric
-          ? this.yBuilderNumeric._buildSpec(yName)
-          : this.yBuilderOrdinal._buildSpec('point', yName),
+          ? this.yBuilderNumeric._build(yName)
+          : this.yBuilderOrdinal._build('point', yName),
     });
   }
 

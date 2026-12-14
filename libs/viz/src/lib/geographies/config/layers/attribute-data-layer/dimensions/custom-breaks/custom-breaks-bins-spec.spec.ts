@@ -78,7 +78,7 @@ describe('resolveCustomBreaksBins()', () => {
   });
 });
 
-describe('CustomBreaksBinsAttributeDataDimensionBuilder _buildSpec()', () => {
+describe('CustomBreaksBinsAttributeDataDimensionBuilder _build()', () => {
   const valueAccessor = (d: number) => d;
 
   it('returns what the user set', () => {
@@ -92,7 +92,7 @@ describe('CustomBreaksBinsAttributeDataDimensionBuilder _buildSpec()', () => {
         .interpolator(interpolateRgb)
         .nullColor('gray')
         .range(['red', 'blue'])
-        ._buildSpec()
+        ._build()
     ).toEqual({
       binType: BinStrategy.customBreaks,
       breakValues: [3, 1, 2],
@@ -110,7 +110,7 @@ describe('CustomBreaksBinsAttributeDataDimensionBuilder _buildSpec()', () => {
       new CustomBreaksBinsAttributeDataDimensionBuilder<number>()
         .valueAccessor(valueAccessor)
         .breakValues([0, 1])
-        ._buildSpec()
+        ._build()
     ).toEqual({
       binType: BinStrategy.customBreaks,
       breakValues: [0, 1],
@@ -127,14 +127,14 @@ describe('CustomBreaksBinsAttributeDataDimensionBuilder _buildSpec()', () => {
     expect(() =>
       new CustomBreaksBinsAttributeDataDimensionBuilder<number>()
         .breakValues([0, 1])
-        ._buildSpec()
+        ._build()
     ).toThrowError(/^Custom Breaks Bins Dimension: valueAccessor is required/);
   });
   it('throws if the user has not set breakValues', () => {
     expect(() =>
       new CustomBreaksBinsAttributeDataDimensionBuilder<number>()
         .valueAccessor(valueAccessor)
-        ._buildSpec()
+        ._build()
     ).toThrowError(/^Custom Breaks Bins Dimension: breakValues are required/);
   });
   it('logs an error and returns a spec if there are fewer than two breakValues', () => {
@@ -143,7 +143,7 @@ describe('CustomBreaksBinsAttributeDataDimensionBuilder _buildSpec()', () => {
       new CustomBreaksBinsAttributeDataDimensionBuilder<number>()
         .valueAccessor(valueAccessor)
         .breakValues([1])
-        ._buildSpec();
+        ._build();
     expect(breakValues).toEqual([1]);
     expect(consoleError).toHaveBeenCalledOnceWith(
       'Custom Breaks Bins Dimension: breakValues must have at least two values.'

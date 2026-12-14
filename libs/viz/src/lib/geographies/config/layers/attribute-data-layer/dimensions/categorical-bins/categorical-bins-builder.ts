@@ -2,9 +2,10 @@ import { safeAssign } from 'vizmarks-app-kit';
 import { scaleOrdinal } from 'd3';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import { AttributeDataDimensionBuilder } from '../attribute-data/attribute-data-dimension-builder';
-import { CategoricalBinsAttributeDataDimension } from './categorical-bins';
-import { CategoricalBinsScaleFactory } from './categorical-bins-options';
-import { CategoricalBinsSpec } from './categorical-bins-spec';
+import {
+  CategoricalBinsScaleFactory,
+  CategoricalBinsSpec,
+} from './categorical-bins-spec';
 
 const DEFAULT = {
   _nullColor: 'whitesmoke',
@@ -45,21 +46,7 @@ export class CategoricalBinsBuilder<
   /**
    * @internal This method is not intended to be used by consumers of this library.
    */
-  _build(): CategoricalBinsAttributeDataDimension<Datum> {
-    return new CategoricalBinsAttributeDataDimension({
-      domain: this._domain,
-      formatFunction: this._formatFunction,
-      nullColor: this._nullColor,
-      range: this._range,
-      scale: this._scale,
-      valueAccessor: this._valueAccessor,
-    });
-  }
-
-  /**
-   * @internal This method is not intended to be used by consumers of this library.
-   */
-  _buildSpec(): CategoricalBinsSpec<Datum> {
+  _build(): CategoricalBinsSpec<Datum> {
     this.validateValueAccessor('Categorical Bins');
     return {
       binType: BinStrategy.categorical,

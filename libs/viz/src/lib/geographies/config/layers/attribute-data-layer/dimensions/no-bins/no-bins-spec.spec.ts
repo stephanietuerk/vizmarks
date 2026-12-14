@@ -57,6 +57,24 @@ describe('resolveNoBins()', () => {
       );
       expect(fillAt(1)).toBe('rgb(128, 128, 128)');
     });
+    it('uses only the first two colors of a longer range', () => {
+      const { fillAt } = resolveNoBins(
+        { ...spec, range: ['black', 'white', 'red'] },
+        [0, 10]
+      );
+      expect([0, 1].map(fillAt)).toEqual([
+        'rgb(0, 0, 0)',
+        'rgb(255, 255, 255)',
+      ]);
+    });
+    it('gives every value the color of a range with one color', () => {
+      const { fillAt } = resolveNoBins({ ...spec, range: ['red'] }, [0, 5, 10]);
+      expect([0, 1, 2].map(fillAt)).toEqual([
+        'rgb(255, 0, 0)',
+        'rgb(255, 0, 0)',
+        'rgb(255, 0, 0)',
+      ]);
+    });
     it('returns nullColor for a row with no value', () => {
       const { fillAt } = resolveNoBins(spec, [null, 1, undefined, 2, NaN]);
       expect([0, 2, 4].map(fillAt)).toEqual(['gray', 'gray', 'gray']);
@@ -88,7 +106,7 @@ describe('resolveNoBins()', () => {
   });
 });
 
-describe('NoBinsAttributeDataDimensionBuilder _buildSpec()', () => {
+describe('NoBinsAttributeDataDimensionBuilder _build()', () => {
   const valueAccessor = (d: number) => d;
 
   it('returns what the user set', () => {
@@ -104,7 +122,7 @@ describe('NoBinsAttributeDataDimensionBuilder _buildSpec()', () => {
         .nullColor('gray')
         .range(['red', 'blue'])
         .scale(scale)
-        ._buildSpec()
+        ._build()
     ).toEqual({
       binType: BinStrategy.none,
       domain: [1, 2],
@@ -121,7 +139,7 @@ describe('NoBinsAttributeDataDimensionBuilder _buildSpec()', () => {
     expect(
       new NoBinsAttributeDataDimensionBuilder<number>()
         .valueAccessor(valueAccessor)
-        ._buildSpec()
+        ._build()
     ).toEqual({
       binType: BinStrategy.none,
       domain: undefined,
@@ -136,7 +154,7 @@ describe('NoBinsAttributeDataDimensionBuilder _buildSpec()', () => {
   });
   it('throws if the user has not set valueAccessor', () => {
     expect(() =>
-      new NoBinsAttributeDataDimensionBuilder<number>()._buildSpec()
+      new NoBinsAttributeDataDimensionBuilder<number>()._build()
     ).toThrowError(/^No Bins Dimension: valueAccessor is required/);
   });
 });

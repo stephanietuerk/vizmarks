@@ -1,3 +1,4 @@
+import { ScaleThreshold } from 'd3';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import {
   NumberAttributeDimensionSpecBase,
@@ -5,7 +6,13 @@ import {
   ResolvedNumberAttributeDimensionBase,
 } from '../attribute-data/attribute-dimension-base';
 import { createBinRange } from '../attribute-data/bin-range';
-import { CustomBreaksScaleFactory } from './custom-breaks-bins-options';
+
+/** Creates the scale for attribute data that is binned at custom breaks. */
+export type CustomBreaksScaleFactory = () => ScaleThreshold<
+  number,
+  string,
+  string
+>;
 
 /** What the user asked for of attribute data that is quantitative and binned at custom breaks. */
 export interface CustomBreaksBinsSpec<
