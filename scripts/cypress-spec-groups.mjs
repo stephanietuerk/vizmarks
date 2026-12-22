@@ -15,7 +15,7 @@
 // an existing folder joins that folder's group on its own. A spec in a new
 // folder fails the check until the folder is added to a group below.
 //
-// Durations are from a CI run on main, to keep the groups balanced.
+// Durations are test times from a local run, to keep the groups balanced.
 
 import { globSync } from 'node:fs';
 import path from 'node:path';
@@ -23,17 +23,19 @@ import path from 'node:path';
 const SPEC_ROOT = 'libs/viz/src/lib';
 
 const GROUPS = {
-  // ~2:00: geographies 1:42, charts, data-dimensions, quantitative-rules
-  'geographies-misc': [
-    'geographies',
+  // ~1:16
+  geographies: ['geographies'],
+  // ~1:14: axes 1:07, charts, data-dimensions, quantitative-rules
+  'foundations-misc': [
     'charts',
     'data-dimensions',
+    'axes',
     'quantitative-rules',
   ],
-  // ~1:55: bars 1:31, dots 0:24
+  // ~1:49: bars 1:26, dots 0:23
   'bars-dots': ['bars', 'dots'],
-  // ~2:15: lines 1:04, axes 1:09
-  'lines-axes': ['lines', 'axes'],
+  // ~0:57
+  lines: ['lines'],
 };
 
 function fail(message) {

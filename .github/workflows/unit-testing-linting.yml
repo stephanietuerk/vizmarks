@@ -94,7 +94,7 @@ jobs:
       matrix:
         # Each group is a set of spec folders, defined in
         # scripts/cypress-spec-groups.mjs. List every group here.
-        group: [geographies-misc, bars-dots, lines-axes]
+        group: [geographies, foundations-misc, bars-dots, lines]
 
     steps:
       - name: Checkout
