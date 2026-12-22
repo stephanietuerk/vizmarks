@@ -3,6 +3,7 @@ import { AbstractConstructor } from '../../core/common-behaviors/constructor';
 import { PositionScale } from '../../core/types/scale';
 import { ContinuousValue } from '../../core/types/values';
 import { XyAxis } from '../base/xy-axis-base';
+import { getAxisPlacement } from '../side/axis-side';
 import { QuantitativeTicks } from '../ticks/ticks';
 import { VicQuantitativeAxisConfig as QuantitativeAxisConfig } from './quantitative-axis-config';
 
@@ -97,13 +98,16 @@ export function quantitativeAxisMixin<
       }
     }
 
+    getLength(): number {
+      return getAxisPlacement(this.config.side).dimension === 'x'
+        ? this.layout.configuredWidth()
+        : this.layout.configuredHeight();
+    }
+
     getNumTicks(): number | AxisTimeInterval {
       return (
         this.config.ticks.count ||
-        this.config.getNumTicksBySpacing(this.config.ticks.spacing, {
-          height: this.layout.configuredHeight(),
-          width: this.layout.configuredWidth(),
-        })
+        Math.max(1, Math.floor(this.getLength() / this.config.ticks.spacing))
       );
     }
 

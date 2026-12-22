@@ -2,8 +2,8 @@ import { StrokeBuilder } from '../../stroke/stroke-builder';
 import { Grid } from './grid-config';
 
 export class GridBuilder {
-  private _filter: (i: number) => boolean;
-  private strokeBuilder: StrokeBuilder;
+  private _filter: ((i: number) => boolean) | undefined;
+  private strokeBuilder: StrokeBuilder | undefined;
 
   /**
    * OPTIONAL. Determines whether or not to display grid lines. Must specify a function
@@ -33,32 +33,24 @@ export class GridBuilder {
       this.strokeBuilder = undefined;
       return this;
     }
-    this.initStrokeBuilder();
+    this.strokeBuilder = this.createStrokeBuilder();
     stroke(this.strokeBuilder);
     return this;
   }
 
-  private initStrokeBuilder(): void {
-    this.strokeBuilder = new StrokeBuilder().width(1).color('#cccccc');
+  private createStrokeBuilder(): StrokeBuilder {
+    return new StrokeBuilder().width(1).color('#cccccc');
   }
 
   /**
    * @internal
    * This function is for internal use only and should never be called by the user.
    */
-  _build(axis: 'x' | 'y', dimension: 'quantitative' | 'ordinal'): Grid {
-    this.validateBuilder();
-    return new Grid({
-      axis: axis,
+  _build(dimension: 'quantitative' | 'ordinal'): Grid {
+    return {
       filter: this.getFilterForDimension(dimension),
-      stroke: this.strokeBuilder._build(),
-    });
-  }
-
-  private validateBuilder(): void {
-    if (this.strokeBuilder === undefined) {
-      this.initStrokeBuilder();
-    }
+      stroke: (this.strokeBuilder ?? this.createStrokeBuilder())._build(),
+    };
   }
 
   private getFilterForDimension(

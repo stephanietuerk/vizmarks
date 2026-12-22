@@ -141,8 +141,10 @@ Vic.barsHorizontal({
 
 The set of properties that a user specifies for a Data Marks component, or for one of its data
 dimensions or layers, is referred to as a `spec`. Axes, quantitative rules, tooltips and charts
-derive nothing from data, so they do not have a spec. Their config classes instead `implement` an
-interface of `options`, whose properties should be `readonly` on the class.
+derive nothing from data, so they do not have a spec. An axis config is a single readonly interface
+that its builder returns as an object literal. The configs of quantitative rules, tooltips and
+charts are classes that _implement_ an interface of `options`, whose properties should be `readonly`
+on the class.
 
 For a config that is input to a Data Marks component, the user will provide, minimally, an array of
 data, and then a set of specifications for each data dimension of the visualization, each of which

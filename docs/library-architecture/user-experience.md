@@ -86,9 +86,10 @@ to draw the visualization and that are derived from the user's data. The resolve
 always be a readonly interface and never a class. The reasons for this design are described in
 [DataMarks](./data-marks-design.md).
 
-The configs of components that derive nothing from data, such as axes, are classes. These
-_implement_ an interface of options (`[component-name]-options.ts`), which plays the part of the
-spec.
+Components that derive nothing from data have no spec and no resolve function. An axis config is a
+single readonly interface that the builder returns as an object literal. The configs of quantitative
+rules, tooltips and charts are classes, which _implement_ an interface of options
+(`[component-name]-options.ts`) that plays the part of the spec.
 
 We allow the user to provide values for the spec in the builder class (`config/my-viz-builder.ts` /
 `VicMyVizConfigBuilder`). Each builder class that a user interacts with should have a `getConfig`

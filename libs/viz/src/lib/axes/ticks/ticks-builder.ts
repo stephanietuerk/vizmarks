@@ -1,26 +1,19 @@
-import { safeAssign } from 'vizmarks-app-kit';
 import { AxisTimeInterval } from 'd3';
 import { TickWrapBuilder } from './tick-wrap/tick-wrap-builder';
+import { TickFormat } from './format-tick';
 import { QuantitativeTicks, Ticks } from './ticks';
 
-export interface AxisSpecificTickBuilderOptions {
-  _sizeOuter: number;
-}
-
-export interface AxisSpecificQuantitativeTickBuilderOptions<
-  Tick,
-> extends AxisSpecificTickBuilderOptions {
-  _format: string | ((value: Tick) => string);
+/** The defaults that differ between ordinal and quantitative axes. */
+export interface AxisSpecificTickBuilderOptions<Tick> {
+  readonly _format: TickFormat<Tick>;
+  readonly _sizeOuter: number;
 }
 
 const DEFAULT = {
   _class: () => '',
-  _labelsDisplay: true,
   _labelsStroke: 'none',
   _labelsStrokeOpacity: 1,
   _labelsStrokeWidth: 3,
-  _marksDisplay: true,
-  _remove: false,
 };
 
 const QUANT_DEFAULT = {
@@ -28,23 +21,23 @@ const QUANT_DEFAULT = {
 };
 
 export class TicksBuilder<Tick> {
-  protected _class: (d: Tick) => string;
-  protected _fontSize: number;
-  protected _format: string | ((value: Tick) => string);
-  protected _labelsDisplay: boolean;
-  protected _rotate: number;
-  protected _labelsStroke: string;
-  protected _labelsStrokeOpacity: number;
-  protected _labelsStrokeWidth: number;
-  protected _marksDisplay: boolean;
-  protected _size: number;
-  protected _sizeInner: number;
-  protected _sizeOuter: number;
-  protected wrapBuilder: TickWrapBuilder;
+  protected _class: (d: Tick) => string = DEFAULT._class;
+  protected _fontSize: number | undefined;
+  protected _format: TickFormat<Tick> | undefined;
+  protected _labelsDisplay = true;
+  protected _rotate: number | undefined;
+  protected _labelsStroke = DEFAULT._labelsStroke;
+  protected _labelsStrokeOpacity = DEFAULT._labelsStrokeOpacity;
+  protected _labelsStrokeWidth = DEFAULT._labelsStrokeWidth;
+  protected _marksDisplay = true;
+  protected _size: number | undefined;
+  protected _sizeInner: number | undefined;
+  protected _sizeOuter: number | undefined;
+  protected wrapBuilder: TickWrapBuilder | undefined;
 
-  constructor(options: Partial<AxisSpecificTickBuilderOptions>) {
-    safeAssign(this, DEFAULT);
-    safeAssign(this, options);
+  constructor(options: Partial<AxisSpecificTickBuilderOptions<Tick>>) {
+    this._format = options._format;
+    this._sizeOuter = options._sizeOuter;
   }
 
   /**
@@ -254,7 +247,7 @@ export class TicksBuilder<Tick> {
    */
   wrap(wrap: (wrap: TickWrapBuilder) => void): this;
   wrap(wrap: null): this;
-  wrap(wrap: (wrap: TickWrapBuilder) => void | null): this {
+  wrap(wrap: ((wrap: TickWrapBuilder) => void) | null): this {
     if (wrap === null) {
       this.wrapBuilder = undefined;
       return this;
@@ -265,7 +258,7 @@ export class TicksBuilder<Tick> {
   }
 
   _build(dimension: 'x' | 'y'): Ticks<Tick> {
-    return new Ticks({
+    return {
       class: this._class,
       fontSize: this._fontSize,
       format: this._format,
@@ -279,22 +272,14 @@ export class TicksBuilder<Tick> {
       sizeInner: this._sizeInner,
       sizeOuter: this._sizeOuter,
       wrap: this.wrapBuilder?._build(dimension),
-    });
+    };
   }
 }
 
 export class QuantitativeTicksBuilder<Tick> extends TicksBuilder<Tick> {
-  private _count: number | AxisTimeInterval;
-  private _spacing: number;
-  private _values: Tick[];
-
-  constructor(
-    options: Partial<AxisSpecificQuantitativeTickBuilderOptions<Tick>>
-  ) {
-    super(options);
-    safeAssign(this, DEFAULT);
-    safeAssign(this, QUANT_DEFAULT);
-  }
+  private _count: number | AxisTimeInterval | undefined;
+  private _spacing = QUANT_DEFAULT._spacing;
+  private _values: Tick[] | undefined;
 
   /**
    * OPTIONAL. Approximately specifies the number of ticks for the axis.
@@ -348,7 +333,7 @@ export class QuantitativeTicksBuilder<Tick> extends TicksBuilder<Tick> {
   }
 
   override _build(dimension: 'x' | 'y'): QuantitativeTicks<Tick> {
-    return new QuantitativeTicks({
+    return {
       class: this._class,
       count: this._count,
       fontSize: this._fontSize,
@@ -365,6 +350,6 @@ export class QuantitativeTicksBuilder<Tick> extends TicksBuilder<Tick> {
       spacing: this._spacing,
       values: this._values,
       wrap: this.wrapBuilder?._build(dimension),
-    });
+    };
   }
 }

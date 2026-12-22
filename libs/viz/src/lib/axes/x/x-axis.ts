@@ -4,7 +4,8 @@ import { PositionScale } from '../../core/types/scale';
 import { ContinuousValue, DataValue } from '../../core/types/values';
 import { XyAxis } from '../base/xy-axis-base';
 import { Ticks } from '../ticks/ticks';
-import { XAxisConfig } from './x-axis-config';
+import { XyAxisConfig } from '../base/config/xy-axis-config';
+import { XAxisSide } from '../side/axis-side';
 
 export function xAxisMixin<
   Tick extends DataValue | ContinuousValue,
@@ -12,7 +13,9 @@ export function xAxisMixin<
   T extends AbstractConstructor<XyAxis<Tick, TicksConfig>>,
 >(Base: T) {
   abstract class Mixin extends Base {
-    override config: XAxisConfig<Tick, TicksConfig>;
+    override config: XyAxisConfig<Tick, XAxisSide> & {
+      readonly ticks: TicksConfig;
+    };
     translate: string;
 
     setTranslate(): void {

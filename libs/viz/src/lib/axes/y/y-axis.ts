@@ -4,7 +4,8 @@ import { PositionScale } from '../../core/types/scale';
 import { ContinuousValue, DataValue } from '../../core/types/values';
 import { XyAxis } from '../base/xy-axis-base';
 import { Ticks } from '../ticks/ticks';
-import { YAxisConfig } from './y-axis-config';
+import { XyAxisConfig } from '../base/config/xy-axis-config';
+import { YAxisSide } from '../side/axis-side';
 
 /**
  * A mixin that extends `XyAxis` with the functionality needed for a y-axis.
@@ -17,7 +18,9 @@ export function yAxisMixin<
   T extends AbstractConstructor<XyAxis<Tick, TicksConfig>>,
 >(Base: T) {
   abstract class Mixin extends Base {
-    override config: YAxisConfig<Tick, TicksConfig>;
+    override config: XyAxisConfig<Tick, YAxisSide> & {
+      readonly ticks: TicksConfig;
+    };
     translate: string;
 
     setAxisFunction(): void {
