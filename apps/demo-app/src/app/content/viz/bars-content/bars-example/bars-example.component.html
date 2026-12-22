@@ -11,12 +11,12 @@
     </mat-button-toggle-group>
     <vic-xy-chart [config]="vm.chartConfig">
       <ng-container svg-elements>
-        @if ((layoutProperties$ | async).orientation === 'horizontal') {
-          <svg:g vic-x-quantitative-axis [config]="vm.xAxisConfig" />
-          <svg:g vic-y-ordinal-axis [config]="vm.yAxisConfig" />
+        @if (vm.axes.orientation === 'horizontal') {
+          <svg:g vic-x-quantitative-axis [config]="vm.axes.x" />
+          <svg:g vic-y-ordinal-axis [config]="vm.axes.y" />
         } @else {
-          <svg:g vic-x-ordinal-axis [config]="vm.xAxisConfig" />
-          <svg:g vic-y-quantitative-axis [config]="vm.yAxisConfig" />
+          <svg:g vic-x-ordinal-axis [config]="vm.axes.x" />
+          <svg:g vic-y-quantitative-axis [config]="vm.axes.y" />
         }
         <svg:g
           vic-primary-marks-bars
