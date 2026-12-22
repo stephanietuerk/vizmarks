@@ -32,13 +32,23 @@ import {
   statesElectionDataPosNeg,
 } from '../../data/location-category-data';
 
+/** The axes that match the orientation of the bars. */
+type BarsAxes =
+  | {
+      orientation: 'horizontal';
+      x: VicXQuantitativeAxisConfig<number>;
+      y: VicYOrdinalAxisConfig<string>;
+    }
+  | {
+      orientation: 'vertical';
+      x: VicXOrdinalAxisConfig<string>;
+      y: VicYQuantitativeAxisConfig<number>;
+    };
+
 interface ViewModel {
   chartConfig: ChartConfig;
   dataConfig: BarsConfig<LocationCategoryDatum, string>;
-  ordinalAxisConfig:
-    VicXOrdinalAxisConfig<string> | VicYOrdinalAxisConfig<string>;
-  quantitativeAxisConfig:
-    VicXQuantitativeAxisConfig<number> | VicYQuantitativeAxisConfig<number>;
+  axes: BarsAxes;
 }
 
 @Component({
@@ -89,10 +99,7 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
   }
 
   getViewModel(): void {
-    let ordinalAxisConfig:
-      VicXOrdinalAxisConfig<string> | VicYOrdinalAxisConfig<string>;
-    let quantitativeAxisConfig:
-      VicXQuantitativeAxisConfig<number> | VicYQuantitativeAxisConfig<number>;
+    let axes: BarsAxes;
 
     const chartConfig = this.chart
       .margin(this.margin)
@@ -108,9 +115,7 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
           ticks.wrap((wrap) => wrap.width(120))
         );
       }
-      ordinalAxisConfig = this.yOrdinalAxis.getConfig();
-
-      quantitativeAxisConfig = this.xQuantitativeAxis
+      const x = this.xQuantitativeAxis
         .ticks((ticks) =>
           ticks.format(this.usePosNegData ? '.1%' : '.0%').count(5)
         )
@@ -118,6 +123,7 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
           label.text('Percentage of Population').offset({ y: 12 })
         )
         .getConfig();
+      axes = { orientation: 'horizontal', x, y: this.yOrdinalAxis.getConfig() };
     } else {
       this.xOrdinalAxis.ticks((ticks) => ticks.marksDisplay(false));
       if (!this.useLongLabelsAndWrap) {
@@ -129,13 +135,13 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
           ticks.wrap((wrap) => wrap.width(100))
         );
       }
-      ordinalAxisConfig = this.xOrdinalAxis.getConfig();
-      quantitativeAxisConfig = this.yQuantitativeAxis
+      const y = this.yQuantitativeAxis
         .ticks((ticks) =>
           ticks.format(this.usePosNegData ? '.1%' : '.0%').count(5)
         )
         .label((label) => label.text('Percentage of Population'))
         .getConfig();
+      axes = { orientation: 'vertical', x: this.xOrdinalAxis.getConfig(), y };
     }
 
     let chartData = this.usePosNegData
@@ -201,8 +207,7 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
     this.vm = {
       chartConfig,
       dataConfig,
-      ordinalAxisConfig,
-      quantitativeAxisConfig,
+      axes,
     };
   }
 

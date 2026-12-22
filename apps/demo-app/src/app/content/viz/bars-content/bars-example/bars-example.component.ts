@@ -39,13 +39,23 @@ import { DataService } from 'apps/demo-app/src/app/core/services/data.service';
 import { format } from 'd3';
 import { BehaviorSubject, combineLatest, filter, map, Observable } from 'rxjs';
 
+/** The axes that match the orientation of the bars. */
+type BarsAxes =
+  | {
+      orientation: 'horizontal';
+      x: VicXQuantitativeAxisConfig<number>;
+      y: VicYOrdinalAxisConfig<string>;
+    }
+  | {
+      orientation: 'vertical';
+      x: VicXOrdinalAxisConfig<string>;
+      y: VicYQuantitativeAxisConfig<number>;
+    };
+
 interface ViewModel {
   chartConfig: ChartConfig;
   dataConfig: BarsConfig<MetroUnemploymentDatum, string>;
-  xAxisConfig:
-    VicXOrdinalAxisConfig<string> | VicXQuantitativeAxisConfig<number>;
-  yAxisConfig:
-    VicYOrdinalAxisConfig<string> | VicYQuantitativeAxisConfig<number>;
+  axes: BarsAxes;
 }
 
 enum Orientation {
@@ -144,23 +154,27 @@ export class BarsExampleComponent implements OnInit {
       .scalingStrategy('responsive-width')
       .getConfig();
 
-    const xAxisConfig =
+    const axes: BarsAxes =
       layout.orientation === Orientation.horizontal
-        ? this.xQuantitativeAxis
-            .side('top')
-            .ticks((ticks) => ticks.format('.0f'))
-            .getConfig()
-        : this.xOrdinalAxis
-            .ticks((ticks) => ticks.marksDisplay(false).rotate(30))
-            .getConfig();
-    const yAxisConfig =
-      layout.orientation === Orientation.horizontal
-        ? this.yOrdinalAxis
-            .ticks((ticks) => ticks.marksDisplay(false))
-            .getConfig()
-        : this.yQuantitativeAxis
-            .ticks((ticks) => ticks.format('.0f'))
-            .getConfig();
+        ? {
+            orientation: 'horizontal',
+            x: this.xQuantitativeAxis
+              .side('top')
+              .ticks((ticks) => ticks.format('.0f'))
+              .getConfig(),
+            y: this.yOrdinalAxis
+              .ticks((ticks) => ticks.marksDisplay(false))
+              .getConfig(),
+          }
+        : {
+            orientation: 'vertical',
+            x: this.xOrdinalAxis
+              .ticks((ticks) => ticks.marksDisplay(false).rotate(30))
+              .getConfig(),
+            y: this.yQuantitativeAxis
+              .ticks((ticks) => ticks.format('.0f'))
+              .getConfig(),
+          };
 
     const dataConfig = this.bars
       .data(filteredData)
@@ -198,8 +212,7 @@ export class BarsExampleComponent implements OnInit {
     return {
       chartConfig,
       dataConfig,
-      xAxisConfig,
-      yAxisConfig,
+      axes,
     };
   }
 

@@ -1,4 +1,3 @@
-export * from './common-behaviors/constructor';
 export * from './pipes/resize-chart-height.pipe';
 export * from './types/layout';
 export * from './types/scale';
