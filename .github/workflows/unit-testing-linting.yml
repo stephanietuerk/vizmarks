@@ -89,6 +89,12 @@ jobs:
   cypress-test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each group is a set of spec folders, defined in
+        # scripts/cypress-spec-groups.mjs. List every group here.
+        group: [geographies-misc, bars-dots, lines-axes]
 
     steps:
       - name: Checkout
@@ -102,6 +108,13 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
+      - name: Check that every spec is in exactly one group
+        id: specs
+        run: |
+          specs=$(node scripts/cypress-spec-groups.mjs "${{ matrix.group }}" "${{ strategy.job-total }}")
+          echo "Specs for ${{ matrix.group }}: $specs"
+          echo "specs=$specs" >> "$GITHUB_OUTPUT"
+
       - name: Install Dependencies
         run: |
           npm --version
@@ -111,7 +124,7 @@ jobs:
         uses: nrwl/nx-set-shas@v5
 
       - name: Run cypress component tests
-        run: npx nx affected -t component-test --parallel=false --verbose --output-style=stream
+        run: npx nx affected -t component-test --parallel=false --verbose --output-style=stream --spec="${{ steps.specs.outputs.specs }}"
 
   build:
     runs-on: ubuntu-latest
