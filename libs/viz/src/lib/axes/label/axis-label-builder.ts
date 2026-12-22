@@ -1,26 +1,17 @@
-import { safeAssign } from 'vizmarks-app-kit';
+import { SvgTextWrap } from '../../svg-text-wrap/svg-text-wrap';
 import { SvgTextWrapBuilder } from '../../svg-text-wrap/svg-text-wrap-builder';
 import { AxisLabel } from './axis-label';
 
 const DEFAULT = {
   _offset: { x: 0, y: 0 },
-  _position: 'middle',
 };
 
 export class AxisLabelBuilder {
-  protected _anchor: 'start' | 'middle' | 'end';
-  protected _offset: {
-    x: number;
-    y: number;
-  };
-  protected _position: 'start' | 'middle' | 'end';
-  protected _text: string;
-  protected textWrapBuilder: SvgTextWrapBuilder;
-  protected textWrapFunction: (wrap: SvgTextWrapBuilder) => void;
-
-  constructor() {
-    safeAssign(this, DEFAULT);
-  }
+  protected _anchor: 'start' | 'middle' | 'end' | undefined;
+  protected _offset = DEFAULT._offset;
+  protected _position: 'start' | 'middle' | 'end' = 'middle';
+  protected _text: string | undefined;
+  protected textWrapFunction: ((wrap: SvgTextWrapBuilder) => void) | undefined;
 
   /**
    * OPTIONAL. The [text-anchor](https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/text-anchor) for the axis label.
@@ -103,25 +94,26 @@ export class AxisLabelBuilder {
    * @internal Not meant to be called by consumers of the library.
    */
   _build(dimension: 'x' | 'y'): AxisLabel {
-    if (this.textWrapFunction) this.createTextWrapBuilder(dimension);
-    return new AxisLabel({
+    return {
       anchor: this.getAnchorForDimension(dimension),
       position: this._position,
       offset: this._offset,
       text: this._text,
-      wrap: this.textWrapBuilder?.build(),
-    });
+      wrap: this.buildTextWrap(dimension),
+    };
   }
 
-  private createTextWrapBuilder(dimension: 'x' | 'y'): void {
-    this.textWrapBuilder = new SvgTextWrapBuilder();
+  private buildTextWrap(dimension: 'x' | 'y'): SvgTextWrap | undefined {
+    if (!this.textWrapFunction) return undefined;
+    const builder = new SvgTextWrapBuilder();
     const isRotatedYLabel = dimension === 'y' && this._position === 'middle';
     // set defaults but let user override setting defaults before calling wrap function
     if (isRotatedYLabel) {
-      this.textWrapBuilder.maintainXPosition(false);
-      this.textWrapBuilder.maintainYPosition(true);
+      builder.maintainXPosition(false);
+      builder.maintainYPosition(true);
     }
-    this.textWrapFunction(this.textWrapBuilder);
+    this.textWrapFunction(builder);
+    return builder.build();
   }
 
   private getAnchorForDimension(

@@ -1,35 +1,25 @@
 import { DataValue } from '../../../core/types/values';
-import { AuxMarksConfig } from '../../../marks';
 import { AxisBaseline } from '../../baseline/axis-baseline';
 import { Grid } from '../../grid/grid-config';
 import { AxisLabel } from '../../label/axis-label';
+import { AxisSide } from '../../side/axis-side';
 import { Ticks } from '../../ticks/ticks';
-import { XyAxisBaseOptions } from './xy-axis-options';
+import { AxisKind } from '../scale-mismatch';
 
-export abstract class XyAxisConfig<
+/**
+ * What the user asked for, as made by an axis config builder. Axes derive nothing from data, so
+ *  unlike the config of a primary mark it has no resolved half.
+ */
+export interface XyAxisConfig<
   Tick extends DataValue,
-  TicksConfig extends Ticks<Tick>,
->
-  extends AuxMarksConfig
-  implements XyAxisBaseOptions
-{
-  baseline: AxisBaseline;
-  grid: Grid;
-  label: AxisLabel;
-  ticks: TicksConfig;
-
-  abstract getNumTicksBySpacing(
-    spacing: number,
-    dimensions: {
-      height: number;
-      width: number;
-    }
-  ): number;
-
-  getValidatedNumTicks(numTicks: number): number {
-    if (numTicks < 1) {
-      return 1;
-    }
-    return Math.floor(numTicks);
-  }
+  Side extends AxisSide = AxisSide,
+> {
+  readonly kind: AxisKind;
+  readonly side: Side;
+  readonly marksClass: string;
+  readonly mixBlendMode: string;
+  readonly baseline: AxisBaseline;
+  readonly grid: Grid | undefined;
+  readonly label: AxisLabel | undefined;
+  readonly ticks: Ticks<Tick>;
 }

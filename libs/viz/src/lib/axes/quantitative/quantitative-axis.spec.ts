@@ -17,6 +17,7 @@ import {
 import { ContinuousValue } from '../../core/types/values';
 import { QuantitativeAxisStub } from '../../testing/stubs/quantitative-axis.stub';
 import { VicXQuantitativeAxisConfigBuilder } from '../x-quantitative/x-quantitative-axis-builder';
+import { VicYQuantitativeAxisConfigBuilder } from '../y-quantitative-axis/y-quantitative-axis-builder';
 
 describe('the QuantitativeAxis mixin', () => {
   let abstractClass: QuantitativeAxisStub<ContinuousValue>;
@@ -315,17 +316,15 @@ describe('the QuantitativeAxis mixin', () => {
         .getConfig();
       expect((abstractClass as any).getNumTicks()).toEqual(17);
     });
-    it('returns the result from getSuggestedNumTicksFromChartDimension if config.numTicks does not exist', () => {
+    it('divides the configured width by the tick spacing for an x axis if config.numTicks does not exist', () => {
       abstractClass.config =
         new VicXQuantitativeAxisConfigBuilder().getConfig();
-      spyOn(abstractClass.config, 'getNumTicksBySpacing').and.returnValue(22);
-      expect((abstractClass as any).getNumTicks()).toEqual(22);
-      expect(
-        abstractClass.config.getNumTicksBySpacing
-      ).toHaveBeenCalledOnceWith(abstractClass.config.ticks.spacing, {
-        height: 250,
-        width: 500,
-      });
+      expect((abstractClass as any).getNumTicks()).toEqual(12);
+    });
+    it('divides the configured height by the tick spacing for a y axis if config.numTicks does not exist', () => {
+      abstractClass.config =
+        new VicYQuantitativeAxisConfigBuilder().getConfig();
+      expect((abstractClass as any).getNumTicks()).toEqual(6);
     });
   });
 

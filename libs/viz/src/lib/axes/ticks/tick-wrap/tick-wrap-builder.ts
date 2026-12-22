@@ -1,23 +1,16 @@
-import { safeAssign } from 'vizmarks-app-kit';
 import { TickWrap } from './tick-wrap';
 
 const DEFAULT = {
-  _wrapWidth: 'bandwidth',
   _lineHeight: 1.1,
 };
 
 export class TickWrapBuilder {
-  _width:
-    'bandwidth' | number | ((chartWidth: number, numOfTicks: number) => number);
-  _maintainXPosition: boolean;
-  _maintainYPosition: boolean;
-  _lineHeight: number;
-  _breakOnChars: string[];
-  _spaceAroundBreakChars: boolean;
-
-  constructor() {
-    safeAssign(this, DEFAULT);
-  }
+  private _width: TickWrap['width'];
+  private _maintainXPosition: boolean | undefined;
+  private _maintainYPosition: boolean | undefined;
+  private _lineHeight = DEFAULT._lineHeight;
+  private _breakOnChars: string[] = [];
+  private _spaceAroundBreakChars = false;
 
   /**
    * OPTIONAL. Sets the characters to break on when wrapping text.
@@ -37,7 +30,7 @@ export class TickWrapBuilder {
    */
   lineHeight(value: number | null) {
     if (value === null) {
-      this._lineHeight = undefined;
+      this._lineHeight = DEFAULT._lineHeight;
       return this;
     }
     this._lineHeight = value;
@@ -111,29 +104,13 @@ export class TickWrapBuilder {
    * @internal Not meant to be called by consumers of the library.
    */
   _build(dimension: 'x' | 'y'): TickWrap {
-    this.validate(dimension);
-    return new TickWrap({
+    return {
       width: this._width,
-      maintainXPosition: this._maintainXPosition,
-      maintainYPosition: this._maintainYPosition,
+      maintainXPosition: this._maintainXPosition ?? dimension === 'y',
+      maintainYPosition: this._maintainYPosition ?? dimension === 'y',
       lineHeight: this._lineHeight,
       breakOnChars: this._breakOnChars,
       spaceAroundBreakChars: this._spaceAroundBreakChars,
-    });
-  }
-
-  private validate(dimension: 'x' | 'y'): void {
-    this._maintainXPosition =
-      this._maintainXPosition === undefined
-        ? dimension === 'y'
-          ? true
-          : false
-        : this._maintainXPosition;
-    this._maintainYPosition =
-      this._maintainYPosition === undefined
-        ? dimension === 'x'
-          ? false
-          : true
-        : this._maintainYPosition;
+    };
   }
 }

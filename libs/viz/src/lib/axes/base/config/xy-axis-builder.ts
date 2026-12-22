@@ -3,13 +3,23 @@ import { AxisBaselineBuilder } from '../../baseline/axis-baseline-builder';
 import { GridBuilder } from '../../grid/grid-builder';
 import { AxisLabelBuilder } from '../../label/axis-label-builder';
 
-export abstract class XyAxisBaseBuilder extends VicAuxMarksBuilder<void> {
-  protected _axis: 'x' | 'y';
-  protected _dimension: 'ordinal' | 'quantitative';
+/**
+ * A base builder for the configs of all axes.
+ *
+ * For internal library use only.
+ */
+export abstract class XyAxisBaseBuilder<
+  TTicksBuilder,
+> extends VicAuxMarksBuilder<void> {
   protected baselineBuilder: AxisBaselineBuilder = new AxisBaselineBuilder();
-  protected gridBuilder: GridBuilder;
-  protected labelBuilder: AxisLabelBuilder;
-  protected marksClass: string;
+  protected gridBuilder: GridBuilder | undefined;
+  protected labelBuilder: AxisLabelBuilder | undefined;
+  protected ticksBuilder: TTicksBuilder;
+
+  constructor(private readonly createTicksBuilder: () => TTicksBuilder) {
+    super();
+    this.ticksBuilder = createTicksBuilder();
+  }
 
   /**
    * OPTIONAL. Specifies the configuration for the axis baseline. The baseline is the line that typically runs along the edge of the chart, from which tick marks and labels are drawn.
@@ -20,7 +30,7 @@ export abstract class XyAxisBaseBuilder extends VicAuxMarksBuilder<void> {
    */
   baseline(baseline: (baseline: AxisBaselineBuilder) => void): this;
   baseline(baseline: null): this;
-  baseline(baseline: (baseline: AxisBaselineBuilder) => void): this {
+  baseline(baseline: ((baseline: AxisBaselineBuilder) => void) | null): this {
     this.baselineBuilder = new AxisBaselineBuilder();
     if (baseline === null) {
       return this;
@@ -63,6 +73,19 @@ export abstract class XyAxisBaseBuilder extends VicAuxMarksBuilder<void> {
     }
     this.labelBuilder = new AxisLabelBuilder();
     label(this.labelBuilder);
+    return this;
+  }
+
+  /**
+   * OPTIONAL. Specifies properties for axis ticks.
+   *
+   * @param ticks - A function that specifies properties for axis ticks, or `null` to restore the defaults.
+   */
+  ticks(ticks: (ticks: TTicksBuilder) => void): this;
+  ticks(ticks: null): this;
+  ticks(ticks: ((ticks: TTicksBuilder) => void) | null): this {
+    this.ticksBuilder = this.createTicksBuilder();
+    ticks?.(this.ticksBuilder);
     return this;
   }
 }

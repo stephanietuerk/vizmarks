@@ -11,6 +11,7 @@ import { getBandwidth, PositionScale } from '../../core';
 import { ContinuousValue, DataValue } from '../../core/types/values';
 import { XyAuxMarks } from '../../marks';
 import { SvgTextWrap } from '../../svg-text-wrap/svg-text-wrap';
+import { getAxisPlacement } from '../side/axis-side';
 import { Ticks } from '../ticks/ticks';
 import { XyAxisConfig } from './config/xy-axis-config';
 
@@ -39,7 +40,10 @@ type AxisFunction<Tick extends DataValue> = (
 export abstract class XyAxis<
   Tick extends DataValue | ContinuousValue,
   TicksConfig extends Ticks<Tick>,
-> extends XyAuxMarks<unknown, XyAxisConfig<Tick, TicksConfig>> {
+> extends XyAuxMarks<
+  unknown,
+  XyAxisConfig<Tick> & { readonly ticks: TicksConfig }
+> {
   axis: Axis<Tick>;
   axisFunction: AxisFunction<Tick>;
   axisGroup: AxisGroupSelection;
@@ -348,7 +352,7 @@ export abstract class XyAxis<
 
   getGridLineLength(): number {
     const gridLineScale: PositionScale<DataValue> =
-      this.config.grid.axis === 'x' ? this.scales.y : this.scales.x;
+      this.scales[getAxisPlacement(this.config.side).crossDimension];
     return -1 * Math.abs(gridLineScale.range()[1] - gridLineScale.range()[0]);
   }
 

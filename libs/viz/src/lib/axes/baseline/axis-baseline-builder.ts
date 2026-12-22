@@ -1,4 +1,3 @@
-import { safeAssign } from 'vizmarks-app-kit';
 import { AxisBaseline } from './axis-baseline';
 
 const DEFAULT = {
@@ -9,15 +8,8 @@ const DEFAULT = {
 };
 
 export class AxisBaselineBuilder {
-  private _display: boolean;
-  private _zeroBaseline: {
-    display: boolean;
-    dasharray: string;
-  };
-
-  constructor() {
-    safeAssign(this, DEFAULT);
-  }
+  private _display: boolean | undefined;
+  private _zeroBaseline = DEFAULT._zeroBaseline;
 
   /**
    * OPTIONAL. Determines whether the axis baseline will be displayed.
@@ -68,9 +60,9 @@ export class AxisBaselineBuilder {
     if (this._display === undefined) {
       this._display = dimension === 'ordinal' ? false : true;
     }
-    return new AxisBaseline({
+    return {
       display: this._display,
       zeroBaseline: this._zeroBaseline,
-    });
+    };
   }
 }
