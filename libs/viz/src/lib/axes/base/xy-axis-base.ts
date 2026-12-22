@@ -11,6 +11,7 @@ import { getBandwidth, PositionScale } from '../../core/types/scale';
 import { DataValue } from '../../core/types/values';
 import { XyAuxMarks } from '../../marks/xy-marks/xy-aux-marks/xy-aux-marks';
 import { SvgTextWrap } from '../../svg-text-wrap/svg-text-wrap';
+import { AXIS_CLASS } from '../axis-classes';
 import { Grid } from '../grid/grid-config';
 import { drawAxisLabel } from '../label/draw-axis-label';
 import {
@@ -127,7 +128,7 @@ export abstract class XyAxis<
   }
 
   private drawAxis(draw: AxisDraw<Tick>, isFirstDraw: boolean): void {
-    const group = (this.axisGroup ??= this.appendGroup('vic-axis-group'));
+    const group = (this.axisGroup ??= this.appendGroup(AXIS_CLASS.axisGroup));
 
     // Remove domain to avoid odd baseline/zero-axis positioning during transitions
     group.select('.domain').remove();
@@ -250,7 +251,7 @@ export abstract class XyAxis<
       this.gridGroup = undefined;
       return;
     }
-    const group = (this.gridGroup ??= this.appendGroup('vic-grid-group'));
+    const group = (this.gridGroup ??= this.appendGroup(AXIS_CLASS.gridGroup));
     this.drawGridLines(group, axis, grid);
     group.selectAll('text').remove();
     group.selectAll('.domain').remove();
@@ -264,7 +265,7 @@ export abstract class XyAxis<
     this.getTransition(group, this.getTransitionDuration())
       .call(axis.tickSizeInner(this.getGridLineLength()))
       .selectAll('.tick')
-      .attr('class', 'tick vic-grid-line')
+      .attr('class', `tick ${AXIS_CLASS.gridLine}`)
       .style('display', (_, i) => (filter(i) ? null : 'none'))
       .select('line')
       .attr('stroke', stroke.color ?? null)

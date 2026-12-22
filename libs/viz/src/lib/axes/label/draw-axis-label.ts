@@ -1,10 +1,9 @@
 import { Selection } from 'd3';
 import { PositionScale } from '../../core/types/scale';
 import { ElementSpacing } from '../../core/types/layout';
+import { AXIS_CLASS } from '../axis-classes';
 import { AxisSide } from '../side/axis-side';
 import { AxisLabel } from './axis-label';
-
-const LABEL_CLASS = 'vic-axis-label';
 
 type AxisGroup = Selection<SVGGElement, unknown, null, undefined>;
 type LabelSelection = Selection<SVGTextElement, unknown, null, undefined>;
@@ -130,8 +129,8 @@ function drawRotatedYAxisLabel<Tick>({
 }
 
 function selectOrAppendLabel(group: AxisGroup): LabelSelection {
-  const label = group.select<SVGTextElement>(`.${LABEL_CLASS}`);
+  const label = group.select<SVGTextElement>(`.${AXIS_CLASS.label}`);
   return label.empty()
-    ? group.append('text').attr('class', LABEL_CLASS)
+    ? group.append('text').attr('class', AXIS_CLASS.label)
     : label;
 }
