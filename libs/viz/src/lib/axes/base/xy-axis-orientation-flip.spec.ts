@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,6 +18,7 @@ import {
   VicYQuantitativeAxisConfigBuilder,
   XQuantitativeAxisComponent,
   XyAxis,
+  XyChartScales,
 } from 'vizmarks';
 import { By } from '@angular/platform-browser';
 import { config as rxjsConfig } from 'rxjs';
@@ -215,7 +217,7 @@ describe('flipping the orientation of a bar chart that has axes', () => {
     beforeEach(async () => {
       fixture = TestBed.createComponent(AxesAfterMarksComponent);
       await detectChanges(fixture);
-      drawAxis = spyOn(XyAxis.prototype, 'drawAxis').and.callThrough();
+      drawAxis = spyOn<any>(XyAxis.prototype, 'drawAxis').and.callThrough();
     });
 
     it('throws once per axis, after render, and does not draw the mismatched scales', async () => {
@@ -250,12 +252,15 @@ describe('flipping the orientation of a bar chart that has axes', () => {
 
     describe('and an axis receives a mismatched scale directly', () => {
       let axis: XQuantitativeAxisComponent;
+      let matchingScales: XyChartScales;
 
       beforeEach(() => {
         axis = fixture.debugElement.query(
           By.directive(XQuantitativeAxisComponent)
         ).componentInstance;
-        axis.updateScale(axis.scales.y, 'x');
+        matchingScales = axis.scales;
+        axis.scales = { ...matchingScales, x: matchingScales.y };
+        axis.drawMarks();
         expect(errors).toEqual([]);
       });
 
@@ -265,7 +270,8 @@ describe('flipping the orientation of a bar chart that has axes', () => {
       });
 
       it('does not throw if a matching scale arrives before the render', async () => {
-        axis.updateScale(axis.scales.x, 'x');
+        axis.scales = matchingScales;
+        axis.drawMarks();
         await detectChanges(fixture);
         expect(errors).toEqual([]);
       });
