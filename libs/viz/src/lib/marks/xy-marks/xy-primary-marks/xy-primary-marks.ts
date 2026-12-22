@@ -67,6 +67,7 @@ export abstract class VicXyPrimaryMarks<Datum, TPrimaryMarksConfig>
       .subscribe((scales): void => {
         this.scales.x = scales.x;
         this.scales.y = scales.y;
+        this.scales.kinds = scales.kinds;
         this.scales.useTransition = scales.useTransition;
         if (this.scalesFitConfig()) {
           this.drawMarks();

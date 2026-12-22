@@ -7,6 +7,7 @@ describe('XyChartScalesService', () => {
   let service: XyChartScalesService;
   const x = (() => 'x') as any;
   const y = (() => 'y') as any;
+  const kinds: XyChartScales['kinds'] = { x: 'ordinal', y: 'number' };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -37,11 +38,34 @@ describe('XyChartScalesService', () => {
     expect(service.scales()).toBe(values[2]);
   });
 
+  it('keeps the kinds when an update does not set them', () => {
+    service.updateScales({ x, y, kinds, useTransition: false });
+    service.updateScales({ y: x, useTransition: true });
+    expect(service.scales()).toEqual({
+      x,
+      y: x,
+      kinds,
+      useTransition: true,
+    });
+  });
+
+  it('replaces the kinds when an update sets them', () => {
+    service.updateScales({ x, y, kinds, useTransition: false });
+    const swapped: XyChartScales['kinds'] = { x: 'number', y: 'ordinal' };
+    service.updateScales({ x: y, y: x, kinds: swapped });
+    expect(service.scales()).toEqual({
+      x: y,
+      y: x,
+      kinds: swapped,
+      useTransition: false,
+    });
+  });
+
   it('emits the current scales synchronously to a late subscriber', () => {
-    service.updateScales({ x, y, useTransition: false });
+    service.updateScales({ x, y, kinds, useTransition: false });
     const values: XyChartScales[] = [];
     service.scales$.subscribe((s) => values.push(s));
-    expect(values).toEqual([{ x, y, useTransition: false }]);
+    expect(values).toEqual([{ x, y, kinds, useTransition: false }]);
   });
 
   it('emits again when an update does not change any value', () => {

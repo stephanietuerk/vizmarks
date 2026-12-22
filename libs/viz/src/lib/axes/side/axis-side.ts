@@ -1,5 +1,5 @@
 import { Axis, axisBottom, axisLeft, axisRight, axisTop } from 'd3';
-import { hasBandwidth, PositionScale } from '../../core/types/scale';
+import { PositionScale, PositionScaleKind } from '../../core/types/scale';
 import { DataValue } from '../../core/types/values';
 
 export type XAxisSide = 'top' | 'bottom';
@@ -8,10 +8,17 @@ export type YAxisSide = 'left' | 'right';
 /** The side of the chart that an axis is drawn on. Also says whether it is an x or a y axis. */
 export type AxisSide = XAxisSide | YAxisSide;
 
-/** The x and y scales of a chart, from which an axis needs only the position of zero and the ranges. */
+/**
+ * The x and y scales of a chart and their kinds, from which an axis needs only the ranges, the
+ *  position of zero and whether a scale holds numbers.
+ */
 interface PositionScales {
   readonly x: PositionScale<DataValue>;
   readonly y: PositionScale<DataValue>;
+  readonly kinds: {
+    readonly x: PositionScaleKind;
+    readonly y: PositionScaleKind;
+  };
 }
 
 /** Everything about drawing an axis that depends only on its side. */
@@ -72,15 +79,17 @@ export function getAxisTranslate(
 
 /**
  * Returns the SVG transform that moves an axis line from its side of the chart to zero on the
- *  other axis, or null if the other axis does not have values on both sides of zero.
+ *  other axis, or null if the other axis does not have numbers on both sides of zero.
  */
 export function getZeroBaselineTranslate(
   side: AxisSide,
   scales: PositionScales
 ): string | null {
   const { crossDimension, crossRangeIndex } = PLACEMENTS[side];
+  // An ordinal scale has no position for zero, and zero on a date scale is 1 January 1970.
+  if (scales.kinds[crossDimension] !== 'number') return null;
   const crossScale = scales[crossDimension];
-  if (!hasValuesOnBothSidesOfZero(crossScale)) return null;
+  if (!hasNumbersOnBothSidesOfZero(crossScale)) return null;
   const zero = crossScale(0);
   if (zero === undefined) return null;
   return translateAlong(
@@ -95,10 +104,8 @@ function translateAlong(dimension: 'x' | 'y', distance: number): string {
     : `translate(0, ${distance})`;
 }
 
-function hasValuesOnBothSidesOfZero(scale: PositionScale<DataValue>): boolean {
+function hasNumbersOnBothSidesOfZero(scale: PositionScale<DataValue>): boolean {
   const domain = scale.domain();
-  // An ordinal scale has no position for zero, and zero on a date scale is 1 January 1970.
-  if (hasBandwidth(scale) || domain[0] instanceof Date) return false;
   if (domain.length > 2) return false;
   return Number(domain[0]) < 0 && Number(domain[1]) > 0;
 }

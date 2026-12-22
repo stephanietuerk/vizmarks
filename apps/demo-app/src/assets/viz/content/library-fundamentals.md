@@ -44,6 +44,12 @@ export class MyCustomComponent {
 }
 ```
 
+Alongside `x` and `y`, the scales hold `kinds`, which says whether each scale positions ordinal
+values, numbers or dates. The primary marks set the kinds from their dimensions, so you can read
+`kinds.x` instead of inspecting the x scale. If you write your own primary marks for an
+`XyChartComponent`, they must set `kinds` in the same call to `updateScales` as the scales; axes
+throw an error if the scales arrive without kinds.
+
 The library provides users with abstract `XyAuxMarks` and `VicMapAuxMarks` classes that will
 automatically subscribe to the chart's scales and call an abstract `drawMarks` method when the
 scales update. Users can extend these classes to create their own components, and the library also

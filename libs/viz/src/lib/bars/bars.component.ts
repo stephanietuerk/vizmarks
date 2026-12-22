@@ -99,6 +99,7 @@ export class BarsComponent<
   > = {
     x: undefined,
     y: undefined,
+    kinds: undefined,
     useTransition: undefined,
   };
   /** Set at the start of every draw, because it depends on the bandwidth of the ordinal scale. */
@@ -127,15 +128,12 @@ export class BarsComponent<
   }
 
   setChartScalesFromRanges(useTransition: boolean): void {
-    const x = this.config[this.config.dimensions.x].scaleForRange(
-      this.ranges.x
-    );
-    const y = this.config[this.config.dimensions.y].scaleForRange(
-      this.ranges.y
-    );
+    const xDimension = this.config[this.config.dimensions.x];
+    const yDimension = this.config[this.config.dimensions.y];
     this.chartScales.updateScales({
-      x,
-      y,
+      x: xDimension.scaleForRange(this.ranges.x),
+      y: yDimension.scaleForRange(this.ranges.y),
+      kinds: { x: xDimension.kind, y: yDimension.kind },
       useTransition,
     });
   }

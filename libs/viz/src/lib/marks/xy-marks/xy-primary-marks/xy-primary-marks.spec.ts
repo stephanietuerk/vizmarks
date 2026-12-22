@@ -121,6 +121,7 @@ describe('XyPrimaryMarks abstract class', () => {
         abstractClass.scales = {
           x: undefined as any,
           y: undefined as any,
+          kinds: undefined as any,
           useTransition: undefined as any,
         };
       });
@@ -129,11 +130,13 @@ describe('XyPrimaryMarks abstract class', () => {
         TestBed.inject(XyChartScalesService).updateScales({
           x: 'test x' as any,
           y: 'test y' as any,
+          kinds: { x: 'ordinal', y: 'number' },
           useTransition: true,
         });
         expect(abstractClass.scales).toEqual({
           x: 'test x' as any,
           y: 'test y' as any,
+          kinds: { x: 'ordinal', y: 'number' },
           useTransition: true,
         });
       });
@@ -155,6 +158,7 @@ describe('XyPrimaryMarks abstract class', () => {
         abstractClass.scales = {
           x: undefined as any,
           y: undefined as any,
+          kinds: undefined as any,
           useTransition: undefined as any,
         };
         spyOn(abstractClass as any, 'scalesFitConfig').and.callFake(

@@ -56,8 +56,8 @@ instances. Components projected into a chart inject these services, not the char
 
 - `ChartLayoutService` holds the ranges, margin, configured width and height, transition duration,
   and the chart's SVG element.
-- `XyChartScalesService` holds the x and y scales of an XY chart. In a map chart,
-  `MapChartScalesService` holds the attribute data scale and config in the same way.
+- `XyChartScalesService` holds the x and y scales of an XY chart and the `kind` of each. In a map
+  chart, `MapChartScalesService` holds the attribute data scale and config in the same way.
 
 Both services expose their state as signals, and there are two ways to consume it.
 
@@ -238,6 +238,17 @@ A scale that returns a color or a radius does not depend on the size of the char
 when the config is resolved and is available as `scale` on the dimension. This includes the
 attribute data scale of a map, which the component passes to `MapChartScalesService` along with its
 dimension.
+
+In an XY chart, the component passes the `kind` of each position dimension (`'ordinal'`, `'number'`
+or `'date'`) to `XyChartScalesService` as `kinds`, in the same call to `updateScales` as the scales
+made from those dimensions. Components that show the scales, such as axes, read the kind there
+instead of inspecting the scale. Nothing else about a dimension, such as its format, goes to the
+axes: an axis's format and ticks are set in its own config.
+
+`updateScales` takes a partial update, and an update without `kinds` keeps the kinds already set.
+For this reason, an update that replaces a scale with one of another kind must also set `kinds`.
+Every XY primary marks component must publish `kinds` with its scales. If the scales arrive without
+them, an axis does not draw, and it throws an error after the next render.
 
 #### Skipping a draw when scales do not fit
 

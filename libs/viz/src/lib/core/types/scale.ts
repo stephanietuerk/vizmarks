@@ -14,6 +14,13 @@ export interface PositionScale<Domain> {
   bandwidth?: () => number;
 }
 
+/**
+ * The kind of values that a position scale holds: ordinal values on a band or point scale, or
+ *  numbers or dates on a continuous scale. The same as the `kind` of the chart position
+ *  dimension that the scale is made from.
+ */
+export type PositionScaleKind = 'ordinal' | 'number' | 'date';
+
 /** Whether a position scale is a band or point scale. */
 export function hasBandwidth<Domain>(scale: PositionScale<Domain>): boolean {
   return scale.bandwidth !== undefined;

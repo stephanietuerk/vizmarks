@@ -252,6 +252,34 @@ describe('LinesComponent in a chart', () => {
     });
   });
 
+  describe('the kinds published with the scales', () => {
+    it('are number for numeric x and y dimensions', () => {
+      const lines = getLines(
+        renderLines(getLinesBuilder([getRow(0, 5), getRow(10, 5)]).getConfig())
+      );
+      expect(lines['chartScales'].scales().kinds).toEqual({
+        x: 'number',
+        y: 'number',
+      });
+    });
+
+    it('are date for a date x dimension', () => {
+      const lines = getLines(
+        renderLines(
+          getLinesBuilder([getRow(0, 5), getRow(10, 5)])
+            .xDate((x) =>
+              x.valueAccessor((d) => new Date(Date.UTC(2000 + d.x, 0, 1)))
+            )
+            .getConfig()
+        )
+      );
+      expect(lines['chartScales'].scales().kinds).toEqual({
+        x: 'date',
+        y: 'number',
+      });
+    });
+  });
+
   describe('scales that do not fit the config', () => {
     it('skips the draw if either of the scales in the chart is a band scale', () => {
       const lines = getLines(

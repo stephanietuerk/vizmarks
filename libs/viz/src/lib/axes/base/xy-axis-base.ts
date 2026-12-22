@@ -9,6 +9,7 @@ import {
 import { Axis, select, Selection, Transition } from 'd3';
 import { getBandwidth, PositionScale } from '../../core/types/scale';
 import { DataValue } from '../../core/types/values';
+import { XyChartScales } from '../../charts/xy-chart/xy-chart-scales.service';
 import { XyAuxMarks } from '../../marks/xy-marks/xy-aux-marks/xy-aux-marks';
 import { SvgTextWrap } from '../../svg-text-wrap/svg-text-wrap';
 import { AXIS_CLASS } from '../axis-classes';
@@ -84,7 +85,8 @@ export abstract class XyAxis<
   }
 
   /**
-   * Returns the axis's scale, or null if its kind does not match the axis. In that case the axis
+   * Returns the axis's scale, or null if the kind that the marks published for it does not match
+   *  the axis, or if they published no kinds. In that case the axis
    *  does not draw, and throws after the next render if it still exists and has not received a
    *  matching scale.
    *
@@ -94,7 +96,13 @@ export abstract class XyAxis<
   private getMatchingScale(): PositionScale<Tick> | null {
     const { dimension } = getAxisPlacement(this.config.side);
     const scale: PositionScale<Tick> = this.scales[dimension];
-    const mismatch = getScaleMismatch(this.config.kind, dimension, scale);
+    // Undefined if a primary mark set the scales without kinds, which the type does not prevent.
+    const kinds: XyChartScales['kinds'] | undefined = this.scales.kinds;
+    const mismatch = getScaleMismatch(
+      this.config.kind,
+      dimension,
+      kinds?.[dimension]
+    );
     if (mismatch === null) {
       this.scaleMismatchReport?.destroy();
       this.scaleMismatchReport = undefined;

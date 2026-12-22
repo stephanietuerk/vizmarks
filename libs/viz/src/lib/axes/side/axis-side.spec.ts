@@ -9,6 +9,7 @@ import {
   scaleUtc,
 } from 'd3';
 import { XyChartScales } from '../../charts/xy-chart/xy-chart-scales.service';
+import { PositionScaleKind } from '../../core/types/scale';
 import { DataValue } from '../../core/types/values';
 import {
   AxisSide,
@@ -19,12 +20,23 @@ import {
 
 type ChartScale = XyChartScales['x'];
 
+/** A scale and the kind that its marks publish with it. */
+interface ScaleOfKind {
+  readonly scale: ChartScale;
+  readonly kind: PositionScaleKind;
+}
+
 /** A chart 100 wide from x = 30 and 80 tall from y = 20. A y range runs from bottom to top. */
 function chartScales(
-  x: ChartScale = scaleLinear([0, 1], [30, 130]),
-  y: ChartScale = scaleLinear([0, 1], [100, 20])
+  x: ScaleOfKind = { scale: scaleLinear([0, 1], [30, 130]), kind: 'number' },
+  y: ScaleOfKind = { scale: scaleLinear([0, 1], [100, 20]), kind: 'number' }
 ): XyChartScales {
-  return { x, y, useTransition: false };
+  return {
+    x: x.scale,
+    y: y.scale,
+    kinds: { x: x.kind, y: y.kind },
+    useTransition: false,
+  };
 }
 
 describe('getAxisPlacement', () => {
@@ -65,52 +77,96 @@ describe('getAxisTranslate', () => {
 });
 
 describe('getZeroBaselineTranslate', () => {
+  const dates = [new Date('1960-01-01'), new Date('1980-01-01')];
+
   describe('for an x axis', () => {
     function translate(
-      y: ChartScale,
+      y: ScaleOfKind,
       side: AxisSide = 'bottom'
     ): string | null {
       return getZeroBaselineTranslate(side, chartScales(undefined, y));
     }
 
     it('moves the line to zero if the y axis has numbers on both sides of zero', () => {
-      const y = scaleLinear([-1, 1], [100, 20]);
+      const y: ScaleOfKind = {
+        scale: scaleLinear([-1, 1], [100, 20]),
+        kind: 'number',
+      };
       expect(translate(y)).toBe('translate(0, -40)');
       expect(translate(y, 'top')).toBe('translate(0, 40)');
     });
     it('returns null if the y axis has numbers on one side of zero', () => {
-      expect(translate(scaleLinear([1, 2], [100, 20]))).toBeNull();
+      expect(
+        translate({ scale: scaleLinear([1, 2], [100, 20]), kind: 'number' })
+      ).toBeNull();
     });
     it('returns null if the y axis has dates on both sides of 1970', () => {
-      const domain = [new Date('1960-01-01'), new Date('1980-01-01')];
-      expect(translate(scaleUtc(domain, [100, 20]))).toBeNull();
+      expect(
+        translate({ scale: scaleUtc(dates, [100, 20]), kind: 'date' })
+      ).toBeNull();
     });
     it('returns null if the y axis is ordinal with two numbers on both sides of zero', () => {
-      expect(translate(scaleBand<DataValue>([-1, 1], [100, 20]))).toBeNull();
-      expect(translate(scalePoint<DataValue>([-1, 1], [100, 20]))).toBeNull();
+      expect(
+        translate({
+          scale: scaleBand<DataValue>([-1, 1], [100, 20]),
+          kind: 'ordinal',
+        })
+      ).toBeNull();
+      expect(
+        translate({
+          scale: scalePoint<DataValue>([-1, 1], [100, 20]),
+          kind: 'ordinal',
+        })
+      ).toBeNull();
+    });
+    it('reads the kind that the marks published, not the scale', () => {
+      const scale = scaleLinear([-1, 1], [100, 20]);
+      expect(translate({ scale, kind: 'date' })).toBeNull();
+      expect(translate({ scale, kind: 'ordinal' })).toBeNull();
     });
   });
 
   describe('for a y axis', () => {
-    function translate(x: ChartScale, side: AxisSide = 'left'): string | null {
+    function translate(x: ScaleOfKind, side: AxisSide = 'left'): string | null {
       return getZeroBaselineTranslate(side, chartScales(x));
     }
 
     it('moves the line to zero if the x axis has numbers on both sides of zero', () => {
-      const x = scaleLinear([-1, 1], [30, 130]);
+      const x: ScaleOfKind = {
+        scale: scaleLinear([-1, 1], [30, 130]),
+        kind: 'number',
+      };
       expect(translate(x)).toBe('translate(50, 0)');
       expect(translate(x, 'right')).toBe('translate(-50, 0)');
     });
     it('returns null if the x axis has numbers on one side of zero', () => {
-      expect(translate(scaleLinear([1, 2], [30, 130]))).toBeNull();
+      expect(
+        translate({ scale: scaleLinear([1, 2], [30, 130]), kind: 'number' })
+      ).toBeNull();
     });
     it('returns null if the x axis has dates on both sides of 1970', () => {
-      const domain = [new Date('1960-01-01'), new Date('1980-01-01')];
-      expect(translate(scaleUtc(domain, [30, 130]))).toBeNull();
+      expect(
+        translate({ scale: scaleUtc(dates, [30, 130]), kind: 'date' })
+      ).toBeNull();
     });
     it('returns null if the x axis is ordinal with two numbers on both sides of zero', () => {
-      expect(translate(scaleBand<DataValue>([-1, 1], [30, 130]))).toBeNull();
-      expect(translate(scalePoint<DataValue>([-1, 1], [30, 130]))).toBeNull();
+      expect(
+        translate({
+          scale: scaleBand<DataValue>([-1, 1], [30, 130]),
+          kind: 'ordinal',
+        })
+      ).toBeNull();
+      expect(
+        translate({
+          scale: scalePoint<DataValue>([-1, 1], [30, 130]),
+          kind: 'ordinal',
+        })
+      ).toBeNull();
+    });
+    it('reads the kind that the marks published, not the scale', () => {
+      const scale = scaleLinear([-1, 1], [30, 130]);
+      expect(translate({ scale, kind: 'date' })).toBeNull();
+      expect(translate({ scale, kind: 'ordinal' })).toBeNull();
     });
   });
 });

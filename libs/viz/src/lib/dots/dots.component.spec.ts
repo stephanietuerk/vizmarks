@@ -96,13 +96,14 @@ describe('DotsComponent', () => {
       expect(component.scales.fill).toBe(component.config.fill.scale);
       expect(component.scales.radius).toBe(component.config.radius.scale);
     });
-    it('calls updateScales once', () => {
+    it('calls updateScales once with the scales and their kinds', () => {
       component.setChartScalesFromRanges(false);
       expect(
         TestBed.inject(XyChartScalesService).updateScales
       ).toHaveBeenCalledOnceWith({
         x: 'xScale' as any,
         y: 'yScale' as any,
+        kinds: { x: 'number', y: 'number' },
         useTransition: false,
       });
     });

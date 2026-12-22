@@ -259,7 +259,11 @@ describe('flipping the orientation of a bar chart that has axes', () => {
           By.directive(XQuantitativeAxisComponent)
         ).componentInstance;
         matchingScales = axis.scales;
-        axis.scales = { ...matchingScales, x: matchingScales.y };
+        axis.scales = {
+          ...matchingScales,
+          x: matchingScales.y,
+          kinds: { ...matchingScales.kinds, x: matchingScales.kinds.y },
+        };
         axis.drawMarks();
         expect(errors).toEqual([]);
       });
