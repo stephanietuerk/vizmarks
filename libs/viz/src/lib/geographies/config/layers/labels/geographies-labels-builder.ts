@@ -8,7 +8,7 @@ import {
   scaleLinear,
   ScaleLinear,
 } from 'd3';
-import { Geometry, MultiPolygon, Polygon } from 'geojson';
+import { GeoJsonProperties, Geometry, MultiPolygon, Polygon } from 'geojson';
 import polylabel from 'polylabel';
 import { Position } from '../../../../core/types/layout';
 import { GeographiesFeature } from '../../../geographies-feature';
@@ -31,7 +31,7 @@ const DEFAULT = {
 };
 
 export class GeographiesLabelsBuilder<
-  TProperties,
+  TProperties extends GeoJsonProperties,
   TGeometry extends Geometry = MultiPolygon | Polygon,
 > {
   private _alignmentBaseline: CSSType.Property.AlignmentBaseline;
@@ -203,7 +203,10 @@ export class GeographiesLabelsBuilder<
   /**
    * A function to position something at the centroid of a feature.
    */
-  positionAtCentroid<TProperties, TGeometry extends Geometry>(
+  positionAtCentroid<
+    TProperties extends GeoJsonProperties,
+    TGeometry extends Geometry,
+  >(
     feature: GeographiesFeature<TProperties, TGeometry>,
     path: GeoPath
   ): Position {
@@ -214,7 +217,7 @@ export class GeographiesLabelsBuilder<
   /**
    * A function to position a label for Hawaii on a GeoAlbersUsa projection.
    */
-  positionHawaiiOnGeoAlbersUsa<TProperties>(
+  positionHawaiiOnGeoAlbersUsa<TProperties extends GeoJsonProperties>(
     feature: GeographiesFeature<TProperties, MultiPolygon>,
     projection: GeoProjection
   ): Position {
@@ -242,7 +245,7 @@ export class GeographiesLabelsBuilder<
    * A function to position a label with Polylabel lib
    */
   positionWithPolylabel<
-    TProperties,
+    TProperties extends GeoJsonProperties,
     TGeometry extends MultiPolygon | Polygon = MultiPolygon | Polygon,
   >(
     feature: GeographiesFeature<TProperties, TGeometry>,

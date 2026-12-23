@@ -1,4 +1,5 @@
 import { scaleLinear, scaleSqrt } from 'd3';
+import { ConcreteDomainPadding } from './domain-padding/concrete-domain-padding';
 import { PercentOverDomainPadding } from './domain-padding/percent-over/percent-over';
 import { PixelDomainPadding } from './domain-padding/pixel/pixel';
 import { QuantitativeChartPositionDimensionBuilder } from './quantitative-chart-position-builder';
@@ -157,6 +158,38 @@ describe('resolveQuantitativeChartPosition()', () => {
       expect(low).toBe(0);
       expect(high).toBeCloseTo(110);
       expect(resolved.domain).toEqual([0, 100]);
+    });
+    it('pads both ends of a domain that crosses zero', () => {
+      const [low, high] = resolveQuantitativeChartPosition(
+        {
+          ...spec,
+          domainPadding: new PercentOverDomainPadding({ percentOver: 0.1 }),
+        },
+        [-10, 100]
+      )
+        .scaleForRange([0, 10])
+        .domain();
+      expect(low).toBeCloseTo(-11);
+      expect(high).toBeCloseTo(110);
+    });
+    it('pads a domain that runs from high to low', () => {
+      const getDomain = (
+        domain: [number, number],
+        domainPadding: ConcreteDomainPadding
+      ) =>
+        resolveQuantitativeChartPosition({ ...spec, domain, domainPadding }, [])
+          .scaleForRange([0, 100])
+          .domain();
+      const percentOver = new PercentOverDomainPadding({ percentOver: 0.1 });
+      const [high, low] = getDomain([100, -10], percentOver);
+      expect(high).toBeCloseTo(110);
+      expect(low).toBeCloseTo(-11);
+      expect(getDomain([10, 5], percentOver)).toEqual([11, 5]);
+
+      const pixels = new PixelDomainPadding({ numPixels: 20 });
+      const [pixelHigh, pixelLow] = getDomain([30, -30], pixels);
+      expect(pixelHigh).toBeCloseTo(50);
+      expect(pixelLow).toBeCloseTo(-50);
     });
     it('computes pixel padding again for each range', () => {
       const { scaleForRange } = resolveQuantitativeChartPosition(

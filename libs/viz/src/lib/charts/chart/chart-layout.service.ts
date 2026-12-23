@@ -95,20 +95,20 @@ export class ChartLayoutService {
 
   private readonly aspectRatio = computed(() => {
     const c = this.config();
-    if (!c) return undefined;
+    if (!c) return null;
     return (
       c.aspectRatio ??
       (typeof c.width === 'number' &&
       typeof c.height === 'number' &&
       c.height !== 0
         ? c.width / c.height
-        : undefined)
+        : null)
     );
   });
 
   private readonly width = computed(() => {
     const c = this.config();
-    if (!c) return undefined;
+    if (!c) return null;
     switch (c.scalingStrategy) {
       case 'responsive-width':
         return this.measuredWidth();
@@ -121,9 +121,13 @@ export class ChartLayoutService {
 
   private readonly height = computed(() => {
     const c = this.config();
-    if (!c) return undefined;
+    if (!c) return null;
     if (c.scalingStrategy === 'responsive-width' && !c.isFixedHeight) {
-      return this.width() / this.aspectRatio();
+      const width = this.width();
+      const aspectRatio = this.aspectRatio();
+      return width === null || aspectRatio === null
+        ? null
+        : width / aspectRatio;
     }
     return c.scalingStrategy === 'viewbox' ? c.viewBoxY : c.height;
   });
@@ -134,12 +138,14 @@ export class ChartLayoutService {
    *  measurement in 'responsive-width'), and is null until the first valid value.
    */
   readonly svgDimensions: Signal<Dimensions | null> = linkedSignal<
-    { width: number; height: number },
+    { width: number | null; height: number | null },
     Dimensions | null
   >({
     source: () => ({ width: this.width(), height: this.height() }),
-    computation: (dims, previous) =>
-      dims.width > 0 && dims.height > 0 ? dims : (previous?.value ?? null),
+    computation: ({ width, height }, previous) =>
+      width !== null && height !== null && width > 0 && height > 0
+        ? { width, height }
+        : (previous?.value ?? null),
     equal: isEqual,
   }).asReadonly();
 
@@ -240,18 +246,18 @@ export class ChartLayoutService {
 
   private observeElementWidth(element: HTMLElement): Observable<number> {
     return new Observable<number>((subscriber) => {
-      let ro: ResizeObserver;
-      this.ngZone.runOutsideAngular(() => {
-        ro = new ResizeObserver((entries) => {
-          const e = entries[0];
-          const w =
-            (Array.isArray(e.borderBoxSize)
-              ? e.borderBoxSize[0]?.inlineSize
-              : // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                (e as any).borderBoxSize?.inlineSize) ?? e.contentRect.width;
-          this.ngZone.run(() => subscriber.next(w));
-        });
-      });
+      const ro = this.ngZone.runOutsideAngular(
+        () =>
+          new ResizeObserver((entries) => {
+            const e = entries[0];
+            const w =
+              (Array.isArray(e.borderBoxSize)
+                ? e.borderBoxSize[0]?.inlineSize
+                : // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  (e as any).borderBoxSize?.inlineSize) ?? e.contentRect.width;
+            this.ngZone.run(() => subscriber.next(w));
+          })
+      );
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ro.observe(element, { box: 'border-box' as any });
       return () => {
