@@ -25,9 +25,9 @@ import { GeographiesFeature } from './geographies-feature';
 
 export type LayersGroup = Selection<SVGGElement, unknown, null, undefined>;
 
-export const GEOGRAPHIES = new InjectionToken<
-  GeographiesComponent<unknown, unknown>
->('GeographiesComponent');
+export const GEOGRAPHIES = new InjectionToken<GeographiesComponent<unknown>>(
+  'GeographiesComponent'
+);
 
 export type GeographiesSvgElement = 'layer' | 'g' | 'feature' | 'label';
 

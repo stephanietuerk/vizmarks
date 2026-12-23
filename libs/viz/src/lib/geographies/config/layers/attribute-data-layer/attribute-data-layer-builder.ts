@@ -1,5 +1,5 @@
 import { safeAssign } from 'vizmarks-app-kit';
-import { Geometry, MultiPolygon, Polygon } from 'geojson';
+import { GeoJsonProperties, Geometry, MultiPolygon, Polygon } from 'geojson';
 import { FillDefinition } from '../../../../fill-definitions/fill-definitions';
 import { GeographiesLayerBuilder } from '../geographies-layer/geographies-layer-builder';
 import { AttributeDataLayerSpec } from './attribute-data-layer-spec';
@@ -16,7 +16,7 @@ const DEFAULT = {
 
 export class GeographiesAttributeDataLayerBuilder<
   Datum,
-  TProperties,
+  TProperties extends GeoJsonProperties,
   TGeometry extends Geometry = MultiPolygon | Polygon,
 > extends GeographiesLayerBuilder<TProperties, TGeometry> {
   private _customFills: FillDefinition<Datum>[];

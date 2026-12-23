@@ -1,5 +1,5 @@
 import { safeAssign } from 'vizmarks-app-kit';
-import { Geometry } from 'geojson';
+import { GeoJsonProperties, Geometry } from 'geojson';
 import { StrokeBuilder } from '../../../../stroke/stroke-builder';
 import { GeographiesFeature } from '../../../geographies-feature';
 import { GeographiesLabelsBuilder } from '../labels/geographies-labels-builder';
@@ -12,7 +12,7 @@ const DEFAULT = {
 };
 
 export abstract class GeographiesLayerBuilder<
-  TProperties,
+  TProperties extends GeoJsonProperties,
   TGeometry extends Geometry,
 > {
   protected _class: (d: TProperties) => string;

@@ -3,7 +3,6 @@ export * from './chart/chart-layout.service';
 export * from './chart/chart.component';
 export * from './chart/config/chart-builder';
 export * from './chart/config/chart-config';
-export * from './chart/config/chart-options';
 export * from './map-chart/map-chart-scales.service';
 export * from './map-chart/map-chart.component';
 export * from './xy-chart/xy-chart-scales.service';

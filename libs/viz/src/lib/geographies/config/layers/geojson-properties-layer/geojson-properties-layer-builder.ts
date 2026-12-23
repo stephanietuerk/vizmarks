@@ -1,6 +1,6 @@
 import { safeAssign } from 'vizmarks-app-kit';
 import { schemeTableau10 } from 'd3';
-import { Geometry, MultiPolygon, Polygon } from 'geojson';
+import { GeoJsonProperties, Geometry, MultiPolygon, Polygon } from 'geojson';
 import { CategoricalVisualValueDimensionBuilder } from '../../../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-builder';
 import { FillDefinition } from '../../../../fill-definitions/fill-definitions';
 import { GeographiesFeature } from '../../../geographies-feature';
@@ -13,7 +13,7 @@ const DEFAULT = {
 };
 
 export class GeographiesGeojsonPropertiesLayerBuilder<
-  TProperties,
+  TProperties extends GeoJsonProperties,
   TGeometry extends Geometry = MultiPolygon | Polygon,
 > extends GeographiesLayerBuilder<TProperties, TGeometry> {
   private fillBuilder: CategoricalVisualValueDimensionBuilder<

@@ -1,6 +1,6 @@
 import { Directive, EventEmitter, inject, Input, Output } from '@angular/core';
 import { select } from 'd3';
-import { Geometry, MultiPolygon, Polygon } from 'geojson';
+import { GeoJsonProperties, Geometry, MultiPolygon, Polygon } from 'geojson';
 import { filter, map, Observable } from 'rxjs';
 import {
   DEFAULT_TOOLTIP_Y_OFFSET,
@@ -30,7 +30,7 @@ export type GeographiesHost<
 })
 export class GeographiesEventsDirective<
   Datum,
-  TProperties,
+  TProperties extends GeoJsonProperties,
   TGeometry extends Geometry = MultiPolygon | Polygon,
   TComponent extends GeographiesComponent<Datum, TProperties, TGeometry> =
     GeographiesComponent<Datum, TProperties, TGeometry>,

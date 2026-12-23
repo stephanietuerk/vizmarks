@@ -27,14 +27,14 @@ const DEFAULT = {
  */
 @Injectable()
 export class VicChartConfigBuilder {
-  private _aspectRatio?: number;
+  private _aspectRatio: number | null = null;
   private _fixedHeight: boolean;
-  private _height: number;
+  private _height: number | null = null;
   private _margin: ElementSpacing;
-  private _minWidth: number;
+  private _minWidth: number | null = null;
   private _scalingStrategy: ScalingStrategy;
   private _transitionDuration: number;
-  private _width: number;
+  private _width: number | null = null;
 
   constructor() {
     safeAssign(this, DEFAULT);
@@ -188,9 +188,9 @@ export class VicChartConfigBuilder {
     if (this._scalingStrategy === 'viewbox') {
       return {
         aspectRatio: this._aspectRatio,
-        height: this._height ?? null,
-        minWidth: this._minWidth ?? null,
-        width: this._width ?? null,
+        height: this._height,
+        minWidth: this._minWidth,
+        width: this._width,
       };
     }
 
