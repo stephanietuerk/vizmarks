@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChartInteractionService } from '../../interaction/chart-interaction.service';
+import { chartPointerListenerProvider } from '../../interaction/chart-pointer-listener';
 import { ChartLayoutService } from '../chart/chart-layout.service';
 import { ChartComponent } from '../chart/chart.component';
 import { MapChartScalesService } from './map-chart-scales.service';
@@ -29,7 +31,12 @@ import { MapChartScalesService } from './map-chart-scales.service';
   selector: 'vic-map-chart',
   templateUrl: '../chart/chart.component.html',
   styleUrls: ['../chart/chart.component.scss'],
-  providers: [ChartLayoutService, MapChartScalesService],
+  providers: [
+    ChartLayoutService,
+    MapChartScalesService,
+    ChartInteractionService,
+    chartPointerListenerProvider,
+  ],
   host: {
     class: 'vic-map-chart',
   },
