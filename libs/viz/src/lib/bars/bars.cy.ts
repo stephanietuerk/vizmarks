@@ -64,6 +64,17 @@ const getYTransform = ($barGroup: ElementAttributes) => {
   return parseFloat(y);
 };
 
+// Scaling a value and its negative can give sizes that differ by a floating-point rounding error.
+const floatingPointTolerance = 1e-6;
+
+const getBarSizes = (
+  $bars: { toArray: () => Element[] },
+  sizeAttr: 'width' | 'height'
+): number[] =>
+  $bars
+    .toArray()
+    .map((bar) => parseFloat(getDefined(bar.getAttribute(sizeAttr))));
+
 const groupSelector = '.vic-bars-group';
 const barSelector = '.vic-bars-bar';
 const labelSelector = '.vic-bars-label';
@@ -429,13 +440,15 @@ describe('it creates the correct bars in the correct order for the data', () => 
     mountFunction: mountHorizontalBarsComponent,
     orientation: 'horizontal',
     barAttr: 'width' as const,
+    ordinalBarAttr: 'height' as const,
   },
   {
     mountFunction: mountVerticalBarsComponent,
     orientation: 'vertical',
     barAttr: 'height' as const,
+    ordinalBarAttr: 'width' as const,
   },
-].forEach(({ mountFunction, orientation, barAttr }) => {
+].forEach(({ mountFunction, orientation, barAttr, ordinalBarAttr }) => {
   describe('bars have the expected size in the quantitative dimension', () => {
     let barsConfig: BarsConfig<CountryFactsDatum, string>;
     let testData: CountryFactsDatum[];
@@ -489,12 +502,12 @@ describe('it creates the correct bars in the correct order for the data', () => 
         }
         mountFunction(barsConfig);
         cy.get(barSelector).then(($bars) => {
-          const sizes: number[] = [];
-          cy.wrap($bars).each(($bar) => {
-            const size = parseFloat(getDefined($bar.attr(barAttr)));
-            sizes.push(size);
-          });
-          expect(sizes[negativeIndex]).to.equal(sizes[negativeIndex + 1]);
+          const sizes = getBarSizes($bars, barAttr);
+          expect(sizes).to.have.lengthOf(testData.length);
+          expect(sizes[negativeIndex]).to.be.closeTo(
+            sizes[negativeIndex + 1],
+            floatingPointTolerance
+          );
         });
       });
       it('has bars that extend beyond the domain if the quantitative value is greater than the domain max - CORRECT BEHAVIOR CAUSES VISUAL ERROR', () => {
@@ -584,19 +597,19 @@ describe('it creates the correct bars in the correct order for the data', () => 
         }
         mountFunction(barsConfig);
         cy.get(barSelector).then(($bars) => {
-          const sizes: number[] = [];
-          cy.wrap($bars).each(($bar) => {
-            const size = parseFloat(getDefined($bar.attr(barAttr)));
-            sizes.push(size);
-          });
-          expect(sizes[negativeIndex]).to.equal(sizes[negativeIndex + 1]);
+          const sizes = getBarSizes($bars, barAttr);
+          expect(sizes).to.have.lengthOf(testData.length);
+          expect(sizes[negativeIndex]).to.be.closeTo(
+            sizes[negativeIndex + 1],
+            floatingPointTolerance
+          );
         });
       });
     });
   });
   describe('bars all have the same size in the ordinal dimension', () => {
     let barsConfig: BarsConfig<CountryFactsDatum, string>;
-    it(`bars are ${orientation} and have the same ${barAttr}`, () => {
+    it(`bars are ${orientation} and have the same ${ordinalBarAttr}`, () => {
       if (orientation === 'horizontal') {
         barsConfig = getHorizontalConfig(countryFactsData);
       } else {
@@ -604,13 +617,11 @@ describe('it creates the correct bars in the correct order for the data', () => 
       }
       mountFunction(barsConfig);
       cy.get(barSelector).then(($bars) => {
-        const sizes: number[] = [];
-        cy.wrap($bars).each(($bar) => {
-          const size = parseFloat(getDefined($bar.attr(barAttr)));
-          sizes.push(size);
+        const sizes = getBarSizes($bars, ordinalBarAttr);
+        expect(sizes).to.have.lengthOf(countryFactsData.length);
+        sizes.forEach((size) => {
+          expect(size).to.equal(sizes[0]);
         });
-        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-        expect(sizes.every((size) => size === sizes[0])).to.be.true;
       });
     });
   });
