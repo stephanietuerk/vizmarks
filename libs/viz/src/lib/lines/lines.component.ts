@@ -37,7 +37,6 @@ import {
   getDataFromCategory,
   getLinesMarkerData,
 } from './config/resolve-lines';
-import { LinesInteractionOutput } from './events/lines-interaction-output';
 import {
   getIndicesAtSameX,
   getLinesInteractionDatum,
@@ -529,12 +528,10 @@ export class LinesComponent<
     this.markers.next(markers);
   }
 
-  getTooltipData(
-    datumIndex: number
-  ): Omit<
-    LinesInteractionOutput<Datum>,
-    'type' | 'fromAnchor' | 'customPosition' | 'defaultPosition'
-  > {
+  getTooltipData(datumIndex: number): LinesTooltipDatum<Datum> & {
+    anchor: ChartPoint;
+    origin: SVGSVGElement;
+  } {
     const datum = this.config.spec.data[datumIndex];
     const category = this.config.color.values[datumIndex];
     return {

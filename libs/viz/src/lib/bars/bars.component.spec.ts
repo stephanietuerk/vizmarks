@@ -845,22 +845,6 @@ describe('BarsComponent', () => {
     });
   });
 
-  describe('getTooltipData()', () => {
-    const missingValues: (null | undefined)[] = [null, undefined];
-    for (const value of missingValues) {
-      it(`has an empty text for a value of ${value}`, () => {
-        component.config = withSpec(horizontalConfig(), {
-          quantitative: {
-            ...horizontalConfig().spec.quantitative,
-            valueAccessor: () => value,
-          },
-        });
-        const { values } = component.getTooltipData(data[2]);
-        expect(values.x).toBe('');
-      });
-    }
-  });
-
   describe('getLabelTextAnchor()', () => {
     let datum: BarDatum<string>;
     let alignTextSpy: jasmine.Spy;

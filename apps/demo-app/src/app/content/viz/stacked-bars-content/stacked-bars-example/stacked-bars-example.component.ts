@@ -9,19 +9,11 @@ import {
 import {
   ChartConfig,
   ElementSpacing,
-  EventAction,
-  EventType,
-  HoverMoveAction,
-  HtmlTooltipConfig,
-  StackedBarsClickEmitTooltipDataPauseOtherActions,
   StackedBarsConfig,
-  StackedBarsHost,
-  StackedBarsHoverMoveEmitTooltipData,
-  StackedBarsInteractionOutput,
   VicChartConfigBuilder,
   VicChartModule,
-  VicHtmlTooltipConfigBuilder,
   VicHtmlTooltipModule,
+  VicHtmlTooltipTemplateConfigBuilder,
   VicStackedBarsConfigBuilder,
   VicStackedBarsModule,
   VicXOrdinalAxisConfig,
@@ -33,7 +25,7 @@ import {
 } from 'vizmarks';
 import { IndustryUnemploymentDatum } from 'apps/demo-app/src/app/core/models/data';
 import { DataService } from 'apps/demo-app/src/app/core/services/data.service';
-import { BehaviorSubject, filter, map, Observable, Subject } from 'rxjs';
+import { filter, map, Observable } from 'rxjs';
 
 interface ViewModel {
   chartConfig: ChartConfig;
@@ -61,7 +53,7 @@ interface ViewModel {
     VicStackedBarsConfigBuilder,
     VicXOrdinalAxisConfigBuilder,
     VicYQuantitativeAxisConfigBuilder,
-    VicHtmlTooltipConfigBuilder,
+    VicHtmlTooltipTemplateConfigBuilder,
   ],
 })
 export class StackedBarsExampleComponent implements OnInit {
@@ -73,24 +65,10 @@ export class StackedBarsExampleComponent implements OnInit {
     left: 64,
   };
   folderName = 'stacked-bars-example';
-  hoverMoveActions: HoverMoveAction<
-    StackedBarsHost<IndustryUnemploymentDatum, string>,
-    StackedBarsInteractionOutput<IndustryUnemploymentDatum>
-  >[] = [new StackedBarsHoverMoveEmitTooltipData()];
-  clickActions: EventAction<
-    StackedBarsHost<IndustryUnemploymentDatum, string>,
-    StackedBarsInteractionOutput<IndustryUnemploymentDatum>
-  >[] = [new StackedBarsClickEmitTooltipDataPauseOtherActions()];
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
-    new BehaviorSubject<HtmlTooltipConfig | null>(null);
-  tooltipConfig$ = this.tooltipConfig.asObservable();
-  interactionOutput: BehaviorSubject<StackedBarsInteractionOutput<IndustryUnemploymentDatum> | null> =
-    new BehaviorSubject<StackedBarsInteractionOutput<IndustryUnemploymentDatum> | null>(
-      null
-    );
-  interactionOutput$ = this.interactionOutput.asObservable();
-  removeTooltipEvent: Subject<void> = new Subject<void>();
-  removeTooltipEvent$ = this.removeTooltipEvent.asObservable();
+  tooltipOptions = inject(VicHtmlTooltipTemplateConfigBuilder)
+    .anchor('pointer')
+    .pinOnClick(true)
+    .getConfig();
   private dataService = inject(DataService);
   private chart = inject(VicChartConfigBuilder);
   private stackedBars = inject(
@@ -98,7 +76,6 @@ export class StackedBarsExampleComponent implements OnInit {
   );
   private xAxisOrdinal = inject(VicXOrdinalAxisConfigBuilder<Date>);
   private yAxisQuantitative = inject(VicYQuantitativeAxisConfigBuilder<number>);
-  private tooltip = inject(VicHtmlTooltipConfigBuilder);
 
   ngOnInit(): void {
     this.vm$ = this.dataService.industryUnemploymentData$.pipe(
@@ -145,27 +122,5 @@ export class StackedBarsExampleComponent implements OnInit {
       xAxisConfig,
       yAxisConfig,
     };
-  }
-
-  updateTooltipForNewOutput(
-    data: StackedBarsInteractionOutput<IndustryUnemploymentDatum> | null
-  ): void {
-    this.interactionOutput.next(data);
-    this.updateTooltipConfig(data?.type);
-  }
-
-  updateTooltipConfig(eventType: EventType | undefined): void {
-    const data = this.interactionOutput.getValue();
-    const config = this.tooltip
-      .positionFromOutput(data)
-      .hasBackdrop(eventType === 'click')
-      .show(!!data)
-      .getConfig();
-    this.tooltipConfig.next(config);
-  }
-
-  onBackdropClick(): void {
-    this.removeTooltipEvent.next();
-    this.updateTooltipConfig(EventType.Hover);
   }
 }

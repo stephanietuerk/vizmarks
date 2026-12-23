@@ -262,9 +262,9 @@ export class VicBarsConfigBuilder<
   /**
    * OPTIONAL. Specifies properties of bars to be drawn behind the bars that represent data values. The background bars span the full width of the chart.
    *
-   * @param backgrounds - A function that specifies the color of background bars and whether they respond to events, or `null` to unset the backgrounds function.
+   * @param backgrounds - A function that specifies the color of background bars and whether they are interactive, or `null` to unset the backgrounds function.
    *
-   * If called with no arguments, the default background will be `whitesmoke` and events will be `false`.
+   * If called with no arguments, the default background will be `whitesmoke` and the backgrounds will not be interactive.
    *
    * If not called, no background bars will be created.
    */

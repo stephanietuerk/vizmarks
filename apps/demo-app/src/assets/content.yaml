@@ -25,6 +25,7 @@ viz:
   items:
     overview: overview.md
     chart: chart.md
+    interaction: interaction.md
     primary-marks:
       bars: bars.md
       dots: dots.md

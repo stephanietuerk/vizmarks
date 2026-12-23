@@ -1,17 +1,11 @@
-import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import {
   ChartConfig,
-  HoverMoveAction,
-  HtmlTooltipConfig,
   LinesConfig,
-  LinesHost,
-  LinesHoverMoveEmitTooltipData,
-  LinesInteractionOutput,
   VicChartConfigBuilder,
   VicChartModule,
-  VicHtmlTooltipConfigBuilder,
   VicHtmlTooltipModule,
+  VicHtmlTooltipTemplateConfigBuilder,
   VicLinesConfigBuilder,
   VicLinesModule,
   VicXDateAxisConfig,
@@ -26,7 +20,6 @@ import 'cypress-real-events';
 import { curveBasis, schemeTableau10 } from 'd3';
 import { beforeEach, cy, describe, expect, it } from 'local-cypress';
 import { cloneDeep } from 'lodash-es';
-import { BehaviorSubject } from 'rxjs';
 import {
   continentPopulationDateYearData,
   ContinentPopulationDateYearDatum,
@@ -68,79 +61,42 @@ type MarkerCounts = Record<string, { expect: number; actual: number }>;
           vic-y-quantitative-axis
           [config]="yQuantitativeAxisConfig"
         ></svg:g>
-        <svg:g
-          vic-primary-marks-lines
-          [config]="linesConfig"
-          vicLinesEvents
-          [hoverMoveActions]="hoverMoveActions"
-          (interactionOutput)="updateTooltipForNewOutput($event)"
-        >
-          <vic-html-tooltip
-            [config]="tooltipConfig$ | async"
-            [template]="htmlTooltip"
-          ></vic-html-tooltip>
-        </svg:g>
+        <svg:g vic-primary-marks-lines [config]="linesConfig"></svg:g>
       </ng-container>
-    </vic-xy-chart>
-
-    <ng-template #htmlTooltip>
-      @if (tooltipData$ | async; as tooltipData) {
-        <p class="tooltip-text">{{ tooltipData.values.strokeColor }}</p>
+      <ng-template
+        [vicHtmlTooltip]="linesConfig"
+        [vicHtmlTooltipOptions]="tooltipOptions"
+        let-point
+      >
+        <p class="tooltip-text">{{ point.formatted.color }}</p>
         <p class="tooltip-text">{{
-          getYearFromStringDate(tooltipData.values.x)
+          getYearFromStringDate(point.formatted.x)
         }}</p>
-        <p class="tooltip-text">{{ tooltipData.values.y }}</p>
-      }
-    </ng-template>
+        <p class="tooltip-text">{{ point.formatted.y }}</p>
+      </ng-template>
+    </vic-xy-chart>
   `,
-  styles: [
-    '.tooltip-text { font-size: 12px; }  .events-disabled { pointer-events: none; }',
-  ],
+  styles: ['.tooltip-text { font-size: 12px; }'],
   imports: [
     VicChartModule,
     VicLinesModule,
     VicXyAxisModule,
     VicHtmlTooltipModule,
-    CommonModule,
   ],
 })
 class TestLinesComponent<Datum> {
   @Input() linesConfig: LinesConfig<Datum>;
   @Input() yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>;
   @Input() xAxisConfig: VicXDateAxisConfig | VicXQuantitativeAxisConfig;
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
-    new BehaviorSubject<HtmlTooltipConfig | null>(null);
-  tooltipConfig$ = this.tooltipConfig.asObservable();
-  tooltipData: BehaviorSubject<LinesInteractionOutput<Datum> | null> =
-    new BehaviorSubject<LinesInteractionOutput<Datum> | null>(null);
-  tooltipData$ = this.tooltipData.asObservable();
-  hoverMoveActions: HoverMoveAction<LinesHost<Datum>>[] = [
-    new LinesHoverMoveEmitTooltipData(),
-  ];
+  tooltipOptions = new VicHtmlTooltipTemplateConfigBuilder()
+    .size((size) => size.minWidth(100))
+    .getConfig();
   chartConfig: ChartConfig = new VicChartConfigBuilder()
     .maxHeight(chartHeight)
     .maxWidth(chartWidth)
     .margin(margin)
     .scalingStrategy('responsive-width')
     .getConfig();
-
-  updateTooltipForNewOutput(data: LinesInteractionOutput<Datum> | null): void {
-    this.updateTooltipData(data);
-    this.updateTooltipConfig(data);
-  }
-
-  updateTooltipData(data: LinesInteractionOutput<Datum> | null): void {
-    this.tooltipData.next(data);
-  }
-
-  updateTooltipConfig(data: LinesInteractionOutput<Datum> | null): void {
-    const config = new VicHtmlTooltipConfigBuilder()
-      .size((size) => size.minWidth(100))
-      .positionFromOutput(data)
-      .show(!!data)
-      .getConfig();
-    this.tooltipConfig.next(config);
-  }
 
   getYearFromStringDate(dateString: string): number {
     return new Date(dateString).getFullYear();
@@ -706,8 +662,8 @@ describe('displays tooltips for correct data per hover position', () => {
         cy.get('.vic-html-tooltip-overlay').should('exist');
       });
 
-      it('hides the tooltip on Esc button press', () => {
-        cy.get('body').focus().type('{esc}');
+      it('hides the tooltip when the pointer moves off the lines', () => {
+        cy.get('.vic-chart-svg').realHoverAndWait({ position: { x: 5, y: 5 } });
         cy.get('.vic-html-tooltip-overlay').should('not.exist');
       });
 

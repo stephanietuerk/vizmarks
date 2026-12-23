@@ -31,7 +31,6 @@ import {
   StackedAreaDatum,
   StackedAreaPoint,
 } from './config/stacked-area-config';
-import { StackedAreaInteractionAnchor } from './events/stacked-area-interaction-output';
 import {
   getPointsAtSameX,
   getRowPoints,
@@ -348,7 +347,13 @@ export class StackedAreaComponent<
     categoryYMax: number | undefined,
     categoryIndex: number | undefined
   ): {
-    anchor: StackedAreaInteractionAnchor;
+    anchor: {
+      x: number;
+      yAreaBottom: number | undefined;
+      yAreaTop: number | undefined;
+      yChartBottom: number;
+      yChartTop: number;
+    };
     data: StackedAreaTooltipDatum<Datum, TCategoricalValue>[];
     hoveredAreaDatum:
       StackedAreaTooltipDatum<Datum, TCategoricalValue> | undefined;

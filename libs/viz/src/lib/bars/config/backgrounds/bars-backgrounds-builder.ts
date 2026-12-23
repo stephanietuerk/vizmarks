@@ -29,7 +29,7 @@ export class BarsBackgroundsBuilder {
   /**
    * Determines whether the background is interactive or not.
    *
-   * @param value - If `true`, the background is interactive and will respond to Viz Components events. If `false`, the background is not interactive.
+   * @param value - If `true`, the pointer is on a bar when it is on the bar's background, so the background can show the bar's tooltip. If `false`, the background is not interactive.
    *
    * If not called, the default value is `false`.
    */

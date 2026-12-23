@@ -7,20 +7,15 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import {
-  BarsHoverMoveEmitTooltipData,
   ChartConfig,
   ElementSpacing,
   GroupedBarsConfig,
-  GroupedBarsHost,
-  GroupedBarsInteractionOutput,
-  HoverMoveAction,
-  HtmlTooltipConfig,
   VicChartConfigBuilder,
   VicChartModule,
   VicGroupedBarsConfigBuilder,
   VicGroupedBarsModule,
-  VicHtmlTooltipConfigBuilder,
   VicHtmlTooltipModule,
+  VicHtmlTooltipTemplateConfigBuilder,
   VicXOrdinalAxisConfig,
   VicXOrdinalAxisConfigBuilder,
   VicXyAxisModule,
@@ -28,12 +23,9 @@ import {
   VicYQuantitativeAxisConfig,
   VicYQuantitativeAxisConfigBuilder,
 } from 'vizmarks';
-import {
-  IndustryUnemploymentDatum,
-  MetroUnemploymentDatum,
-} from 'apps/demo-app/src/app/core/models/data';
+import { IndustryUnemploymentDatum } from 'apps/demo-app/src/app/core/models/data';
 import { DataService } from 'apps/demo-app/src/app/core/services/data.service';
-import { BehaviorSubject, filter, map, Observable } from 'rxjs';
+import { filter, map, Observable } from 'rxjs';
 
 interface ViewModel {
   chartConfig: ChartConfig;
@@ -57,7 +49,7 @@ interface ViewModel {
     VicGroupedBarsConfigBuilder,
     VicXOrdinalAxisConfigBuilder,
     VicYQuantitativeAxisConfigBuilder,
-    VicHtmlTooltipConfigBuilder,
+    VicHtmlTooltipTemplateConfigBuilder,
   ],
   templateUrl: './grouped-bars-example.component.html',
   styleUrl: './grouped-bars-example.component.scss',
@@ -67,18 +59,9 @@ interface ViewModel {
 export class GroupedBarsExampleComponent implements OnInit {
   vm$: Observable<ViewModel>;
   folderName = 'stacked-bars-example';
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
-    new BehaviorSubject<HtmlTooltipConfig | null>(null);
-  tooltipConfig$ = this.tooltipConfig.asObservable();
-  interactionOutput: BehaviorSubject<GroupedBarsInteractionOutput<MetroUnemploymentDatum> | null> =
-    new BehaviorSubject<GroupedBarsInteractionOutput<MetroUnemploymentDatum> | null>(
-      null
-    );
-  tooltipData$ = this.interactionOutput.asObservable();
-  hoverMoveActions: HoverMoveAction<
-    GroupedBarsHost<MetroUnemploymentDatum, Date>,
-    GroupedBarsInteractionOutput<MetroUnemploymentDatum>
-  >[] = [new BarsHoverMoveEmitTooltipData()];
+  tooltipOptions = inject(VicHtmlTooltipTemplateConfigBuilder)
+    .anchor('pointer')
+    .getConfig();
   margin: ElementSpacing = {
     top: 8,
     right: 0,
@@ -92,7 +75,6 @@ export class GroupedBarsExampleComponent implements OnInit {
   );
   private xAxisOrdinal = inject(VicXOrdinalAxisConfigBuilder<Date>);
   private yAxisQuantitative = inject(VicYQuantitativeAxisConfigBuilder<number>);
-  private tooltip = inject(VicHtmlTooltipConfigBuilder);
 
   ngOnInit(): void {
     this.vm$ = this.dataService.industryUnemploymentData$.pipe(
@@ -138,22 +120,5 @@ export class GroupedBarsExampleComponent implements OnInit {
       xAxisConfig,
       yAxisConfig,
     };
-  }
-
-  updateTooltipForNewOutput(
-    output: GroupedBarsInteractionOutput<MetroUnemploymentDatum> | null
-  ): void {
-    this.interactionOutput.next(output);
-    this.updateTooltipConfig(output);
-  }
-
-  updateTooltipConfig(
-    output: GroupedBarsInteractionOutput<MetroUnemploymentDatum> | null
-  ): void {
-    const config = this.tooltip
-      .positionFromOutput(output)
-      .show(!!output)
-      .getConfig();
-    this.tooltipConfig.next(config);
   }
 }
