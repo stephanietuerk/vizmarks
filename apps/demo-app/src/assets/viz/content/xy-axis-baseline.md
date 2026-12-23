@@ -7,8 +7,8 @@ baseline of that axis. The baseline is a line that runs the length of a chart di
 which tick marks and labels are drawn.
 
 By default / if the baseline method is never called, baselines are drawn on quantitative and date
-axes and omitted on ordinal axes. If there are positive and negative values on a chart, the baseline
-for the perpendicuar axis will be default be repositioned to the zero tick mark.
+axes and omitted on categorical axes. If there are positive and negative values on a chart, the
+baseline for the perpendicuar axis will be default be repositioned to the zero tick mark.
 
 ```custom-angular
 small axis baseline examples
@@ -20,7 +20,7 @@ small axis baseline examples
 
 ```ts
 // x-axis baseline that is solid when there are positive and negative values
-this.xOrdinalAxis
+this.xCategoricalAxis
   .baseline((baseline) => baseline.display(true).zeroBaseline({ dasharray: 'none' }))
   .getConfig();
 ```
@@ -39,7 +39,7 @@ params:
     type: boolean
     description:
       - '`true` to display the baseline, `false` to hide the baseline.'
-      - 'If not called, the default value is `true` on quantitative and date axes and `false` on ordinal axes.'
+      - 'If not called, the default value is `true` on quantitative and date axes and `false` on categorical axes.'
 ```
 
 ```builder-method

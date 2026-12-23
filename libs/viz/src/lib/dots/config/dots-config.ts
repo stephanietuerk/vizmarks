@@ -10,13 +10,13 @@ import { DotsSpec } from './dots-spec';
  */
 export interface DotsConfig<
   Datum,
-  XOrdinalDomain extends DataValue = string,
-  YOrdinalDomain extends DataValue = string,
+  XCategoricalDomain extends DataValue = string,
+  YCategoricalDomain extends DataValue = string,
 > {
-  readonly spec: DotsSpec<Datum, XOrdinalDomain, YOrdinalDomain>;
-  readonly x: ResolvedChartPosition<XOrdinalDomain>;
-  /** If ordinal, the domain is reversed, so that its first value is at the top of the chart. */
-  readonly y: ResolvedChartPosition<YOrdinalDomain>;
+  readonly spec: DotsSpec<Datum, XCategoricalDomain, YCategoricalDomain>;
+  readonly x: ResolvedChartPosition<XCategoricalDomain>;
+  /** If categorical, the domain is reversed, so that its first value is at the top of the chart. */
+  readonly y: ResolvedChartPosition<YCategoricalDomain>;
   readonly fill: ResolvedVisualValue<string>;
   readonly radius: ResolvedVisualValue<number>;
   /** The indices of the data that are drawn: those with a position on both axes. */

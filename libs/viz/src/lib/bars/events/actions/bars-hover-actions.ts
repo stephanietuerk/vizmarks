@@ -5,19 +5,19 @@ import { BarsInteractionOutput } from '../bars-interaction-output';
 
 export class BarsHoverShowLabels<
   Datum,
-  TOrdinalValue extends DataValue,
+  TCategoricalValue extends DataValue,
 > implements EventAction<
-  BarsHost<Datum, TOrdinalValue>,
+  BarsHost<Datum, TCategoricalValue>,
   BarsInteractionOutput<Datum>
 > {
-  onStart(host: BarsHost<Datum, TOrdinalValue>): void {
+  onStart(host: BarsHost<Datum, TCategoricalValue>): void {
     host.marks.barGroups
       .filter((d) => d === host.getBarDatum().index)
       .select('text')
       .style('display', null);
   }
 
-  onEnd(host: BarsHost<Datum, TOrdinalValue>): void {
+  onEnd(host: BarsHost<Datum, TCategoricalValue>): void {
     host.marks.barGroups
       .filter((d) => d === host.getBarDatum().index)
       .select('text')
@@ -27,17 +27,17 @@ export class BarsHoverShowLabels<
 
 export class BarsHoverEmitTooltipData<
   Datum,
-  TOrdinalValue extends DataValue,
+  TCategoricalValue extends DataValue,
 > implements EventAction<
-  BarsHost<Datum, TOrdinalValue>,
+  BarsHost<Datum, TCategoricalValue>,
   BarsInteractionOutput<Datum>
 > {
-  onStart(host: BarsHost<Datum, TOrdinalValue>): void {
+  onStart(host: BarsHost<Datum, TCategoricalValue>): void {
     const output = host.getInteractionOutput(EventType.Hover);
     host.emitInteractionOutput(output);
   }
 
-  onEnd(host: BarsHost<Datum, TOrdinalValue>): void {
+  onEnd(host: BarsHost<Datum, TCategoricalValue>): void {
     host.emitInteractionOutput(null);
   }
 }

@@ -6,17 +6,17 @@ import { StackedBarsHost } from '../stacked-bars-events.directive';
 
 export class StackedBarsHoverEmitTooltipData<
   Datum,
-  TOrdinalValue extends DataValue,
+  TCategoricalValue extends DataValue,
 > implements EventAction<
-  StackedBarsHost<Datum, TOrdinalValue>,
+  StackedBarsHost<Datum, TCategoricalValue>,
   BarsInteractionOutput<Datum>
 > {
-  onStart(host: StackedBarsHost<Datum, TOrdinalValue>): void {
+  onStart(host: StackedBarsHost<Datum, TCategoricalValue>): void {
     const tooltipData = host.getInteractionOutput(EventType.Hover);
     host.emitInteractionOutput(tooltipData);
   }
 
-  onEnd(host: StackedBarsHost<Datum, TOrdinalValue>): void {
+  onEnd(host: StackedBarsHost<Datum, TCategoricalValue>): void {
     host.emitInteractionOutput(null);
   }
 }

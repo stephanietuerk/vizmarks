@@ -7,7 +7,7 @@ import { formatTick, TickFormat } from '../ticks/format-tick';
 import { VicQuantitativeAxisConfig } from './quantitative-axis-config';
 import { getTickCount } from './tick-count';
 
-/** A base directive for axes that show a scale of numbers. */
+/** A base directive for axes that show a quantitative scale. */
 @Directive()
 export abstract class QuantitativeAxis<
   Tick extends number,

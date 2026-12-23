@@ -5,17 +5,17 @@ import { BarsInteractionOutput } from '../bars-interaction-output';
 
 export class BarsHoverMoveEmitTooltipData<
   Datum,
-  TOrdinalValue extends DataValue,
+  TCategoricalValue extends DataValue,
 > implements HoverMoveAction<
-  BarsHost<Datum, TOrdinalValue>,
+  BarsHost<Datum, TCategoricalValue>,
   BarsInteractionOutput<Datum>
 > {
-  onStart(host: BarsHost<Datum, TOrdinalValue>): void {
+  onStart(host: BarsHost<Datum, TCategoricalValue>): void {
     const output = host.getInteractionOutput(EventType.HoverMove);
     host.emitInteractionOutput(output);
   }
 
-  onEnd(host: BarsHost<Datum, TOrdinalValue>): void {
+  onEnd(host: BarsHost<Datum, TCategoricalValue>): void {
     host.emitInteractionOutput(null);
   }
 }

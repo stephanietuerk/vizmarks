@@ -222,9 +222,11 @@ describe('ChartComponent correctly changes size of chart with scaling strategies
       new VicYQuantitativeAxisConfigBuilder<number>().getConfig();
     const dotsConfig = new VicDotsConfigBuilder<CountryFactsDatum>()
       .data(countryFactsData)
-      .xNumeric((x) => x.valueAccessor((d) => d.population))
-      .yNumeric((y) => y.valueAccessor((d) => d.gdpPerCapita))
-      .radiusNumeric((r) => r.valueAccessor((d) => d.popGrowth).range([4, 10]))
+      .xQuantitative((x) => x.valueAccessor((d) => d.population))
+      .yQuantitative((y) => y.valueAccessor((d) => d.gdpPerCapita))
+      .radiusQuantitative((r) =>
+        r.valueAccessor((d) => d.popGrowth).range([4, 10])
+      )
       .datumClass((d) => d.country)
       .getConfig();
 

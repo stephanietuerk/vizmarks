@@ -11,10 +11,10 @@ import {
   VicBarsModule,
   VicChartConfigBuilder,
   VicChartModule,
-  VicXOrdinalAxisConfigBuilder,
+  VicXCategoricalAxisConfigBuilder,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
-  VicYOrdinalAxisConfigBuilder,
+  VicYCategoricalAxisConfigBuilder,
   VicYQuantitativeAxisConfigBuilder,
   XQuantitativeAxisComponent,
   XyAxis,
@@ -79,8 +79,8 @@ function chartConfig(orientation: Orientation) {
 
 @Component({ template: '', changeDetection: ChangeDetectionStrategy.OnPush })
 abstract class FlipComponent {
-  xOrdinal = new VicXOrdinalAxisConfigBuilder<string>().getConfig();
-  yOrdinal = new VicYOrdinalAxisConfigBuilder<string>().getConfig();
+  xCategorical = new VicXCategoricalAxisConfigBuilder<string>().getConfig();
+  yCategorical = new VicYCategoricalAxisConfigBuilder<string>().getConfig();
   xQuantitative = new VicXQuantitativeAxisConfigBuilder<number>().getConfig();
   yQuantitative = new VicYQuantitativeAxisConfigBuilder<number>().getConfig();
   /** Which axes are in the template, or null for none. */
@@ -104,9 +104,9 @@ const bars = `<svg:g vic-primary-marks-bars [config]="barsConfig()"></svg:g>`;
 const axes = `
   @if (axes() === 'horizontal') {
     <svg:g vic-x-quantitative-axis [config]="xQuantitative"></svg:g>
-    <svg:g vic-y-ordinal-axis [config]="yOrdinal"></svg:g>
+    <svg:g vic-y-categorical-axis [config]="yCategorical"></svg:g>
   } @else if (axes() === 'vertical') {
-    <svg:g vic-x-ordinal-axis [config]="xOrdinal"></svg:g>
+    <svg:g vic-x-categorical-axis [config]="xCategorical"></svg:g>
     <svg:g vic-y-quantitative-axis [config]="yQuantitative"></svg:g>
   }
 `;
@@ -177,14 +177,14 @@ describe('flipping the orientation of a bar chart that has axes', () => {
     fixture.componentInstance.flip('vertical');
     await detectChanges(fixture);
     expect(axisClasses(fixture)).toEqual([
-      'vic-x-ordinal-axis',
+      'vic-x-categorical-axis',
       'vic-y-quantitative-axis',
     ]);
     fixture.componentInstance.flip('horizontal');
     await detectChanges(fixture);
     expect(axisClasses(fixture)).toEqual([
       'vic-x-quantitative-axis',
-      'vic-y-ordinal-axis',
+      'vic-y-categorical-axis',
     ]);
   }
 
@@ -208,9 +208,11 @@ describe('flipping the orientation of a bar chart that has axes', () => {
 
   describe('if the axes are not swapped', () => {
     const mismatches = [
-      jasmine.stringMatching(/^The quantitative x axis was given an ordinal/),
       jasmine.stringMatching(
-        /^The ordinal y axis was given a scale of numbers/
+        /^The quantitative x axis was given a categorical/
+      ),
+      jasmine.stringMatching(
+        /^The categorical y axis was given a quantitative scale/
       ),
     ];
     let fixture: ComponentFixture<FlipComponent>;

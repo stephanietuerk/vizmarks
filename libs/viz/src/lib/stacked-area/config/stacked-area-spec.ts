@@ -1,8 +1,8 @@
 import { CurveFactory, InternMap, Series } from 'd3';
 import { ContinuousValue, DataValue } from '../../core/types/values';
 import { ContinuousChartPositionSpec } from '../../data-dimensions/chart-position';
-import { NumberChartPositionSpec } from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-spec';
-import { OrdinalVisualValueSpec } from '../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-spec';
+import { QuantitativeChartPositionSpec } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
+import { CategoricalVisualValueSpec } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-spec';
 
 /** What D3 stacks: an x value, and the index of its source row per category. */
 export type StackedAreaRow<CategoricalDomain extends DataValue> = [
@@ -16,7 +16,7 @@ export interface StackedAreaSpec<Datum, CategoricalDomain extends DataValue> {
   readonly mixBlendMode: string;
   readonly data: readonly Datum[];
   readonly datumClass: (d: Datum, i: number) => string;
-  readonly color: OrdinalVisualValueSpec<Datum, CategoricalDomain, string>;
+  readonly color: CategoricalVisualValueSpec<Datum, CategoricalDomain, string>;
   /** The order of the categories from the top of the stack to the bottom, or undefined to use the color domain from the bottom up. */
   readonly categoricalOrder: readonly CategoricalDomain[] | undefined;
   readonly curve: CurveFactory;
@@ -32,5 +32,5 @@ export interface StackedAreaSpec<Datum, CategoricalDomain extends DataValue> {
     order: number[]
   ) => void;
   readonly x: ContinuousChartPositionSpec<Datum>;
-  readonly y: NumberChartPositionSpec<Datum>;
+  readonly y: QuantitativeChartPositionSpec<Datum>;
 }

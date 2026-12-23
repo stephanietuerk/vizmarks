@@ -17,13 +17,13 @@ import {
   VicDotsModule,
   VicHtmlTooltipConfigBuilder,
   VicHtmlTooltipModule,
-  VicXOrdinalAxisConfig,
-  VicXOrdinalAxisConfigBuilder,
+  VicXCategoricalAxisConfig,
+  VicXCategoricalAxisConfigBuilder,
   VicXQuantitativeAxisConfig,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
-  VicYOrdinalAxisConfig,
-  VicYOrdinalAxisConfigBuilder,
+  VicYCategoricalAxisConfig,
+  VicYCategoricalAxisConfigBuilder,
   VicYQuantitativeAxisConfig,
   VicYQuantitativeAxisConfigBuilder,
 } from 'vizmarks';
@@ -174,10 +174,10 @@ function mountDotsXQuantYQuantComponent(
 }
 
 // ***********************************************************
-// Dots Component with Ordinal Y and Continuous X Axes
+// Dots Component with Categorical Y and Continuous X Axes
 // ***********************************************************
 @Component({
-  selector: 'app-test-dots-ordinal-quant',
+  selector: 'app-test-dots-categorical-quant',
   template: `
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
@@ -185,7 +185,7 @@ function mountDotsXQuantYQuantComponent(
           vic-x-quantitative-axis
           [config]="xQuantitativeAxisConfig"
         ></svg:g>
-        <svg:g vic-y-ordinal-axis [config]="yOrdinalAxisConfig"></svg:g>
+        <svg:g vic-y-categorical-axis [config]="yCategoricalAxisConfig"></svg:g>
         <svg:g vic-primary-marks-dots [config]="dotsConfig"></svg:g>
       </ng-container>
     </vic-xy-chart>
@@ -198,9 +198,9 @@ function mountDotsXQuantYQuantComponent(
     VicHtmlTooltipModule,
   ],
 })
-class TestDotsXQuantYOrdinalComponent<Datum> {
+class TestDotsXQuantYCategoricalComponent<Datum> {
   @Input() dotsConfig: DotsConfig<Datum>;
-  @Input() yOrdinalAxisConfig: VicYOrdinalAxisConfig<string>;
+  @Input() yCategoricalAxisConfig: VicYCategoricalAxisConfig<string>;
   @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<number>;
   margin = margin;
   chartHeight = chartHeight;
@@ -213,24 +213,25 @@ class TestDotsXQuantYOrdinalComponent<Datum> {
     .getConfig();
 }
 
-function mountDotsXQuantYOrdinalComponent(
+function mountDotsXQuantYCategoricalComponent(
   dotsConfig: DotsConfig<CountryFactsDatum>
 ): void {
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f').count(5))
     .getConfig();
-  const yAxisConfig = new VicYOrdinalAxisConfigBuilder<string>().getConfig();
-  cy.mount(TestDotsXQuantYOrdinalComponent<CountryFactsDatum>, {
+  const yAxisConfig =
+    new VicYCategoricalAxisConfigBuilder<string>().getConfig();
+  cy.mount(TestDotsXQuantYCategoricalComponent<CountryFactsDatum>, {
     componentProperties: {
       dotsConfig: dotsConfig,
       xQuantitativeAxisConfig: xAxisConfig,
-      yOrdinalAxisConfig: yAxisConfig,
+      yCategoricalAxisConfig: yAxisConfig,
     },
   });
 }
 
 // ***********************************************************
-// Dots Component with Ordinal X and Continuous Y Axes
+// Dots Component with Categorical X and Continuous Y Axes
 // ***********************************************************
 @Component({
   selector: 'app-test-lines',
@@ -241,7 +242,7 @@ function mountDotsXQuantYOrdinalComponent(
           vic-y-quantitative-axis
           [config]="yQuantitativeAxisConfig"
         ></svg:g>
-        <svg:g vic-x-ordinal-axis [config]="xOrdinalAxisConfig"></svg:g>
+        <svg:g vic-x-categorical-axis [config]="xCategoricalAxisConfig"></svg:g>
         <svg:g vic-primary-marks-dots [config]="dotsConfig"></svg:g>
       </ng-container>
     </vic-xy-chart>
@@ -254,9 +255,9 @@ function mountDotsXQuantYOrdinalComponent(
     VicHtmlTooltipModule,
   ],
 })
-class TestDotsXOrdinalYQuantComponent<Datum> {
+class TestDotsXCategoricalYQuantComponent<Datum> {
   @Input() dotsConfig: DotsConfig<Datum>;
-  @Input() xOrdinalAxisConfig: VicXOrdinalAxisConfig<string>;
+  @Input() xCategoricalAxisConfig: VicXCategoricalAxisConfig<string>;
   @Input() yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>;
   chartConfig: ChartConfig = new VicChartConfigBuilder()
     .maxHeight(chartHeight)
@@ -266,18 +267,19 @@ class TestDotsXOrdinalYQuantComponent<Datum> {
     .getConfig();
 }
 
-function mountDotsXOrdinalYQuantComponent(
+function mountDotsXCategoricalYQuantComponent(
   dotsConfig: DotsConfig<CountryFactsDatum>
 ): void {
   const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f').count(5))
     .getConfig();
-  const xAxisConfig = new VicXOrdinalAxisConfigBuilder<string>().getConfig();
-  cy.mount(TestDotsXOrdinalYQuantComponent<CountryFactsDatum>, {
+  const xAxisConfig =
+    new VicXCategoricalAxisConfigBuilder<string>().getConfig();
+  cy.mount(TestDotsXCategoricalYQuantComponent<CountryFactsDatum>, {
     componentProperties: {
       dotsConfig: dotsConfig,
       yQuantitativeAxisConfig: yAxisConfig,
-      xOrdinalAxisConfig: xAxisConfig,
+      xCategoricalAxisConfig: xAxisConfig,
     },
   });
 }
@@ -291,12 +293,12 @@ describe('it creates one dot for each valid value in the data with the expected 
     const dotsConfig = new VicDotsConfigBuilder<CountryFactsDatum>()
       .data(data)
       .datumClass((d) => d.country)
-      .xNumeric((x) => x.valueAccessor((d) => d.population))
-      .yNumeric((y) => y.valueAccessor((d) => d.gdpPerCapita))
+      .xQuantitative((x) => x.valueAccessor((d) => d.population))
+      .yQuantitative((y) => y.valueAccessor((d) => d.gdpPerCapita))
       .fillCategorical((fill) =>
         fill.valueAccessor((d) => d.continent).range(colors)
       )
-      .radiusNumeric((radius) =>
+      .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.popGrowth).range([2, 10])
       )
       .getConfig();
@@ -361,12 +363,12 @@ describe('it handles negative y-dimension values', () => {
     const dotsConfig = new VicDotsConfigBuilder<CountryFactsDatum>()
       .data(dataWithNegatives)
       .datumClass((d) => d.country)
-      .xNumeric((x) => x.valueAccessor((d) => d.population))
-      .yNumeric((y) => y.valueAccessor((d) => d.gdpPerCapita))
+      .xQuantitative((x) => x.valueAccessor((d) => d.population))
+      .yQuantitative((y) => y.valueAccessor((d) => d.gdpPerCapita))
       .fillCategorical((fill) =>
         fill.valueAccessor((d) => d.continent).range(colors)
       )
-      .radiusNumeric((radius) =>
+      .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.popGrowth).range([2, 10])
       )
       .getConfig();
@@ -396,12 +398,12 @@ describe('it handles negative x-dimension values', () => {
     const dotsConfig = new VicDotsConfigBuilder<CountryFactsDatum>()
       .data(dataWithNegatives)
       .datumClass((d) => d.country)
-      .xNumeric((x) => x.valueAccessor((d) => d.gdpPerCapita))
-      .yNumeric((y) => y.valueAccessor((d) => d.population))
+      .xQuantitative((x) => x.valueAccessor((d) => d.gdpPerCapita))
+      .yQuantitative((y) => y.valueAccessor((d) => d.population))
       .fillCategorical((fill) =>
         fill.valueAccessor((d) => d.continent).range(colors)
       )
-      .radiusNumeric((radius) =>
+      .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.popGrowth).range([2, 10])
       )
       .getConfig();
@@ -432,12 +434,12 @@ describe('displays a tooltips with correct data on each dot', () => {
     const dotsConfig = new VicDotsConfigBuilder<CountryFactsDatum>()
       .data(data)
       .datumClass((d) => d.country)
-      .xNumeric((x) => x.valueAccessor((d) => d.population))
-      .yNumeric((y) => y.valueAccessor((d) => d.gdpPerCapita))
+      .xQuantitative((x) => x.valueAccessor((d) => d.population))
+      .yQuantitative((y) => y.valueAccessor((d) => d.gdpPerCapita))
       .fillCategorical((fill) =>
         fill.valueAccessor((d) => d.continent).range(colors)
       )
-      .radiusNumeric((radius) =>
+      .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.popGrowth).range([4, 16])
       )
       .getConfig();
@@ -468,25 +470,25 @@ describe('displays a tooltips with correct data on each dot', () => {
 });
 
 // ***********************************************************
-// Creating the dots - Quantitative - Ordinal Chart Axes
+// Creating the dots - Quantitative - Categorical Chart Axes
 // ***********************************************************
 describe('it creates one dot for each valid value in the data with the expected color and radius', () => {
   beforeEach(() => {
     const dotsConfig = new VicDotsConfigBuilder<CountryFactsDatum>()
       .data(data)
       .datumClass((d) => d.country)
-      .xNumeric((x) => x.valueAccessor((d) => d.population))
-      .yOrdinal((y) => y.valueAccessor((d) => d.continent))
-      .fillNumeric((fill) =>
+      .xQuantitative((x) => x.valueAccessor((d) => d.population))
+      .yCategorical((y) => y.valueAccessor((d) => d.continent))
+      .fillQuantitative((fill) =>
         fill.valueAccessor((d) => d.gdpPerCapita).range(['white', 'dodgerblue'])
       )
-      .radiusNumeric((radius) =>
+      .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.popGrowth).range([2, 10])
       )
       .stroke((stroke) => stroke.color('black').width(1))
       .datumClass((d) => d.country)
       .getConfig();
-    mountDotsXQuantYOrdinalComponent(dotsConfig);
+    mountDotsXQuantYCategoricalComponent(dotsConfig);
     cy.wait(axisTickTextWaitTime);
   });
   it('should draw one dot for each valid value in the data', () => {
@@ -510,7 +512,7 @@ describe('it creates one dot for each valid value in the data with the expected 
       const continent = data.find(
         (d) => d.country === country.join(' ')
       ).continent;
-      cy.get('.vic-axis-y-ordinal .tick').each((tick) => {
+      cy.get('.vic-axis-y-categorical .tick').each((tick) => {
         cy.wrap(tick)
           .find('text')
           .then((text) => {
@@ -529,25 +531,25 @@ describe('it creates one dot for each valid value in the data with the expected 
 });
 
 // ***********************************************************
-// Creating the dots - Ordinal - Quantitative Chart Axes
+// Creating the dots - Categorical - Quantitative Chart Axes
 // ***********************************************************
 describe('it creates one dot for each valid value in the data with the expected color and radius', () => {
   beforeEach(() => {
     const dotsConfig = new VicDotsConfigBuilder<CountryFactsDatum>()
       .data(data)
       .datumClass((d) => d.country)
-      .yNumeric((x) => x.valueAccessor((d) => d.population))
-      .xOrdinal((y) => y.valueAccessor((d) => d.continent))
-      .fillNumeric((fill) =>
+      .yQuantitative((x) => x.valueAccessor((d) => d.population))
+      .xCategorical((y) => y.valueAccessor((d) => d.continent))
+      .fillQuantitative((fill) =>
         fill.valueAccessor((d) => d.gdpPerCapita).range(['white', 'dodgerblue'])
       )
-      .radiusNumeric((radius) =>
+      .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.popGrowth).range([2, 10])
       )
       .stroke((stroke) => stroke.color('black').width(1))
       .datumClass((d) => d.country)
       .getConfig();
-    mountDotsXOrdinalYQuantComponent(dotsConfig);
+    mountDotsXCategoricalYQuantComponent(dotsConfig);
     cy.wait(axisTickTextWaitTime);
   });
   it('should draw one dot for each valid value in the data', () => {
@@ -571,7 +573,7 @@ describe('it creates one dot for each valid value in the data with the expected 
       const continent = data.find(
         (d) => d.country === country.join(' ')
       ).continent;
-      cy.get('.vic-axis-x-ordinal .tick').each((tick) => {
+      cy.get('.vic-axis-x-categorical .tick').each((tick) => {
         cy.wrap(tick)
           .find('text')
           .then((text) => {

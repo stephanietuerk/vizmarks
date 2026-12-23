@@ -111,11 +111,15 @@ export class DotsExampleComponent implements OnInit {
           .valueAccessor((d) => d.location)
           .range(['#2cafb0', '#a560cc'])
       )
-      .radiusNumeric((radiusNumeric) =>
-        radiusNumeric.valueAccessor((d) => d.wind).range([2, 8])
+      .radiusQuantitative((radiusQuantitative) =>
+        radiusQuantitative.valueAccessor((d) => d.wind).range([2, 8])
       )
-      .xNumeric((xNumeric) => xNumeric.valueAccessor((d) => d.tempMax))
-      .yNumeric((yNumeric) => yNumeric.valueAccessor((d) => d.precipitation))
+      .xQuantitative((xQuantitative) =>
+        xQuantitative.valueAccessor((d) => d.tempMax)
+      )
+      .yQuantitative((yQuantitative) =>
+        yQuantitative.valueAccessor((d) => d.precipitation)
+      )
       .getConfig();
 
     return {

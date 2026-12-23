@@ -17,8 +17,8 @@ import {
   VicXQuantitativeAxisConfig,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
-  VicYOrdinalAxisConfig,
-  VicYOrdinalAxisConfigBuilder,
+  VicYCategoricalAxisConfig,
+  VicYCategoricalAxisConfigBuilder,
 } from 'vizmarks';
 
 export interface MetroUnemploymentDatum {
@@ -34,7 +34,7 @@ export interface MetroUnemploymentDatum {
     VicChartConfigBuilder,
     VicBarsConfigBuilder,
     VicXQuantitativeAxisConfigBuilder,
-    VicYOrdinalAxisConfigBuilder,
+    VicYCategoricalAxisConfigBuilder,
   ],
   templateUrl: './quick-start-example.component.html',
   styleUrl: './quick-start-example.component.scss',
@@ -46,11 +46,11 @@ export class QuickStartExampleComponent implements OnInit {
   chartConfig: ChartConfig;
   barsConfig: BarsConfig<MetroUnemploymentDatum, string>;
   xAxisConfig: VicXQuantitativeAxisConfig<number>;
-  yAxisConfig: VicYOrdinalAxisConfig<string>;
+  yAxisConfig: VicYCategoricalAxisConfig<string>;
   private chart = inject(VicChartConfigBuilder);
   private bars = inject(VicBarsConfigBuilder<MetroUnemploymentDatum, string>);
   private xQuantitativeAxis = inject(VicXQuantitativeAxisConfigBuilder<number>);
-  private yOrdinalAxis = inject(VicYOrdinalAxisConfigBuilder<string>);
+  private yCategoricalAxis = inject(VicYCategoricalAxisConfigBuilder<string>);
 
   ngOnInit() {
     this.chartConfig = this.chart
@@ -67,7 +67,7 @@ export class QuickStartExampleComponent implements OnInit {
       .getConfig();
 
     this.xAxisConfig = this.xQuantitativeAxis.getConfig();
-    this.yAxisConfig = this.yOrdinalAxis
+    this.yAxisConfig = this.yCategoricalAxis
       .ticks((ticks) =>
         ticks.wrap((wrap) =>
           wrap.width(140).maintainYPosition(true).maintainXPosition(true)

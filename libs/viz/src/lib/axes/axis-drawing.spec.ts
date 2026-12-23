@@ -12,11 +12,11 @@ import {
   VicLinesConfigBuilder,
   VicLinesModule,
   VicXDateAxisConfigBuilder,
-  VicXOrdinalAxisConfigBuilder,
+  VicXCategoricalAxisConfigBuilder,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
   VicYDateAxisConfigBuilder,
-  VicYOrdinalAxisConfigBuilder,
+  VicYCategoricalAxisConfigBuilder,
   VicYQuantitativeAxisConfigBuilder,
 } from 'vizmarks';
 
@@ -82,15 +82,15 @@ function barsConfig(orientation: Orientation, datums: Datum[]) {
 
 type XQuantitativeBuilder = VicXQuantitativeAxisConfigBuilder<number>;
 type YQuantitativeBuilder = VicYQuantitativeAxisConfigBuilder<number>;
-type XOrdinalBuilder = VicXOrdinalAxisConfigBuilder<string>;
-type YOrdinalBuilder = VicYOrdinalAxisConfigBuilder<string>;
+type XCategoricalBuilder = VicXCategoricalAxisConfigBuilder<string>;
+type YCategoricalBuilder = VicYCategoricalAxisConfigBuilder<string>;
 
 /** Each function receives a new builder and returns it, configured. */
 interface AxisOptions {
   xQuantitative?: (axis: XQuantitativeBuilder) => XQuantitativeBuilder;
   yQuantitative?: (axis: YQuantitativeBuilder) => YQuantitativeBuilder;
-  xOrdinal?: (axis: XOrdinalBuilder) => XOrdinalBuilder;
-  yOrdinal?: (axis: YOrdinalBuilder) => YOrdinalBuilder;
+  xCategorical?: (axis: XCategoricalBuilder) => XCategoricalBuilder;
+  yCategorical?: (axis: YCategoricalBuilder) => YCategoricalBuilder;
 }
 
 const keep = <T>(axis: T): T => axis;
@@ -105,18 +105,18 @@ function yQuantitativeConfig(options: AxisOptions) {
     new VicYQuantitativeAxisConfigBuilder<number>()
   ).getConfig();
 }
-function xOrdinalConfig(options: AxisOptions) {
-  return (options.xOrdinal ?? keep)(
-    new VicXOrdinalAxisConfigBuilder<string>()
+function xCategoricalConfig(options: AxisOptions) {
+  return (options.xCategorical ?? keep)(
+    new VicXCategoricalAxisConfigBuilder<string>()
   ).getConfig();
 }
-function yOrdinalConfig(options: AxisOptions) {
-  return (options.yOrdinal ?? keep)(
-    new VicYOrdinalAxisConfigBuilder<string>()
+function yCategoricalConfig(options: AxisOptions) {
+  return (options.yCategorical ?? keep)(
+    new VicYCategoricalAxisConfigBuilder<string>()
   ).getConfig();
 }
 
-/** Horizontal bars have a quantitative x axis and an ordinal y axis; vertical bars the reverse. */
+/** Horizontal bars have a quantitative x axis and a categorical y axis; vertical bars the reverse. */
 @Component({
   selector: 'vic-test-axis-drawing-bars',
   template: `
@@ -125,9 +125,9 @@ function yOrdinalConfig(options: AxisOptions) {
         <svg:g vic-primary-marks-bars [config]="bars()"></svg:g>
         @if (orientation() === 'horizontal') {
           <svg:g vic-x-quantitative-axis [config]="xQuantitative()"></svg:g>
-          <svg:g vic-y-ordinal-axis [config]="yOrdinal()"></svg:g>
+          <svg:g vic-y-categorical-axis [config]="yCategorical()"></svg:g>
         } @else {
-          <svg:g vic-x-ordinal-axis [config]="xOrdinal()"></svg:g>
+          <svg:g vic-x-categorical-axis [config]="xCategorical()"></svg:g>
           <svg:g vic-y-quantitative-axis [config]="yQuantitative()"></svg:g>
         }
       </ng-container>
@@ -142,14 +142,14 @@ class BarsComponent {
   bars = signal(barsConfig('horizontal', data(datasets.positive)));
   xQuantitative = signal(xQuantitativeConfig({}));
   yQuantitative = signal(yQuantitativeConfig({}));
-  xOrdinal = signal(xOrdinalConfig({}));
-  yOrdinal = signal(yOrdinalConfig({}));
+  xCategorical = signal(xCategoricalConfig({}));
+  yCategorical = signal(yCategoricalConfig({}));
 
   setAxes(options: AxisOptions): void {
     this.xQuantitative.set(xQuantitativeConfig(options));
     this.yQuantitative.set(yQuantitativeConfig(options));
-    this.xOrdinal.set(xOrdinalConfig(options));
-    this.yOrdinal.set(yOrdinalConfig(options));
+    this.xCategorical.set(xCategoricalConfig(options));
+    this.yCategorical.set(yCategoricalConfig(options));
   }
 }
 
@@ -208,7 +208,7 @@ class YDatesComponent {
   chart = chartConfig(700);
   dots = new VicDotsConfigBuilder<DateDatum>()
     .data(dates)
-    .xNumeric((x) => x.valueAccessor((d) => d.value))
+    .xQuantitative((x) => x.valueAccessor((d) => d.value))
     .yDate((y) => y.valueAccessor((d) => d.date))
     .getConfig();
   x = new VicXQuantitativeAxisConfigBuilder<number>().getConfig();
@@ -231,8 +231,8 @@ async function render<T>(fixture: ComponentFixture<T>): Promise<void> {
 type AxisName =
   | 'x-quantitative'
   | 'y-quantitative'
-  | 'x-ordinal'
-  | 'y-ordinal'
+  | 'x-categorical'
+  | 'y-categorical'
   | 'x-date'
   | 'y-date';
 
@@ -325,20 +325,20 @@ function axesFor(orientation: Orientation): {
   x: AxisName;
   y: AxisName;
   quantitative: AxisName;
-  ordinal: AxisName;
+  categorical: AxisName;
 } {
   return orientation === 'horizontal'
     ? {
         x: 'x-quantitative',
-        y: 'y-ordinal',
+        y: 'y-categorical',
         quantitative: 'x-quantitative',
-        ordinal: 'y-ordinal',
+        categorical: 'y-categorical',
       }
     : {
-        x: 'x-ordinal',
+        x: 'x-categorical',
         y: 'y-quantitative',
         quantitative: 'y-quantitative',
-        ordinal: 'x-ordinal',
+        categorical: 'x-categorical',
       };
 }
 
@@ -380,9 +380,9 @@ describe('drawing axes', () => {
   function sides(side: SideCase): AxisOptions {
     return {
       xQuantitative: (axis) => axis.side(side.x),
-      xOrdinal: (axis) => axis.side(side.x),
+      xCategorical: (axis) => axis.side(side.x),
       yQuantitative: (axis) => axis.side(side.y),
-      yOrdinal: (axis) => axis.side(side.y),
+      yCategorical: (axis) => axis.side(side.y),
     };
   }
 
@@ -406,71 +406,74 @@ describe('drawing axes', () => {
   describe('axis line', () => {
     sideCases.forEach((side) => {
       const axes = axesFor(side.orientation);
-      const ordinalSide = side.orientation === 'horizontal' ? side.y : side.x;
+      const categoricalSide =
+        side.orientation === 'horizontal' ? side.y : side.x;
       const quantitativeSide =
         side.orientation === 'horizontal' ? side.x : side.y;
 
       describe(`of ${side.orientation} bars, with axes on the ${side.x} and the ${side.y}`, () => {
-        it(`moves the ${ordinalSide} ordinal axis line to zero if the values are on both sides of zero`, async () => {
+        it(`moves the ${categoricalSide} categorical axis line to zero if the values are on both sides of zero`, async () => {
           await drawBars(side.orientation, 'mixed', sides(side));
-          const line = axisLine(fixture, axes.ordinal);
+          const line = axisLine(fixture, axes.categorical);
           expect(line?.getAttribute('class')).toBe(
             'domain baseline zero-axis-baseline'
           );
           expect(line?.getAttribute('stroke-dasharray')).toBe('2, 2');
           expectTranslation(
             line?.getAttribute('transform') ?? null,
-            zeroLineTranslation[ordinalSide]
+            zeroLineTranslation[categoricalSide]
           );
         });
 
-        it(`keeps the ${ordinalSide} zero line if the baseline is not displayed`, async () => {
+        it(`keeps the ${categoricalSide} zero line if the baseline is not displayed`, async () => {
           await drawBars(side.orientation, 'mixed', {
-            xOrdinal: (axis) =>
+            xCategorical: (axis) =>
               axis.side(side.x).baseline((line) => line.display(false)),
-            yOrdinal: (axis) =>
+            yCategorical: (axis) =>
               axis.side(side.y).baseline((line) => line.display(false)),
           });
-          const line = axisLine(fixture, axes.ordinal);
+          const line = axisLine(fixture, axes.categorical);
           expect(line?.getAttribute('class')).toBe(
             'domain baseline zero-axis-baseline'
           );
           expectTranslation(
             line?.getAttribute('transform') ?? null,
-            zeroLineTranslation[ordinalSide]
+            zeroLineTranslation[categoricalSide]
           );
         });
 
-        it(`uses the zero line's dasharray on the ${ordinalSide}`, async () => {
+        it(`uses the zero line's dasharray on the ${categoricalSide}`, async () => {
           await drawBars(side.orientation, 'mixed', {
-            xOrdinal: (axis) =>
+            xCategorical: (axis) =>
               axis
                 .side(side.x)
                 .baseline((line) => line.zeroBaseline({ dasharray: '4, 1' })),
-            yOrdinal: (axis) =>
+            yCategorical: (axis) =>
               axis
                 .side(side.y)
                 .baseline((line) => line.zeroBaseline({ dasharray: '4, 1' })),
           });
           expect(
-            axisLine(fixture, axes.ordinal)?.getAttribute('stroke-dasharray')
+            axisLine(fixture, axes.categorical)?.getAttribute(
+              'stroke-dasharray'
+            )
           ).toBe('4, 1');
         });
 
         (['positive', 'negative'] as const).forEach((dataset) => {
-          it(`draws no ${ordinalSide} ordinal axis line by default if the values are ${dataset}`, async () => {
+          it(`draws no ${categoricalSide} categorical axis line by default if the values are ${dataset}`, async () => {
             await drawBars(side.orientation, dataset, sides(side));
-            expect(axisLine(fixture, axes.ordinal)).toBeNull();
+            expect(axisLine(fixture, axes.categorical)).toBeNull();
           });
 
-          it(`draws the ${ordinalSide} ordinal axis line at the edge if it is displayed and the values are ${dataset}`, async () => {
+          it(`draws the ${categoricalSide} categorical axis line at the edge if it is displayed and the values are ${dataset}`, async () => {
             await drawBars(side.orientation, dataset, {
-              xOrdinal: (axis) =>
+              xCategorical: (axis) =>
                 axis.side(side.x).baseline((line) => line.display(true)),
-              yOrdinal: (axis) =>
+              yCategorical: (axis) =>
                 axis.side(side.y).baseline((line) => line.display(true)),
             });
-            const line = axisLine(fixture, axes.ordinal);
+            const line = axisLine(fixture, axes.categorical);
             expect(line?.getAttribute('class')).toBe('domain baseline');
             expect(line?.hasAttribute('transform')).toBeFalse();
             expect(line?.hasAttribute('stroke-dasharray')).toBeFalse();
@@ -537,12 +540,12 @@ describe('drawing axes', () => {
     it('sets the size of the tick lines and the ends of the axis line', async () => {
       await drawBars('horizontal', 'positive', {
         xQuantitative: (axis) => axis.ticks((t) => t.size(9)),
-        yOrdinal: (axis) => axis.ticks((t) => t.size(9)),
+        yCategorical: (axis) => axis.ticks((t) => t.size(9)),
       });
       tickLines('x-quantitative').forEach((line) =>
         expect(line.getAttribute('y2')).toBe('9')
       );
-      tickLines('y-ordinal').forEach((line) =>
+      tickLines('y-categorical').forEach((line) =>
         expect(line.getAttribute('x2')).toBe('-9')
       );
       expect(axisLine(fixture, 'x-quantitative')?.getAttribute('d')).toBe(
@@ -553,12 +556,12 @@ describe('drawing axes', () => {
     it('sets the inner and outer sizes separately', async () => {
       await drawBars('vertical', 'positive', {
         yQuantitative: (axis) => axis.ticks((t) => t.sizeInner(3).sizeOuter(5)),
-        xOrdinal: (axis) => axis.ticks((t) => t.sizeInner(3).sizeOuter(5)),
+        xCategorical: (axis) => axis.ticks((t) => t.sizeInner(3).sizeOuter(5)),
       });
       tickLines('y-quantitative').forEach((line) =>
         expect(line.getAttribute('x2')).toBe('-3')
       );
-      tickLines('x-ordinal').forEach((line) =>
+      tickLines('x-categorical').forEach((line) =>
         expect(line.getAttribute('y2')).toBe('3')
       );
       expect(axisLine(fixture, 'y-quantitative')?.getAttribute('d')).toBe(
@@ -570,7 +573,7 @@ describe('drawing axes', () => {
       await drawBars('horizontal', 'positive', {
         xQuantitative: (axis) =>
           axis.ticks((t) => t.marksDisplay(false).labelsDisplay(false)),
-        yOrdinal: (axis) => axis.ticks((t) => t.marksDisplay(false)),
+        yCategorical: (axis) => axis.ticks((t) => t.marksDisplay(false)),
       });
       const xTicks = ticks(fixture, 'x-quantitative');
       expect(xTicks.length).toBeGreaterThan(0);
@@ -578,10 +581,10 @@ describe('drawing axes', () => {
         expect(tick.querySelector('line')).toBeNull();
         expect(tick.querySelector('text')).toBeNull();
       });
-      ticks(fixture, 'y-ordinal').forEach((tick) =>
+      ticks(fixture, 'y-categorical').forEach((tick) =>
         expect(tick.querySelector('line')).toBeNull()
       );
-      expect(tickLabels(fixture, 'y-ordinal')).toEqual([
+      expect(tickLabels(fixture, 'y-categorical')).toEqual([
         'gamma/three',
         'beta two',
         'alpha one',
@@ -590,9 +593,9 @@ describe('drawing axes', () => {
 
     it('rotates the tick labels', async () => {
       await drawBars('vertical', 'positive', {
-        xOrdinal: (axis) => axis.ticks((t) => t.rotate(30)),
+        xCategorical: (axis) => axis.ticks((t) => t.rotate(30)),
       });
-      const labels = ticks(fixture, 'x-ordinal').map((tick) =>
+      const labels = ticks(fixture, 'x-categorical').map((tick) =>
         tick.querySelector('text')
       );
       expect(labels.length).toBe(3);
@@ -604,24 +607,27 @@ describe('drawing axes', () => {
 
     it('adds the class that the function returns to each tick', async () => {
       await drawBars('horizontal', 'positive', {
-        yOrdinal: (axis) =>
+        yCategorical: (axis) =>
           axis.ticks((t) => t.class((d) => (d === 'beta two' ? 'chosen' : ''))),
       });
       expect(
-        ticks(fixture, 'y-ordinal').map((tick) => tick.getAttribute('class'))
+        ticks(fixture, 'y-categorical').map((tick) =>
+          tick.getAttribute('class')
+        )
       ).toEqual(['tick', 'tick chosen', 'tick']);
     });
 
     it('wraps tick labels at the width that a function returns from the plot width and the number of ticks', async () => {
       const width = jasmine.createSpy('width').and.returnValue(1);
       await drawBars('vertical', 'positive', {
-        xOrdinal: (axis) => axis.ticks((t) => t.wrap((w) => w.width(width))),
+        xCategorical: (axis) =>
+          axis.ticks((t) => t.wrap((w) => w.width(width))),
       });
       expect(width).toHaveBeenCalledWith(plotWidth, 3);
       // At a width of 1, every word is on its own line. Empty lines are left out: a word wider
       // than the width is followed by one.
       expect(
-        ticks(fixture, 'x-ordinal').map((tick) =>
+        ticks(fixture, 'x-categorical').map((tick) =>
           Array.from(tick.querySelectorAll('text tspan'))
             .map((line) => line.textContent)
             .filter((line) => line !== '')
@@ -660,10 +666,10 @@ describe('drawing axes', () => {
 
     it('places the label of a bottom axis at the end', async () => {
       await drawBars('vertical', 'positive', {
-        xOrdinal: (axis) =>
+        xCategorical: (axis) =>
           axis.label((label) => label.text(text).position('end')),
       });
-      const label = axisLabel(fixture, 'x-ordinal');
+      const label = axisLabel(fixture, 'x-categorical');
       expect(label.getAttribute('x')).toBe(`${plot.right}`);
       expect(label.getAttribute('y')).toBe(`${margin.bottom - 4}`);
       expect(label.getAttribute('text-anchor')).toBe('end');
@@ -685,12 +691,12 @@ describe('drawing axes', () => {
 
     it('places the label of a left axis at the start, above the axis', async () => {
       await drawBars('horizontal', 'positive', {
-        yOrdinal: (axis) =>
+        yCategorical: (axis) =>
           axis.label((label) =>
             label.text(text).position('start').offset({ x: 3, y: 5 })
           ),
       });
-      const label = axisLabel(fixture, 'y-ordinal');
+      const label = axisLabel(fixture, 'y-categorical');
       expect(label.hasAttribute('transform')).toBeFalse();
       expect(label.getAttribute('x')).toBe('3');
       expect(label.getAttribute('y')).toBe(`${plot.top + 5}`);
@@ -699,12 +705,12 @@ describe('drawing axes', () => {
 
     it('places the label of a right axis at the end, with its anchor', async () => {
       await drawBars('horizontal', 'positive', {
-        yOrdinal: (axis) =>
+        yCategorical: (axis) =>
           axis
             .side('right')
             .label((label) => label.text(text).position('end').anchor('start')),
       });
-      const label = axisLabel(fixture, 'y-ordinal');
+      const label = axisLabel(fixture, 'y-categorical');
       expect(label.getAttribute('x')).toBe('0');
       expect(label.getAttribute('y')).toBe(`${plot.bottom}`);
       expect(label.getAttribute('text-anchor')).toBe('start');
@@ -712,7 +718,7 @@ describe('drawing axes', () => {
 
     it('wraps the rotated label of a left axis into lines placed from the offset', async () => {
       await drawBars('horizontal', 'positive', {
-        yOrdinal: (axis) =>
+        yCategorical: (axis) =>
           axis.label((label) =>
             label
               .text(text)
@@ -720,7 +726,7 @@ describe('drawing axes', () => {
               .wrap((wrap) => wrap.width(40))
           ),
       });
-      const label = axisLabel(fixture, 'y-ordinal');
+      const label = axisLabel(fixture, 'y-categorical');
       expect(label.getAttribute('transform')).toBe('rotate(-90)');
       const lines = Array.from(label.querySelectorAll('tspan'));
       expect(lines.map((line) => line.textContent)).toEqual([
@@ -764,11 +770,11 @@ describe('drawing axes', () => {
         .toBeNull();
     });
 
-    it('draws a line at every tick of an ordinal axis', async () => {
+    it('draws a line at every tick of a categorical axis', async () => {
       await drawBars('horizontal', 'positive', {
-        yOrdinal: (axis) => axis.grid(),
+        yCategorical: (axis) => axis.grid(),
       });
-      const lines = gridLines(fixture, 'y-ordinal');
+      const lines = gridLines(fixture, 'y-categorical');
       expect(lines.length).toBe(3);
       lines.forEach((line) => {
         expect(isHidden(line)).toBeFalse();

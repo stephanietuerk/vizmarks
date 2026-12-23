@@ -14,14 +14,14 @@ import {
   VicBarsModule,
   VicChartConfigBuilder,
   VicChartModule,
-  VicXOrdinalAxisConfig,
-  VicXOrdinalAxisConfigBuilder,
+  VicXCategoricalAxisConfig,
+  VicXCategoricalAxisConfigBuilder,
   VicXQuantitativeAxisConfig,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
   VicXyBackgroundModule,
-  VicYOrdinalAxisConfig,
-  VicYOrdinalAxisConfigBuilder,
+  VicYCategoricalAxisConfig,
+  VicYCategoricalAxisConfigBuilder,
   VicYQuantitativeAxisConfig,
   VicYQuantitativeAxisConfigBuilder,
 } from 'vizmarks';
@@ -37,11 +37,11 @@ type BarsAxes =
   | {
       orientation: 'horizontal';
       x: VicXQuantitativeAxisConfig<number>;
-      y: VicYOrdinalAxisConfig<string>;
+      y: VicYCategoricalAxisConfig<string>;
     }
   | {
       orientation: 'vertical';
-      x: VicXOrdinalAxisConfig<string>;
+      x: VicXCategoricalAxisConfig<string>;
       y: VicYQuantitativeAxisConfig<number>;
     };
 
@@ -66,9 +66,9 @@ interface ViewModel {
   providers: [
     VicChartConfigBuilder,
     VicBarsConfigBuilder,
-    VicXOrdinalAxisConfigBuilder,
+    VicXCategoricalAxisConfigBuilder,
     VicXQuantitativeAxisConfigBuilder,
-    VicYOrdinalAxisConfigBuilder,
+    VicYCategoricalAxisConfigBuilder,
     VicYQuantitativeAxisConfigBuilder,
   ],
 })
@@ -89,9 +89,9 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
   vm: ViewModel;
   private chart = inject(VicChartConfigBuilder);
   private bars = inject(VicBarsConfigBuilder<LocationCategoryDatum, string>);
-  private xOrdinalAxis = inject(VicXOrdinalAxisConfigBuilder<string>);
+  private xCategoricalAxis = inject(VicXCategoricalAxisConfigBuilder<string>);
   private xQuantitativeAxis = inject(VicXQuantitativeAxisConfigBuilder<number>);
-  private yOrdinalAxis = inject(VicYOrdinalAxisConfigBuilder<string>);
+  private yCategoricalAxis = inject(VicYCategoricalAxisConfigBuilder<string>);
   private yQuantitativeAxis = inject(VicYQuantitativeAxisConfigBuilder<number>);
 
   ngOnInit(): void {
@@ -109,9 +109,9 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
       .getConfig();
 
     if (this.orientation === 'horizontal') {
-      this.yOrdinalAxis.ticks((ticks) => ticks.marksDisplay(false));
+      this.yCategoricalAxis.ticks((ticks) => ticks.marksDisplay(false));
       if (this.useLongLabelsAndWrap) {
-        this.yOrdinalAxis.ticks((ticks) =>
+        this.yCategoricalAxis.ticks((ticks) =>
           ticks.wrap((wrap) => wrap.width(120))
         );
       }
@@ -123,15 +123,19 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
           label.text('Percentage of Population').offset({ y: 12 })
         )
         .getConfig();
-      axes = { orientation: 'horizontal', x, y: this.yOrdinalAxis.getConfig() };
+      axes = {
+        orientation: 'horizontal',
+        x,
+        y: this.yCategoricalAxis.getConfig(),
+      };
     } else {
-      this.xOrdinalAxis.ticks((ticks) => ticks.marksDisplay(false));
+      this.xCategoricalAxis.ticks((ticks) => ticks.marksDisplay(false));
       if (!this.useLongLabelsAndWrap) {
-        this.xOrdinalAxis.ticks((ticks) =>
+        this.xCategoricalAxis.ticks((ticks) =>
           ticks.format((state) => this.getStateAbbreviation(state))
         );
       } else {
-        this.xOrdinalAxis.ticks((ticks) =>
+        this.xCategoricalAxis.ticks((ticks) =>
           ticks.wrap((wrap) => wrap.width(100))
         );
       }
@@ -141,7 +145,11 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
         )
         .label((label) => label.text('Percentage of Population'))
         .getConfig();
-      axes = { orientation: 'vertical', x: this.xOrdinalAxis.getConfig(), y };
+      axes = {
+        orientation: 'vertical',
+        x: this.xCategoricalAxis.getConfig(),
+        y,
+      };
     }
 
     let chartData = this.usePosNegData

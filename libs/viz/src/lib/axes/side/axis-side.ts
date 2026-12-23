@@ -10,7 +10,7 @@ export type AxisSide = XAxisSide | YAxisSide;
 
 /**
  * The x and y scales of a chart and their kinds, from which an axis needs only the ranges, the
- *  position of zero and whether a scale holds numbers.
+ *  position of zero and whether a scale is quantitative.
  */
 interface PositionScales {
   readonly x: PositionScale<DataValue>;
@@ -86,8 +86,8 @@ export function getZeroBaselineTranslate(
   scales: PositionScales
 ): string | null {
   const { crossDimension, crossRangeIndex } = PLACEMENTS[side];
-  // An ordinal scale has no position for zero, and zero on a date scale is 1 January 1970.
-  if (scales.kinds[crossDimension] !== 'number') return null;
+  // A categorical scale has no position for zero, and zero on a date scale is 1 January 1970.
+  if (scales.kinds[crossDimension] !== 'quantitative') return null;
   const crossScale = scales[crossDimension];
   if (!hasNumbersOnBothSidesOfZero(crossScale)) return null;
   const zero = crossScale(0);

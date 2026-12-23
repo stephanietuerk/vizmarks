@@ -43,7 +43,7 @@ const margin = { top: 60, right: 20, bottom: 40, left: 80 };
 const chartHeight = 400;
 const chartWidth = 600;
 const dateData = continentPopulationDateYearData;
-const numericData = ContinentPopulationNumYearData;
+const quantitativeData = ContinentPopulationNumYearData;
 
 const lineSelector = '.vic-lines-line';
 const markerSelector = '.vic-lines-marker';
@@ -161,7 +161,7 @@ function mountDateLinesComponent(
   });
 }
 
-function mountNumberLinesComponent(
+function mountQuantitativeLinesComponent(
   linesConfig: LinesConfig<ContinentPopulationNumYearDatum>
 ): void {
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
@@ -335,9 +335,9 @@ describe('it creates the correct lines - x axis values are Numbers', () => {
   it('should draw the correct number of lines, one for each category', () => {
     const linesConfig =
       new VicLinesConfigBuilder<ContinentPopulationNumYearDatum>()
-        .data(numericData)
+        .data(quantitativeData)
         .datumClass((d) => d.continent.split(' ').join('-'))
-        .xNumeric((dimension) =>
+        .xQuantitative((dimension) =>
           dimension.valueAccessor((d) => d.year).includeZeroInDomain(false)
         )
         .y((dimension) => dimension.valueAccessor((d) => d.population))
@@ -345,7 +345,7 @@ describe('it creates the correct lines - x axis values are Numbers', () => {
           stroke.color((color) => color.valueAccessor((d) => d.continent))
         )
         .getConfig();
-    mountNumberLinesComponent(linesConfig);
+    mountQuantitativeLinesComponent(linesConfig);
     const categories = [];
     cy.get(lineSelector)
       .each((line) => {
@@ -353,7 +353,7 @@ describe('it creates the correct lines - x axis values are Numbers', () => {
       })
       .then(() => {
         expect(categories).to.have.members([
-          ...new Set(numericData.map((d) => d.continent)),
+          ...new Set(quantitativeData.map((d) => d.continent)),
         ]);
       });
   });
@@ -362,9 +362,9 @@ describe('it creates the correct lines - x axis values are Numbers', () => {
     it('should draw the correct number of fills, one for each category', () => {
       const linesConfig =
         new VicLinesConfigBuilder<ContinentPopulationNumYearDatum>()
-          .data(numericData)
+          .data(quantitativeData)
           .datumClass((d) => d.continent.split(' ').join('-'))
-          .xNumeric((dimension) =>
+          .xQuantitative((dimension) =>
             dimension.valueAccessor((d) => d.year).includeZeroInDomain(false)
           )
           .y((dimension) => dimension.valueAccessor((d) => d.population))
@@ -373,10 +373,10 @@ describe('it creates the correct lines - x axis values are Numbers', () => {
           )
           .areaFills()
           .getConfig();
-      mountNumberLinesComponent(linesConfig);
+      mountQuantitativeLinesComponent(linesConfig);
       cy.get('.vic-lines-area').should(
         'have.length',
-        [...new Set(numericData.map((x) => x.continent))].length
+        [...new Set(quantitativeData.map((x) => x.continent))].length
       );
     });
   });
@@ -425,9 +425,9 @@ describe('if the user specifies an x domain that is smaller than max value', () 
   it('should draw the lines with the users specified x domain - CORRECT BEHAVIOR CAUSES VISUAL ERROR', () => {
     const linesConfig =
       new VicLinesConfigBuilder<ContinentPopulationNumYearDatum>()
-        .data(numericData)
+        .data(quantitativeData)
         .datumClass((d) => d.continent.split(' ').join('-'))
-        .xNumeric((dimension) =>
+        .xQuantitative((dimension) =>
           dimension
             .valueAccessor((d) => d.year)
             .includeZeroInDomain(false)
@@ -438,7 +438,7 @@ describe('if the user specifies an x domain that is smaller than max value', () 
           stroke.color((color) => color.valueAccessor((d) => d.continent))
         )
         .getConfig();
-    mountNumberLinesComponent(linesConfig);
+    mountQuantitativeLinesComponent(linesConfig);
     cy.wait(axisTickTextWaitTime);
     const categories = [];
     cy.get(lineSelector)

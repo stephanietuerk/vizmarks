@@ -1,6 +1,6 @@
 import { ResolvedContinuousChartPosition } from '../../data-dimensions/chart-position';
-import { ResolvedNumberChartPosition } from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-spec';
-import { ResolvedOrdinalVisualValue } from '../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-spec';
+import { ResolvedQuantitativeChartPosition } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
+import { ResolvedCategoricalVisualValue } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-spec';
 import { LinesSpec } from './lines-spec';
 
 /** One line: its category, and the indices of the data that it joins, in data order. */
@@ -25,8 +25,8 @@ export interface LinesMarkerDatum {
 export interface LinesConfig<Datum> {
   readonly spec: LinesSpec<Datum>;
   readonly x: ResolvedContinuousChartPosition;
-  readonly y: ResolvedNumberChartPosition;
-  readonly color: ResolvedOrdinalVisualValue<string, string>;
+  readonly y: ResolvedQuantitativeChartPosition;
+  readonly color: ResolvedCategoricalVisualValue<string, string>;
   /**
    * The indices of the data whose category is in the color domain. Some may have no x or y
    *  value, and are not drawn. The indices that are drawn are in `lines`.

@@ -26,7 +26,7 @@ export abstract class DataDimensionBuilder<
   /**
    * Sets a user-provided method that extracts the value for this dimension from a datum.
    *
-   * REQUIRED. for quantitative dimensions, for ordinal dimensions that position marks, and for the color of stacked area.
+   * REQUIRED. for quantitative dimensions, for categorical dimensions that position marks, and for the color of stacked area.
    *
    * OPTIONAL. for other categorical dimensions, though if not provided, the properties of those dimensions cannot reflect the data values.
    */

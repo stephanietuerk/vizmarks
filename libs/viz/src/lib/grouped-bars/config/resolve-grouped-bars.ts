@@ -5,26 +5,31 @@ import {
   resolveBarsCategories,
 } from '../../bars/config/resolve-bars';
 import { DataValue } from '../../core/types/values';
-import { resolveNumberChartPosition } from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-spec';
+import { resolveQuantitativeChartPosition } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
 import { GroupedBarsConfig } from './grouped-bars-config';
 
-export function resolveGroupedBars<Datum, TOrdinalValue extends DataValue>(
-  spec: BarsSpec<Datum, TOrdinalValue, GroupedBarsLayoutSpec>
-): GroupedBarsConfig<Datum, TOrdinalValue> {
-  const { dimensions, ordinal, color, quantitativeValues, hasNegativeValues } =
-    resolveBarsCategories(spec);
+export function resolveGroupedBars<Datum, TCategoricalValue extends DataValue>(
+  spec: BarsSpec<Datum, TCategoricalValue, GroupedBarsLayoutSpec>
+): GroupedBarsConfig<Datum, TCategoricalValue> {
+  const {
+    dimensions,
+    categorical,
+    color,
+    quantitativeValues,
+    hasNegativeValues,
+  } = resolveBarsCategories(spec);
   return {
     spec,
     dimensions,
-    ordinal,
+    categorical,
     color,
-    quantitative: resolveNumberChartPosition(
+    quantitative: resolveQuantitativeChartPosition(
       spec.quantitative,
       quantitativeValues
     ),
-    valueIndices: getIndicesInBothDomains(ordinal, color),
+    valueIndices: getIndicesInBothDomains(categorical, color),
     hasNegativeValues,
-    barKey: getCategoryBarKey(ordinal, color),
+    barKey: getCategoryBarKey(categorical, color),
     layout: {
       kind: 'grouped',
       groups: color.domain,

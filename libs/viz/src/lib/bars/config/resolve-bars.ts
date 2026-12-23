@@ -2,16 +2,16 @@ import { DataValue, NumberValue } from '../../core/types/values';
 import { isNumber } from '../../core/utilities/type-guards';
 import {
   getNumberValues,
-  resolveNumberChartPosition,
-} from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-spec';
+  resolveQuantitativeChartPosition,
+} from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
 import {
-  ResolvedOrdinalChartPosition,
-  resolveOrdinalChartPosition,
-} from '../../data-dimensions/ordinal/ordinal-chart-position/ordinal-chart-position-spec';
+  ResolvedCategoricalChartPosition,
+  resolveCategoricalChartPosition,
+} from '../../data-dimensions/categorical/categorical-chart-position/categorical-chart-position-spec';
 import {
-  ResolvedOrdinalVisualValue,
-  resolveOrdinalVisualValue,
-} from '../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-spec';
+  ResolvedCategoricalVisualValue,
+  resolveCategoricalVisualValue,
+} from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-spec';
 import { BarsConfig, SimpleBarsLayout } from './bars-config';
 import {
   BarsDimensions,
@@ -21,17 +21,18 @@ import {
 import { BarsSpec, SimpleBarsLayoutSpec } from './bars-spec';
 
 /** What every layout derives from a spec in the same way, before it finds its own rows and domain. */
-export interface BarsCategories<TOrdinalValue extends DataValue> {
+export interface BarsCategories<TCategoricalValue extends DataValue> {
   readonly dimensions: BarsDimensions;
-  readonly ordinal: ResolvedOrdinalChartPosition<TOrdinalValue>;
-  readonly color: ResolvedOrdinalVisualValue<string, string>;
+  readonly categorical: ResolvedCategoricalChartPosition<TCategoricalValue>;
+  readonly color: ResolvedCategoricalVisualValue<string, string>;
   readonly quantitativeValues: readonly NumberValue[];
   readonly hasNegativeValues: boolean;
 }
 
-export function resolveBarsCategories<Datum, TOrdinalValue extends DataValue>(
-  spec: BarsSpec<Datum, TOrdinalValue>
-): BarsCategories<TOrdinalValue> {
+export function resolveBarsCategories<
+  Datum,
+  TCategoricalValue extends DataValue,
+>(spec: BarsSpec<Datum, TCategoricalValue>): BarsCategories<TCategoricalValue> {
   const dimensions =
     spec.orientation === 'horizontal'
       ? HORIZONTAL_BARS_DIMENSIONS
@@ -39,10 +40,10 @@ export function resolveBarsCategories<Datum, TOrdinalValue extends DataValue>(
   const quantitativeValues = getNumberValues(spec.quantitative, spec.data);
   return {
     dimensions,
-    ordinal: resolveOrdinalChartPosition(spec.ordinal, spec.data, {
+    categorical: resolveCategoricalChartPosition(spec.categorical, spec.data, {
       reverseDomain: dimensions.isHorizontal,
     }),
-    color: resolveOrdinalVisualValue(spec.color, spec.data, 'Color'),
+    color: resolveCategoricalVisualValue(spec.color, spec.data, 'Color'),
     quantitativeValues,
     hasNegativeValues: quantitativeValues.some(
       (value) => isNumber(value) && value < 0
@@ -50,57 +51,62 @@ export function resolveBarsCategories<Datum, TOrdinalValue extends DataValue>(
   };
 }
 
-/** Returns the indices of the data whose ordinal value and category are both in their domains. */
-export function getIndicesInBothDomains<TOrdinalValue extends DataValue>(
-  ordinal: ResolvedOrdinalChartPosition<TOrdinalValue>,
-  color: ResolvedOrdinalVisualValue<string, string>
+/** Returns the indices of the data whose categorical value and category are both in their domains. */
+export function getIndicesInBothDomains<TCategoricalValue extends DataValue>(
+  categorical: ResolvedCategoricalChartPosition<TCategoricalValue>,
+  color: ResolvedCategoricalVisualValue<string, string>
 ): number[] {
-  return ordinal.values
+  return categorical.values
     .map((_, i) => i)
     .filter(
       (i) =>
-        ordinal.domainIncludes(ordinal.values[i]) &&
+        categorical.domainIncludes(categorical.values[i]) &&
         color.domainIncludes(color.values[i])
     );
 }
 
-/** Returns the key of a bar in a layout where bars of several categories share an ordinal value. */
-export function getCategoryBarKey<TOrdinalValue extends DataValue>(
-  ordinal: ResolvedOrdinalChartPosition<TOrdinalValue>,
-  color: ResolvedOrdinalVisualValue<string, string>
+/** Returns the key of a bar in a layout where bars of several categories share a categorical value. */
+export function getCategoryBarKey<TCategoricalValue extends DataValue>(
+  categorical: ResolvedCategoricalChartPosition<TCategoricalValue>,
+  color: ResolvedCategoricalVisualValue<string, string>
 ): (i: number) => string {
-  return (i) => `${color.values[i]}-${ordinal.values[i]}`;
+  return (i) => `${color.values[i]}-${categorical.values[i]}`;
 }
 
-export function resolveSimpleBars<Datum, TOrdinalValue extends DataValue>(
-  spec: BarsSpec<Datum, TOrdinalValue, SimpleBarsLayoutSpec>
-): BarsConfig<Datum, TOrdinalValue, SimpleBarsLayout> {
-  const { dimensions, ordinal, color, quantitativeValues, hasNegativeValues } =
-    resolveBarsCategories(spec);
+export function resolveSimpleBars<Datum, TCategoricalValue extends DataValue>(
+  spec: BarsSpec<Datum, TCategoricalValue, SimpleBarsLayoutSpec>
+): BarsConfig<Datum, TCategoricalValue, SimpleBarsLayout> {
+  const {
+    dimensions,
+    categorical,
+    color,
+    quantitativeValues,
+    hasNegativeValues,
+  } = resolveBarsCategories(spec);
   return {
     spec,
     dimensions,
-    ordinal,
+    categorical,
     color,
-    quantitative: resolveNumberChartPosition(
+    quantitative: resolveQuantitativeChartPosition(
       spec.quantitative,
       quantitativeValues
     ),
-    valueIndices: getFirstIndexPerOrdinalValue(ordinal),
+    valueIndices: getFirstIndexPerCategoricalValue(categorical),
     hasNegativeValues,
-    barKey: (i) => `${ordinal.values[i]}`,
+    barKey: (i) => `${categorical.values[i]}`,
     layout: { kind: 'simple' },
   };
 }
 
-function getFirstIndexPerOrdinalValue<TOrdinalValue extends DataValue>(
-  ordinal: ResolvedOrdinalChartPosition<TOrdinalValue>
+function getFirstIndexPerCategoricalValue<TCategoricalValue extends DataValue>(
+  categorical: ResolvedCategoricalChartPosition<TCategoricalValue>
 ): number[] {
-  return ordinal.values
+  return categorical.values
     .map((_, i) => i)
     .filter(
       (i) =>
-        ordinal.domainIncludes(ordinal.values[i]) &&
-        ordinal.values.indexOf(ordinal.values[i]) === i
+        categorical.domainIncludes(categorical.values[i]) &&
+        categorical.values.indexOf(categorical.values[i]) === i
     );
 }

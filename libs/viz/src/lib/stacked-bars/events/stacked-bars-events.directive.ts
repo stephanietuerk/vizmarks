@@ -20,9 +20,9 @@ import { STACKED_BARS, StackedBarsComponent } from '../stacked-bars.component';
 
 export interface StackedBarsHost<
   Datum,
-  TOrdinalValue extends DataValue,
-  TStackedBarsComponent extends StackedBarsComponent<Datum, TOrdinalValue> =
-    StackedBarsComponent<Datum, TOrdinalValue>,
+  TCategoricalValue extends DataValue,
+  TStackedBarsComponent extends StackedBarsComponent<Datum, TCategoricalValue> =
+    StackedBarsComponent<Datum, TCategoricalValue>,
 > extends MarksHost<BarsInteractionOutput<Datum>, TStackedBarsComponent> {
   getStackDatum(): StackDatum | null;
 }
@@ -32,34 +32,34 @@ export interface StackedBarsHost<
 })
 export class StackedBarsEventsDirective<
   Datum,
-  TOrdinalValue extends DataValue,
-  TStackedBarsComponent extends StackedBarsComponent<Datum, TOrdinalValue> =
-    StackedBarsComponent<Datum, TOrdinalValue>,
-> extends EventsDirective<StackedBarsHost<Datum, TOrdinalValue>> {
+  TCategoricalValue extends DataValue,
+  TStackedBarsComponent extends StackedBarsComponent<Datum, TCategoricalValue> =
+    StackedBarsComponent<Datum, TCategoricalValue>,
+> extends EventsDirective<StackedBarsHost<Datum, TCategoricalValue>> {
   @Input()
   hoverActions:
     | EventAction<
-        StackedBarsHost<Datum, TOrdinalValue>,
+        StackedBarsHost<Datum, TCategoricalValue>,
         BarsInteractionOutput<Datum>
       >[]
     | null;
   @Input()
   hoverMoveActions:
     | HoverMoveAction<
-        StackedBarsHost<Datum, TOrdinalValue>,
+        StackedBarsHost<Datum, TCategoricalValue>,
         BarsInteractionOutput<Datum>
       >[]
     | null;
   @Input()
   clickActions:
     | EventAction<
-        StackedBarsHost<Datum, TOrdinalValue>,
+        StackedBarsHost<Datum, TCategoricalValue>,
         BarsInteractionOutput<Datum>
       >[]
     | null;
   @Input()
   inputEventActions: InputEventAction<
-    StackedBarsHost<Datum, TOrdinalValue>,
+    StackedBarsHost<Datum, TCategoricalValue>,
     BarsInteractionOutput<Datum>
   >[];
   @Output() interactionOutput =

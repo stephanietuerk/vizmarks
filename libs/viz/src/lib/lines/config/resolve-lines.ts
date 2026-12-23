@@ -6,9 +6,9 @@ import {
 } from '../../data-dimensions/chart-position';
 import {
   getNumberValues,
-  resolveNumberChartPosition,
-} from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-spec';
-import { resolveOrdinalVisualValue } from '../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-spec';
+  resolveQuantitativeChartPosition,
+} from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
+import { resolveCategoricalVisualValue } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-spec';
 import { PointMarkers } from '../../point-markers/point-markers';
 import { LinesConfig, LinesMarkerDatum } from './lines-config';
 import { LinesSpec } from './lines-spec';
@@ -17,11 +17,11 @@ export function resolveLines<Datum>(
   spec: LinesSpec<Datum>
 ): LinesConfig<Datum> {
   const x = resolveContinuousChartPosition(spec.x, spec.data);
-  const y = resolveNumberChartPosition(
+  const y = resolveQuantitativeChartPosition(
     spec.y,
     getNumberValues(spec.y, spec.data)
   );
-  const color = resolveOrdinalVisualValue(
+  const color = resolveCategoricalVisualValue(
     spec.stroke.color,
     spec.data,
     'Lines Stroke Color'

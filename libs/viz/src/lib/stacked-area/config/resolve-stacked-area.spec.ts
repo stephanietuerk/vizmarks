@@ -57,10 +57,10 @@ describe('a resolved stacked area config', () => {
         expect(config.valueIndices).toEqual([1, 2, 3, 4, 5]);
       });
     });
-    it('leaves out data with no number if x is numeric, and keeps 0', () => {
+    it('leaves out data with no number if x is quantitative, and keeps 0', () => {
       const config = new VicStackedAreaConfigBuilder<NumberValue, string>()
         .data([0, null, 1, undefined, NaN])
-        .xNumeric((x) => x.valueAccessor((d) => d))
+        .xQuantitative((x) => x.valueAccessor((d) => d))
         .y((y) => y.valueAccessor(() => 1))
         .color((color) => color.valueAccessor(() => 'a'))
         .getConfig();

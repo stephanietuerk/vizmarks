@@ -3,7 +3,7 @@
  *
  * Declares only what marks and axes read, so that they do not need to know which D3 scale
  *  they were given. D3's continuous, time, band and point scales all satisfy it. A scale
- *  called with a value outside an ordinal domain returns undefined. Only band and point
+ *  called with a value outside a categorical domain returns undefined. Only band and point
  *  scales have `bandwidth`; use `getBandwidth` to read it.
  */
 export interface PositionScale<Domain> {
@@ -15,11 +15,11 @@ export interface PositionScale<Domain> {
 }
 
 /**
- * The kind of values that a position scale holds: ordinal values on a band or point scale, or
- *  numbers or dates on a continuous scale. The same as the `kind` of the chart position
+ * The kind of values that a position scale holds: categorical values on a band or point scale, or
+ *  quantitative values or dates on a continuous scale. The same as the `kind` of the chart position
  *  dimension that the scale is made from.
  */
-export type PositionScaleKind = 'ordinal' | 'number' | 'date';
+export type PositionScaleKind = 'categorical' | 'quantitative' | 'date';
 
 /** Whether a position scale is a band or point scale. */
 export function hasBandwidth<Domain>(scale: PositionScale<Domain>): boolean {
@@ -30,7 +30,7 @@ export function hasBandwidth<Domain>(scale: PositionScale<Domain>): boolean {
 export function getBandwidth<Domain>(scale: PositionScale<Domain>): number {
   if (scale.bandwidth === undefined) {
     throw new Error(
-      'Expected a band scale, but the given position scale has no bandwidth. Use an ordinal dimension for this axis.'
+      'Expected a band scale, but the given position scale has no bandwidth. Use a categorical dimension for this axis.'
     );
   }
   return scale.bandwidth();
@@ -42,7 +42,7 @@ export function getBandwidth<Domain>(scale: PositionScale<Domain>): number {
  *
  * Also throws for a missing value if the scale is continuous, even if the scale's `unknown`
  *  would give it a position. A band or point scale can hold null or undefined in its domain, as
- *  it holds any other ordinal value.
+ *  it holds any other categorical value.
  *
  * @param markName A user-intelligible name for the mark. Used for error messages. Should be title cased.
  */

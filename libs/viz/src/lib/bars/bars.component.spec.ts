@@ -113,8 +113,8 @@ describe('BarsComponent', () => {
     describe('chart is horizontal', () => {
       beforeEach(() => {
         component.config = horizontalConfig();
-        spyOn(component.config.ordinal, 'scaleForRange').and.returnValue(
-          'ordinal scale' as any
+        spyOn(component.config.categorical, 'scaleForRange').and.returnValue(
+          'categorical scale' as any
         );
         spyOn(component.config.quantitative, 'scaleForRange').and.returnValue(
           'quantitative scale' as any
@@ -128,9 +128,9 @@ describe('BarsComponent', () => {
       });
       it('calls the scale for y dimension once', () => {
         component.setChartScalesFromRanges(false);
-        expect(component.config.ordinal.scaleForRange).toHaveBeenCalledOnceWith(
-          [3, 4]
-        );
+        expect(
+          component.config.categorical.scaleForRange
+        ).toHaveBeenCalledOnceWith([3, 4]);
       });
       it('calls updateScales once with the scales and their kinds', () => {
         component.setChartScalesFromRanges(false);
@@ -138,8 +138,8 @@ describe('BarsComponent', () => {
           TestBed.inject(XyChartScalesService).updateScales
         ).toHaveBeenCalledOnceWith({
           x: 'quantitative scale',
-          y: 'ordinal scale',
-          kinds: { x: 'number', y: 'ordinal' },
+          y: 'categorical scale',
+          kinds: { x: 'quantitative', y: 'categorical' },
           useTransition: false,
         } as any);
       });
@@ -147,8 +147,8 @@ describe('BarsComponent', () => {
     describe('chart is vertical', () => {
       beforeEach(() => {
         component.config = verticalConfig();
-        spyOn(component.config.ordinal, 'scaleForRange').and.returnValue(
-          'ordinal scale' as any
+        spyOn(component.config.categorical, 'scaleForRange').and.returnValue(
+          'categorical scale' as any
         );
         spyOn(component.config.quantitative, 'scaleForRange').and.returnValue(
           'quantitative scale' as any
@@ -156,9 +156,9 @@ describe('BarsComponent', () => {
       });
       it('calls the scale for x dimension once', () => {
         component.setChartScalesFromRanges(true);
-        expect(component.config.ordinal.scaleForRange).toHaveBeenCalledOnceWith(
-          [1, 2]
-        );
+        expect(
+          component.config.categorical.scaleForRange
+        ).toHaveBeenCalledOnceWith([1, 2]);
       });
       it('calls the scale for y dimension once', () => {
         component.setChartScalesFromRanges(false);
@@ -171,9 +171,9 @@ describe('BarsComponent', () => {
         expect(
           TestBed.inject(XyChartScalesService).updateScales
         ).toHaveBeenCalledOnceWith({
-          x: 'ordinal scale',
+          x: 'categorical scale',
           y: 'quantitative scale',
-          kinds: { x: 'ordinal', y: 'number' },
+          kinds: { x: 'categorical', y: 'quantitative' },
           useTransition: false,
         } as any);
       });
@@ -190,7 +190,7 @@ describe('BarsComponent', () => {
       component.scales = {
         ...component.scales,
         y: scaleBand<string | number>(
-          component.config.ordinal.domain,
+          component.config.categorical.domain,
           [0, 100]
         ),
       };
@@ -208,13 +208,15 @@ describe('BarsComponent', () => {
       component.drawMarks();
       expect(component.drawLabels).not.toHaveBeenCalled();
     });
-    it('sets bandSlots from the ordinal scale before it draws', () => {
+    it('sets bandSlots from the categorical scale before it draws', () => {
       let size: number;
       (component.drawBars as jasmine.Spy).and.callFake(
         () => (size = component.bandSlots.size)
       );
       component.drawMarks();
-      expect(size).toBeCloseTo(100 / component.config.ordinal.domain.length);
+      expect(size).toBeCloseTo(
+        100 / component.config.categorical.domain.length
+      );
     });
     it('calls updateBarElements', () => {
       component.drawMarks();
@@ -226,18 +228,18 @@ describe('BarsComponent', () => {
     beforeEach(() => {
       component.config = horizontalConfig();
     });
-    it('is true if the ordinal scale is a band scale with a position for every bar', () => {
+    it('is true if the categorical scale is a band scale with a position for every bar', () => {
       component.scales.y = scaleBand<string | number>(
-        component.config.ordinal.domain,
+        component.config.categorical.domain,
         [0, 100]
       );
       expect(component['scalesFitConfig']()).toBeTrue();
     });
-    it('is false if the ordinal scale has no position for one of the bars', () => {
+    it('is false if the categorical scale has no position for one of the bars', () => {
       component.scales.y = scaleBand<string | number>(['AL'], [0, 100]);
       expect(component['scalesFitConfig']()).toBeFalse();
     });
-    it('is false if the ordinal scale is not a band scale', () => {
+    it('is false if the categorical scale is not a band scale', () => {
       component.scales.y = Object.assign(() => 0, {
         domain: () => [0, 1],
         range: () => [0, 100],
@@ -255,7 +257,7 @@ describe('BarsComponent', () => {
       expect(component.getBarDatumFromIndex(1)).toEqual({
         index: 1,
         quantitative: 2,
-        ordinal: 'AK',
+        categorical: 'AK',
         color: 'avocado',
       });
     });
@@ -304,29 +306,31 @@ describe('BarsComponent', () => {
   describe('getBarX()', () => {
     let datum: BarDatum<string>;
     beforeEach(() => {
-      spyOn(component, 'getBarXOrdinal').and.returnValue('ordinal' as any);
+      spyOn(component, 'getBarXCategorical').and.returnValue(
+        'categorical' as any
+      );
       spyOn(component, 'getBarXQuantitative').and.returnValue(
         'quantitative' as any
       );
     });
-    describe('x dimension is ordinal', () => {
+    describe('x dimension is categorical', () => {
       beforeEach(() => {
         component.config = verticalConfig();
         datum = component.getBarDatumFromIndex(2);
       });
-      it('calls getBarXOrdinal once with the correct value', () => {
+      it('calls getBarXCategorical once with the correct value', () => {
         component.getBarX(datum);
-        expect(component.getBarXOrdinal).toHaveBeenCalledOnceWith(datum);
+        expect(component.getBarXCategorical).toHaveBeenCalledOnceWith(datum);
       });
       it('does not call getBarXQuantitative', () => {
         component.getBarX(datum);
         expect(component.getBarXQuantitative).not.toHaveBeenCalled();
       });
       it('returns the correct value', () => {
-        expect(component.getBarX(datum)).toEqual('ordinal' as any);
+        expect(component.getBarX(datum)).toEqual('categorical' as any);
       });
     });
-    describe('y dimension is ordinal', () => {
+    describe('y dimension is categorical', () => {
       beforeEach(() => {
         component.config = horizontalConfig();
         datum = component.getBarDatumFromIndex(2);
@@ -335,9 +339,9 @@ describe('BarsComponent', () => {
         component.getBarX(datum);
         expect(component.getBarXQuantitative).toHaveBeenCalledOnceWith(datum);
       });
-      it('does not call getBarXOrdinal', () => {
+      it('does not call getBarXCategorical', () => {
         component.getBarX(datum);
-        expect(component.getBarXOrdinal).not.toHaveBeenCalled();
+        expect(component.getBarXCategorical).not.toHaveBeenCalled();
       });
       it('returns the correct value', () => {
         expect(component.getBarX(datum)).toEqual('quantitative' as any);
@@ -345,7 +349,7 @@ describe('BarsComponent', () => {
     });
   });
 
-  describe('getBarXOrdinal()', () => {
+  describe('getBarXCategorical()', () => {
     let datum: BarDatum<string>;
     let xSpy: jasmine.Spy;
     beforeEach(() => {
@@ -361,15 +365,15 @@ describe('BarsComponent', () => {
       };
     });
     it('calls xScale once with the correct value', () => {
-      component.getBarXOrdinal(datum);
-      expect(component.scales.x).toHaveBeenCalledOnceWith(datum.ordinal);
+      component.getBarXCategorical(datum);
+      expect(component.scales.x).toHaveBeenCalledOnceWith(datum.categorical);
     });
-    it('returns the position of the ordinal value plus the offset of the category', () => {
-      expect(component.getBarXOrdinal(datum)).toEqual(13);
+    it('returns the position of the categorical value plus the offset of the category', () => {
+      expect(component.getBarXCategorical(datum)).toEqual(13);
     });
-    it('throws if the scale has no position for the ordinal value', () => {
+    it('throws if the scale has no position for the categorical value', () => {
       xSpy.and.returnValue(undefined);
-      expect(() => component.getBarXOrdinal(datum)).toThrowError(
+      expect(() => component.getBarXCategorical(datum)).toThrowError(
         /no position for "AZ"/
       );
     });
@@ -441,7 +445,9 @@ describe('BarsComponent', () => {
   describe('getBarY()', () => {
     let datum: BarDatum<string>;
     beforeEach(() => {
-      spyOn(component, 'getBarYOrdinal').and.returnValue('ordinal' as any);
+      spyOn(component, 'getBarYCategorical').and.returnValue(
+        'categorical' as any
+      );
       spyOn(component, 'getBarYQuantitative').and.returnValue(
         'quantitative' as any
       );
@@ -451,13 +457,13 @@ describe('BarsComponent', () => {
         component.config = horizontalConfig();
         datum = component.getBarDatumFromIndex(2);
       });
-      it('calls getBarYOrdinal with datum if chart is horizontal', () => {
+      it('calls getBarYCategorical with datum if chart is horizontal', () => {
         component.config = horizontalConfig();
         component.getBarY(datum);
-        expect(component.getBarYOrdinal).toHaveBeenCalledOnceWith(datum);
+        expect(component.getBarYCategorical).toHaveBeenCalledOnceWith(datum);
       });
       it('returns the correct value', () => {
-        expect(component.getBarY(datum)).toEqual('ordinal' as any);
+        expect(component.getBarY(datum)).toEqual('categorical' as any);
       });
     });
     describe('chart is vertical', () => {
@@ -475,7 +481,7 @@ describe('BarsComponent', () => {
     });
   });
 
-  describe('getBarYOrdinal()', () => {
+  describe('getBarYCategorical()', () => {
     let datum: BarDatum<string>;
     let ySpy: jasmine.Spy;
     beforeEach(() => {
@@ -491,15 +497,15 @@ describe('BarsComponent', () => {
       };
     });
     it('calls yScale once with the correct value', () => {
-      component.getBarYOrdinal(datum);
-      expect(component.scales.y).toHaveBeenCalledOnceWith(datum.ordinal);
+      component.getBarYCategorical(datum);
+      expect(component.scales.y).toHaveBeenCalledOnceWith(datum.categorical);
     });
-    it('returns the position of the ordinal value plus the offset of the category', () => {
-      expect(component.getBarYOrdinal(datum)).toEqual(13);
+    it('returns the position of the categorical value plus the offset of the category', () => {
+      expect(component.getBarYCategorical(datum)).toEqual(13);
     });
-    it('throws if the scale has no position for the ordinal value', () => {
+    it('throws if the scale has no position for the categorical value', () => {
       ySpy.and.returnValue(undefined);
-      expect(() => component.getBarYOrdinal(datum)).toThrowError(
+      expect(() => component.getBarYCategorical(datum)).toThrowError(
         /no position for "AZ"/
       );
     });
@@ -582,7 +588,7 @@ describe('BarsComponent', () => {
     let datum: BarDatum<string>;
     beforeEach(() => {
       spyOn(component, 'getBarDimensionQuantitative').and.returnValue(10);
-      spyOn(component, 'getBarWidthOrdinal').and.returnValue(20);
+      spyOn(component, 'getBarWidthCategorical').and.returnValue(20);
     });
     describe('bars are horizontal', () => {
       beforeEach(() => {
@@ -605,9 +611,9 @@ describe('BarsComponent', () => {
         component.config = verticalConfig();
         datum = component.getBarDatumFromIndex(2);
       });
-      it('calls getBarWidthOrdinal once with datum and y', () => {
+      it('calls getBarWidthCategorical once with datum and y', () => {
         component.getBarWidth(datum);
-        expect(component.getBarWidthOrdinal).toHaveBeenCalledTimes(1);
+        expect(component.getBarWidthCategorical).toHaveBeenCalledTimes(1);
       });
       it('returns the value from getBarDimensionQuantitative', () => {
         expect(component.getBarWidth(datum)).toEqual(20);
@@ -615,10 +621,10 @@ describe('BarsComponent', () => {
     });
   });
 
-  describe('getBarWidthOrdinal()', () => {
+  describe('getBarWidthCategorical()', () => {
     it('returns the size of a bar in its band', () => {
       component.bandSlots = { size: 10, offset: () => 0 };
-      expect(component.getBarWidthOrdinal()).toEqual(10);
+      expect(component.getBarWidthCategorical()).toEqual(10);
     });
   });
 
@@ -626,18 +632,18 @@ describe('BarsComponent', () => {
     let datum: BarDatum<string>;
     beforeEach(() => {
       spyOn(component, 'getBarDimensionQuantitative').and.returnValue(10);
-      spyOn(component, 'getBarHeightOrdinal').and.returnValue(20);
+      spyOn(component, 'getBarHeightCategorical').and.returnValue(20);
     });
     describe('bars are horizontal', () => {
       beforeEach(() => {
         component.config = horizontalConfig();
         datum = component.getBarDatumFromIndex(2);
       });
-      it('calls getBarHeightOrdinal once with datum and y', () => {
+      it('calls getBarHeightCategorical once with datum and y', () => {
         component.getBarHeight(datum);
-        expect(component.getBarHeightOrdinal).toHaveBeenCalledTimes(1);
+        expect(component.getBarHeightCategorical).toHaveBeenCalledTimes(1);
       });
-      it('returns the value from getBarHeightOrdinal', () => {
+      it('returns the value from getBarHeightCategorical', () => {
         expect(component.getBarHeight(datum)).toEqual(20);
       });
     });
@@ -659,10 +665,10 @@ describe('BarsComponent', () => {
     });
   });
 
-  describe('getBarHeightOrdinal()', () => {
+  describe('getBarHeightCategorical()', () => {
     it('returns the size of a bar in its band', () => {
       component.bandSlots = { size: 10, offset: () => 0 };
-      expect(component.getBarHeightOrdinal()).toEqual(10);
+      expect(component.getBarHeightCategorical()).toEqual(10);
     });
   });
 
@@ -1182,7 +1188,7 @@ describe('BarsComponent', () => {
     let datum: BarDatum<string>;
     const bbox = { width: 0, height: 0 } as DOMRect;
     beforeEach(() => {
-      spyOn(component, 'getBarWidthOrdinal').and.returnValue(10);
+      spyOn(component, 'getBarWidthCategorical').and.returnValue(10);
       spyOn(component, 'getLabelQuantitativeAxisPosition').and.returnValue(50);
     });
     describe('bars are horizontal', () => {
@@ -1205,9 +1211,9 @@ describe('BarsComponent', () => {
         component.config = verticalConfig();
         datum = component.getBarDatumFromIndex(2);
       });
-      it('calls getBarWidthOrdinal once', () => {
+      it('calls getBarWidthCategorical once', () => {
         component.getLabelX(datum, bbox);
-        expect(component.getBarWidthOrdinal).toHaveBeenCalledTimes(1);
+        expect(component.getBarWidthCategorical).toHaveBeenCalledTimes(1);
       });
       it('returns the correct value', () => {
         expect(component.getLabelX(datum, bbox)).toEqual(5);
@@ -1219,7 +1225,7 @@ describe('BarsComponent', () => {
     let datum: BarDatum<string>;
     const bbox = { width: 0, height: 0 } as DOMRect;
     beforeEach(() => {
-      spyOn(component, 'getBarHeightOrdinal').and.returnValue(10);
+      spyOn(component, 'getBarHeightCategorical').and.returnValue(10);
       spyOn(component, 'getLabelQuantitativeAxisPosition').and.returnValue(50);
     });
     describe('bars are horizontal', () => {
@@ -1227,9 +1233,9 @@ describe('BarsComponent', () => {
         component.config = horizontalConfig();
         datum = component.getBarDatumFromIndex(2);
       });
-      it('calls getBarHeightOrdinal once', () => {
+      it('calls getBarHeightCategorical once', () => {
         component.getLabelY(datum, bbox);
-        expect(component.getBarHeightOrdinal).toHaveBeenCalledTimes(1);
+        expect(component.getBarHeightCategorical).toHaveBeenCalledTimes(1);
       });
       it('returns the correct value', () => {
         expect(component.getLabelY(datum, bbox)).toEqual(5);
@@ -1840,7 +1846,7 @@ describe('bars components that share a chart', () => {
     expect(rects).toEqual(getBarRects(created));
   }
 
-  it('draw without errors when their configs change to new ordinal values together', async () => {
+  it('draw without errors when their configs change to new categorical values together', async () => {
     await expectSameAsNewChart('vertical', ['p', 'q', 'r']);
   });
 

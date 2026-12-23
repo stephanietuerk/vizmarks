@@ -5,18 +5,18 @@ import { BarsInteractionOutput } from '../bars-interaction-output';
 
 export class BarsClickEmitTooltipDataPauseOtherActions<
   Datum,
-  TOrdinalValue extends DataValue,
+  TCategoricalValue extends DataValue,
 > implements EventAction<
-  BarsHost<Datum, TOrdinalValue>,
+  BarsHost<Datum, TCategoricalValue>,
   BarsInteractionOutput<Datum>
 > {
-  onStart(host: BarsHost<Datum, TOrdinalValue>) {
+  onStart(host: BarsHost<Datum, TCategoricalValue>) {
     const output = host.getInteractionOutput(EventType.Click);
     host.disableOtherActions(EventType.Click);
     host.emitInteractionOutput(output);
   }
 
-  onEnd(host: BarsHost<Datum, TOrdinalValue>) {
+  onEnd(host: BarsHost<Datum, TCategoricalValue>) {
     host.resumeOtherActions(EventType.Click);
     host.emitInteractionOutput(null);
   }

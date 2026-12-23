@@ -111,12 +111,12 @@ export class DotsScatterplotExampleComponent implements OnInit {
     const dataConfig = this.dots
       .data(data)
       .mixBlendMode('multiply')
-      .xNumeric((x) => x.valueAccessor((d) => d.x).domain([0, 7]))
-      .yNumeric((y) => y.valueAccessor((d) => d.y).domain([0, 7]))
+      .xQuantitative((x) => x.valueAccessor((d) => d.x).domain([0, 7]))
+      .yQuantitative((y) => y.valueAccessor((d) => d.y).domain([0, 7]))
       .fillCategorical((fill) =>
         fill.valueAccessor((d) => d.color).range(['teal', 'purple'])
       )
-      .radiusNumeric((radius) =>
+      .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.radius).range([2, 7])
       )
       .getConfig();

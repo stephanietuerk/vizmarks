@@ -1,7 +1,7 @@
 import { safeAssign } from 'vizmarks-app-kit';
 import { schemeTableau10 } from 'd3';
 import { Geometry, MultiPolygon, Polygon } from 'geojson';
-import { OrdinalVisualValueDimensionBuilder } from '../../../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-builder';
+import { CategoricalVisualValueDimensionBuilder } from '../../../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-builder';
 import { FillDefinition } from '../../../../fill-definitions/fill-definitions';
 import { GeographiesFeature } from '../../../geographies-feature';
 import { GeographiesLayerBuilder } from '../geographies-layer/geographies-layer-builder';
@@ -16,7 +16,7 @@ export class GeographiesGeojsonPropertiesLayerBuilder<
   TProperties,
   TGeometry extends Geometry = MultiPolygon | Polygon,
 > extends GeographiesLayerBuilder<TProperties, TGeometry> {
-  private fillBuilder: OrdinalVisualValueDimensionBuilder<
+  private fillBuilder: CategoricalVisualValueDimensionBuilder<
     GeographiesFeature<TProperties, TGeometry>,
     string,
     string
@@ -41,7 +41,7 @@ export class GeographiesGeojsonPropertiesLayerBuilder<
   fill(fill: string): this;
   fill(
     fill: (
-      fill: OrdinalVisualValueDimensionBuilder<
+      fill: CategoricalVisualValueDimensionBuilder<
         GeographiesFeature<TProperties, TGeometry>,
         string,
         string
@@ -53,7 +53,7 @@ export class GeographiesGeojsonPropertiesLayerBuilder<
       | string
       | null
       | ((
-          fill: OrdinalVisualValueDimensionBuilder<
+          fill: CategoricalVisualValueDimensionBuilder<
             GeographiesFeature<TProperties, TGeometry>,
             string,
             string
@@ -83,7 +83,7 @@ export class GeographiesGeojsonPropertiesLayerBuilder<
   }
 
   private initFillBuilder(): void {
-    this.fillBuilder = new OrdinalVisualValueDimensionBuilder();
+    this.fillBuilder = new CategoricalVisualValueDimensionBuilder();
   }
 
   /**

@@ -28,8 +28,14 @@ interface ScaleOfKind {
 
 /** A chart 100 wide from x = 30 and 80 tall from y = 20. A y range runs from bottom to top. */
 function chartScales(
-  x: ScaleOfKind = { scale: scaleLinear([0, 1], [30, 130]), kind: 'number' },
-  y: ScaleOfKind = { scale: scaleLinear([0, 1], [100, 20]), kind: 'number' }
+  x: ScaleOfKind = {
+    scale: scaleLinear([0, 1], [30, 130]),
+    kind: 'quantitative',
+  },
+  y: ScaleOfKind = {
+    scale: scaleLinear([0, 1], [100, 20]),
+    kind: 'quantitative',
+  }
 ): XyChartScales {
   return {
     x: x.scale,
@@ -90,14 +96,17 @@ describe('getZeroBaselineTranslate', () => {
     it('moves the line to zero if the y axis has numbers on both sides of zero', () => {
       const y: ScaleOfKind = {
         scale: scaleLinear([-1, 1], [100, 20]),
-        kind: 'number',
+        kind: 'quantitative',
       };
       expect(translate(y)).toBe('translate(0, -40)');
       expect(translate(y, 'top')).toBe('translate(0, 40)');
     });
     it('returns null if the y axis has numbers on one side of zero', () => {
       expect(
-        translate({ scale: scaleLinear([1, 2], [100, 20]), kind: 'number' })
+        translate({
+          scale: scaleLinear([1, 2], [100, 20]),
+          kind: 'quantitative',
+        })
       ).toBeNull();
     });
     it('returns null if the y axis has dates on both sides of 1970', () => {
@@ -105,24 +114,24 @@ describe('getZeroBaselineTranslate', () => {
         translate({ scale: scaleUtc(dates, [100, 20]), kind: 'date' })
       ).toBeNull();
     });
-    it('returns null if the y axis is ordinal with two numbers on both sides of zero', () => {
+    it('returns null if the y axis is categorical with two numbers on both sides of zero', () => {
       expect(
         translate({
           scale: scaleBand<DataValue>([-1, 1], [100, 20]),
-          kind: 'ordinal',
+          kind: 'categorical',
         })
       ).toBeNull();
       expect(
         translate({
           scale: scalePoint<DataValue>([-1, 1], [100, 20]),
-          kind: 'ordinal',
+          kind: 'categorical',
         })
       ).toBeNull();
     });
     it('reads the kind that the marks published, not the scale', () => {
       const scale = scaleLinear([-1, 1], [100, 20]);
       expect(translate({ scale, kind: 'date' })).toBeNull();
-      expect(translate({ scale, kind: 'ordinal' })).toBeNull();
+      expect(translate({ scale, kind: 'categorical' })).toBeNull();
     });
   });
 
@@ -134,14 +143,17 @@ describe('getZeroBaselineTranslate', () => {
     it('moves the line to zero if the x axis has numbers on both sides of zero', () => {
       const x: ScaleOfKind = {
         scale: scaleLinear([-1, 1], [30, 130]),
-        kind: 'number',
+        kind: 'quantitative',
       };
       expect(translate(x)).toBe('translate(50, 0)');
       expect(translate(x, 'right')).toBe('translate(-50, 0)');
     });
     it('returns null if the x axis has numbers on one side of zero', () => {
       expect(
-        translate({ scale: scaleLinear([1, 2], [30, 130]), kind: 'number' })
+        translate({
+          scale: scaleLinear([1, 2], [30, 130]),
+          kind: 'quantitative',
+        })
       ).toBeNull();
     });
     it('returns null if the x axis has dates on both sides of 1970', () => {
@@ -149,24 +161,24 @@ describe('getZeroBaselineTranslate', () => {
         translate({ scale: scaleUtc(dates, [30, 130]), kind: 'date' })
       ).toBeNull();
     });
-    it('returns null if the x axis is ordinal with two numbers on both sides of zero', () => {
+    it('returns null if the x axis is categorical with two numbers on both sides of zero', () => {
       expect(
         translate({
           scale: scaleBand<DataValue>([-1, 1], [30, 130]),
-          kind: 'ordinal',
+          kind: 'categorical',
         })
       ).toBeNull();
       expect(
         translate({
           scale: scalePoint<DataValue>([-1, 1], [30, 130]),
-          kind: 'ordinal',
+          kind: 'categorical',
         })
       ).toBeNull();
     });
     it('reads the kind that the marks published, not the scale', () => {
       const scale = scaleLinear([-1, 1], [30, 130]);
       expect(translate({ scale, kind: 'date' })).toBeNull();
-      expect(translate({ scale, kind: 'ordinal' })).toBeNull();
+      expect(translate({ scale, kind: 'categorical' })).toBeNull();
     });
   });
 });

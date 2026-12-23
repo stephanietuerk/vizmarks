@@ -56,7 +56,7 @@ export class GridBuilder {
 
   private getFilterForKind(kind: AxisKind): (i: number) => boolean {
     if (this._filter) return this._filter;
-    if (kind === 'ordinal') {
+    if (kind === 'categorical') {
       return () => true;
     } else {
       return (i) => i > 0;

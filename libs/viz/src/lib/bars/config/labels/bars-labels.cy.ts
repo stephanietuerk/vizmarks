@@ -6,13 +6,13 @@ import {
   VicBarsModule,
   VicChartConfigBuilder,
   VicChartModule,
-  VicXOrdinalAxisConfig,
-  VicXOrdinalAxisConfigBuilder,
+  VicXCategoricalAxisConfig,
+  VicXCategoricalAxisConfigBuilder,
   VicXQuantitativeAxisConfig,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
-  VicYOrdinalAxisConfig,
-  VicYOrdinalAxisConfigBuilder,
+  VicYCategoricalAxisConfig,
+  VicYCategoricalAxisConfigBuilder,
   VicYQuantitativeAxisConfig,
   VicYQuantitativeAxisConfigBuilder,
 } from 'vizmarks';
@@ -139,7 +139,7 @@ const barLabelColorMatchesExpectedRgb = (
   template: `
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
-        <svg:g vic-x-ordinal-axis [config]="xOrdinalAxisConfig"></svg:g>
+        <svg:g vic-x-categorical-axis [config]="xCategoricalAxisConfig"></svg:g>
         <svg:g
           vic-y-quantitative-axis
           [config]="yQuantitativeAxisConfig"
@@ -153,7 +153,7 @@ const barLabelColorMatchesExpectedRgb = (
 })
 class TestVerticalBarsWithLabelsComponent {
   @Input() barsConfig: BarsConfig<Datum, string>;
-  @Input() xOrdinalAxisConfig: VicXOrdinalAxisConfig<string>;
+  @Input() xCategoricalAxisConfig: VicXCategoricalAxisConfig<string>;
   @Input() yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>;
   chartConfig: ChartConfig = new VicChartConfigBuilder()
     .maxHeight(400)
@@ -165,7 +165,7 @@ class TestVerticalBarsWithLabelsComponent {
 const mountVerticalBarsComponent = (
   barsConfig: BarsConfig<Datum, string>
 ): void => {
-  const xAxisConfig = new VicXOrdinalAxisConfigBuilder().getConfig();
+  const xAxisConfig = new VicXCategoricalAxisConfigBuilder().getConfig();
   const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
     .getConfig();
@@ -173,7 +173,7 @@ const mountVerticalBarsComponent = (
   cy.mount(TestVerticalBarsWithLabelsComponent, {
     componentProperties: {
       barsConfig: barsConfig,
-      xOrdinalAxisConfig: xAxisConfig,
+      xCategoricalAxisConfig: xAxisConfig,
       yQuantitativeAxisConfig: yAxisConfig,
     },
   });
@@ -201,7 +201,7 @@ describe('it correctly positions the vertical bar chart data labels', () => {
     });
     it('centers all data labels with respect to their x-axis tick', () => {
       checkPositionBeforeAndAfterWindowResize(() =>
-        cy.get('.vic-axis-x-ordinal .tick line').then((ticks) => {
+        cy.get('.vic-axis-x-categorical .tick line').then((ticks) => {
           ticks.each((i, $tick) => {
             cy.get(labelSelector)
               .eq(i)
@@ -466,7 +466,7 @@ describe('it correctly positions the vertical bar chart data labels', () => {
           vic-x-quantitative-axis
           [config]="xQuantitativeAxisConfig"
         ></svg:g>
-        <svg:g vic-y-ordinal-axis [config]="yOrdinalAxisConfig"></svg:g>
+        <svg:g vic-y-categorical-axis [config]="yCategoricalAxisConfig"></svg:g>
         <svg:g vic-primary-marks-bars [config]="barsConfig"></svg:g>
       </ng-container>
     </vic-xy-chart>
@@ -477,7 +477,7 @@ describe('it correctly positions the vertical bar chart data labels', () => {
 class TestHorizontalBarsWithLabelsComponent {
   @Input() barsConfig: BarsConfig<Datum, string>;
   @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<number>;
-  @Input() yOrdinalAxisConfig: VicYOrdinalAxisConfig<string>;
+  @Input() yCategoricalAxisConfig: VicYCategoricalAxisConfig<string>;
   chartConfig: ChartConfig = new VicChartConfigBuilder()
     .maxHeight(200)
     .margin({ top: 20, right: 20, bottom: 20, left: 60 })
@@ -491,13 +491,13 @@ const mountHorizontalBarsComponent = (
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
     .getConfig();
-  const yAxisConfig = new VicYOrdinalAxisConfigBuilder().getConfig();
+  const yAxisConfig = new VicYCategoricalAxisConfigBuilder().getConfig();
 
   cy.mount(TestHorizontalBarsWithLabelsComponent, {
     componentProperties: {
       barsConfig: barsConfig,
       xQuantitativeAxisConfig: xAxisConfig,
-      yOrdinalAxisConfig: yAxisConfig,
+      yCategoricalAxisConfig: yAxisConfig,
     },
   });
 };
@@ -522,7 +522,7 @@ describe('it correctly positions the horizontal bar chart data labels', () => {
     });
     it('centers all data labels with respect to their y-axis tick', () => {
       checkPositionBeforeAndAfterWindowResize(() =>
-        cy.get('.vic-axis-y-ordinal .tick line').then((ticks) => {
+        cy.get('.vic-axis-y-categorical .tick line').then((ticks) => {
           const reversedTicks = Array.from(ticks).reverse();
           reversedTicks.forEach((tick, i) => {
             cy.get(labelSelector)

@@ -10,9 +10,9 @@ import {
   stackOrderNone,
 } from 'd3';
 import { ContinuousValue, DataValue } from '../../core/types/values';
-import { DateChartPositionDimensionBuilder } from '../../data-dimensions/continuous-quantitative/date-chart-position/date-chart-position-builder';
-import { NumberChartPositionDimensionBuilder } from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-builder';
-import { OrdinalVisualValueDimensionBuilder } from '../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-builder';
+import { DateChartPositionDimensionBuilder } from '../../data-dimensions/continuous/date-chart-position/date-chart-position-builder';
+import { QuantitativeChartPositionDimensionBuilder } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-builder';
+import { CategoricalVisualValueDimensionBuilder } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-builder';
 import { PrimaryMarksBuilder } from '../../marks/primary-marks/config/primary-marks-builder';
 import { resolveStackedArea } from './resolve-stacked-area';
 import { StackedAreaConfig } from './stacked-area-config';
@@ -38,7 +38,7 @@ export class VicStackedAreaConfigBuilder<
   Datum,
   CategoricalDomain extends DataValue,
 > extends PrimaryMarksBuilder<Datum> {
-  private colorDimensionBuilder: OrdinalVisualValueDimensionBuilder<
+  private colorDimensionBuilder: CategoricalVisualValueDimensionBuilder<
     Datum,
     CategoricalDomain,
     string
@@ -51,9 +51,9 @@ export class VicStackedAreaConfigBuilder<
     CategoricalDomain
   >['stackOffset'];
   private xDimensionBuilder:
-    | NumberChartPositionDimensionBuilder<Datum>
+    | QuantitativeChartPositionDimensionBuilder<Datum>
     | DateChartPositionDimensionBuilder<Datum>;
-  private yDimensionBuilder: NumberChartPositionDimensionBuilder<Datum>;
+  private yDimensionBuilder: QuantitativeChartPositionDimensionBuilder<Datum>;
 
   constructor() {
     super();
@@ -67,14 +67,14 @@ export class VicStackedAreaConfigBuilder<
    */
   color(
     color: (
-      color: OrdinalVisualValueDimensionBuilder<
+      color: CategoricalVisualValueDimensionBuilder<
         Datum,
         CategoricalDomain,
         string
       >
     ) => void
   ): this {
-    this.colorDimensionBuilder = new OrdinalVisualValueDimensionBuilder<
+    this.colorDimensionBuilder = new CategoricalVisualValueDimensionBuilder<
       Datum,
       CategoricalDomain,
       string
@@ -196,21 +196,24 @@ export class VicStackedAreaConfigBuilder<
   }
 
   /**
-   * REQUIRED. Sets the x dimension for the stacked area chart when using numeric data.
+   * REQUIRED. Sets the x dimension for the stacked area chart when using quantitative data.
    *
    * Data with no x value are left out of the stack.
    */
-  xNumeric(x: null): this;
-  xNumeric(x: (x: NumberChartPositionDimensionBuilder<Datum>) => void): this;
-  xNumeric(
-    x: ((x: NumberChartPositionDimensionBuilder<Datum>) => void) | null
+  xQuantitative(x: null): this;
+  xQuantitative(
+    x: (x: QuantitativeChartPositionDimensionBuilder<Datum>) => void
+  ): this;
+  xQuantitative(
+    x: ((x: QuantitativeChartPositionDimensionBuilder<Datum>) => void) | null
   ): this {
-    // do not reset the xDimensionBuilder if null is passed. if xNumeric is not called, then xDate will be called
+    // do not reset the xDimensionBuilder if null is passed. if xQuantitative is not called, then xDate will be called
     // allow for
-    // .xNumber((x) => condition ? x.stuff() : null)
+    // .xQuantitative((x) => condition ? x.stuff() : null)
     // .xDate((x) => !condition ? x.stuff() : null)
     if (x === null) return this;
-    this.xDimensionBuilder = new NumberChartPositionDimensionBuilder<Datum>();
+    this.xDimensionBuilder =
+      new QuantitativeChartPositionDimensionBuilder<Datum>();
     x(this.xDimensionBuilder);
     return this;
   }
@@ -218,8 +221,9 @@ export class VicStackedAreaConfigBuilder<
   /**
    * REQUIRED. Sets the y dimension for the stacked area chart.
    */
-  y(y: (y: NumberChartPositionDimensionBuilder<Datum>) => void): this {
-    this.yDimensionBuilder = new NumberChartPositionDimensionBuilder<Datum>();
+  y(y: (y: QuantitativeChartPositionDimensionBuilder<Datum>) => void): this {
+    this.yDimensionBuilder =
+      new QuantitativeChartPositionDimensionBuilder<Datum>();
     y(this.yDimensionBuilder);
     return this;
   }
@@ -255,7 +259,7 @@ export class VicStackedAreaConfigBuilder<
     }
     if (!this.xDimensionBuilder) {
       throw new Error(
-        'Stacked Area Builder: X dimension must be created. Please use method `xNumeric` or `xDate` to set the x dimension.'
+        'Stacked Area Builder: X dimension must be created. Please use method `xQuantitative` or `xDate` to set the x dimension.'
       );
     }
     if (!this.yDimensionBuilder) {

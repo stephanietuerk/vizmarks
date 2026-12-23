@@ -3,7 +3,7 @@ import { TickWrapBuilder } from './tick-wrap/tick-wrap-builder';
 import { TickFormat } from './format-tick';
 import { DateTicks, QuantitativeTicks, Ticks } from './ticks';
 
-/** The defaults that differ between ordinal, quantitative and date axes. */
+/** The defaults that differ between categorical, quantitative and date axes. */
 export interface AxisSpecificTickBuilderOptions<Tick> {
   readonly _format: TickFormat<Tick>;
   readonly _sizeOuter: number;
@@ -83,7 +83,7 @@ export class TicksBuilder<Tick> {
    *
    * @param value - Either a D3 format string, a function that takes a value and returns a string, or `null` to unset the format. On a date axis, the string is a D3 time format string, such as `'%Y'`, and dates are formatted in UTC.
    *
-   * If not called, the default value for quantitative axes is ',.1f'. If not called for a date axis, D3 chooses the format of each label from the interval between ticks, for example years, months or days. If not called for an ordinal axis, tick labels will be the unformatted ordinal value.
+   * If not called, the default value for quantitative axes is ',.1f'. If not called for a date axis, D3 chooses the format of each label from the interval between ticks, for example years, months or days. If not called for a categorical axis, tick labels will be the unformatted categorical value.
    */
   format(format: string): this;
   format(format: (value: Tick) => string): this;
@@ -228,7 +228,7 @@ export class TicksBuilder<Tick> {
    *
    * @param value - The length of the square ends of the domain path in pixels, or `null` to unset the value.
    *
-   * If not called on ordinal axes, the default value is 0. If not called on quantitative axes, no modification is made to D3's default value.
+   * If not called on categorical axes, the default value is 0. If not called on quantitative axes, no modification is made to D3's default value.
    */
   sizeOuter(value: number | null): this {
     if (value === null) {

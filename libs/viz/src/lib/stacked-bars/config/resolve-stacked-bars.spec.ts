@@ -16,7 +16,7 @@ const data: Datum[] = [
 
 function getBuilder(
   options: {
-    ordinalDomain?: string[];
+    categoricalDomain?: string[];
     colorDomain?: string[];
     quantitativeDomain?: [number, number];
     includeZeroInDomain?: boolean;
@@ -29,7 +29,7 @@ function getBuilder(
         .x((x) =>
           x
             .valueAccessor((d) => d.country)
-            .domain(options.ordinalDomain ?? null)
+            .domain(options.categoricalDomain ?? null)
         )
         .y((y) =>
           y
@@ -52,8 +52,8 @@ describe('a resolved stacked bars config', () => {
     it('holds every index if the user sets no domains', () => {
       expect(getBuilder().getConfig().valueIndices).toEqual([0, 1, 2, 3, 4, 5]);
     });
-    it('leaves out ordinal values that are not in the domain set by the user', () => {
-      const config = getBuilder({ ordinalDomain: ['Sweden'] }).getConfig();
+    it('leaves out categorical values that are not in the domain set by the user', () => {
+      const config = getBuilder({ categoricalDomain: ['Sweden'] }).getConfig();
       expect(config.valueIndices).toEqual([0, 3, 5]);
     });
     it('leaves out categories that are not in the domain set by the user', () => {
@@ -62,7 +62,7 @@ describe('a resolved stacked bars config', () => {
     });
     it('leaves out a datum that is outside either domain', () => {
       const config = getBuilder({
-        ordinalDomain: ['Sweden', 'Norway'],
+        categoricalDomain: ['Sweden', 'Norway'],
         colorDomain: ['a'],
       }).getConfig();
       expect(config.valueIndices).toEqual([0, 2]);
@@ -89,10 +89,14 @@ describe('a resolved stacked bars config', () => {
         ],
       ]);
     });
-    it('links each bar to its source datum and ordinal value', () => {
+    it('links each bar to its source datum and categorical value', () => {
       const [, b] = getBuilder().getConfig().layout.series;
       expect(b.map((d) => d.i)).toEqual([3, undefined, 4]);
-      expect(b.map((d) => d.ordinal)).toEqual(['Sweden', 'Finland', 'Norway']);
+      expect(b.map((d) => d.categorical)).toEqual([
+        'Sweden',
+        'Finland',
+        'Norway',
+      ]);
     });
     it('is in the order of the color domain', () => {
       const config = getBuilder({ colorDomain: ['b', 'a'] }).getConfig();
@@ -132,7 +136,7 @@ describe('a resolved stacked bars config', () => {
     });
     it('is [0, 0] if the domains set by the user exclude all of the data', () => {
       [true, false].forEach((includeZeroInDomain) => {
-        [{ ordinalDomain: ['Denmark'] }, { colorDomain: ['z'] }].forEach(
+        [{ categoricalDomain: ['Denmark'] }, { colorDomain: ['z'] }].forEach(
           (domains) => {
             const config = getBuilder({
               ...domains,
@@ -145,7 +149,7 @@ describe('a resolved stacked bars config', () => {
     });
   });
 
-  it('uses the category and the ordinal value as the key of a bar', () => {
+  it('uses the category and the categorical value as the key of a bar', () => {
     expect(getBuilder().getConfig().barKey(3)).toBe('b-Sweden');
   });
 });

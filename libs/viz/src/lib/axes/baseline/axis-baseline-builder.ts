@@ -17,7 +17,7 @@ export class AxisBaselineBuilder {
    *
    * @param value - `true` to display the axis baseline, `false` to remove the axis baseline.
    *
-   * If not called, the default value is `true` on quantitative axes and `false` on ordinal axes.
+   * If not called, the default value is `true` on quantitative axes and `false` on categorical axes.
    */
   display(value: boolean = true): this {
     this._display = value;
@@ -59,7 +59,7 @@ export class AxisBaselineBuilder {
 
   _build(kind: AxisKind): AxisBaseline {
     if (this._display === undefined) {
-      this._display = kind === 'ordinal' ? false : true;
+      this._display = kind === 'categorical' ? false : true;
     }
     return {
       display: this._display,

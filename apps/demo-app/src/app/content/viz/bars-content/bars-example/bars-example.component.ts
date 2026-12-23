@@ -23,14 +23,14 @@ import {
   VicChartModule,
   VicHtmlTooltipConfigBuilder,
   VicHtmlTooltipModule,
-  VicXOrdinalAxisConfig,
-  VicXOrdinalAxisConfigBuilder,
+  VicXCategoricalAxisConfig,
+  VicXCategoricalAxisConfigBuilder,
   VicXQuantitativeAxisConfig,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
   VicXyBackgroundModule,
-  VicYOrdinalAxisConfig,
-  VicYOrdinalAxisConfigBuilder,
+  VicYCategoricalAxisConfig,
+  VicYCategoricalAxisConfigBuilder,
   VicYQuantitativeAxisConfig,
   VicYQuantitativeAxisConfigBuilder,
 } from 'vizmarks';
@@ -44,11 +44,11 @@ type BarsAxes =
   | {
       orientation: 'horizontal';
       x: VicXQuantitativeAxisConfig<number>;
-      y: VicYOrdinalAxisConfig<string>;
+      y: VicYCategoricalAxisConfig<string>;
     }
   | {
       orientation: 'vertical';
-      x: VicXOrdinalAxisConfig<string>;
+      x: VicXCategoricalAxisConfig<string>;
       y: VicYQuantitativeAxisConfig<number>;
     };
 
@@ -82,9 +82,9 @@ interface LayoutProperties {
   providers: [
     VicChartConfigBuilder,
     VicBarsConfigBuilder,
-    VicXOrdinalAxisConfigBuilder,
+    VicXCategoricalAxisConfigBuilder,
     VicXQuantitativeAxisConfigBuilder,
-    VicYOrdinalAxisConfigBuilder,
+    VicYCategoricalAxisConfigBuilder,
     VicYQuantitativeAxisConfigBuilder,
     VicHtmlTooltipConfigBuilder,
   ],
@@ -121,9 +121,9 @@ export class BarsExampleComponent implements OnInit {
   private dataService = inject(DataService);
   private bars = inject(VicBarsConfigBuilder<MetroUnemploymentDatum, string>);
   private chart = inject(VicChartConfigBuilder);
-  private xOrdinalAxis = inject(VicXOrdinalAxisConfigBuilder<string>);
+  private xCategoricalAxis = inject(VicXCategoricalAxisConfigBuilder<string>);
   private xQuantitativeAxis = inject(VicXQuantitativeAxisConfigBuilder<number>);
-  private yOrdinalAxis = inject(VicYOrdinalAxisConfigBuilder<string>);
+  private yCategoricalAxis = inject(VicYCategoricalAxisConfigBuilder<string>);
   private yQuantitativeAxis = inject(VicYQuantitativeAxisConfigBuilder<number>);
   private tooltip = inject(VicHtmlTooltipConfigBuilder);
 
@@ -162,13 +162,13 @@ export class BarsExampleComponent implements OnInit {
               .side('top')
               .ticks((ticks) => ticks.format('.0f'))
               .getConfig(),
-            y: this.yOrdinalAxis
+            y: this.yCategoricalAxis
               .ticks((ticks) => ticks.marksDisplay(false))
               .getConfig(),
           }
         : {
             orientation: 'vertical',
-            x: this.xOrdinalAxis
+            x: this.xCategoricalAxis
               .ticks((ticks) => ticks.marksDisplay(false).rotate(30))
               .getConfig(),
             y: this.yQuantitativeAxis

@@ -38,9 +38,9 @@ const testData = [
 function getNewConfig(data: Datum[]): DotsConfig<Datum> {
   return new VicDotsConfigBuilder<Datum>()
     .data(data)
-    .xNumeric((x) => x.valueAccessor((d) => d.year))
-    .yNumeric((y) => y.valueAccessor((d) => d.rain))
-    .radiusNumeric((radius) =>
+    .xQuantitative((x) => x.valueAccessor((d) => d.year))
+    .yQuantitative((y) => y.valueAccessor((d) => d.rain))
+    .radiusQuantitative((radius) =>
       radius.valueAccessor((d) => d.snow).range([1, 12])
     )
     .fillCategorical((fill) =>
@@ -103,7 +103,7 @@ describe('DotsComponent', () => {
       ).toHaveBeenCalledOnceWith({
         x: 'xScale' as any,
         y: 'yScale' as any,
-        kinds: { x: 'number', y: 'number' },
+        kinds: { x: 'quantitative', y: 'quantitative' },
         useTransition: false,
       });
     });
@@ -133,8 +133,8 @@ describe('DotsComponent', () => {
     beforeEach(() => {
       component.config = new VicDotsConfigBuilder<Datum>()
         .data(testData)
-        .xNumeric((x) => x.valueAccessor((d) => d.year))
-        .yOrdinal((y) => y.valueAccessor((d) => d.state))
+        .xQuantitative((x) => x.valueAccessor((d) => d.year))
+        .yCategorical((y) => y.valueAccessor((d) => d.state))
         .getConfig();
       Object.assign(component.scales, {
         x: scaleLinear(),
@@ -150,11 +150,11 @@ describe('DotsComponent', () => {
       });
       expect(component['scalesFitConfig']()).toBeFalse();
     });
-    it('is false if an ordinal dimension has a continuous scale', () => {
+    it('is false if a categorical dimension has a continuous scale', () => {
       Object.assign(component.scales, { y: scaleLinear() });
       expect(component['scalesFitConfig']()).toBeFalse();
     });
-    it('is false if an ordinal scale has no position for a value in the domain', () => {
+    it('is false if a categorical scale has no position for a value in the domain', () => {
       Object.assign(component.scales, { y: scalePoint(['AL', 'AK'], [0, 1]) });
       expect(component['scalesFitConfig']()).toBeFalse();
     });
@@ -186,8 +186,8 @@ describe('DotsComponent in a chart', () => {
     const fixture = TestBed.createComponent(RenderedDotsComponent<Datum>);
     fixture.componentInstance.dotsConfig = new VicDotsConfigBuilder<Datum>()
       .data(testData)
-      .xNumeric((x) => x.valueAccessor((d) => d.year))
-      .yNumeric((y) => y.valueAccessor((d) => d.rain))
+      .xQuantitative((x) => x.valueAccessor((d) => d.year))
+      .yQuantitative((y) => y.valueAccessor((d) => d.rain))
       .mixBlendMode('multiply')
       .getConfig();
     fixture.detectChanges();
@@ -214,8 +214,8 @@ describe('DotsComponent in a chart', () => {
     function getBuilder(data: Row[] = rows): VicDotsConfigBuilder<Row> {
       return new VicDotsConfigBuilder<Row>()
         .data(data)
-        .xNumeric((x) => x.valueAccessor((d) => d.x))
-        .yNumeric((y) => y.valueAccessor((d) => d.y));
+        .xQuantitative((x) => x.valueAccessor((d) => d.x))
+        .yQuantitative((y) => y.valueAccessor((d) => d.y));
     }
 
     function draw(config: DotsConfig<Row>): void {
@@ -234,7 +234,7 @@ describe('DotsComponent in a chart', () => {
     it('draws a dot without a numeric fill value in gray', () => {
       draw(
         getBuilder()
-          .fillNumeric((fill) =>
+          .fillQuantitative((fill) =>
             fill.valueAccessor((d) => d.value).range(['white', 'red'])
           )
           .getConfig()
@@ -249,7 +249,7 @@ describe('DotsComponent in a chart', () => {
     it('draws a dot without a numeric fill value in the unknown color of the scale', () => {
       draw(
         getBuilder()
-          .fillNumeric((fill) =>
+          .fillQuantitative((fill) =>
             fill
               .valueAccessor((d) => d.value)
               .range(['white', 'red'])
@@ -263,7 +263,7 @@ describe('DotsComponent in a chart', () => {
     it("calls the user's fill scale with a missing value", () => {
       draw(
         getBuilder()
-          .fillNumeric((fill) =>
+          .fillQuantitative((fill) =>
             fill
               .valueAccessor((d) => d.value)
               .scale((value) => (value === null ? 'pink' : 'red'))
@@ -278,7 +278,7 @@ describe('DotsComponent in a chart', () => {
         scaleFn: () => ScaleLinear<number, number, number | undefined>
       ) =>
         getBuilder()
-          .radiusNumeric((radius) =>
+          .radiusQuantitative((radius) =>
             radius
               .valueAccessor((d) => d.value)
               .range([2, 4])
@@ -311,12 +311,14 @@ describe('DotsComponent in a chart', () => {
       );
     });
 
-    it('does not draw rows whose ordinal value is not in the domain', () => {
+    it('does not draw rows whose categorical value is not in the domain', () => {
       draw(
         new VicDotsConfigBuilder<Row>()
           .data(rows)
-          .xNumeric((x) => x.valueAccessor((d) => d.x))
-          .yOrdinal((y) => y.valueAccessor((d) => d.state).domain(['AL', 'AZ']))
+          .xQuantitative((x) => x.valueAccessor((d) => d.x))
+          .yCategorical((y) =>
+            y.valueAccessor((d) => d.state).domain(['AL', 'AZ'])
+          )
           .datumClass((d) => d.state)
           .getConfig()
       );
@@ -330,9 +332,11 @@ describe('DotsComponent in a chart', () => {
       draw(
         new VicDotsConfigBuilder<Row>()
           .data(rows)
-          .xNumeric((x) => x.valueAccessor((d) => d.x).formatSpecifier('.1f'))
-          .yOrdinal((y) => y.valueAccessor((d) => d.state))
-          .fillNumeric((fill) =>
+          .xQuantitative((x) =>
+            x.valueAccessor((d) => d.x).formatSpecifier('.1f')
+          )
+          .yCategorical((y) => y.valueAccessor((d) => d.state))
+          .fillQuantitative((fill) =>
             fill.valueAccessor((d) => d.value).range(['white', 'red'])
           )
           .getConfig()

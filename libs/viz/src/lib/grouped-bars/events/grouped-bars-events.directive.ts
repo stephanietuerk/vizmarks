@@ -21,48 +21,48 @@ import { GroupedBarsComponent } from '../grouped-bars.component';
 })
 export class GroupedBarsEventsDirective<
   Datum,
-  TOrdinalValue extends DataValue,
-  TGroupedBarsComponent extends GroupedBarsComponent<Datum, TOrdinalValue> =
-    GroupedBarsComponent<Datum, TOrdinalValue>,
+  TCategoricalValue extends DataValue,
+  TGroupedBarsComponent extends GroupedBarsComponent<Datum, TCategoricalValue> =
+    GroupedBarsComponent<Datum, TCategoricalValue>,
 >
-  extends EventsDirective<BarsHost<Datum, TOrdinalValue>>
-  implements BarsHost<Datum, TOrdinalValue>
+  extends EventsDirective<BarsHost<Datum, TCategoricalValue>>
+  implements BarsHost<Datum, TCategoricalValue>
 {
   @Input()
   hoverActions:
     | EventAction<
-        BarsHost<Datum, TOrdinalValue>,
+        BarsHost<Datum, TCategoricalValue>,
         BarsInteractionOutput<Datum>
       >[]
     | null;
   @Input()
   hoverMoveActions:
     | HoverMoveAction<
-        BarsHost<Datum, TOrdinalValue>,
+        BarsHost<Datum, TCategoricalValue>,
         BarsInteractionOutput<Datum>
       >[]
     | null;
   @Input()
   clickActions:
     | EventAction<
-        BarsHost<Datum, TOrdinalValue>,
+        BarsHost<Datum, TCategoricalValue>,
         BarsInteractionOutput<Datum>
       >[]
     | null;
   @Input()
   inputEventActions: InputEventAction<
-    BarsHost<Datum, TOrdinalValue>,
+    BarsHost<Datum, TCategoricalValue>,
     BarsInteractionOutput<Datum>
   >[];
   @Output() interactionOutput =
     new EventEmitter<BarsInteractionOutput<Datum> | null>();
 
-  barDatum: BarDatum<TOrdinalValue>;
+  barDatum: BarDatum<TCategoricalValue>;
   origin: SVGRectElement;
 
   public bars = inject<TGroupedBarsComponent>(BARS);
 
-  get marks(): GroupedBarsComponent<Datum, TOrdinalValue> {
+  get marks(): GroupedBarsComponent<Datum, TCategoricalValue> {
     return this.bars;
   }
 
@@ -70,7 +70,7 @@ export class GroupedBarsEventsDirective<
     return this.bars.bars$.pipe(map((sel) => sel.nodes()));
   }
 
-  getBarDatum(): BarDatum<TOrdinalValue> | null {
+  getBarDatum(): BarDatum<TCategoricalValue> | null {
     return this.barDatum ?? null;
   }
 
@@ -167,7 +167,7 @@ export class GroupedBarsEventsDirective<
     this.origin = el as SVGRectElement;
     this.barDatum = select(
       el as SVGRectElement
-    ).datum() as BarDatum<TOrdinalValue>;
+    ).datum() as BarDatum<TCategoricalValue>;
   }
 
   setPositionsFromElement(): void {

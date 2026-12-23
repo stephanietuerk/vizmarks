@@ -125,7 +125,7 @@ describe('getInvertExtent()', () => {
     );
   });
 
-  it('throws an error that names the expected scales if given an ordinal scale', () => {
+  it("throws an error that names the expected scales if given D3's ordinal scale", () => {
     const scale = scaleOrdinal(['a', 'b'], ['red', 'blue']);
     expect(() => getInvertExtent(scale, 'red')).toThrowError(
       /Expected a quantize, quantile or threshold scale/

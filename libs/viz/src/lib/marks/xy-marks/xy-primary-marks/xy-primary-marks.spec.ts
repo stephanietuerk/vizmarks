@@ -130,13 +130,13 @@ describe('XyPrimaryMarks abstract class', () => {
         TestBed.inject(XyChartScalesService).updateScales({
           x: 'test x' as any,
           y: 'test y' as any,
-          kinds: { x: 'ordinal', y: 'number' },
+          kinds: { x: 'categorical', y: 'quantitative' },
           useTransition: true,
         });
         expect(abstractClass.scales).toEqual({
           x: 'test x' as any,
           y: 'test y' as any,
-          kinds: { x: 'ordinal', y: 'number' },
+          kinds: { x: 'categorical', y: 'quantitative' },
           useTransition: true,
         });
       });

@@ -16,13 +16,13 @@ const DEFAULT = {
  *
  * The first generic parameter, Datum, is the type of the data that will be used to create the bars.
  *
- * The second generic parameter, TOrdinalValue, is the type of the ordinal data that will be used to position the bars.
+ * The second generic parameter, TCategoricalValue, is the type of the categorical data that will be used to position the bars.
  */
 @Injectable()
 export class VicGroupedBarsConfigBuilder<
   Datum,
-  TOrdinalValue extends DataValue,
-> extends VicBarsConfigBuilder<Datum, TOrdinalValue> {
+  TCategoricalValue extends DataValue,
+> extends VicBarsConfigBuilder<Datum, TCategoricalValue> {
   private _intraGroupPadding: number;
 
   constructor() {
@@ -43,7 +43,7 @@ export class VicGroupedBarsConfigBuilder<
   /**
    * REQUIRED. Builds the configuration object for a GroupedBarsComponent.
    */
-  override getConfig(): GroupedBarsConfig<Datum, TOrdinalValue> {
+  override getConfig(): GroupedBarsConfig<Datum, TCategoricalValue> {
     this.validateBuilder('Grouped Bars');
     return resolveGroupedBars({
       ...this.buildSharedSpec(),

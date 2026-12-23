@@ -8,14 +8,14 @@ import {
   VicChartModule,
   VicLinesConfigBuilder,
   VicLinesModule,
-  VicXOrdinalAxisConfig,
-  VicXOrdinalAxisConfigBuilder,
+  VicXCategoricalAxisConfig,
+  VicXCategoricalAxisConfigBuilder,
   VicXQuantitativeAxisConfig,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
   VicXyBackgroundModule,
-  VicYOrdinalAxisConfig,
-  VicYOrdinalAxisConfigBuilder,
+  VicYCategoricalAxisConfig,
+  VicYCategoricalAxisConfigBuilder,
   VicYQuantitativeAxisConfig,
   VicYQuantitativeAxisConfigBuilder,
 } from 'vizmarks';
@@ -77,7 +77,7 @@ function mountZeroAxisLinesComponent(
   const linesConfig =
     new VicLinesConfigBuilder<ContinentPopulationNumYearDatum>()
       .data(data)
-      .xNumeric((dimension) =>
+      .xQuantitative((dimension) =>
         dimension.valueAccessor((d) => d.year).includeZeroInDomain(false)
       )
       .y((y) => y.valueAccessor((d) => d.population))
@@ -193,7 +193,7 @@ class TestZeroAxisLinesWithChangesComponent {
   getLinesConfig(): LinesConfig<ContinentPopulationNumYearDatum> {
     return new VicLinesConfigBuilder<ContinentPopulationNumYearDatum>()
       .data(this.data())
-      .xNumeric((dimension) =>
+      .xQuantitative((dimension) =>
         dimension.valueAccessor((d) => d.year).includeZeroInDomain(false)
       )
       .y((y) => y.valueAccessor((d) => d.population))
@@ -300,7 +300,7 @@ describe('Domain lines positioning with change - two quant dimensions', () => {
           vic-x-quantitative-axis
           [config]="xQuantitativeAxisConfig"
         ></svg:g>
-        <svg:g vic-y-ordinal-axis [config]="yOrdinalAxisConfig"></svg:g>
+        <svg:g vic-y-categorical-axis [config]="yCategoricalAxisConfig"></svg:g>
       </ng-container>
     </vic-xy-chart>
   `,
@@ -315,7 +315,7 @@ describe('Domain lines positioning with change - two quant dimensions', () => {
 class TestZeroAxisHorizontalBarsComponent<Datum> {
   @Input() barsConfig: BarsConfig<Datum, string>;
   @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<number>;
-  @Input() yOrdinalAxisConfig: VicYOrdinalAxisConfig<string>;
+  @Input() yCategoricalAxisConfig: VicYCategoricalAxisConfig<string>;
   chartConfig = new VicChartConfigBuilder()
     .margin(margin)
     .maxHeight(chartHeight)
@@ -326,7 +326,7 @@ class TestZeroAxisHorizontalBarsComponent<Datum> {
 function mountZeroAxisHorizontalBarsComponent(
   data: ContinentPopulationNumYearDatum[],
   xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<number>,
-  yOrdinalAxisConfig: VicYOrdinalAxisConfig<string>
+  yCategoricalAxisConfig: VicYCategoricalAxisConfig<string>
 ): void {
   const barsConfig = new VicBarsConfigBuilder<
     ContinentPopulationNumYearDatum,
@@ -345,7 +345,7 @@ function mountZeroAxisHorizontalBarsComponent(
       componentProperties: {
         barsConfig,
         xQuantitativeAxisConfig,
-        yOrdinalAxisConfig,
+        yCategoricalAxisConfig,
       },
     }
   );
@@ -354,15 +354,15 @@ function mountZeroAxisHorizontalBarsComponent(
 // ***********************************************************
 // Test the positioning of the domain lines on the x and y axes - bar chart - horizontal
 // ***********************************************************
-describe('Domain lines positioning, one quant, one ordinal dimension - horizontal bar chart', () => {
+describe('Domain lines positioning, one quant, one categorical dimension - horizontal bar chart', () => {
   let xAxisConfig: VicXQuantitativeAxisConfig<number>;
-  let yAxisConfig: VicYOrdinalAxisConfig<string>;
+  let yAxisConfig: VicYCategoricalAxisConfig<string>;
   let dataForYear = data.filter((d) => d.year === 2024);
   beforeEach(() => {
     xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f').count(5))
       .getConfig();
-    yAxisConfig = new VicYOrdinalAxisConfigBuilder<string>().getConfig();
+    yAxisConfig = new VicYCategoricalAxisConfigBuilder<string>().getConfig();
   });
   it('should have visible x domain at the bottom of the chart and no y domain when data is all positive', () => {
     mountZeroAxisHorizontalBarsComponent(dataForYear, xAxisConfig, yAxisConfig);
@@ -375,7 +375,7 @@ describe('Domain lines positioning, one quant, one ordinal dimension - horizonta
           expect(domainRect.top).to.be.closeTo(chartRect.bottom, 2);
         }
       );
-      cy.get('.vic-axis-y-ordinal .domain').should('not.exist');
+      cy.get('.vic-axis-y-categorical .domain').should('not.exist');
     });
   });
   it('should have visible y domain at bottom of chart and an x domain in the middle of the chart when data is pos and neg', () => {
@@ -399,10 +399,12 @@ describe('Domain lines positioning, one quant, one ordinal dimension - horizonta
       .then((tick) => {
         const line = tick.find('line');
         const lineRect = line[0].getBoundingClientRect();
-        cy.get<SVGTextElement>('.vic-axis-y-ordinal .domain').then((domain) => {
-          const domainRect = domain[0].getBoundingClientRect();
-          expect(domainRect.left).to.be.closeTo(lineRect.left, 2);
-        });
+        cy.get<SVGTextElement>('.vic-axis-y-categorical .domain').then(
+          (domain) => {
+            const domainRect = domain[0].getBoundingClientRect();
+            expect(domainRect.left).to.be.closeTo(lineRect.left, 2);
+          }
+        );
       });
   });
 });
@@ -413,7 +415,7 @@ describe('Domain lines positioning, one quant, one ordinal dimension - horizonta
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
         <svg:g vic-xy-background></svg:g>
-        <svg:g vic-x-ordinal-axis [config]="xOrdinalAxisConfig"></svg:g>
+        <svg:g vic-x-categorical-axis [config]="xCategoricalAxisConfig"></svg:g>
         <svg:g
           vic-y-quantitative-axis
           [config]="yQuantitativeAxisConfig"
@@ -433,7 +435,7 @@ describe('Domain lines positioning, one quant, one ordinal dimension - horizonta
 class TestZeroAxisVerticalBarsComponent<Datum> {
   @Input() barsConfig: BarsConfig<Datum, string>;
   @Input() yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>;
-  @Input() xOrdinalAxisConfig: VicXOrdinalAxisConfig<string>;
+  @Input() xCategoricalAxisConfig: VicXCategoricalAxisConfig<string>;
   chartConfig = new VicChartConfigBuilder()
     .margin(margin)
     .maxHeight(chartHeight)
@@ -443,7 +445,7 @@ class TestZeroAxisVerticalBarsComponent<Datum> {
 
 function mountZeroAxisVerticalBarsComponent(
   data: ContinentPopulationNumYearDatum[],
-  xOrdinalAxisConfig: VicXOrdinalAxisConfig<string>,
+  xCategoricalAxisConfig: VicXCategoricalAxisConfig<string>,
   yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>
 ): void {
   const barsConfig = new VicBarsConfigBuilder<
@@ -462,7 +464,7 @@ function mountZeroAxisVerticalBarsComponent(
     componentProperties: {
       barsConfig,
       yQuantitativeAxisConfig,
-      xOrdinalAxisConfig,
+      xCategoricalAxisConfig,
     },
   });
 }
@@ -470,12 +472,12 @@ function mountZeroAxisVerticalBarsComponent(
 // ***********************************************************
 // Test the positioning of the domain lines on the x and y axes - bar chart - vertical
 // ***********************************************************
-describe('Domain lines positioning, one quant, one ordinal dimension - vertical bar chart', () => {
-  let xAxisConfig: VicXOrdinalAxisConfig<string>;
+describe('Domain lines positioning, one quant, one categorical dimension - vertical bar chart', () => {
+  let xAxisConfig: VicXCategoricalAxisConfig<string>;
   let yAxisConfig: VicYQuantitativeAxisConfig<number>;
   let dataForYear = data.filter((d) => d.year === 2024);
   beforeEach(() => {
-    xAxisConfig = new VicXOrdinalAxisConfigBuilder<string>().getConfig();
+    xAxisConfig = new VicXCategoricalAxisConfigBuilder<string>().getConfig();
     yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f').count(5))
       .getConfig();
@@ -501,10 +503,12 @@ describe('Domain lines positioning, one quant, one ordinal dimension - vertical 
       .then((tick) => {
         const line = tick.find('line');
         const lineRect = line[0].getBoundingClientRect();
-        cy.get<SVGTextElement>('.vic-axis-x-ordinal .domain').then((domain) => {
-          const domainRect = domain[0].getBoundingClientRect();
-          expect(domainRect.top).to.be.closeTo(lineRect.top, 2);
-        });
+        cy.get<SVGTextElement>('.vic-axis-x-categorical .domain').then(
+          (domain) => {
+            const domainRect = domain[0].getBoundingClientRect();
+            expect(domainRect.top).to.be.closeTo(lineRect.top, 2);
+          }
+        );
       });
   });
 });

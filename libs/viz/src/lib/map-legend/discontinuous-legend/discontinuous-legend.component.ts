@@ -5,7 +5,7 @@ import { getInvertExtent } from '../../core/types/scale';
 import { BinStrategy } from '../../geographies/config/layers/attribute-data-layer/dimensions/attribute-data-bin-enums';
 import {
   ResolvedBinnedAttributeDimension,
-  ResolvedNumberAttributeDimension,
+  ResolvedQuantitativeAttributeDimension,
 } from '../../geographies/config/layers/attribute-data-layer/dimensions/attribute-data/attribute-dimension-spec';
 import { ResolvedCategoricalBins } from '../../geographies/config/layers/attribute-data-layer/dimensions/categorical-bins/categorical-bins-spec';
 import { MapLegend } from '../map-legend-base';
@@ -20,7 +20,9 @@ import { MapLegend } from '../map-legend-base';
 export class DiscontinuousLegendComponent extends MapLegend<
   ResolvedCategoricalBins | ResolvedBinnedAttributeDimension
 > {
-  getNumberValues(config: ResolvedNumberAttributeDimension): readonly number[] {
+  getNumberValues(
+    config: ResolvedQuantitativeAttributeDimension
+  ): readonly number[] {
     if (config.binType === BinStrategy.customBreaks) {
       return config.breakValues;
     }

@@ -19,13 +19,11 @@ import { BarsTooltipPositioner } from './bars-tooltip-positioner';
 
 export interface BarsHost<
   Datum,
-  TOrdinalValue extends DataValue,
-  TBarsComponent extends BarsComponent<Datum, TOrdinalValue> = BarsComponent<
-    Datum,
-    TOrdinalValue
-  >,
+  TCategoricalValue extends DataValue,
+  TBarsComponent extends BarsComponent<Datum, TCategoricalValue> =
+    BarsComponent<Datum, TCategoricalValue>,
 > extends MarksHost<BarsInteractionOutput<Datum>, TBarsComponent> {
-  getBarDatum(): BarDatum<TOrdinalValue> | null;
+  getBarDatum(): BarDatum<TCategoricalValue> | null;
 }
 
 @Directive({
@@ -33,45 +31,43 @@ export interface BarsHost<
 })
 export class BarsEventsDirective<
   Datum,
-  TOrdinalValue extends DataValue,
-  TBarsComponent extends BarsComponent<Datum, TOrdinalValue> = BarsComponent<
-    Datum,
-    TOrdinalValue
-  >,
+  TCategoricalValue extends DataValue,
+  TBarsComponent extends BarsComponent<Datum, TCategoricalValue> =
+    BarsComponent<Datum, TCategoricalValue>,
 >
-  extends EventsDirective<BarsHost<Datum, TOrdinalValue>>
-  implements BarsHost<Datum, TOrdinalValue, TBarsComponent>
+  extends EventsDirective<BarsHost<Datum, TCategoricalValue>>
+  implements BarsHost<Datum, TCategoricalValue, TBarsComponent>
 {
   @Input()
   hoverActions:
     | EventAction<
-        BarsHost<Datum, TOrdinalValue>,
+        BarsHost<Datum, TCategoricalValue>,
         BarsInteractionOutput<Datum>
       >[]
     | null;
   @Input()
   hoverMoveActions:
     | HoverMoveAction<
-        BarsHost<Datum, TOrdinalValue>,
+        BarsHost<Datum, TCategoricalValue>,
         BarsInteractionOutput<Datum>
       >[]
     | null;
   @Input()
   clickActions:
     | EventAction<
-        BarsHost<Datum, TOrdinalValue>,
+        BarsHost<Datum, TCategoricalValue>,
         BarsInteractionOutput<Datum>
       >[]
     | null;
   @Input()
   inputEventActions: InputEventAction<
-    BarsHost<Datum, TOrdinalValue>,
+    BarsHost<Datum, TCategoricalValue>,
     BarsInteractionOutput<Datum>
   >[];
   @Output() interactionOutput =
     new EventEmitter<BarsInteractionOutput<Datum> | null>();
 
-  barDatum: BarDatum<TOrdinalValue>;
+  barDatum: BarDatum<TCategoricalValue>;
   origin: SVGRectElement;
 
   public bars = inject<TBarsComponent>(BARS);
@@ -84,7 +80,7 @@ export class BarsEventsDirective<
     return this.bars.bars$.pipe(map((sel) => sel.nodes()));
   }
 
-  getBarDatum(): BarDatum<TOrdinalValue> | null {
+  getBarDatum(): BarDatum<TCategoricalValue> | null {
     return this.barDatum ?? null;
   }
 
@@ -181,7 +177,7 @@ export class BarsEventsDirective<
     this.origin = el as SVGRectElement;
     this.barDatum = select(
       el as SVGRectElement
-    ).datum() as BarDatum<TOrdinalValue>;
+    ).datum() as BarDatum<TCategoricalValue>;
   }
 
   setPositionsFromElement(): void {

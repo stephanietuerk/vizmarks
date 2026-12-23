@@ -26,7 +26,7 @@ import { GroupedBarsConfig } from './config/grouped-bars-config';
 })
 export class GroupedBarsComponent<
   Datum,
-  TOrdinalValue extends DataValue,
-> extends BarsComponent<Datum, TOrdinalValue> {
-  @Input('config') override config: GroupedBarsConfig<Datum, TOrdinalValue>;
+  TCategoricalValue extends DataValue,
+> extends BarsComponent<Datum, TCategoricalValue> {
+  @Input('config') override config: GroupedBarsConfig<Datum, TCategoricalValue>;
 }

@@ -14,7 +14,7 @@ export interface AttributeDimensionSpecBase<Datum> {
 }
 
 /** What the spec of every attribute dimension with number values holds. */
-export interface NumberAttributeDimensionSpecBase<
+export interface QuantitativeAttributeDimensionSpecBase<
   Datum,
 > extends AttributeDimensionSpecBase<Datum> {
   readonly valueAccessor: (d: Datum) => NumberValue;
@@ -42,7 +42,7 @@ export interface ResolvedAttributeDimensionBase {
 }
 
 /** What every resolved attribute dimension with number values holds. */
-export interface ResolvedNumberAttributeDimensionBase extends ResolvedAttributeDimensionBase {
+export interface ResolvedQuantitativeAttributeDimensionBase extends ResolvedAttributeDimensionBase {
   /** One value per row of the data, in data order. */
   readonly values: readonly NumberValue[];
   readonly scale: AttributeScale<number, string>;
@@ -66,7 +66,7 @@ export function getNumberExtent(
  *  color per bin, except for a single bin, where the range is returned as it is.
  */
 export function getCalculatedBinRange<Datum>(
-  spec: NumberAttributeDimensionSpecBase<Datum>,
+  spec: QuantitativeAttributeDimensionSpecBase<Datum>,
   numBins: number
 ): readonly string[] {
   return numBins > 1 && spec.range.length !== numBins
@@ -75,13 +75,13 @@ export function getCalculatedBinRange<Datum>(
 }
 
 /** Returns the members that every resolved attribute dimension with number values makes in the same way. */
-export function resolveNumberAttributeDimensionBase<Datum>(
-  spec: NumberAttributeDimensionSpecBase<Datum>,
+export function resolveQuantitativeAttributeDimensionBase<Datum>(
+  spec: QuantitativeAttributeDimensionSpecBase<Datum>,
   data: readonly Datum[],
   values: readonly NumberValue[],
   range: readonly string[],
   scale: AttributeScale<number, string>
-): ResolvedNumberAttributeDimensionBase {
+): ResolvedQuantitativeAttributeDimensionBase {
   const formatValue = (value: number): string =>
     ValueUtilities.d3Format(value, spec.formatSpecifier);
   return {

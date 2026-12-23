@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
 import { safeAssign } from 'vizmarks-app-kit';
 import { CurveFactory, curveLinear } from 'd3';
-import { DateChartPositionDimensionBuilder } from '../../data-dimensions/continuous-quantitative/date-chart-position/date-chart-position-builder';
-import { NumberChartPositionDimensionBuilder } from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-builder';
+import { DateChartPositionDimensionBuilder } from '../../data-dimensions/continuous/date-chart-position/date-chart-position-builder';
+import { QuantitativeChartPositionDimensionBuilder } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-builder';
 import { PrimaryMarksBuilder } from '../../marks/primary-marks/config/primary-marks-builder';
 import { PointMarkersBuilder } from '../../point-markers/point-markers-builder';
 import { LinesStrokeBuilder } from '../config/stroke/lines-stroke-builder';
@@ -32,9 +32,9 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
   private pointMarkersBuilder: PointMarkersBuilder<Datum>;
   private strokeBuilder: LinesStrokeBuilder<Datum>;
   private xDimensionBuilder:
-    | NumberChartPositionDimensionBuilder<Datum>
+    | QuantitativeChartPositionDimensionBuilder<Datum>
     | DateChartPositionDimensionBuilder<Datum>;
-  private yDimensionBuilder: NumberChartPositionDimensionBuilder<Datum>;
+  private yDimensionBuilder: QuantitativeChartPositionDimensionBuilder<Datum>;
   private areaFillsBuilder: AreaFillsBuilder<Datum>;
 
   constructor() {
@@ -152,20 +152,21 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
   }
 
   /**
-   * REQUIRED. A config for the behavior of the chart's x dimension when using numeric data.
+   * REQUIRED. A config for the behavior of the chart's x dimension when using quantitative data.
    */
-  xNumeric(xNumeric: null): this;
-  xNumeric(
-    xNumeric: (x: NumberChartPositionDimensionBuilder<Datum>) => void
+  xQuantitative(xQuantitative: null): this;
+  xQuantitative(
+    xQuantitative: (x: QuantitativeChartPositionDimensionBuilder<Datum>) => void
   ): this;
-  xNumeric(
-    x: ((x: NumberChartPositionDimensionBuilder<Datum>) => void) | null
+  xQuantitative(
+    x: ((x: QuantitativeChartPositionDimensionBuilder<Datum>) => void) | null
   ): this {
     if (x === null) {
       this.xDimensionBuilder = undefined;
       return this;
     }
-    this.xDimensionBuilder = new NumberChartPositionDimensionBuilder<Datum>();
+    this.xDimensionBuilder =
+      new QuantitativeChartPositionDimensionBuilder<Datum>();
     x(this.xDimensionBuilder);
     return this;
   }
@@ -191,13 +192,16 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
    * REQUIRED. A config for the behavior of the chart's y dimension.
    */
   y(y: null): this;
-  y(y: (y: NumberChartPositionDimensionBuilder<Datum>) => void): this;
-  y(y: ((y: NumberChartPositionDimensionBuilder<Datum>) => void) | null): this {
+  y(y: (y: QuantitativeChartPositionDimensionBuilder<Datum>) => void): this;
+  y(
+    y: ((y: QuantitativeChartPositionDimensionBuilder<Datum>) => void) | null
+  ): this {
     if (y === null) {
       this.yDimensionBuilder = undefined;
       return this;
     }
-    this.yDimensionBuilder = new NumberChartPositionDimensionBuilder<Datum>();
+    this.yDimensionBuilder =
+      new QuantitativeChartPositionDimensionBuilder<Datum>();
     y(this.yDimensionBuilder);
     return this;
   }
@@ -231,7 +235,7 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
     }
     if (!this.xDimensionBuilder) {
       throw new Error(
-        'Lines Builder: X dimension is required. Please use method `createXNumericDimension` or `createXDateDimension` to set it.'
+        'Lines Builder: X dimension is required. Please use method `createXQuantitativeDimension` or `createXDateDimension` to set it.'
       );
     }
     if (!this.yDimensionBuilder) {

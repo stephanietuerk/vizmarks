@@ -1,8 +1,8 @@
 import { SeriesPoint } from 'd3';
 import { DataValue } from '../../core/types/values';
 import { ResolvedContinuousChartPosition } from '../../data-dimensions/chart-position';
-import { ResolvedNumberChartPosition } from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-spec';
-import { ResolvedOrdinalVisualValue } from '../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-spec';
+import { ResolvedQuantitativeChartPosition } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
+import { ResolvedCategoricalVisualValue } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-spec';
 import { StackedAreaRow, StackedAreaSpec } from './stacked-area-spec';
 
 /** One point of an area. */
@@ -26,8 +26,8 @@ export interface StackedAreaConfig<Datum, CategoricalDomain extends DataValue> {
   readonly spec: StackedAreaSpec<Datum, CategoricalDomain>;
   readonly x: ResolvedContinuousChartPosition;
   /** The domain is the extent of the stack unless the user set one. */
-  readonly y: ResolvedNumberChartPosition;
-  readonly color: ResolvedOrdinalVisualValue<CategoricalDomain, string>;
+  readonly y: ResolvedQuantitativeChartPosition;
+  readonly color: ResolvedCategoricalVisualValue<CategoricalDomain, string>;
   /** The indices of the data that are stacked: those with an x value and a category in the color domain. */
   readonly valueIndices: readonly number[];
   /** One area per category, in the order of `seriesCategories`. */

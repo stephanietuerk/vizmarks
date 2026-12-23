@@ -53,7 +53,7 @@ export type BarLabelSelection = Selection<
 export type BarDatum<T> = {
   index: number;
   quantitative: NumberValue;
-  ordinal: T;
+  categorical: T;
   color: string;
 };
 
@@ -86,23 +86,23 @@ type BarsSvgElement = 'g' | 'bar' | 'label' | 'background';
 })
 export class BarsComponent<
   Datum,
-  TOrdinalValue extends DataValue,
-> extends VicXyPrimaryMarks<Datum, BarsConfig<Datum, TOrdinalValue>> {
+  TCategoricalValue extends DataValue,
+> extends VicXyPrimaryMarks<Datum, BarsConfig<Datum, TCategoricalValue>> {
   barGroups: BarGroupSelection;
   bars: BehaviorSubject<BarSelection> = new BehaviorSubject(null);
   bars$ = this.bars.asObservable().pipe(filter((s) => !!s));
   labels: BehaviorSubject<BarLabelSelection> = new BehaviorSubject(null);
   labels$ = this.labels.asObservable().pipe(filter((s) => !!s));
   override scales: XyMarkScales<
-    TOrdinalValue | number,
-    TOrdinalValue | number
+    TCategoricalValue | number,
+    TCategoricalValue | number
   > = {
     x: undefined,
     y: undefined,
     kinds: undefined,
     useTransition: undefined,
   };
-  /** Set at the start of every draw, because it depends on the bandwidth of the ordinal scale. */
+  /** Set at the start of every draw, because it depends on the bandwidth of the categorical scale. */
   bandSlots: BandSlots;
   public elRef = inject(ElementRef<SVGGElement>);
 
@@ -115,10 +115,10 @@ export class BarsComponent<
     };
   }
 
-  protected get ordinalScale(): PositionScale<TOrdinalValue> {
+  protected get categoricalScale(): PositionScale<TCategoricalValue> {
     return this.scales[
-      this.config.dimensions.ordinal
-    ] as PositionScale<TOrdinalValue>;
+      this.config.dimensions.categorical
+    ] as PositionScale<TCategoricalValue>;
   }
 
   protected get quantitativeScale(): PositionScale<number> {
@@ -142,7 +142,7 @@ export class BarsComponent<
     const transitionDuration = this.getTransitionDuration();
     this.bandSlots = getBandSlots(
       this.config.layout,
-      getBandwidth(this.ordinalScale),
+      getBandwidth(this.categoricalScale),
       this.config.dimensions.isHorizontal
     );
     this.drawBars(transitionDuration);
@@ -155,13 +155,13 @@ export class BarsComponent<
     this.updateBarElements();
   }
 
-  /** Whether the ordinal scale is a band or point scale with a position for every bar. */
+  /** Whether the categorical scale is a band or point scale with a position for every bar. */
   protected scalesFitConfig(): boolean {
-    const { ordinal, valueIndices } = this.config;
+    const { categorical, valueIndices } = this.config;
     return (
-      this.ordinalScale.bandwidth !== undefined &&
+      this.categoricalScale.bandwidth !== undefined &&
       valueIndices.every(
-        (i) => this.ordinalScale(ordinal.values[i]) !== undefined
+        (i) => this.categoricalScale(categorical.values[i]) !== undefined
       )
     );
   }
@@ -196,14 +196,16 @@ export class BarsComponent<
       );
 
     this.barGroups
-      .selectAll<SVGRectElement, BarDatum<TOrdinalValue>>(`.${this.class.bar}`)
-      .data<BarDatum<TOrdinalValue>>((i) => [this.getBarDatumFromIndex(i)])
+      .selectAll<SVGRectElement, BarDatum<TCategoricalValue>>(
+        `.${this.class.bar}`
+      )
+      .data<BarDatum<TCategoricalValue>>((i) => [this.getBarDatumFromIndex(i)])
       .join(
         (enter) =>
           enter
             .append('rect')
             .attr('class', this.class.bar)
-            .property('key', (d) => d.ordinal)
+            .property('key', (d) => d.categorical)
             .attr('width', (d) => this.getBarWidth(d))
             .attr('height', (d) => this.getBarHeight(d))
             .attr('fill', (d) => this.getBarFill(d)),
@@ -226,7 +228,7 @@ export class BarsComponent<
 
     this.barGroups
       .selectAll<SVGRectElement, number>(`.${this.class.background}`)
-      .data<BarDatum<TOrdinalValue>>((i) => [this.getBarDatumFromIndex(i)])
+      .data<BarDatum<TCategoricalValue>>((i) => [this.getBarDatumFromIndex(i)])
       .join(
         (enter) =>
           enter
@@ -254,22 +256,22 @@ export class BarsComponent<
       : '';
   }
 
-  getBarDatumFromIndex(i: number): BarDatum<TOrdinalValue> {
+  getBarDatumFromIndex(i: number): BarDatum<TCategoricalValue> {
     return {
       index: i,
       quantitative: this.config.quantitative.values[i],
-      ordinal: this.config.ordinal.values[i],
+      categorical: this.config.categorical.values[i],
       color: this.config.color.values[i],
     };
   }
 
-  getBarGroupTransform(datum: BarDatum<TOrdinalValue>): string {
+  getBarGroupTransform(datum: BarDatum<TCategoricalValue>): string {
     const x = this.getBarX(datum);
     const y = this.getBarY(datum);
     return `translate(${x},${y})`;
   }
 
-  getBarFill(datum: BarDatum<TOrdinalValue>): string {
+  getBarFill(datum: BarDatum<TCategoricalValue>): string {
     return this.config.spec.customFills
       ? this.getBarPattern(datum)
       : this.getBarColor(datum);
@@ -282,14 +284,14 @@ export class BarsComponent<
       .duration(transitionDuration) as Transition<SVGSVGElement, any, any, any>;
 
     this.barGroups
-      .selectAll<SVGTextElement, BarDatum<TOrdinalValue>>(
+      .selectAll<SVGTextElement, BarDatum<TCategoricalValue>>(
         `.${this.class.label}`
       )
-      .data<BarDatum<TOrdinalValue>>((i: number) => [
+      .data<BarDatum<TCategoricalValue>>((i: number) => [
         {
           index: i,
           quantitative: this.config.quantitative.values[i],
-          ordinal: this.config.ordinal.values[i],
+          categorical: this.config.categorical.values[i],
           color: this.config.color.values[i],
         },
       ])
@@ -303,7 +305,7 @@ export class BarsComponent<
             .call((selection) => {
               selection.each((d, i, nodes) => {
                 const bbox = nodes[i].getBBox();
-                select<SVGTextElement, BarDatum<TOrdinalValue>>(nodes[i])
+                select<SVGTextElement, BarDatum<TCategoricalValue>>(nodes[i])
                   .style('fill', (d) => this.getLabelColor(d, bbox))
                   .attr('text-anchor', (d) => this.getLabelTextAnchor(d, bbox))
                   .attr('dominant-baseline', (d) =>
@@ -321,7 +323,7 @@ export class BarsComponent<
             .call((selection) => {
               selection.each((d, i, nodes) => {
                 const bbox = nodes[i].getBBox();
-                select<SVGTextElement, BarDatum<TOrdinalValue>>(nodes[i])
+                select<SVGTextElement, BarDatum<TCategoricalValue>>(nodes[i])
                   .style('fill', (d) => this.getLabelColor(d, bbox))
                   .attr('text-anchor', (d) => this.getLabelTextAnchor(d, bbox))
                   .attr('dominant-baseline', (d) =>
@@ -335,18 +337,18 @@ export class BarsComponent<
       );
   }
 
-  getBarX(d: BarDatum<TOrdinalValue>): number {
-    if (this.config.dimensions.x === 'ordinal') {
-      return this.getBarXOrdinal(d);
+  getBarX(d: BarDatum<TCategoricalValue>): number {
+    if (this.config.dimensions.x === 'categorical') {
+      return this.getBarXCategorical(d);
     }
     return this.getBarXQuantitative(d);
   }
 
-  getBarXOrdinal(d: BarDatum<TOrdinalValue>): number {
-    return this.getBarOrdinalPosition(d);
+  getBarXCategorical(d: BarDatum<TCategoricalValue>): number {
+    return this.getBarCategoricalPosition(d);
   }
 
-  getBarXQuantitative(d: BarDatum<TOrdinalValue>): number {
+  getBarXQuantitative(d: BarDatum<TCategoricalValue>): number {
     if (this.isZeroOrNonNumeric(d.quantitative)) {
       const origin = this.getBarQuantitativeOrigin();
       return requirePosition(this.quantitativeScale, origin, 'Bars');
@@ -357,25 +359,25 @@ export class BarsComponent<
     return requirePosition(this.quantitativeScale, origin, 'Bars');
   }
 
-  getBarY(d: BarDatum<TOrdinalValue>): number {
-    if (this.config.dimensions.y === 'ordinal') {
-      return this.getBarYOrdinal(d);
+  getBarY(d: BarDatum<TCategoricalValue>): number {
+    if (this.config.dimensions.y === 'categorical') {
+      return this.getBarYCategorical(d);
     }
     return this.getBarYQuantitative(d);
   }
 
-  getBarYOrdinal(d: BarDatum<TOrdinalValue>): number {
-    return this.getBarOrdinalPosition(d);
+  getBarYCategorical(d: BarDatum<TCategoricalValue>): number {
+    return this.getBarCategoricalPosition(d);
   }
 
-  private getBarOrdinalPosition(d: BarDatum<TOrdinalValue>): number {
+  private getBarCategoricalPosition(d: BarDatum<TCategoricalValue>): number {
     return (
-      requirePosition(this.ordinalScale, d.ordinal, 'Bars') +
+      requirePosition(this.categoricalScale, d.categorical, 'Bars') +
       this.bandSlots.offset(d.color)
     );
   }
 
-  getBarYQuantitative(d: BarDatum<TOrdinalValue>): number {
+  getBarYQuantitative(d: BarDatum<TCategoricalValue>): number {
     if (this.isZeroOrNonNumeric(d.quantitative)) {
       const origin = this.getBarQuantitativeOrigin();
       return requirePosition(this.quantitativeScale, origin, 'Bars');
@@ -396,29 +398,29 @@ export class BarsComponent<
     return this.quantitativeScale.domain();
   }
 
-  getBarWidth(d: BarDatum<TOrdinalValue>): number {
+  getBarWidth(d: BarDatum<TCategoricalValue>): number {
     if (this.config.dimensions.quantitativeDimension === 'width') {
       return this.getBarDimensionQuantitative(d, 'x');
     }
-    return this.getBarWidthOrdinal();
+    return this.getBarWidthCategorical();
   }
 
-  getBarWidthOrdinal(): number {
+  getBarWidthCategorical(): number {
     return this.bandSlots.size;
   }
 
-  getBarHeight(d: BarDatum<TOrdinalValue>): number {
+  getBarHeight(d: BarDatum<TCategoricalValue>): number {
     if (this.config.dimensions.quantitativeDimension === 'height') {
       return this.getBarDimensionQuantitative(d, 'y');
     }
-    return this.getBarHeightOrdinal();
+    return this.getBarHeightCategorical();
   }
 
-  getBarHeightOrdinal(): number {
+  getBarHeightCategorical(): number {
     return this.bandSlots.size;
   }
 
-  getBackgroundTransform(d: BarDatum<TOrdinalValue>): string | null {
+  getBackgroundTransform(d: BarDatum<TCategoricalValue>): string | null {
     if (this.config.dimensions.quantitativeDimension === 'width') {
       const range = this.quantitativeScale.range();
       return `translate(${range[0] - this.getBarX(d)},0)`;
@@ -432,7 +434,7 @@ export class BarsComponent<
       const range = this.quantitativeScale.range();
       return range[1] - range[0];
     }
-    return this.getBarWidthOrdinal();
+    return this.getBarWidthCategorical();
   }
 
   getBackgroundBarHeight(): number {
@@ -440,12 +442,12 @@ export class BarsComponent<
       const range = this.quantitativeScale.range();
       return range[0] - range[1];
     } else {
-      return this.getBarHeightOrdinal();
+      return this.getBarHeightCategorical();
     }
   }
 
   getBarDimensionQuantitative(
-    d: BarDatum<TOrdinalValue>,
+    d: BarDatum<TCategoricalValue>,
     dimension: 'x' | 'y'
   ): number {
     if (this.isZeroOrNonNumeric(d.quantitative)) {
@@ -466,7 +468,7 @@ export class BarsComponent<
     return this.config.hasNegativeValues ? domain[1] : domain[0];
   }
 
-  getBarPattern(d: BarDatum<TOrdinalValue>): string {
+  getBarPattern(d: BarDatum<TCategoricalValue>): string {
     const color = this.getBarColor(d);
     return FillUtilities.getFill(
       this.config.spec.data[d.index],
@@ -475,11 +477,11 @@ export class BarsComponent<
     );
   }
 
-  getBarColor(d: BarDatum<TOrdinalValue>): string {
+  getBarColor(d: BarDatum<TCategoricalValue>): string {
     return this.config.color.scale(d.color);
   }
 
-  getLabelText(d: BarDatum<TOrdinalValue>): string {
+  getLabelText(d: BarDatum<TCategoricalValue>): string {
     const datum = this.config.spec.data[d.index];
     if (!isNumber(d.quantitative)) {
       return this.config.spec.labels.noValueFunction(datum);
@@ -496,7 +498,7 @@ export class BarsComponent<
   }
 
   getLabelTextAnchor(
-    d: BarDatum<TOrdinalValue>,
+    d: BarDatum<TCategoricalValue>,
     labelBbox: DOMRect
   ): 'start' | 'middle' | 'end' {
     if (this.config.dimensions.isVertical) {
@@ -506,7 +508,7 @@ export class BarsComponent<
   }
 
   getLabelDominantBaseline(
-    d: BarDatum<TOrdinalValue>,
+    d: BarDatum<TCategoricalValue>,
     labelBbox: DOMRect
   ): 'text-after-edge' | 'text-before-edge' | 'central' {
     if (this.config.dimensions.isHorizontal) {
@@ -518,7 +520,7 @@ export class BarsComponent<
   }
 
   alignTextInPositiveDirection(
-    d: BarDatum<TOrdinalValue>,
+    d: BarDatum<TCategoricalValue>,
     labelBbox: DOMRect
   ): boolean {
     if (this.isZeroOrNonNumeric(d.quantitative)) {
@@ -529,7 +531,7 @@ export class BarsComponent<
     return placeLabelOutsideBar ? isPositiveValue : !isPositiveValue;
   }
 
-  getLabelColor(d: BarDatum<TOrdinalValue>, labelBbox: DOMRect): string {
+  getLabelColor(d: BarDatum<TCategoricalValue>, labelBbox: DOMRect): string {
     if (
       this.isZeroOrNonNumeric(d.quantitative) ||
       this.labelFitsOutsideBar(d, labelBbox)
@@ -561,7 +563,10 @@ export class BarsComponent<
     );
   }
 
-  labelFitsOutsideBar(d: BarDatum<TOrdinalValue>, labelBbox: DOMRect): boolean {
+  labelFitsOutsideBar(
+    d: BarDatum<TCategoricalValue>,
+    labelBbox: DOMRect
+  ): boolean {
     const isPositiveValue = d.quantitative > 0;
     // This approach assumes that the bar labels do not wrap.
     const distanceToChartEdge = this.getBarToChartEdgeDistance(
@@ -594,31 +599,31 @@ export class BarsComponent<
     return isPositiveValue ? max - endOfBarPosition : endOfBarPosition - min;
   }
 
-  getLabelDomRect(d: BarDatum<TOrdinalValue>): DOMRect {
+  getLabelDomRect(d: BarDatum<TCategoricalValue>): DOMRect {
     const selection = this.barGroups
-      .selectAll<SVGTextElement, BarDatum<TOrdinalValue>>(
+      .selectAll<SVGTextElement, BarDatum<TCategoricalValue>>(
         `.${this.class.label}`
       )
       .filter((datum) => datum.index === d.index);
     return selection.node().getBoundingClientRect();
   }
 
-  getLabelX(d: BarDatum<TOrdinalValue>, bbox: DOMRect): number {
-    if (this.config.dimensions.x === 'ordinal') {
-      return this.getBarWidthOrdinal() / 2;
+  getLabelX(d: BarDatum<TCategoricalValue>, bbox: DOMRect): number {
+    if (this.config.dimensions.x === 'categorical') {
+      return this.getBarWidthCategorical() / 2;
     }
     return this.getLabelQuantitativeAxisPosition(d, bbox);
   }
 
-  getLabelY(d: BarDatum<TOrdinalValue>, bbox: DOMRect): number {
-    if (this.config.dimensions.y === 'ordinal') {
-      return this.getBarHeightOrdinal() / 2;
+  getLabelY(d: BarDatum<TCategoricalValue>, bbox: DOMRect): number {
+    if (this.config.dimensions.y === 'categorical') {
+      return this.getBarHeightCategorical() / 2;
     }
     return this.getLabelQuantitativeAxisPosition(d, bbox);
   }
 
   getLabelQuantitativeAxisPosition(
-    d: BarDatum<TOrdinalValue>,
+    d: BarDatum<TCategoricalValue>,
     bbox: DOMRect
   ): number {
     if (this.isZeroOrNonNumeric(d.quantitative)) {
@@ -638,7 +643,7 @@ export class BarsComponent<
   }
 
   getLabelPositionForNumericValue(
-    d: BarDatum<TOrdinalValue>,
+    d: BarDatum<TCategoricalValue>,
     bbox: DOMRect
   ): number {
     const isPositiveValue = d.quantitative > 0;
@@ -657,7 +662,10 @@ export class BarsComponent<
       : origin - this.config.spec.labels.offset;
   }
 
-  getLabelOrigin(d: BarDatum<TOrdinalValue>, isPositiveValue: boolean): number {
+  getLabelOrigin(
+    d: BarDatum<TCategoricalValue>,
+    isPositiveValue: boolean
+  ): number {
     if (this.config.dimensions.isHorizontal) {
       return isPositiveValue ? this.getBarDimensionQuantitative(d, 'x') : 0;
     }
@@ -699,12 +707,12 @@ export class BarsComponent<
   }
 
   getTooltipData(datum: Datum): BarsTooltipDatum<Datum> {
-    const ordinalValue = this.config.spec.ordinal.formatFunction
+    const categoricalValue = this.config.spec.categorical.formatFunction
       ? ValueUtilities.customFormat(
           datum,
-          this.config.spec.ordinal.formatFunction
+          this.config.spec.categorical.formatFunction
         )
-      : this.config.spec.ordinal
+      : this.config.spec.categorical
           .valueAccessor(datum, this.config.spec.data.indexOf(datum))
           .toString();
     const quantitativeValue = this.config.spec.quantitative.formatFunction
@@ -722,12 +730,12 @@ export class BarsComponent<
       color: this.config.color.scale(category),
       values: {
         x:
-          this.config.dimensions.x === 'ordinal'
-            ? ordinalValue
+          this.config.dimensions.x === 'categorical'
+            ? categoricalValue
             : quantitativeValue,
         y:
-          this.config.dimensions.y === 'ordinal'
-            ? ordinalValue
+          this.config.dimensions.y === 'categorical'
+            ? categoricalValue
             : quantitativeValue,
         category,
       },
@@ -735,11 +743,11 @@ export class BarsComponent<
     return tooltipData;
   }
 
-  getSourceDatumFromBarDatum(barDatum: BarDatum<TOrdinalValue>): Datum {
+  getSourceDatumFromBarDatum(barDatum: BarDatum<TCategoricalValue>): Datum {
     return this.config.spec.data.find(
       (d, i) =>
-        this.config.ordinal.values[barDatum.index] ===
-          this.config.spec.ordinal.valueAccessor(d, i) &&
+        this.config.categorical.values[barDatum.index] ===
+          this.config.spec.categorical.valueAccessor(d, i) &&
         this.config.quantitative.values[barDatum.index] ===
           this.config.spec.quantitative.valueAccessor(d)
     );

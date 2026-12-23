@@ -10,13 +10,13 @@ import {
   VicBarsModule,
   VicChartConfigBuilder,
   VicChartModule,
-  VicXOrdinalAxisConfig,
-  VicXOrdinalAxisConfigBuilder,
+  VicXCategoricalAxisConfig,
+  VicXCategoricalAxisConfigBuilder,
   VicXQuantitativeAxisConfig,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
-  VicYOrdinalAxisConfig,
-  VicYOrdinalAxisConfigBuilder,
+  VicYCategoricalAxisConfig,
+  VicYCategoricalAxisConfigBuilder,
   VicYQuantitativeAxisConfig,
   VicYQuantitativeAxisConfigBuilder,
 } from 'vizmarks';
@@ -73,7 +73,7 @@ const assertBeforeAndAfterWindowResize = (assertions: () => void) => {
           vic-x-quantitative-axis
           [config]="xQuantitativeAxisConfig"
         ></svg:g>
-        <svg:g vic-y-ordinal-axis [config]="yOrdinalAxisConfig"></svg:g>
+        <svg:g vic-y-categorical-axis [config]="yCategoricalAxisConfig"></svg:g>
         <svg:g vic-primary-marks-bars [config]="barsConfig"></svg:g>
       </ng-container>
     </vic-xy-chart>
@@ -84,7 +84,7 @@ const assertBeforeAndAfterWindowResize = (assertions: () => void) => {
 class TestHorizontalBarsComponent {
   @Input() barsConfig: BarsConfig<Datum, string>;
   @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<number>;
-  @Input() yOrdinalAxisConfig: VicYOrdinalAxisConfig<string>;
+  @Input() yCategoricalAxisConfig: VicYCategoricalAxisConfig<string>;
   chartConfig: ChartConfig = new VicChartConfigBuilder()
     .maxHeight(600)
     .margin({ top: 20, right: 20, bottom: 20, left: 160 })
@@ -94,7 +94,7 @@ class TestHorizontalBarsComponent {
 
 const mountHorizontalBarsComponent = (
   barsConfig: BarsConfig<Datum, string>,
-  yAxisConfig: VicYOrdinalAxisConfig<DataValue>
+  yAxisConfig: VicYCategoricalAxisConfig<DataValue>
 ): void => {
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
@@ -104,14 +104,14 @@ const mountHorizontalBarsComponent = (
     componentProperties: {
       barsConfig: barsConfig,
       xQuantitativeAxisConfig: xAxisConfig,
-      yOrdinalAxisConfig: yAxisConfig,
+      yCategoricalAxisConfig: yAxisConfig,
     },
   });
 };
 
 describe('horizontal bar chart tick labels', () => {
   let barsConfig: BarsConfig<Datum, string>;
-  let yAxisConfig: VicYOrdinalAxisConfig<DataValue>;
+  let yAxisConfig: VicYCategoricalAxisConfig<DataValue>;
   beforeEach(() => {
     barsConfig = new VicBarsConfigBuilder<Datum, string>()
       .data(data)
@@ -126,7 +126,7 @@ describe('horizontal bar chart tick labels', () => {
         dimension.valueAccessor(() => '').range(['#000080'])
       )
       .getConfig();
-    yAxisConfig = new VicYOrdinalAxisConfigBuilder()
+    yAxisConfig = new VicYCategoricalAxisConfigBuilder()
       .ticks((ticks) => ticks.wrap((wrap) => wrap.width(80)))
       .getConfig();
     mountHorizontalBarsComponent(barsConfig, yAxisConfig);
@@ -134,7 +134,7 @@ describe('horizontal bar chart tick labels', () => {
   });
   it('renders single-line ticks for short labels', () => {
     assertBeforeAndAfterWindowResize(() =>
-      cy.get('.vic-axis-y-ordinal .tick text').then((ticks) => {
+      cy.get('.vic-axis-y-categorical .tick text').then((ticks) => {
         ticks.each((i, $tick) => {
           if (i % 2 === 0) {
             const tspans = $tick.getElementsByTagName('tspan');
@@ -147,7 +147,7 @@ describe('horizontal bar chart tick labels', () => {
 
   it('correctly wraps and renders multi-line ticks for long labels', () => {
     assertBeforeAndAfterWindowResize(() =>
-      cy.get('.vic-axis-y-ordinal .tick text').then((ticks) => {
+      cy.get('.vic-axis-y-categorical .tick text').then((ticks) => {
         ticks.each((i, $tick) => {
           if (i % 2 !== 0) {
             const tspans = $tick.getElementsByTagName('tspan');
@@ -177,9 +177,9 @@ describe('horizontal bar chart tick labels', () => {
 
   it('correctly centers tick labels on tick marks, vertically', () => {
     assertBeforeAndAfterWindowResize(() =>
-      cy.get('.vic-axis-y-ordinal .tick line').then((ticks) => {
+      cy.get('.vic-axis-y-categorical .tick line').then((ticks) => {
         ticks.each((i, $tick) => {
-          cy.get('.vic-axis-y-ordinal .tick text')
+          cy.get('.vic-axis-y-categorical .tick text')
             .eq(i)
             .then(($label) => {
               const labelRect = $label[0].getBoundingClientRect();
@@ -208,7 +208,7 @@ describe('horizontal bar chart tick labels', () => {
         dimension.valueAccessor(() => '').range(['#000080'])
       )
       .getConfig();
-    yAxisConfig = new VicYOrdinalAxisConfigBuilder()
+    yAxisConfig = new VicYCategoricalAxisConfigBuilder()
       .ticks((ticks) =>
         ticks.wrap((wrap) => wrap.width(80).breakOnChars(['/']))
       )
@@ -216,7 +216,7 @@ describe('horizontal bar chart tick labels', () => {
     mountHorizontalBarsComponent(barsConfig, yAxisConfig);
     cy.wait(initialRenderWaitTime); // wait for initial render
     assertBeforeAndAfterWindowResize(() =>
-      cy.get('.vic-axis-y-ordinal .tick text').then((ticks) => {
+      cy.get('.vic-axis-y-categorical .tick text').then((ticks) => {
         ticks.each((i, $tick) => {
           const tspans = $tick.getElementsByTagName('tspan');
           const textNoSpaces = $tick.textContent.replace(/\s/g, '');
@@ -252,7 +252,7 @@ describe('horizontal bar chart tick labels', () => {
           vic-y-quantitative-axis
           [config]="yQuantitativeAxisConfig"
         ></svg:g>
-        <svg:g vic-x-ordinal-axis [config]="xOrdinalAxisConfig"></svg:g>
+        <svg:g vic-x-categorical-axis [config]="xCategoricalAxisConfig"></svg:g>
         <svg:g vic-primary-marks-bars [config]="barsConfig"></svg:g>
       </ng-container>
     </vic-xy-chart>
@@ -263,7 +263,7 @@ describe('horizontal bar chart tick labels', () => {
 class TestVerticalBarsComponent {
   @Input() barsConfig: BarsConfig<Datum, string>;
   @Input() yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>;
-  @Input() xOrdinalAxisConfig: VicXOrdinalAxisConfig<string>;
+  @Input() xCategoricalAxisConfig: VicXCategoricalAxisConfig<string>;
   chartConfig: ChartConfig = new VicChartConfigBuilder()
     .maxHeight(600)
     .margin({ top: 20, right: 20, bottom: 10, left: 20 })
@@ -273,7 +273,7 @@ class TestVerticalBarsComponent {
 
 const mountVerticalBarsComponent = (
   barsConfig: BarsConfig<Datum, string>,
-  xAxisConfig: VicXOrdinalAxisConfig<DataValue>
+  xAxisConfig: VicXCategoricalAxisConfig<DataValue>
 ): void => {
   const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
@@ -283,14 +283,14 @@ const mountVerticalBarsComponent = (
     componentProperties: {
       barsConfig: barsConfig,
       yQuantitativeAxisConfig: yAxisConfig,
-      xOrdinalAxisConfig: xAxisConfig,
+      xCategoricalAxisConfig: xAxisConfig,
     },
   });
 };
 
 describe('vertical bar chart tick labels', () => {
   let barsConfig: BarsConfig<Datum, string>;
-  let xAxisConfig: VicXOrdinalAxisConfig<DataValue>;
+  let xAxisConfig: VicXCategoricalAxisConfig<DataValue>;
   beforeEach(() => {
     barsConfig = new VicBarsConfigBuilder<Datum, string>()
       .data(data)
@@ -305,14 +305,14 @@ describe('vertical bar chart tick labels', () => {
         dimension.valueAccessor(() => '').range(['#000080'])
       )
       .getConfig();
-    xAxisConfig = new VicXOrdinalAxisConfigBuilder()
+    xAxisConfig = new VicXCategoricalAxisConfigBuilder()
       .ticks((ticks) => ticks.wrap((wrap) => wrap.width('bandwidth')))
       .getConfig();
     mountVerticalBarsComponent(barsConfig, xAxisConfig);
     cy.wait(initialRenderWaitTime); // wait for initial render
   });
   it('correctly wraps long ticks', () => {
-    cy.get('.vic-axis-x-ordinal .tick text').then((ticks) => {
+    cy.get('.vic-axis-x-categorical .tick text').then((ticks) => {
       ticks.each((i, $tick) => {
         const tspans = $tick.getElementsByTagName('tspan');
         // ticks are grabbed left to right, i.e. AL is first tick, CO last tick
@@ -326,9 +326,9 @@ describe('vertical bar chart tick labels', () => {
   });
 
   it('correctly centers tick labels on tick marks, horizontally', () => {
-    cy.get('.vic-axis-x-ordinal .tick line').then((ticks) => {
+    cy.get('.vic-axis-x-categorical .tick line').then((ticks) => {
       ticks.each((i, $tick) => {
-        cy.get('.vic-axis-x-ordinal .tick text')
+        cy.get('.vic-axis-x-categorical .tick text')
           .eq(i)
           .then(($label) => {
             const labelRect = $label[0].getBoundingClientRect();
@@ -345,7 +345,7 @@ describe('vertical bar chart tick labels', () => {
   it('wrapped labels are no wider than the width of the bar is wrapped with bandwidth', () => {
     cy.get('.vic-bars-group').then((bars) => {
       bars.each((i, $bar) => {
-        cy.get('.vic-axis-x-ordinal .tick text')
+        cy.get('.vic-axis-x-categorical .tick text')
           .eq(i)
           .then(($label) => {
             const labelRect = $label[0].getBoundingClientRect();

@@ -24,8 +24,8 @@ import {
   VicHtmlTooltipModule,
   VicStackedBarsConfigBuilder,
   VicStackedBarsModule,
-  VicXOrdinalAxisConfig,
-  VicXOrdinalAxisConfigBuilder,
+  VicXCategoricalAxisConfig,
+  VicXCategoricalAxisConfigBuilder,
   VicXyAxisModule,
   VicXyBackgroundModule,
   VicYQuantitativeAxisConfig,
@@ -38,7 +38,7 @@ import { BehaviorSubject, filter, map, Observable, Subject } from 'rxjs';
 interface ViewModel {
   chartConfig: ChartConfig;
   dataConfig: StackedBarsConfig<IndustryUnemploymentDatum, Date>;
-  xAxisConfig: VicXOrdinalAxisConfig<Date>;
+  xAxisConfig: VicXCategoricalAxisConfig<Date>;
   yAxisConfig: VicYQuantitativeAxisConfig<number>;
 }
 
@@ -59,7 +59,7 @@ interface ViewModel {
   providers: [
     VicChartConfigBuilder,
     VicStackedBarsConfigBuilder,
-    VicXOrdinalAxisConfigBuilder,
+    VicXCategoricalAxisConfigBuilder,
     VicYQuantitativeAxisConfigBuilder,
     VicHtmlTooltipConfigBuilder,
   ],
@@ -97,7 +97,7 @@ export class StackedBarsExampleComponent implements OnInit {
   private stackedBars = inject(
     VicStackedBarsConfigBuilder<IndustryUnemploymentDatum, Date>
   );
-  private xAxisOrdinal = inject(VicXOrdinalAxisConfigBuilder<Date>);
+  private xAxisCategorical = inject(VicXCategoricalAxisConfigBuilder<Date>);
   private yAxisQuantitative = inject(VicYQuantitativeAxisConfigBuilder<number>);
   private tooltip = inject(VicHtmlTooltipConfigBuilder);
 
@@ -120,7 +120,7 @@ export class StackedBarsExampleComponent implements OnInit {
         left: 64,
       })
       .getConfig();
-    const xAxisConfig = this.xAxisOrdinal
+    const xAxisConfig = this.xAxisCategorical
       .ticks((ticks) => ticks.format('%Y'))
       .getConfig();
     const yAxisConfig = this.yAxisQuantitative
