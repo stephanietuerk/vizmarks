@@ -208,6 +208,16 @@ export class ChartInteractionService implements ChartPointerReceiver {
     );
   }
 
+  /**
+   * Whether a mark reported an interaction. The config of an interaction does not tell,
+   *  because marks can share a config.
+   *
+   * @internal
+   */
+  isFrom(mark: InteractiveMark, interaction: MarkInteraction): boolean {
+    return this.sources.get(interaction)?.mark === mark;
+  }
+
   private getPinnedRegistration(): Registration | undefined {
     const pinned = untracked(this._pinned);
     return pinned ? this.sources.get(pinned) : undefined;

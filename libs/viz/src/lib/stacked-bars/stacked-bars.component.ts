@@ -10,6 +10,7 @@ import { Selection } from 'd3-selection';
 import { BarsComponent } from '../bars/bars.component';
 import { getBandwidth, requirePosition } from '../core/types/scale';
 import { DataValue } from '../core/types/values';
+import { ChartRect } from '../interaction/mark-interaction';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import { StackDatum } from './config/stack-datum';
 import { StackedBarsConfig } from './config/stacked-bars-config';
@@ -164,6 +165,21 @@ export class StackedBarsComponent<
       return null;
     }
     return this.getBarPattern(this.getBarDatumFromIndex(datum.i));
+  }
+
+  /** Returns undefined for a segment that stands in for a missing row. */
+  protected override getRowIndex(element: Element): number | undefined {
+    return this.getGroupDatum<StackDatum<TOrdinalValue>>(element).i;
+  }
+
+  protected override getBarBounds(bar: SVGRectElement): ChartRect {
+    const datum = this.getGroupDatum<StackDatum<TOrdinalValue>>(bar);
+    return {
+      height: this.getStackElementHeight(datum),
+      width: this.getStackElementWidth(datum),
+      x: this.getStackElementX(datum),
+      y: this.getStackElementY(datum),
+    };
   }
 
   /** Returns undefined for a segment that stands in for a missing row. */
