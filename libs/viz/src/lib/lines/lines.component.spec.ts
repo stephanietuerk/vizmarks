@@ -9,6 +9,8 @@ import { ChartLayoutService } from '../charts/chart/chart-layout.service';
 import { XyChartScalesService } from '../charts/xy-chart/xy-chart-scales.service';
 import { NumberValue } from '../core/types/values';
 import { EventType, HoverMoveAction } from '../events';
+import { ChartInteractionService } from '../interaction/chart-interaction.service';
+import { chartPointerListenerProvider } from '../interaction/chart-pointer-listener';
 import { VicLinesConfigBuilder } from './config/lines-builder';
 import { LinesConfig } from './config/lines-config';
 import { LinesHoverMoveEmitTooltipData } from './events/actions/lines-hover-move-actions';
@@ -26,7 +28,12 @@ describe('LinesComponent', () => {
     await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [LinesComponent],
-      providers: [ChartLayoutService, XyChartScalesService],
+      providers: [
+        ChartInteractionService,
+        ChartLayoutService,
+        XyChartScalesService,
+        chartPointerListenerProvider,
+      ],
     }).compileComponents();
   });
 
@@ -38,6 +45,7 @@ describe('LinesComponent', () => {
   describe('drawMarks()', () => {
     const duration = 50;
     beforeEach(() => {
+      component.scales = {} as any;
       spyOn(component, 'setLine');
       spyOn(component, 'getTransitionDuration').and.returnValue(duration);
       spyOn(component, 'drawLines');
