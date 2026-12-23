@@ -12,7 +12,7 @@ import { ChartInteractionService } from '../interaction/chart-interaction.servic
 import { chartPointerListenerProvider } from '../interaction/chart-pointer-listener';
 import { VicStackedAreaConfigBuilder } from './config/stacked-area-builder';
 import { StackedAreaConfig } from './config/stacked-area-config';
-import { StackedAreaInteraction } from './stacked-area-interaction';
+import { StackedAreaSliceRecord } from './stacked-area-slice-record';
 import { StackedAreaComponent } from './stacked-area.component';
 import { VicStackedAreaModule } from './stacked-area.module';
 import {
@@ -190,7 +190,7 @@ describe('StackedAreaComponent rendered areas', () => {
     return areas.map((area) => area.getAttribute('d'));
   }
 
-  it('draws a missing datum as zero', () => {
+  it('draws a slice with no height for a missing datum', () => {
     const missing: Datum[] = [
       { date: day(1), value: 1, category: 'a' },
       { date: day(2), value: 2, category: 'a' },
@@ -311,7 +311,7 @@ class HoveredStackedAreaComponent {
   areaConfig = signal<StackedAreaConfig<Datum, string> | undefined>(undefined);
 }
 
-describe('StackedAreaComponent hovered data', () => {
+describe('StackedAreaComponent hovered slice', () => {
   const day = (n: number) => new Date(Date.UTC(2020, 0, n));
   const data: Datum[] = [
     { date: day(1), value: 1, category: 'a' },
@@ -342,14 +342,14 @@ describe('StackedAreaComponent hovered data', () => {
   }
 
   /**
-   * The interaction with the pointer in the middle of a category's area, next to a date. The
+   * The mark record with the pointer in the middle of a category's area, next to a date. The
    *  pointer is 1 px closer to the center of the chart than the date, because the first and last
    *  dates are on the edge of the area between the axes, where nothing is found.
    */
   function hover(
     category: string,
     date: Date
-  ): StackedAreaInteraction<Datum, string> {
+  ): StackedAreaSliceRecord<Datum, string> {
     const { config, scales }: StackedAreaComponent<Datum, string> =
       fixture.debugElement.query(
         By.directive(StackedAreaComponent)
@@ -369,8 +369,8 @@ describe('StackedAreaComponent hovered data', () => {
       y: getDefined(scales.y((point[0] + point[1]) / 2)),
     });
     return getDefined(
-      getInteractionService(fixture).hovered()
-    ) as StackedAreaInteraction<Datum, string>;
+      getInteractionService(fixture).hoveredMark()
+    ) as StackedAreaSliceRecord<Datum, string>;
   }
 
   function expectEachCategoryToBeFound(date: Date, categories: string[]): void {
@@ -382,17 +382,17 @@ describe('StackedAreaComponent hovered data', () => {
     });
   }
 
-  it('finds the hovered category if a categorical order is provided', () => {
+  it('finds the hovered slice if a categorical order is provided', () => {
     render((builder) => builder.categoricalOrder(['b', 'a', 'c']));
     expectEachCategoryToBeFound(day(1), ['a', 'b', 'c']);
   });
 
-  it('finds the hovered category if the rows are not in the order of the color domain', () => {
+  it('finds the hovered slice if the rows are not in the order of the color domain', () => {
     render();
     expectEachCategoryToBeFound(day(2), ['a', 'b', 'c']);
   });
 
-  it('finds the hovered category if another category has no datum at the x value', () => {
+  it('finds the hovered slice if another category has no datum at the x value', () => {
     render(
       () => undefined,
       data.filter((d) => !(d.category === 'a' && d.date === data[4].date))
@@ -400,14 +400,14 @@ describe('StackedAreaComponent hovered data', () => {
     expectEachCategoryToBeFound(day(2), ['b', 'c']);
   });
 
-  it('finds the hovered datum if the x value accessor creates a new date', () => {
+  it('finds the hovered slice if the x value accessor creates a new date', () => {
     render((builder) =>
       builder.xDate((x) => x.valueAccessor((d) => new Date(getDefined(d.date))))
     );
     expectEachCategoryToBeFound(day(1), ['a', 'b', 'c']);
   });
 
-  it('finds the hovered category if another datum has no x value', () => {
+  it('finds the hovered slice if another datum has no x value', () => {
     render(() => undefined, [{ date: null, value: 5, category: 'a' }, ...data]);
     expectEachCategoryToBeFound(day(1), ['a', 'b', 'c']);
   });

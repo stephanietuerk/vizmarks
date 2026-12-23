@@ -1,4 +1,4 @@
-import { ChartPoint } from '../../interaction/marks-interaction';
+import { ChartPoint } from '../../interaction/mark-record';
 
 /**
  * Converts a point in chart coordinates to a position in the browser window, in CSS pixels. The

@@ -25,14 +25,18 @@ import { isNumber } from '../core/utilities/type-guards';
 import { ValueUtilities } from '../core/utilities/values';
 import { connectInteractiveMarks } from '../interaction/connect-interactive-marks';
 import { ExternalActionFor } from '../interaction/external-action';
-import { InteractionAction } from '../interaction/interaction-action';
+import { MarkAction } from '../interaction/mark-action';
 import { InteractiveMarks } from '../interaction/interactive-marks';
-import { ChartPoint, ChartRect } from '../interaction/marks-interaction';
+import { ChartPoint, ChartRect } from '../interaction/mark-record';
+import {
+  getGroup,
+  UngroupedMarkRecord,
+} from '../interaction/mark-record-parts';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import { XyMarksScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
 import { BandSlots, getBandSlots } from './band-slots';
-import { BarsInteraction, getBarsInteractionDatum } from './bars-interaction';
+import { BarRecord, getBarDescription } from './bar-record';
 import { BarsConfig } from './config/bars-config';
 import { BarsLabels } from './config/labels/bars-labels';
 
@@ -97,14 +101,11 @@ export class BarsComponent<
     BarsConfig<Datum, TOrdinalValue>,
     XyMarksScales<TOrdinalValue | NumberValue, TOrdinalValue | NumberValue>
   >
-  implements InteractiveMarks<BarsInteraction<Datum, TOrdinalValue>>
+  implements InteractiveMarks<BarRecord<Datum, TOrdinalValue>>
 {
   /** What happens to the bars while one of them is hovered or pinned. */
   readonly actions = input<
-    readonly InteractionAction<
-      BarsInteraction<Datum, TOrdinalValue>,
-      NoInfer<this>
-    >[]
+    readonly MarkAction<BarRecord<Datum, TOrdinalValue>, NoInfer<this>>[]
   >([]);
   /**
    * A piece of state from outside the chart that changes how the bars look, for example, which
@@ -115,8 +116,8 @@ export class BarsComponent<
   readonly externalActions = input<
     readonly ExternalActionFor<TExternal, this>[]
   >([]);
-  private readonly interactions = connectInteractiveMarks<
-    BarsInteraction<Datum, TOrdinalValue>,
+  private readonly connection = connectInteractiveMarks<
+    BarRecord<Datum, TOrdinalValue>,
     this,
     TExternal
   >(this, {
@@ -125,21 +126,20 @@ export class BarsComponent<
     externalActions: this.externalActions,
   });
   /**
-   * Emits the interaction of the bar that the pointer is on, or null when it is on none of
-   *  these bars. Emits again for the same bar if the bars are drawn while it is hovered.
+   * Emits the record of the hovered bar, or null when none of these bars is
+   *  hovered. Emits again for the same bar if the bars are drawn while it is hovered.
    */
-  readonly hoveredChange: OutputRef<BarsInteraction<
+  readonly hoveredMarkChange: OutputRef<BarRecord<
     Datum,
     TOrdinalValue
-  > | null> = outputFromObservable(this.interactions.hoveredChange$);
+  > | null> = outputFromObservable(this.connection.hoveredMarkChange$);
   /**
-   * Emits the interaction of the bar that is pinned, or null when none of these bars is.
+   * Emits the record of the pinned bar, or null when none of these bars is
+   *  pinned.
    *  Emits again for the same bar if the bars are drawn while it is pinned.
    */
-  readonly pinnedChange: OutputRef<BarsInteraction<
-    Datum,
-    TOrdinalValue
-  > | null> = outputFromObservable(this.interactions.pinnedChange$);
+  readonly pinnedMarkChange: OutputRef<BarRecord<Datum, TOrdinalValue> | null> =
+    outputFromObservable(this.connection.pinnedMarkChange$);
   barGroups: BarGroupSelection;
   /** Null until the bars are first drawn. */
   bars = new BehaviorSubject<BarSelection | null>(null);
@@ -207,7 +207,7 @@ export class BarsComponent<
     }
     this.updateBarElements();
     this.drawnFrom = { config: this.config, scales: this.scales };
-    this.interactions.marksDrawn();
+    this.connection.marksDrawn();
   }
 
   /** Whether the ordinal scale is a band or point scale with a position for every bar. */
@@ -757,13 +757,13 @@ export class BarsComponent<
   }
 
   /**
-   * Returns the interaction for the bar that the target element belongs to. The label of a bar
+   * Returns the record of the bar that the target element belongs to. The label of a bar
    *  belongs to it, and so does its background if the config's backgrounds have events.
    */
-  interactionAt(
+  markRecordAt(
     _pointer: ChartPoint,
     target: Element | null
-  ): BarsInteraction<Datum, TOrdinalValue> | null {
+  ): BarRecord<Datum, TOrdinalValue> | null {
     if (
       !target ||
       !this.isDrawn() ||
@@ -775,30 +775,45 @@ export class BarsComponent<
       return null;
     }
     const index = this.getRowIndex(target);
-    return index === undefined ? null : this.interactionFor(index);
+    return index === undefined ? null : this.markRecordFor(index);
   }
 
-  interactionFor(index: number): BarsInteraction<Datum, TOrdinalValue> | null {
+  markRecordFor(index: number): BarRecord<Datum, TOrdinalValue> | null {
     if (!this.isDrawn()) return null;
     const { config } = this;
     const bars = this.getDrawnBars();
     const bar = bars.find((other) => other.index === index);
     if (!bar) return null;
-    const bounds = this.getBarBounds(bar.element, index);
     // Dates are compared by time, as they are on the scale.
     const getOrdinalKey = (i: number) => config.ordinal.values[i]?.valueOf();
+    const group = getGroup<BarRecord<Datum, TOrdinalValue>>(
+      bars
+        .filter(
+          (other) =>
+            other === bar || getOrdinalKey(other.index) === getOrdinalKey(index)
+        )
+        .map((other) => this.getUngroupedRecord(other))
+    );
+    return group.find((record) => record.index === index) ?? null;
+  }
+
+  private getUngroupedRecord({
+    element,
+    index,
+  }: {
+    element: SVGRectElement;
+    index: number;
+  }): UngroupedMarkRecord<BarRecord<Datum, TOrdinalValue>> {
+    const bounds = this.getBarBounds(element, index);
     return {
-      ...getBarsInteractionDatum(config, index),
+      ...getBarDescription(this.config, index),
       anchor: {
         x: bounds.x + bounds.width / 2,
         y: bounds.y + bounds.height / 2,
       },
       bounds,
-      config,
-      element: bar.element,
-      group: bars
-        .filter((other) => getOrdinalKey(other.index) === getOrdinalKey(index))
-        .map((other) => getBarsInteractionDatum(config, other.index)),
+      config: this.config,
+      element,
     };
   }
 

@@ -1,5 +1,5 @@
 /**
- * Something that a piece of state from outside the chart does to the marks that are drawn, for
+ * Changes the marks that are drawn in response to a piece of state from outside the chart, for
  *  example, highlighting the line whose legend entry is hovered. Given to a marks component
  *  in its `externalActions` input, and applied while the component's `external` input has a value.
  *
@@ -8,11 +8,12 @@
  */
 export interface ExternalAction<TExternal, TMarks> {
   /**
-   * Runs when `external` gets a value, when the marks component draws while there is one, and
-   *  when what the component's `actions` follow changes. If the action has already been applied, `remove`
-   *  runs first.
+   * Runs when `external` gets a value, when the marks component draws while there is one, and when
+   *  the mark or the state that the component's `actions` follow changes. If the action has already
+   *  been applied, `remove` runs first.
    *
-   * @param external The value of the component's `external` input, which is never null or undefined.
+   * @param external The value of the component's `external` input, which is never null or
+   *  undefined.
    * @param marks The marks component, for its selections and its config.
    */
   apply(external: TExternal, marks: TMarks): void;

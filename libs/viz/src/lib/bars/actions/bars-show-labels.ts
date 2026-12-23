@@ -1,7 +1,7 @@
 import { select } from 'd3';
 import { DataValue } from '../../core/types/values';
-import { InteractionAction } from '../../interaction/interaction-action';
-import { BarsInteraction } from '../bars-interaction';
+import { MarkAction } from '../../interaction/mark-action';
+import { BarRecord } from '../bar-record';
 import { BarDatum, BarsComponent } from '../bars.component';
 
 /**
@@ -13,12 +13,12 @@ import { BarDatum, BarsComponent } from '../bars.component';
 export class BarsShowLabels<
   Datum,
   TOrdinalValue extends DataValue,
-> implements InteractionAction<
-  BarsInteraction<Datum, TOrdinalValue>,
+> implements MarkAction<
+  BarRecord<Datum, TOrdinalValue>,
   BarsComponent<Datum, TOrdinalValue>
 > {
   apply(
-    bar: BarsInteraction<Datum, TOrdinalValue>,
+    bar: BarRecord<Datum, TOrdinalValue>,
     bars: BarsComponent<Datum, TOrdinalValue>
   ): void {
     this.selectLabels(bars)

@@ -286,7 +286,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
         expect($tick.text()).to.equal(ordinalDomain[index]);
       });
     });
-    it('sets the quantitative domain according to all quantitative values in all of the data including those datums which are not drawn in the chart because of restricted domain', () => {
+    it('sets the quantitative domain according to all quantitative values in all of the data including those datums which have no bar in the chart because of restricted domain', () => {
       mountVerticalBarsComponent(barsConfig);
       cy.wait(axisTickTextWaitTime);
       cy.get('.vic-axis-y-quantitative .tick text').then((ticks) => {

@@ -1,9 +1,7 @@
 import { GeoJsonProperties, Geometry, MultiPolygon, Polygon } from 'geojson';
 import { NumberValue } from '../core/types/values';
-import {
-  InteractionDatum,
-  MarksInteraction,
-} from '../interaction/marks-interaction';
+import { MarkRecord } from '../interaction/mark-record';
+import { MarkDescription } from '../interaction/mark-record-parts';
 import { ResolvedGeographiesLayer } from './config/geographies-config';
 import { GeographiesFeature } from './geographies-feature';
 
@@ -13,29 +11,30 @@ import { GeographiesFeature } from './geographies-feature';
  *  and otherwise a number. It is undefined if the geography has no row in the data, or is in a
  *  geojson properties layer.
  */
-export interface GeographiesInteractionValues {
+export interface GeographyValues {
   readonly attribute: string | NumberValue;
   readonly geography: string;
 }
 
 /**
- * What geographies report about a geography.
+ * Describes one geography.
  *
- * `bounds` is the bounding box of the geography, and `anchor` the center of the box. `group`
- *  holds the geography alone. A geography that has no row in the data, or is in a geojson
+ * `bounds` is the bounding box of the geography, and `anchor` the center of the box. `group` holds
+ *  the record of the geography alone. A geography that has no row in the data, or is in a geojson
  *  properties layer, has an undefined `datum` and a negative `index`.
  */
-export interface GeographiesInteraction<
+export interface GeographyRecord<
   Datum,
   TProperties extends GeoJsonProperties = GeoJsonProperties,
   TGeometry extends Geometry = MultiPolygon | Polygon,
-> extends MarksInteraction<Datum | undefined, GeographiesInteractionValues> {
+> extends MarkRecord<Datum | undefined, GeographyValues> {
   /** The geojson feature that the geography is drawn from, whether or not it has a row. */
   readonly feature: GeographiesFeature<TProperties, TGeometry>;
+  readonly group: readonly GeographyRecord<Datum, TProperties, TGeometry>[];
 }
 
 /** Describes a geography of a layer. */
-export function getGeographiesInteractionDatum<
+export function getGeographyDescription<
   Datum,
   TProperties extends GeoJsonProperties,
   TGeometry extends Geometry,
@@ -43,7 +42,7 @@ export function getGeographiesInteractionDatum<
   layer: ResolvedGeographiesLayer<Datum, TProperties, TGeometry>,
   feature: GeographiesFeature<TProperties, TGeometry>,
   index: number
-): InteractionDatum<Datum | undefined, GeographiesInteractionValues> {
+): MarkDescription<GeographyRecord<Datum>> {
   const { attributeValue, color, datum, geography } =
     layer.tooltipData(feature);
   const attribute =

@@ -222,7 +222,7 @@ ordinal value are arranged. `config.layout` describes that arrangement, and its 
 The config of `Geographies` holds a list of resolved `layers`, in the order in which they are drawn.
 The `kind` of a layer is `'attributeData'` or `'geojsonProperties'`. Every layer has its own `spec`,
 an `id`, which is its position in the list, and two functions that take a geojson feature: `fill`
-returns the color of the feature, and `tooltipData` returns the values that its interaction reports.
+returns the color of the feature, and `tooltipData` returns the values that go into its mark record.
 The component can therefore treat all layers alike.
 
 An attribute data layer also has an `attributeDimension`, which is the resolved dimension that maps
@@ -279,7 +279,7 @@ use.
 ### Interaction
 
 The library responds to the pointer in three steps. A listener on the chart's `<svg>` reports where
-the pointer is, a service asks the marks what they draw there, and tooltips, templates, actions and
+the pointer is, a service asks the marks which mark is there, and tooltips, templates, actions and
 outputs read the answer from the service. The code is in `lib/interaction`, except for the tooltip,
 which is in `lib/tooltips`.
 
@@ -296,70 +296,80 @@ sequenceDiagram
     participant Consumers as Tooltip, template, actions, outputs
     Marks->>Service: register
     Listener->>Service: pointerMoved(point, target)
-    Note over Consumers: Read hovered, pinned or active
-    Service->>Marks: interactionAt(point, target)
-    Marks-->>Service: Interaction or null
-    Service-->>Consumers: Interaction or null
+    Note over Consumers: Read hoveredMark, pinnedMark or activeMark
+    Service->>Marks: markRecordAt(point, target)
+    Marks-->>Service: Mark record or null
+    Service-->>Consumers: Mark record or null
     Note over Marks: Draws
     Marks->>Service: marksDrawn
-    Note over Service: Finds hovered and pinned again
+    Note over Service: Finds hovered and pinned marks again
 ```
 
-#### The interaction object
+#### Mark records
 
-A `MarksInteraction` describes a datum and where it is drawn. It is not an event, and it does not
-say what caused it. Its type is the same for every marks component, except for the type of the datum
-and the keys of `values` and `formatted`, which are the names of the component's dimensions.
+A `MarkRecord` describes one mark: the datum that it represents, the values of that datum, and where
+the mark is drawn. It is named for the mark and not for an _interaction_, which is an event in which
+a user moves the pointer onto or off a mark, or clicks it. A marks component can provide a record of
+any of its marks, whether or not a user has interacted with it. The type is the same for every marks
+component, except for the type of the datum and the keys of `values` and `formatted`, which are the
+names of the component's dimensions.
+
+In lines and stacked areas, one element represents many datums, so a mark is a part of the element.
+In lines it is the point on a line at one datum, and in a stacked area it is the slice of an area at
+one datum. A line or an area is a series of marks.
+
+The `group` of a record holds the records of every mark at the same position on the component's
+shared dimension, including the record itself. All records of a group have the same `group` array,
+so a record contains itself and cannot be converted to JSON.
 
 Every position in it is in chart coordinates, which are the units of the chart's `<svg>`. Code that
 needs a position on the screen, such as the tooltip, must convert it, because the two differ when a
 chart is scaled by its `viewBox`.
 
-Each primary marks component defines its interaction in `[component-name]-interaction.ts`, for
-example `BarsInteraction` in `bars-interaction.ts`. The function in that file that describes a datum
-takes the config and an index, so it can be tested without drawing a chart.
+Each primary marks component defines its mark record in `[mark-name]-record.ts`, for example
+`BarRecord` in `bar-record.ts`. The function in that file that describes a mark takes the config and
+an index, so it can be tested without drawing a chart.
 
-A marks component can add properties of its own to its interaction. `GeographiesInteraction` has a
+A marks component can add properties of its own to its mark record. `GeographyRecord` has a
 `feature`, the geojson feature that the geography is drawn from, because a geography can be drawn
-without a row of data and `datum` then says nothing about it.
+without a datum, and `datum` then says nothing about it.
 
 #### What a primary marks component must do
 
 Every primary marks component implements `InteractiveMarks`, which has two methods:
 
-- `interactionAt` returns the interaction at a position, or `null` if the component draws nothing
-  there.
-- `interactionFor` returns the interaction for the index of a datum, or `null` if that datum is not
-  drawn. The service uses it to find a pinned datum again after a draw.
+- `markRecordAt` returns the record of the mark at a position, or `null` if there is none.
+- `markRecordFor` returns the record of the mark for the index of a datum, or `null` if that datum
+  has no mark. The service uses it to find a pinned mark again after a draw.
 
 Both methods should return `null` if the marks in the DOM were not drawn from the component's
 current config, since the positions would then not match what the user sees.
 
 The component calls `connectInteractiveMarks` when it is constructed. This registers it with the
-service until it is destroyed, runs its actions, and returns the sources of its `hoveredChange` and
-`pinnedChange` outputs. The component must also call `marksDrawn` at the end of `drawMarks`. A
-component draws again when its config or size changes, and this can move the datum at the pointer or
-remove it.
+service until it is destroyed, runs its actions, and returns the sources of its `hoveredMarkChange`
+and `pinnedMarkChange` outputs. The component must also call `marksDrawn` at the end of `drawMarks`.
+A component draws again when its config or size changes, and this can move the mark at the pointer
+or remove it.
 
 #### ChartInteractionService
 
-The service exposes its state as signals: `pointer`, `hovered`, `pinned`, and `active`, which is the
-pinned interaction if there is one and the hovered one otherwise. If several marks components draw
-at the same position, the service uses the one that is painted on top.
+The service exposes its state as signals: `pointer`, `hoveredMark`, `pinnedMark`, and `activeMark`,
+which is the pinned mark if there is one and the hovered mark otherwise. If several marks components
+draw at the same position, the service uses the one that is painted on top.
 
 The service has no policy. It does not know about tooltips or actions, and a click does not pin
-anything unless a consumer calls `pin`. Marks are asked for the hovered interaction only when
-something reads it, so a chart that does not use interactions does no work to find them.
+anything unless a consumer calls `pin`. Marks are asked for the hovered mark only when something
+reads it, so a chart that does not respond to the pointer does no work to find it.
 
-`hovered` keeps the same object while the pointer moves within one datum. A consumer that reads it
-therefore runs once per datum, and not once per pointer event.
+`hoveredMark` keeps the same object while the pointer moves within one mark. A consumer that reads
+it therefore runs once per mark, and not once per pointer event.
 
 #### Actions
 
-An `InteractionAction` has two methods: `apply` changes the marks for the active interaction, and
-`remove` undoes this. The library decides when to call them. It applies actions again after each
-draw, and calls `remove` first whenever an action has already been applied, so an action does not
-need to keep state of its own.
+An `MarkAction` has two methods: `apply` changes the marks for the active mark, and `remove` undoes
+this. The library decides when to call them. It applies actions again after each draw, and calls
+`remove` first whenever an action has already been applied, so an action does not need to keep state
+of its own.
 
 An `ExternalAction` has the same two methods, but `apply` receives the value of the marks
 component's `external` input. Both kinds run in one effect, because either can undo a style that the
@@ -372,21 +382,21 @@ set.
 
 #### Templates
 
-`ng-template[vicHtmlTooltip]` and `ng-template[vicInteraction]` both take the config of a marks
-component and show their template for that component's interaction: the tooltip for the active one,
-and `vicInteraction` for the hovered one. They compare the config by identity, so the user must pass
-the same object to the template and to the marks component.
+`ng-template[vicHtmlTooltip]` and `ng-template[vicActiveMark]` both take the config of a marks
+component and show their template for one of that component's marks: the tooltip for the active
+mark, and `vicActiveMark` for the hovered mark only. They compare the config by identity, so the
+user must pass the same object to the template and to the marks component.
 
 The tooltip is a CDK overlay whose origin is a point. The `anchor` of the tooltip's config decides
-which point: the interaction's `anchor`, the pointer, or what a function returns for the
-interaction. All of these are in chart coordinates, and are converted to screen coordinates with the
-matrix of the `<svg>` each time that the overlay is positioned. The tooltip is also what pins a
-datum on a click, if its config has `pinOnClick`, and what unpins it when a user clicks the backdrop
-or presses Escape.
+which point: the `anchor` of the mark record, the pointer, or what a function returns for the
+record. All of these are in chart coordinates, and are converted to screen coordinates with the
+matrix of the `<svg>` each time that the overlay is positioned. The tooltip is also what pins a mark
+on a click, if its config has `pinOnClick`, and what unpins it when a user clicks the backdrop or
+presses Escape.
 
-Escape hides the tooltip of a datum that is hovered and not pinned. This is state of the tooltip and
-not of the service, so `hovered` does not change and actions continue to apply. The tooltip is shown
-again when the pointer moves to another datum, or leaves the datum and returns. It listens for
+Escape hides the tooltip of a mark that is hovered and not pinned. This is state of the tooltip and
+not of the service, so `hoveredMark` does not change and actions continue to apply. The tooltip is
+shown again when the pointer moves to another mark, or leaves the mark and returns. It listens for
 Escape through the CDK, which gives a key only to the topmost overlay that listens. If the chart is
 in a dialog, the first Escape therefore closes the tooltip, and the next one reaches the dialog.
 

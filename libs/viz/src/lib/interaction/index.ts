@@ -8,9 +8,9 @@ export type {
   ChartPointerReceiver,
 } from './chart-pointer-listener';
 export type { ExternalAction } from './external-action';
-export * from './interaction-action';
-export * from './interaction-for';
-export { InteractionTemplateContext } from './interaction-template-context';
-export * from './interaction-template.directive';
+export * from './mark-action';
+export * from './mark-record-for';
+export { ActiveMarkTemplateContext } from './active-mark-template-context';
+export * from './active-mark-template.directive';
 export * from './interactive-marks';
-export * from './marks-interaction';
+export * from './mark-record';

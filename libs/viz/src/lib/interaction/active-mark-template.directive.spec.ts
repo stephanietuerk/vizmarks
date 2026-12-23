@@ -9,7 +9,7 @@ import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { XyChartComponent } from '../charts/xy-chart/xy-chart.component';
 import { getDefined } from '../testing/get-defined';
 import { ChartInteractionService } from './chart-interaction.service';
-import { InteractionTemplateDirective } from './interaction-template.directive';
+import { ActiveMarkTemplateDirective } from './active-mark-template.directive';
 
 interface Row {
   state: string;
@@ -33,14 +33,14 @@ function getBarsConfig(): BarsConfig<Row, string> {
 }
 
 @Component({
-  selector: 'vic-test-interaction-template',
+  selector: 'vic-test-active-mark-template',
   template: `
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
         @if (bars(); as config) {
           <svg:g vic-primary-marks-bars [config]="config" />
         }
-        <ng-template [vicInteraction]="bars()" let-bar>
+        <ng-template [vicActiveMark]="bars()" let-bar>
           <svg:line
             class="rule"
             [attr.data-state]="bar.datum.state"
@@ -54,7 +54,7 @@ function getBarsConfig(): BarsConfig<Row, string> {
     </vic-xy-chart>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [InteractionTemplateDirective, VicBarsModule, VicChartModule],
+  imports: [ActiveMarkTemplateDirective, VicBarsModule, VicChartModule],
 })
 class RuleComponent {
   readonly bars = signal<BarsConfig<Row, string> | null>(null);
@@ -66,7 +66,7 @@ class RuleComponent {
     .getConfig();
 }
 
-describe('ng-template[vicInteraction]', () => {
+describe('ng-template[vicActiveMark]', () => {
   let fixture: ComponentFixture<RuleComponent>;
   let service: ChartInteractionService;
 
@@ -91,7 +91,7 @@ describe('ng-template[vicInteraction]', () => {
       .injector.get(ChartInteractionService);
   });
 
-  it('draws the template in the chart for the hovered datum', async () => {
+  it('draws the template in the chart for the hovered mark', async () => {
     expect(getRule()).toBeNull();
     await moveTo(getBars()[1]);
     const rule = getDefined(getRule());
@@ -107,7 +107,7 @@ describe('ng-template[vicInteraction]', () => {
     );
   });
 
-  it('updates the same element when another datum is hovered', async () => {
+  it('updates the same element when another mark is hovered', async () => {
     await moveTo(getBars()[1]);
     const rule = getRule();
     await moveTo(getBars()[0]);
@@ -115,16 +115,16 @@ describe('ng-template[vicInteraction]', () => {
     expect(rule?.dataset['state']).toBe('AL');
   });
 
-  it('removes the template when nothing is hovered', async () => {
+  it('removes the template when no mark is hovered', async () => {
     await moveTo(getBars()[1]);
     service.pointerLeft();
     await fixture.whenStable();
     expect(getRule()).toBeNull();
   });
 
-  it('draws nothing for a datum that is pinned but not hovered', async () => {
+  it('draws nothing for a mark that is pinned but not hovered', async () => {
     await moveTo(getBars()[1]);
-    service.pin(getDefined(service.hovered()));
+    service.pin(getDefined(service.hoveredMark()));
     service.pointerLeft();
     await fixture.whenStable();
     expect(getRule()).toBeNull();

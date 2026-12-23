@@ -18,14 +18,15 @@ import { scaleFitsPosition } from '../data-dimensions/chart-position';
 import { getVisualValue } from '../data-dimensions/visual-value';
 import { connectInteractiveMarks } from '../interaction/connect-interactive-marks';
 import { ExternalActionFor } from '../interaction/external-action';
-import { InteractionAction } from '../interaction/interaction-action';
+import { MarkAction } from '../interaction/mark-action';
 import { InteractiveMarks } from '../interaction/interactive-marks';
-import { ChartPoint } from '../interaction/marks-interaction';
+import { ChartPoint } from '../interaction/mark-record';
+import { getGroup } from '../interaction/mark-record-parts';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import { XyMarksScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
 import { DotsConfig } from './config/dots-config';
-import { DotsInteraction, getDotsInteractionDatum } from './dots-interaction';
+import { DotRecord, getDotDescription } from './dot-record';
 
 /** The fill of a dot whose fill scale returns no color for its value. */
 const NO_VALUE_FILL = 'gray';
@@ -89,11 +90,11 @@ export class DotsComponent<
   TExternal = any,
 >
   extends VicXyPrimaryMarks<Datum, DotsConfig<Datum>, DotsScales<Datum>>
-  implements InteractiveMarks<DotsInteraction<Datum>>
+  implements InteractiveMarks<DotRecord<Datum>>
 {
   /** What happens to the dots while one of them is hovered or pinned. */
   readonly actions = input<
-    readonly InteractionAction<DotsInteraction<Datum>, NoInfer<this>>[]
+    readonly MarkAction<DotRecord<Datum>, NoInfer<this>>[]
   >([]);
   /**
    * A piece of state from outside the chart that changes how the dots look, for example, which
@@ -104,8 +105,8 @@ export class DotsComponent<
   readonly externalActions = input<
     readonly ExternalActionFor<TExternal, this>[]
   >([]);
-  private readonly interactions = connectInteractiveMarks<
-    DotsInteraction<Datum>,
+  private readonly connection = connectInteractiveMarks<
+    DotRecord<Datum>,
     this,
     TExternal
   >(this, {
@@ -114,17 +115,17 @@ export class DotsComponent<
     externalActions: this.externalActions,
   });
   /**
-   * Emits the interaction of the dot that the pointer is on, or null when it is on none of
-   *  these dots. Emits again for the same dot if the dots are drawn while it is hovered.
+   * Emits the record of the hovered dot, or null when none of these dots is hovered. Emits again
+   *  for the same dot if the dots are drawn while it is hovered.
    */
-  readonly hoveredChange: OutputRef<DotsInteraction<Datum> | null> =
-    outputFromObservable(this.interactions.hoveredChange$);
+  readonly hoveredMarkChange: OutputRef<DotRecord<Datum> | null> =
+    outputFromObservable(this.connection.hoveredMarkChange$);
   /**
-   * Emits the interaction of the dot that is pinned, or null when none of these dots is.
+   * Emits the record of the pinned dot, or null when none of these dots is pinned.
    *  Emits again for the same dot if the dots are drawn while it is pinned.
    */
-  readonly pinnedChange: OutputRef<DotsInteraction<Datum> | null> =
-    outputFromObservable(this.interactions.pinnedChange$);
+  readonly pinnedMarkChange: OutputRef<DotRecord<Datum> | null> =
+    outputFromObservable(this.connection.pinnedMarkChange$);
   dotGroups: DotGroupSelection;
   /** Null until the dots are first drawn. */
   dots = new BehaviorSubject<DotSelection | null>(null);
@@ -171,7 +172,7 @@ export class DotsComponent<
     this.drawDots(transitionDuration);
     this.updateDotElements();
     this.drawnFrom = { config: this.config, scales: this.scales };
-    this.interactions.marksDrawn();
+    this.connection.marksDrawn();
   }
 
   drawDots(transitionDuration: number): void {
@@ -275,11 +276,11 @@ export class DotsComponent<
     return getVisualValue(this.config.radius, d.index) ?? 0;
   }
 
-  /** Returns the interaction for the dot that is the target element. */
-  interactionAt(
+  /** Returns the record of the dot that is the target element. */
+  markRecordAt(
     _pointer: ChartPoint,
     target: Element | null
-  ): DotsInteraction<Datum> | null {
+  ): DotRecord<Datum> | null {
     if (
       !target ||
       !this.isDrawn() ||
@@ -288,10 +289,10 @@ export class DotsComponent<
     ) {
       return null;
     }
-    return this.interactionFor(this.getRowIndex(target));
+    return this.markRecordFor(this.getRowIndex(target));
   }
 
-  interactionFor(index: number): DotsInteraction<Datum> | null {
+  markRecordFor(index: number): DotRecord<Datum> | null {
     if (!this.isDrawn()) return null;
     const element = select<SVGGElement, unknown>(this.elRef.nativeElement)
       .selectAll<SVGCircleElement, unknown>(`.${this.class.dot}`)
@@ -302,24 +303,21 @@ export class DotsComponent<
     const x = requirePosition(this.scales.x, dot.x, 'Dots');
     const y = requirePosition(this.scales.y, dot.y, 'Dots');
     const radius = this.getDotRadius(dot);
-    const datum = getDotsInteractionDatum(
-      this.config,
-      index,
-      this.getDotFill(dot)
-    );
-    return {
-      ...datum,
-      anchor: { x, y },
-      bounds: {
-        height: radius * 2,
-        width: radius * 2,
-        x: x - radius,
-        y: y - radius,
+    const [record] = getGroup<DotRecord<Datum>>([
+      {
+        ...getDotDescription(this.config, index, this.getDotFill(dot)),
+        anchor: { x, y },
+        bounds: {
+          height: radius * 2,
+          width: radius * 2,
+          x: x - radius,
+          y: y - radius,
+        },
+        config: this.config,
+        element,
       },
-      config: this.config,
-      element,
-      group: [datum],
-    };
+    ]);
+    return record;
   }
 
   /**

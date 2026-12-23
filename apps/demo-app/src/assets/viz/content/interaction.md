@@ -2,35 +2,38 @@
 
 ## Overview
 
-Users can respond to a pointer on a chart in several ways: show a tooltip, restyle the marks, draw
-an additional svg element at the datum, or pass the datum to another part of an application.
+You can respond to a pointer on a chart in several ways: show a tooltip, restyle the marks, draw an
+additional svg element at a mark, or pass the datum of a mark to another part of your application.
 
-All of these start from an _interaction_, which is an object that describes one datum that a primary
-marks component has drawn: the row of your data, its values, and where in the chart it is. When the
-pointer is on a bar, for example, the interaction describes that bar. We say that the datum is
-_hovered_. A datum can also be _pinned_, which keeps it in place when the pointer moves away,
-typically after a click.
+A _mark_ is what represents one datum in the chart, such as one bar or one dot. When the pointer is
+on a mark, we say that the mark is _hovered_. A mark can also be _pinned_, typically by a click,
+which keeps its tooltip open when the pointer moves away. The _active_ mark is the pinned mark if
+there is one, and otherwise the hovered mark.
 
-Every primary marks component reports interactions without any configuration. If you do not use them
-in one of the ways described on this page, nothing happens when a user hovers over the chart.
+In each case, the library gives you a _mark record_, which is an object that describes one mark: the
+datum that it represents, the values of that datum, and where in the chart the mark is. When a bar
+is hovered, for example, you receive the record of that bar.
 
-## What an interaction contains
+Every primary marks component provides mark records without any configuration. If you do not use
+them in one of the ways described on this page, nothing happens when a user hovers over the chart.
 
-An interaction has the same properties for every primary marks component:
+## What a mark record contains
 
-- `datum`: the object from your data array
+A mark record has the same properties for every primary marks component:
+
+- `datum`: the object from your data array that the mark represents
 - `index`: the index of `datum` in that array
 - `values`: the value of each of the component's dimensions, as the dimension's `valueAccessor`
   returned it
 - `formatted`: the same dimensions as strings, formatted with the `formatSpecifier` or
   `formatFunction` of each dimension. A missing value is an empty string unless your
   `formatFunction` returns something else.
-- `color`: the color that the datum is drawn with
+- `color`: the color of the mark
 - `anchor`: the point, as `x` and `y`, that a tooltip is attached to
-- `bounds`: the rectangle that the datum is drawn in, as `x`, `y`, `width` and `height`
-- `element`: the svg element that represents the datum, or `null` if there is none
-- `group`: every datum that is drawn at the same position as this one, including this one
-- `config`: the configuration object of the component that reported the interaction
+- `bounds`: the rectangle that the mark is drawn in, as `x`, `y`, `width` and `height`
+- `element`: the svg element of the mark, or `null` if it has none of its own
+- `group`: the records of every mark at the same position as this one, including this one
+- `config`: the configuration object of the component that draws the mark
 
 Positions are in the units of the chart's `<svg>`, so they can be used directly as attributes of
 other svg elements in the chart.
@@ -42,20 +45,27 @@ The keys of `values` and `formatted` are the names of the component's dimensions
 - Lines and stacked areas: `x`, `y` and `color`
 - Geographies: `geography` and `attribute`
 
-What `group` contains also depends on the component. For lines and stacked areas, it holds the datum
-of every category at the same `x` value. For bars, it holds every bar at the same ordinal value,
-such as all of the segments in a stack. For dots and geographies, it holds only the datum itself.
+What counts as one mark depends on the component. For bars, dots and geographies, it is one shape. A
+line or an area represents many datums, so its marks are smaller: a mark of a line is the point on
+the line for one datum, and a mark of a stacked area is the slice of an area at the `x` value of one
+datum.
+
+What `group` contains also depends on the component. For lines and stacked areas, it holds the
+record of every category at the same `x` value. For bars, it holds the record of every bar at the
+same ordinal value, such as all of the segments in a stack. For dots and geographies, it holds only
+the record itself. Each record in a `group` is complete, so you can use its `anchor` or its
+`element` as you would for the hovered mark.
 
 Note that a geography may have no matching row in your data. In that case its `datum` is `undefined`
 and its `index` is negative.
 
-The interaction of a geography also has a `feature`, which is the geojson feature that the geography
-is drawn from. It is there whether or not the geography has a row in your data, so you can use it to
+The record of a geography also has a `feature`, which is the geojson feature that the geography is
+drawn from. It is there whether or not the geography has a row in your data, so you can use it to
 show the properties of a feature that has no data, such as `geography.feature.properties.name`.
 
-Lines are the only marks for which the pointer does not need to be on an element. Instead, they
-report the closest point that is within the `pointerDetectionRadius` of the pointer, which is 80px
-by default.
+Lines are the only marks for which the pointer does not need to be on an element. Instead, the
+hovered mark is the closest point that is within the `pointerDetectionRadius` of the pointer, which
+is 80px by default.
 
 ## Showing a tooltip
 
@@ -92,7 +102,7 @@ import { VicHtmlTooltipModule } from 'vizmarks';
 </vic-xy-chart>
 ```
 
-The variable that `let-` declares, here `bar`, is the interaction. Its type is found from the type
+The variable that `let-` declares, here `bar`, is the mark record. Its type is found from the type
 of the configuration, so `bar.datum` has the type of your own datum.
 
 Because lines and stacked areas provide a `group`, a tooltip for them can list every category at the
@@ -115,13 +125,13 @@ styles that target the panel must be global.
 
 ### Configuring the tooltip
 
-By default, a tooltip is centered above the anchor of the datum, is as large as its content, and
-closes when the pointer leaves the datum. The `VicHtmlTooltipConfigBuilder` creates a configuration
+By default, a tooltip is centered above the anchor of the mark, is as large as its content, and
+closes when the pointer leaves the mark. The `VicHtmlTooltipConfigBuilder` creates a configuration
 that changes this.
 
 A user can also close a tooltip with the Escape key. The tooltip then stays hidden until the pointer
-moves to another datum, or leaves the datum and returns. The datum is _hovered_ all the while, so
-actions and outputs are not affected.
+moves to another mark, or leaves the mark and returns. The mark is hovered all the while, so actions
+and outputs are not affected.
 
 **Minimal example of creating a tooltip configuration**
 
@@ -153,10 +163,10 @@ name: anchor
 description: Determines what the tooltip is attached to.
 params:
   - name: anchor
-    type: "'mark' | 'pointer' | ((interaction: TInteraction) => ChartPoint)"
+    type: "'mark' | 'pointer' | ((markRecord: TMarkRecord) => ChartPoint)"
     description:
-      - "`mark` attaches the tooltip to the `anchor` of the interaction, for example, the center of a bar. `pointer` makes the tooltip follow the pointer."
-      - 'A function is called with the interaction, and returns the point to attach the tooltip to. The point is in the units of the `<svg>` of the chart, as the `anchor` of the interaction is.'
+      - "`mark` attaches the tooltip to the `anchor` of the mark record, for example, the center of a bar. `pointer` makes the tooltip follow the pointer."
+      - 'A function is called with the mark record, and returns the point to attach the tooltip to. The point is in the units of the `<svg>` of the chart, as the `anchor` of the mark record is.'
       - 'If not called, the default value is `mark`.'
 ```
 
@@ -195,12 +205,12 @@ params:
 
 ```builder-method
 name: pinOnClick
-description: Determines whether a click on a datum pins it, which keeps its tooltip open.
+description: Determines whether a click on a mark pins it, which keeps its tooltip open.
 params:
   - name: pinOnClick
     type: 'boolean'
     description:
-      - '`true` to pin a datum when it is clicked, `false` to ignore clicks.'
+      - '`true` to pin a mark when it is clicked, `false` to ignore clicks.'
       - 'If not called, the default value is `false`.'
 ```
 
@@ -228,7 +238,7 @@ params:
 
 ### Attaching the tooltip to another point
 
-Provide a function to `anchor` when the tooltip should be somewhere other than at the datum or the
+Provide a function to `anchor` when the tooltip should be somewhere other than at the mark or the
 pointer. The following configuration keeps the tooltip at the top of the chart, above the hovered
 `x` value.
 
@@ -243,13 +253,11 @@ tooltipOptions = inject(VicHtmlTooltipConfigBuilder)
   .getConfig();
 ```
 
-If the function reads the `datum` or the `values` of the interaction, provide the type of the
-interaction to the builder, so that TypeScript knows what they contain.
+If the function reads the `datum` or the `values` of the mark record, provide the type of the record
+to the builder, so that TypeScript knows what they contain.
 
 ```ts
-tooltipOptions = inject(
-  VicHtmlTooltipConfigBuilder<BarsInteraction<MetroUnemploymentDatum, string>>
-)
+tooltipOptions = inject(VicHtmlTooltipConfigBuilder<BarRecord<MetroUnemploymentDatum, string>>)
   // example: the right end of a bar, or its left end if the division has no unemployment rate
   .anchor(({ bounds, values }) => ({
     x: values.x === null ? bounds.x : bounds.x + bounds.width,
@@ -258,18 +266,18 @@ tooltipOptions = inject(
   .getConfig();
 ```
 
-### Configuring the tooltip for each datum
+### Configuring the tooltip for each mark
 
-`vicHtmlTooltipOptions` also accepts a function, which the library will call with the interaction
-and with its state, either `'hovered'` or `'pinned'`. Use a function when the configuration depends
-on the datum. If the function returns `null`, no tooltip is shown.
+`vicHtmlTooltipOptions` also accepts a function, which the library will call with the record of the
+active mark and with its state, either `'hovered'` or `'pinned'`. Use a function when the
+configuration depends on the mark. If the function returns `null`, no tooltip is shown.
 
 _Example_
 
 ```ts
 private tooltip = inject(VicHtmlTooltipConfigBuilder);
 
-tooltipOptions = (bar: BarsInteraction<MetroUnemploymentDatum, string>) =>
+tooltipOptions = (bar: BarRecord<MetroUnemploymentDatum, string>) =>
   // example: shows no tooltip for a division that has no unemployment rate
   bar.values.x === null ? null : this.tooltip.getConfig();
 ```
@@ -277,33 +285,35 @@ tooltipOptions = (bar: BarsInteraction<MetroUnemploymentDatum, string>) =>
 Declare the function as a property of your component, as in this example, rather than as a method,
 so that `this` refers to the component when the library calls it.
 
-## Pinning a datum
+## Pinning a mark
 
-Pinning lets a user move the pointer into a tooltip, for example to select its text or click a link.
-To allow it, call `pinOnClick(true)` on the tooltip builder.
+The tooltip of a hovered mark closes when the pointer leaves the mark. Pinning the mark keeps its
+tooltip open, so that a user can move the pointer into the tooltip, for example to select its text
+or click a link. To let users pin a mark by clicking it, call `pinOnClick(true)` on the tooltip
+builder.
 
 ```ts
 tooltipOptions = inject(VicHtmlTooltipConfigBuilder).pinOnClick(true).getConfig();
 ```
 
-While a datum is pinned, its tooltip stays open and receives pointer events, and moving the pointer
-over other data does not change it. A click on the backdrop or the Escape key unpins the datum. If
-the tooltip has no backdrop, a click on another datum pins that one instead.
+While a mark is pinned, its tooltip receives pointer events, and moving the pointer over other marks
+does not change it. A click on the backdrop or the Escape key unpins the mark. If the tooltip has no
+backdrop, a click on another mark pins that mark instead.
 
-A chart has at most one pinned datum. It stays pinned when the chart is drawn again, as long as the
-data still contains the same object at the same index. Otherwise it is unpinned.
+A chart has at most one pinned mark. It stays pinned when the chart is drawn again, as long as the
+data contains the same object at the same index. Otherwise it is unpinned.
 
-## Drawing additional svg elements at a datum
+## Drawing additional svg elements at a mark
 
 A tooltip is an HTML element on top of the page. To draw an svg element inside the chart while a
-datum is hovered, such as a vertical line at its `x` value, use the `vicInteraction` directive on an
+mark is hovered, such as a vertical line at its `x` value, use the `vicActiveMark` directive on an
 `<ng-template>` among the chart's svg elements. The directive is not part of a module, so you will
-need to import `InteractionTemplateDirective` from `vizmarks` in your component.
+need to import `ActiveMarkTemplateDirective` from `vizmarks` in your component.
 
 ```angular-html
 <ng-container svg-elements>
   <svg:g vic-primary-marks-stacked-area [config]="stackedAreaConfig" />
-  <ng-template [vicInteraction]="stackedAreaConfig" let-area>
+  <ng-template [vicActiveMark]="stackedAreaConfig" let-area>
     <svg:line
       class="hover-line"
       [attr.x1]="area.bounds.x"
@@ -328,11 +338,11 @@ pointer will be on the new element instead of the marks, and the element will fl
 }
 ```
 
-Note that the template is shown for the hovered datum only, and not for a pinned one.
+Note that the template is shown for the hovered mark only, and not for a pinned mark.
 
 ## Changing the marks with actions
 
-An _action_ is a class that changes how the marks look while one of their data is hovered or pinned.
+An _action_ is a class that changes how the marks look while one of them is hovered or pinned.
 Provide actions to a primary marks component as an array in its `actions` input.
 
 The library includes the following actions:
@@ -340,8 +350,9 @@ The library includes the following actions:
 - `BarsShowLabels`: shows the label of the bar. Use it with labels that are created but not
   displayed, by calling `display(false)` on the labels builder. It has no effect on stacked bars.
 - `DotsDefaultStyles`: makes all other dots light gray and draws the dot on top of them
-- `LinesDefaultLinesStyles`: makes all other lines light gray and draws the line on top of them
-- `LinesDefaultMarkersStyles`: shows only the point marker of the datum, and enlarges it
+- `LinesDefaultLinesStyles`: makes all other lines light gray and draws the line of the point on top
+  of them
+- `LinesDefaultMarkersStyles`: shows only the marker of the point, and enlarges it
 - `LinesDefaultStyles`: applies both of the styles for lines
 
 _Example_
@@ -359,20 +370,20 @@ the library will remove and apply the actions again each time that it receives a
 
 ### Creating a custom action
 
-To create your own action, implement the `InteractionAction` interface, which has two methods. The
-library calls `apply` with the interaction and the primary marks component when a datum becomes
-hovered or pinned, and calls `remove` when that ends.
+To create your own action, implement the `MarkAction` interface, which has two methods. The library
+calls `apply` with the mark record and the primary marks component when a mark becomes hovered or
+pinned, and calls `remove` when that ends.
 
 The following action fades every bar except the one that is hovered or pinned.
 
 ```ts
 import { select } from 'd3';
-import { BarsComponent, BarsInteraction, InteractionAction } from 'vizmarks';
+import { BarsComponent, BarRecord, MarkAction } from 'vizmarks';
 
-type Bar = BarsInteraction<MetroUnemploymentDatum, string>;
+type Bar = BarRecord<MetroUnemploymentDatum, string>;
 type Bars = BarsComponent<MetroUnemploymentDatum, string>;
 
-export class FadeOtherBars implements InteractionAction<Bar, Bars> {
+export class FadeOtherBars implements MarkAction<Bar, Bars> {
   apply(bar: Bar, bars: Bars): void {
     this.selectBars(bars).style('opacity', function () {
       return this === bar.element ? null : 0.4;
@@ -398,9 +409,9 @@ actions = [new FadeOtherBars()];
 ```
 
 When the pointer moves from one bar to another, the library calls `remove` and then `apply`. It does
-the same when the marks are drawn again while a datum is hovered, so `apply` can always assume that
-the marks have their original styles. For this reason, `remove` must undo everything that `apply`
-does.
+the same when the marks are drawn again while one of them is hovered, so `apply` can always assume
+that the marks have their original styles. For this reason, `remove` must undo everything that
+`apply` does.
 
 We recommend that actions set styles (`style`) and not attributes (`attr`), for two reasons. First,
 the library sets the attributes of the marks when it draws them, and may be animating them when your
@@ -410,7 +421,7 @@ Note that not every component provides `elRef`, which this action uses to select
 available on bars, grouped bars, stacked bars and geographies. For lines, dots and stacked areas,
 use the D3 selections `lineGroups`, `dotGroups` and `areas` instead.
 
-If an action should do something different for a pinned datum, `apply` receives the state, either
+If an action should do something different for a pinned mark, `apply` receives the state, either
 `'hovered'` or `'pinned'`, as its third argument.
 
 ## Changing the marks from outside the chart
@@ -420,8 +431,8 @@ elsewhere in your application, such as a legend entry that a user hovers over. F
 marks components have an `external` input, which accepts a value of any type, and an
 `externalActions` input, which accepts an array of classes that say what the value does.
 
-These classes implement the `ExternalAction` interface. It is similar to `InteractionAction`, but
-`apply` receives the value in place of an interaction.
+These classes implement the `ExternalAction` interface. It is similar to `MarkAction`, but `apply`
+receives the value in place of a mark record.
 
 _Example_
 
@@ -473,39 +484,44 @@ External actions are applied while `external` has a value, and removed when it i
 `undefined`. Note that an empty string, `0` and `false` are values.
 
 A component can have both `actions` and `externalActions`. External actions are applied first, so
-where both set the same style of the same element, the action for the hovered or pinned datum is the
+where both set the same style of the same element, the action for the hovered or pinned mark is the
 one that is visible.
 
-## Using interactions in your component
+## Using mark records in your component
 
-To use an interaction in your own code, listen to the outputs of the primary marks component:
+To use a mark record in your own code, listen to the outputs of the primary marks component:
 
-- `hoveredChange` emits the interaction when a datum is hovered, and `null` when no datum is
-- `pinnedChange` emits the interaction when a datum is pinned, and `null` when it is unpinned
+- `hoveredMarkChange` emits the mark record when a mark is hovered, and `null` when no mark is
+- `pinnedMarkChange` emits the mark record when a mark is pinned, and `null` when it is unpinned
 
 _Example_
 
 ```ts
-hoveredBar = signal<BarsInteraction<MetroUnemploymentDatum, string> | null>(null);
+hoveredBar = signal<BarRecord<MetroUnemploymentDatum, string> | null>(null);
 ```
 
 ```angular-html
 <vic-xy-chart [config]="chartConfig">
   <ng-container svg-elements>
-    <svg:g vic-primary-marks-bars [config]="barsConfig" (hoveredChange)="hoveredBar.set($event)" />
+    <svg:g
+      vic-primary-marks-bars
+      [config]="barsConfig"
+      (hoveredMarkChange)="hoveredBar.set($event)"
+    />
   </ng-container>
 </vic-xy-chart>
 <p>{{ hoveredBar()?.datum?.division ?? 'Hover over a bar' }}</p>
 ```
 
-An output emits again for the same datum if the marks are drawn while it is hovered or pinned,
+An output emits again for the same mark if the marks are drawn while it is hovered or pinned,
 because its position may have changed.
 
 Alternately, a component or directive that is inside of the chart can inject
-`ChartInteractionService`. The service has the signals `hovered`, `pinned`, and `active`, which is
-the pinned interaction if there is one and otherwise the hovered one. These signals hold the
-interactions of every primary marks component in the chart. The service also has `pin` and `unpin`
-methods, which you can use to pin a datum in response to something other than a click.
+`ChartInteractionService`. The service has the signals `hoveredMark`, `pinnedMark` and `activeMark`.
+Each holds a mark record or `null`, and the mark can belong to any primary marks component in the
+chart. The service also has `pin` and `unpin` methods, which you can use to pin a mark in response
+to something other than a click. Pass `pin` a record that you read from one of these signals, and
+not another record of its `group`.
 
 ## Replacing the pointer listener
 
@@ -560,7 +576,7 @@ export class RestingPointerListener implements ChartPointerListener {
 
 The points that you pass to the receiver must be in the units of the `<svg>`, which is what D3's
 `pointer` function returns. The second argument is the element that the pointer is on. All marks
-except lines use it to find the datum.
+except lines use it to find the mark.
 
 Provide the listener with the `VIC_CHART_POINTER_LISTENER` token in the component that contains the
 chart, or in a component or application configuration above it. One listener may then serve several

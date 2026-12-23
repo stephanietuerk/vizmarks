@@ -32,7 +32,7 @@ describe('a resolved grouped bars config', () => {
     });
   });
 
-  it('draws every datum whose ordinal value and category are in their domains', () => {
+  it('has a bar for every datum whose ordinal value and category are in their domains', () => {
     expect(getConfig().valueIndices).toEqual([0, 1, 2]);
   });
 

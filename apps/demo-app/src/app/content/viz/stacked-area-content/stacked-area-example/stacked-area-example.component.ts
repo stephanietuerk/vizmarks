@@ -8,7 +8,7 @@ import {
 import {
   ChartConfig,
   ElementSpacing,
-  InteractionTemplateDirective,
+  ActiveMarkTemplateDirective,
   StackedAreaConfig,
   VicChartConfigBuilder,
   VicChartModule,
@@ -38,7 +38,7 @@ interface ViewModel {
   selector: 'app-stacked-area-example',
   imports: [
     CommonModule,
-    InteractionTemplateDirective,
+    ActiveMarkTemplateDirective,
     VicChartModule,
     VicStackedAreaModule,
     VicXyBackgroundModule,
@@ -73,7 +73,7 @@ export class StackedAreaExampleComponent implements OnInit {
   private xAxisDate = inject(VicXDateAxisConfigBuilder);
   private yAxisQuantitative = inject(VicYQuantitativeAxisConfigBuilder<number>);
   tooltipOptions = inject(VicHtmlTooltipConfigBuilder)
-    // The top of the chart, at the x value of the hovered datum
+    // The top of the chart, at the x value of the hovered slice
     .anchor(({ anchor }) => ({ x: anchor.x, y: this.margin.top }))
     .size((size) => size.minWidth(130))
     .offset({ y: 8 })

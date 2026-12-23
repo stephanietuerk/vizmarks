@@ -11,9 +11,9 @@ and y dimensions can be ordinal, quantitative or date dimensions. Using two quan
 will create a scatterplot, but you can also use an ordinal dimension for one or both of the axes to
 create other types of charts that also feature circles.
 
-A circle is drawn only for data that can be positioned on both axes. A datum is left out if it has
-no value for a quantitative or date dimension, or if its value for an ordinal dimension is not in
-the domain that you set.
+A circle is drawn only for a datum whose values have a position on both axes. A datum is left out if
+it has no value for a quantitative or date dimension, or if its value for an ordinal dimension is
+not in the domain that you set.
 
 ```custom-angular
 small examples

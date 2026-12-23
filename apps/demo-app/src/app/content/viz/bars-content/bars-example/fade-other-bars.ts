@@ -1,21 +1,16 @@
 import { select } from 'd3';
-import {
-  BarsComponent,
-  BarsInteraction,
-  DataValue,
-  InteractionAction,
-} from 'vizmarks';
+import { BarsComponent, BarRecord, DataValue, MarkAction } from 'vizmarks';
 
 /** Fades every bar except the one that is hovered or pinned. */
 export class FadeOtherBars<
   Datum,
   TOrdinalValue extends DataValue,
-> implements InteractionAction<
-  BarsInteraction<Datum, TOrdinalValue>,
+> implements MarkAction<
+  BarRecord<Datum, TOrdinalValue>,
   BarsComponent<Datum, TOrdinalValue>
 > {
   apply(
-    bar: BarsInteraction<Datum, TOrdinalValue>,
+    bar: BarRecord<Datum, TOrdinalValue>,
     bars: BarsComponent<Datum, TOrdinalValue>
   ): void {
     this.selectBars(bars).style('opacity', function () {

@@ -3,7 +3,7 @@ import { ComponentPortal } from '@angular/cdk/portal';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { BarsInteraction } from '../../bars/bars-interaction';
+import { BarRecord } from '../../bars/bar-record';
 import { VicBarsModule } from '../../bars/bars.module';
 import { VicBarsConfigBuilder } from '../../bars/config/bars-builder';
 import { BarsConfig } from '../../bars/config/bars-config';
@@ -107,8 +107,8 @@ class TooltipComponent {
   readonly hasTooltip = signal(true);
   readonly isScrollable = signal(false);
   readonly options = signal<
-    | HtmlTooltipConfig<BarsInteraction<Row, string>>
-    | HtmlTooltipConfigFunction<BarsInteraction<Row, string>>
+    | HtmlTooltipConfig<BarRecord<Row, string>>
+    | HtmlTooltipConfigFunction<BarRecord<Row, string>>
     | undefined
   >(undefined);
   readonly second = signal<BarsConfig<Row, string> | null>(null);
@@ -203,7 +203,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
   });
 
   describe('while hovered', () => {
-    it('shows the template for the hovered datum above the anchor of the interaction', async () => {
+    it('shows the template for the hovered mark above the anchor of its record', async () => {
       expect(getPanels()).toEqual([]);
       await dispatch('pointermove', getBar(1), getPlace(getBar(1), 0.1, 0.1));
       expect(getText()).toBe('AK 5.0');
@@ -213,7 +213,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
       expect(getBackdrop()).toBeNull();
     });
 
-    it('moves the same tooltip to another datum', async () => {
+    it('moves the same tooltip to another mark', async () => {
       await dispatch('pointermove', getBar(1));
       const panel = getPanel();
       await dispatch('pointermove', getBar(0));
@@ -222,7 +222,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
       expectAbove(getPlace(getBar(0)));
     });
 
-    it('closes when the pointer is on no datum', async () => {
+    it('closes when the pointer is on no mark', async () => {
       await dispatch('pointermove', getBar(1));
       await dispatch(
         'pointermove',
@@ -250,7 +250,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
       await dispatch('pointermove', getBar(1));
       const panel = getPanel();
       await dispatch('click', getBar(1));
-      expect(service.pinned()).toBeNull();
+      expect(service.pinnedMark()).toBeNull();
       expect(getPanels()).toEqual([panel]);
     });
 
@@ -274,25 +274,25 @@ describe('ng-template[vicHtmlTooltip]', () => {
       await dispatch('pointermove', getBar(1), getPlace(getBar(1), 0.2, 0.2));
     });
 
-    it('hides the tooltip and leaves the datum hovered', async () => {
-      const hovered = service.hovered();
+    it('hides the tooltip and leaves the mark hovered', async () => {
+      const hoveredMark = service.hoveredMark();
       await press('Enter');
       expect(getText()).toBe('AK 5.0');
       await press('Escape');
       expect(getPanels()).toEqual([]);
-      expect(hovered).not.toBeNull();
-      expect(service.hovered()).toBe(hovered);
+      expect(hoveredMark).not.toBeNull();
+      expect(service.hoveredMark()).toBe(hoveredMark);
     });
 
-    it('keeps it hidden while the pointer moves on the same datum', async () => {
+    it('keeps it hidden while the pointer moves on the same mark', async () => {
       await press('Escape');
       await dispatch('pointermove', getBar(1), getPlace(getBar(1), 0.8, 0.8));
       await dispatch('pointermove', getBar(1), getPlace(getBar(1), 0.5, 0.5));
-      expect(service.hovered()?.index).toBe(1);
+      expect(service.hoveredMark()?.index).toBe(1);
       expect(getPanels()).toEqual([]);
     });
 
-    it('shows the tooltip of another datum, and then that of the first one again', async () => {
+    it('shows the tooltip of another mark, and then that of the first one again', async () => {
       await press('Escape');
       await dispatch('pointermove', getBar(0));
       expect(getText()).toBe('AL 10.0');
@@ -300,7 +300,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
       expect(getText()).toBe('AK 5.0');
     });
 
-    it('shows the tooltip again when the pointer leaves the datum and returns', async () => {
+    it('shows the tooltip again when the pointer leaves the mark and returns', async () => {
       await press('Escape');
       await dispatch('pointermove', getSvg());
       await dispatch('pointermove', getBar(1));
@@ -320,7 +320,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
       const place = getPlace(getBar(1), 0.2, 0.2);
       host.first.set(getBarsConfig(rows.map((d) => ({ ...d }))));
       await settle();
-      expect(service.hovered()?.config).toBe(host.first());
+      expect(service.hoveredMark()?.config).toBe(host.first());
       expect(getPanels()).toEqual([]);
       await dispatch('pointermove', getBar(1), { ...place, x: place.x + 3 });
       expect(getPanels()).toEqual([]);
@@ -328,17 +328,17 @@ describe('ng-template[vicHtmlTooltip]', () => {
       expect(getText()).toBe('AL 10.0');
     });
 
-    it('shows the tooltip when a click pins the datum', async () => {
+    it('shows the tooltip when a click pins the mark', async () => {
       host.options.set(build().pinOnClick(true).getConfig());
       await fixture.whenStable();
       await press('Escape');
       expect(getPanels()).toEqual([]);
       await dispatch('click', getBar(1));
-      expect(service.pinned()?.index).toBe(1);
+      expect(service.pinnedMark()?.index).toBe(1);
       expect(getText()).toBe('AK 5.0');
       await press('Escape');
-      expect(service.pinned()).toBeNull();
-      // The datum is under the pointer, and the click has ended the hiding.
+      expect(service.pinnedMark()).toBeNull();
+      // The mark is under the pointer, and the click has ended the hiding.
       expect(getText()).toBe('AK 5.0');
       await press('Escape');
       expect(getPanels()).toEqual([]);
@@ -417,9 +417,9 @@ describe('ng-template[vicHtmlTooltip]', () => {
         expectAbove(getPlace(getBar(0), 0, 0));
       });
 
-      it('is given the interaction, with the type of the row', async () => {
+      it('is given the mark record, with the type of the row', async () => {
         host.options.set(
-          new VicHtmlTooltipConfigBuilder<BarsInteraction<Row, string>>()
+          new VicHtmlTooltipConfigBuilder<BarRecord<Row, string>>()
             .anchor((bar) => ({ x: 100, y: bar.datum.value * 20 }))
             .getConfig()
         );
@@ -465,7 +465,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
         );
         await dispatch('pointermove', getBar(1));
         await dispatch('click', getBar(1));
-        expect(service.pinned()?.index).toBe(1);
+        expect(service.pinnedMark()?.index).toBe(1);
         expectAbove(getPlace(getBar(1), 0, 0));
       });
     });
@@ -513,7 +513,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
   });
 
   describe('options function', () => {
-    it('is given the interaction and its state, and sets the options for each datum', async () => {
+    it('is given the mark record and its state, and sets the options for each mark', async () => {
       const calls: string[] = [];
       host.options.set((bar, state) => {
         calls.push(`${bar.datum.state} ${state}`);
@@ -536,7 +536,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
       expect(calls[calls.length - 1]).toBe('AK pinned');
     });
 
-    it('shows nothing for a datum that it returns null for', async () => {
+    it('shows nothing for a mark that it returns null for', async () => {
       host.options.set((bar) =>
         bar.datum.state === 'AK' ? null : build().getConfig()
       );
@@ -548,13 +548,13 @@ describe('ng-template[vicHtmlTooltip]', () => {
       expect(getPanels()).toEqual([]);
     });
 
-    it('does not leave a datum pinned if it returns null for the pinned state', async () => {
+    it('does not leave a mark pinned if it returns null for the pinned state', async () => {
       host.options.set((_, state) =>
         state === 'pinned' ? null : build().pinOnClick(true).getConfig()
       );
       await dispatch('pointermove', getBar(1));
       await dispatch('click', getBar(1));
-      expect(service.pinned()).toBeNull();
+      expect(service.pinnedMark()).toBeNull();
       expect(getText()).toBe('AK 5.0');
     });
   });
@@ -575,7 +575,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
 
     it('keeps the tooltip open, with a backdrop and pointer events', async () => {
       await pin(1);
-      expect(service.pinned()?.index).toBe(1);
+      expect(service.pinnedMark()?.index).toBe(1);
       expect(getText()).toBe('AK 5.0');
       expect(getBackdrop()).not.toBeNull();
       expect(getComputedStyle(getPanel()).pointerEvents).toBe('auto');
@@ -588,7 +588,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
       await pin(1);
       getDefined(getBackdrop()).click();
       await fixture.whenStable();
-      expect(service.pinned()).toBeNull();
+      expect(service.pinnedMark()).toBeNull();
       expect(getPanels()).toEqual([]);
       expect(getBackdrop()).toBeNull();
     });
@@ -596,14 +596,14 @@ describe('ng-template[vicHtmlTooltip]', () => {
     it('unpins on Escape and on no other key', async () => {
       await pin(1);
       await press('Enter');
-      expect(service.pinned()).not.toBeNull();
+      expect(service.pinnedMark()).not.toBeNull();
       await press('Escape');
-      expect(service.pinned()).toBeNull();
+      expect(service.pinnedMark()).toBeNull();
       expect(getPanels()).toEqual([]);
     });
 
     // B-232
-    describe('if the options turn it off while a datum is pinned', () => {
+    describe('if the options turn it off while a mark is pinned', () => {
       beforeEach(async () => {
         await pin(1);
         host.options.set(build().pinOnClick(false).getConfig());
@@ -614,30 +614,30 @@ describe('ng-template[vicHtmlTooltip]', () => {
         expect(getText()).toBe('AK 5.0');
         getDefined(getBackdrop()).click();
         await fixture.whenStable();
-        expect(service.pinned()).toBeNull();
+        expect(service.pinnedMark()).toBeNull();
         expect(getPanels()).toEqual([]);
         await dispatch('click', getBar(1));
-        expect(service.pinned()).toBeNull();
+        expect(service.pinnedMark()).toBeNull();
       });
 
       it('stays open until Escape is pressed', async () => {
         expect(getText()).toBe('AK 5.0');
         await press('Escape');
-        expect(service.pinned()).toBeNull();
+        expect(service.pinnedMark()).toBeNull();
         expect(getPanels()).toEqual([]);
       });
     });
 
-    it('does not pin a click on no datum or on another marks component', async () => {
+    it('pins nothing on a click on no mark or on another marks component', async () => {
       host.second.set(getBarsConfig(rows, 'second'));
       await settle();
       await dispatch(
         'click',
         fixture.nativeElement.querySelector('svg.vic-chart-svg')
       );
-      expect(service.pinned()).toBeNull();
+      expect(service.pinnedMark()).toBeNull();
       await dispatch('click', getBar(0, 'second'));
-      expect(service.pinned()).toBeNull();
+      expect(service.pinnedMark()).toBeNull();
     });
 
     it('stays where the click was with the pointer anchor', async () => {
@@ -649,21 +649,21 @@ describe('ng-template[vicHtmlTooltip]', () => {
       expectAbove(place);
     });
 
-    it('has no backdrop if it is turned off, and pins another datum on a click', async () => {
+    it('has no backdrop if it is turned off, and pins another mark on a click', async () => {
       host.options.set(build().pinOnClick(true).hasBackdrop(false).getConfig());
       await pin(1);
       expect(getBackdrop()).toBeNull();
       await dispatch('click', getBar(0));
       expect(getText()).toBe('AL 10.0');
       await press('Escape');
-      expect(service.pinned()).toBeNull();
+      expect(service.pinnedMark()).toBeNull();
     });
 
     it('stays open for the same row when the marks draw from a new config', async () => {
       await pin(1);
       host.first.set(getBarsConfig([rows[0], rows[1]]));
       await settle();
-      expect(service.pinned()?.config).toBe(host.first());
+      expect(service.pinnedMark()?.config).toBe(host.first());
       expect(getText()).toBe('AK 5.0');
       expectAbove(getPlace(getBar(1)));
     });
@@ -672,20 +672,20 @@ describe('ng-template[vicHtmlTooltip]', () => {
       await pin(1);
       host.hasTooltip.set(false);
       await fixture.whenStable();
-      expect(service.pinned()).toBeNull();
+      expect(service.pinnedMark()).toBeNull();
       expect(getBackdrop()).toBeNull();
     });
   });
 
-  it('shows a datum that something else pins, and leaves the unpinning to it', async () => {
+  it('shows a mark that something else pins, and leaves the unpinning to it', async () => {
     await dispatch('pointermove', getBar(1));
-    service.pin(getDefined(service.hovered()));
+    service.pin(getDefined(service.hoveredMark()));
     service.pointerLeft();
     await fixture.whenStable();
     expect(getText()).toBe('AK 5.0');
     expect(getBackdrop()).toBeNull();
     await press('Escape');
-    expect(service.pinned()).not.toBeNull();
+    expect(service.pinnedMark()).not.toBeNull();
     service.unpin();
     await fixture.whenStable();
     expect(getPanels()).toEqual([]);

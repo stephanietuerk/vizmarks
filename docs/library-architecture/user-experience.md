@@ -128,31 +128,32 @@ should throw errors if required properties have not been set by the user.
 ### Responding to the pointer
 
 A user should not have to work with pointer events to respond to them. Instead, every primary marks
-component reports an _interaction_, which describes the datum at the pointer in the same terms that
+component provides a _mark record_, which describes the mark at the pointer in the same terms that
 the user configured the chart in: `values` and `formatted` have one key for each dimension. Whatever
 a user learns from a tooltip on bars therefore holds for one on lines or on a map.
 
-There are four ways to use an interaction, and each one fits a different task:
+There are four ways to use a mark record, and each one fits a different task:
 
-- `ng-template[vicHtmlTooltip]` shows html at the datum.
-- `ng-template[vicInteraction]` draws svg elements at the datum.
+- `ng-template[vicHtmlTooltip]` shows html at the mark.
+- `ng-template[vicActiveMark]` draws svg elements at the mark.
 - The `actions` input of the marks restyles the marks that are drawn. Its counterpart,
   `externalActions`, restyles them in response to state from outside the chart, which the user
   provides in the `external` input.
-- The `hoveredChange` and `pinnedChange` outputs pass the interaction to the user's own component.
+- The `hoveredMarkChange` and `pinnedMarkChange` outputs pass the mark record to the user's own
+  component.
 
 We follow three principles when we add to this part of the library.
 
 1. The template is where the user says what is shown. A tooltip's content is a template that
-   receives the interaction, so the user does not need to keep the hovered datum in their component.
+   receives the mark record, so the user does not need to keep the hovered mark in their component.
    The config of a tooltip, which `VicHtmlTooltipConfigBuilder` creates, covers only what a template
    cannot express, such as size, position, the point that the tooltip is attached to, and whether a
    click pins it.
-2. A tooltip or an `ng-template[vicInteraction]` finds its marks by their config, which the user
+2. A tooltip or an `ng-template[vicActiveMark]` finds its marks by their config, which the user
    passes to both. The type of the template's variable follows from the type of that config, so
    TypeScript can check the user's template with no annotation.
 3. Nothing happens unless the user asks for it. Marks have no hover styles by default, and a click
    does nothing unless the tooltip's config has `pinOnClick`.
 
-How the marks and the chart work together to provide interactions is described in
+How the marks and the chart work together to respond to the pointer is described in
 [DataMarks](./data-marks-design.md#interaction).

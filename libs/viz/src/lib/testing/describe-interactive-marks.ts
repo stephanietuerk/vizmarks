@@ -3,24 +3,17 @@ import { ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ExternalAction } from '../interaction/external-action';
 import { ChartInteractionService } from '../interaction/chart-interaction.service';
-import {
-  InteractionAction,
-  InteractionState,
-} from '../interaction/interaction-action';
+import { MarkAction, ActiveMarkState } from '../interaction/mark-action';
 import { InteractiveMarks } from '../interaction/interactive-marks';
-import { ChartPoint, MarksInteraction } from '../interaction/marks-interaction';
+import { ChartPoint, MarkRecord } from '../interaction/mark-record';
 import { getDefined } from './get-defined';
 
 /** Logs its calls as text. */
-export class LogAction implements InteractionAction<MarksInteraction, unknown> {
+export class LogAction implements MarkAction<MarkRecord, unknown> {
   readonly log: string[] = [];
 
-  apply(
-    interaction: MarksInteraction,
-    _: unknown,
-    state: InteractionState
-  ): void {
-    this.log.push(`apply ${interaction.index} ${state}`);
+  apply(markRecord: MarkRecord, _: unknown, state: ActiveMarkState): void {
+    this.log.push(`apply ${markRecord.index} ${state}`);
   }
 
   remove(): void {
@@ -51,38 +44,42 @@ export class LogExternalAction implements ExternalAction<string, unknown> {
 
 /** A component whose chart has one marks component, with outputs that add to these lists. */
 export interface ListenedMarksHost {
-  readonly hovered: readonly (MarksInteraction | null)[];
-  readonly pinned: readonly (MarksInteraction | null)[];
+  readonly hoveredMarks: readonly (MarkRecord | null)[];
+  readonly pinnedMarks: readonly (MarkRecord | null)[];
 }
 
 export type TestedMarks = InteractiveMarks & {
   readonly config: unknown;
-  readonly hoveredChange: OutputRef<MarksInteraction | null>;
-  readonly pinnedChange: OutputRef<MarksInteraction | null>;
+  readonly hoveredMarkChange: OutputRef<MarkRecord | null>;
+  readonly pinnedMarkChange: OutputRef<MarkRecord | null>;
 };
 
-/** What the shared cases need to know of a marks component, which must draw the rows 0 and 2. */
+/**
+ * What the shared cases need to know of a marks component, which must have marks for the rows 0
+ *  and 2.
+ */
 export interface InteractiveMarksHarness<THost extends ListenedMarksHost> {
   readonly marksType: Type<TestedMarks>;
   /**
-   * Returns the element that the pointer is on when it is at a row of the marks. For a marks
-   *  component that finds its data by distance, this can be any element in the chart.
+   * Returns the element that the pointer is on when it is at the mark of a row. For a marks
+   *  component that finds its marks by distance, this can be any element in the chart.
    */
   getElement(marksElement: Element, index: number): Element | null;
   /**
-   * Returns the point where the pointer is when it is at a row of the marks. Only for marks
-   *  components that find their data by distance. Must not call a method of the component.
+   * Returns the point where the pointer is when it is at the mark of a row. Only for marks
+   *  components that find their marks by distance. Must not call a method of the component.
    */
   getPoint?(marksElement: Element, index: number): ChartPoint;
-  /** Gives the marks a new config with the same rows, which are drawn elsewhere if asked. */
+  /** Gives the marks a new config with the same rows, whose marks are drawn elsewhere if asked. */
   redraw(fixture: ComponentFixture<THost>, isElsewhere?: boolean): void;
   removeMarks(fixture: ComponentFixture<THost>): void;
   /** Draws one marks component, with its outputs listened to. */
   renderListened(): ComponentFixture<THost>;
   /**
-   * Draws two marks that share a config, with no output that is listened to. The actions
-   *  and external actions belong to the second. Marks that find their data by distance have configs that draw the
-   *  same rows apart from each other, because a shared config puts both at the same distance.
+   * Draws two marks that share a config, with no output that is listened to. The actions and
+   *  external actions belong to the second. Marks components that find their marks by distance have
+   *  configs that place the marks of the same rows apart from each other, because a shared config
+   *  puts both at the same distance.
    */
   renderTwo(): ComponentFixture<THost>;
   setActions(fixture: ComponentFixture<THost>, actions: LogAction[]): void;
@@ -98,7 +95,7 @@ interface PointerPlace {
   readonly point: ChartPoint;
 }
 
-/** A point outside the chart, where no marks component finds a datum by distance. */
+/** A point outside the chart, where no marks component finds a mark by distance. */
 const OUTSIDE: ChartPoint = { x: -1, y: -1 };
 
 export function getChartSvg(fixture: ComponentFixture<unknown>): SVGSVGElement {
@@ -134,7 +131,7 @@ export function getInteractionService(
     .injector.get(ChartInteractionService);
 }
 
-/** Adds the cases that are the same for every marks component that reports interactions. */
+/** Adds the cases that are the same for every marks component that provides mark records. */
 export function describeInteractiveMarks<THost extends ListenedMarksHost>(
   harness: InteractiveMarksHarness<THost>
 ): void {
@@ -165,7 +162,7 @@ export function describeInteractiveMarks<THost extends ListenedMarksHost>(
     fixture.detectChanges();
   }
 
-  /** Moves the pointer to a datum of the first marks component. */
+  /** Moves the pointer to a mark of the first marks component. */
   function moveToFirst(fixture: ComponentFixture<THost>, index: number): void {
     moveTo(fixture, getPlace(fixture, 0, index));
   }
@@ -176,53 +173,60 @@ export function describeInteractiveMarks<THost extends ListenedMarksHost>(
   }
 
   describe('outputs', () => {
-    it('emit nothing until something is hovered or pinned', () => {
+    it('emit nothing until a mark is hovered or pinned', () => {
       const fixture = harness.renderListened();
       moveToNothing(fixture);
-      expect(fixture.componentInstance.hovered).toEqual([]);
-      expect(fixture.componentInstance.pinned).toEqual([]);
+      expect(fixture.componentInstance.hoveredMarks).toEqual([]);
+      expect(fixture.componentInstance.pinnedMarks).toEqual([]);
     });
 
-    it('emit when the hovered datum changes', () => {
+    it('emit when another mark is hovered', () => {
       const fixture = harness.renderListened();
-      const { hovered, pinned } = fixture.componentInstance;
+      const { hoveredMarks, pinnedMarks } = fixture.componentInstance;
       moveToFirst(fixture, 0);
       moveToFirst(fixture, 0);
       moveToFirst(fixture, 2);
       moveToNothing(fixture);
-      expect(hovered.map((datum) => datum?.index)).toEqual([0, 2, undefined]);
-      expect(hovered[2]).toBeNull();
-      expect(pinned).toEqual([]);
+      expect(hoveredMarks.map((record) => record?.index)).toEqual([
+        0,
+        2,
+        undefined,
+      ]);
+      expect(hoveredMarks[2]).toBeNull();
+      expect(pinnedMarks).toEqual([]);
     });
 
-    it('emit when a datum is pinned and unpinned', () => {
+    it('emit when a mark is pinned and unpinned', () => {
       const fixture = harness.renderListened();
-      const { pinned } = fixture.componentInstance;
+      const { pinnedMarks } = fixture.componentInstance;
       const service = getInteractionService(fixture);
       moveToFirst(fixture, 2);
-      service.pin(getDefined(service.hovered()));
+      service.pin(getDefined(service.hoveredMark()));
       fixture.detectChanges();
       service.unpin();
       fixture.detectChanges();
-      expect(pinned.map((datum) => datum?.index)).toEqual([2, undefined]);
+      expect(pinnedMarks.map((record) => record?.index)).toEqual([
+        2,
+        undefined,
+      ]);
     });
 
-    it('emit only for the interactions of the marks component itself', () => {
+    it('emit only for the marks of the marks component itself', () => {
       // The marks share a config, so only their identity tells them apart.
       const fixture = harness.renderTwo();
       const seen: string[] = [];
       getMarksComponents(fixture).forEach((marks, i) => {
-        marks.hoveredChange.subscribe((datum) =>
-          seen.push(`${i} hovered ${datum?.index}`)
+        marks.hoveredMarkChange.subscribe((record) =>
+          seen.push(`${i} hovered ${record?.index}`)
         );
-        marks.pinnedChange.subscribe((datum) =>
-          seen.push(`${i} pinned ${datum?.index}`)
+        marks.pinnedMarkChange.subscribe((record) =>
+          seen.push(`${i} pinned ${record?.index}`)
         );
       });
       fixture.detectChanges();
       const service = getInteractionService(fixture);
       moveToFirst(fixture, 0);
-      service.pin(getDefined(service.hovered()));
+      service.pin(getDefined(service.hoveredMark()));
       moveTo(fixture, getPlace(fixture, 1, 0));
       expect(seen.sort()).toEqual([
         '0 hovered 0',
@@ -232,14 +236,16 @@ export function describeInteractiveMarks<THost extends ListenedMarksHost>(
       ]);
     });
 
-    it('emit a new interaction when the hovered datum is drawn again', () => {
+    it('emit a new record when the hovered mark is drawn again', () => {
       const fixture = harness.renderListened();
-      const { hovered } = fixture.componentInstance;
+      const { hoveredMarks } = fixture.componentInstance;
       moveToFirst(fixture, 0);
       harness.redraw(fixture);
-      expect(hovered.map((datum) => datum?.index)).toEqual([0, 0]);
-      expect(hovered[1]?.config).toBe(getMarksComponents(fixture)[0].config);
-      expect(hovered[1]?.config).not.toBe(hovered[0]?.config);
+      expect(hoveredMarks.map((record) => record?.index)).toEqual([0, 0]);
+      expect(hoveredMarks[1]?.config).toBe(
+        getMarksComponents(fixture)[0].config
+      );
+      expect(hoveredMarks[1]?.config).not.toBe(hoveredMarks[0]?.config);
     });
   });
 
@@ -256,12 +262,12 @@ export function describeInteractiveMarks<THost extends ListenedMarksHost>(
       service = getInteractionService(fixture);
     });
 
-    /** Moves the pointer to a datum of the marks component that has actions. */
+    /** Moves the pointer to a mark of the marks component that has actions. */
     function moveToOwn(index: number): void {
       moveTo(fixture, getPlace(fixture, 1, index));
     }
 
-    it('follow the hovered datum', () => {
+    it('follow the hovered mark', () => {
       moveToNothing(fixture);
       expect(action.takeLog()).toEqual([]);
       moveToOwn(0);
@@ -273,20 +279,20 @@ export function describeInteractiveMarks<THost extends ListenedMarksHost>(
       expect(action.takeLog()).toEqual(['remove']);
     });
 
-    it('get the interaction and the marks component', () => {
+    it('get the mark record and the marks component', () => {
       const apply = spyOn(action, 'apply');
       const remove = spyOn(action, 'remove');
       const marks = getMarksComponents(fixture)[1];
       moveToOwn(0);
-      const hovered = getDefined(service.hovered());
-      expect(apply).toHaveBeenCalledOnceWith(hovered, marks, 'hovered');
+      const hoveredMark = getDefined(service.hoveredMark());
+      expect(apply).toHaveBeenCalledOnceWith(hoveredMark, marks, 'hovered');
       moveToNothing(fixture);
       expect(remove.calls.allArgs()).toEqual([[marks] as unknown as []]);
     });
 
-    it('follow the pinned datum while there is one', () => {
+    it('follow the pinned mark while there is one', () => {
       moveToOwn(0);
-      service.pin(getDefined(service.hovered()));
+      service.pin(getDefined(service.hoveredMark()));
       fixture.detectChanges();
       moveToOwn(2);
       expect(action.takeLog()).toEqual([
@@ -299,9 +305,9 @@ export function describeInteractiveMarks<THost extends ListenedMarksHost>(
       expect(action.takeLog()).toEqual(['remove', 'apply 2 hovered']);
     });
 
-    it('do not follow the data of another marks component', () => {
+    it('do not follow the marks of another marks component', () => {
       moveToFirst(fixture, 0);
-      expect(service.hovered()?.index).toBe(0);
+      expect(service.hoveredMark()?.index).toBe(0);
       expect(action.takeLog()).toEqual([]);
       moveToOwn(0);
       moveToFirst(fixture, 0);
@@ -330,7 +336,7 @@ export function describeInteractiveMarks<THost extends ListenedMarksHost>(
       action.takeLog();
       harness.removeMarks(fixture);
       expect(action.takeLog()).toEqual(['remove']);
-      expect(service.hovered()).toBeNull();
+      expect(service.hoveredMark()).toBeNull();
     });
   });
 
@@ -407,10 +413,10 @@ export function describeInteractiveMarks<THost extends ListenedMarksHost>(
     });
 
     it('are applied before the actions and removed after them', () => {
-      const interactionAction = new LogAction();
-      action = new LogExternalAction(interactionAction.log);
+      const logAction = new LogAction();
+      action = new LogExternalAction(logAction.log);
       actions = [action];
-      harness.setActions(fixture, [interactionAction]);
+      harness.setActions(fixture, [logAction]);
       setExternal('a');
       moveTo(fixture, getPlace(fixture, 1, 0));
       expect(action.takeLog()).toEqual([
@@ -436,12 +442,12 @@ export function describeInteractiveMarks<THost extends ListenedMarksHost>(
   });
 
   describe('laziness', () => {
-    it('asks the marks nothing while nothing reads the interactions', () => {
+    it('asks the marks nothing while nothing reads the hovered mark', () => {
       const fixture = harness.renderTwo();
       harness.setExternal(fixture, 'a', [new LogExternalAction()]);
       const calls = getMarksComponents(fixture).flatMap((marks) => [
-        spyOn(marks, 'interactionAt').and.callThrough(),
-        spyOn(marks, 'interactionFor').and.callThrough(),
+        spyOn(marks, 'markRecordAt').and.callThrough(),
+        spyOn(marks, 'markRecordFor').and.callThrough(),
       ]);
       moveToFirst(fixture, 0);
       harness.redraw(fixture);
@@ -449,21 +455,21 @@ export function describeInteractiveMarks<THost extends ListenedMarksHost>(
       dispatchAt('click', element, point);
       fixture.detectChanges();
       calls.forEach((spy) => expect(spy).not.toHaveBeenCalled());
-      getInteractionService(fixture).hovered();
+      getInteractionService(fixture).hoveredMark();
       expect(calls.some((spy) => spy.calls.any())).toBeTrue();
     });
 
     it('stops asking when the last listener unsubscribes', () => {
       const fixture = harness.renderTwo();
       const [marks] = getMarksComponents(fixture);
-      const interactionAt = spyOn(marks, 'interactionAt').and.callThrough();
-      const subscription = marks.hoveredChange.subscribe(() => undefined);
+      const markRecordAt = spyOn(marks, 'markRecordAt').and.callThrough();
+      const subscription = marks.hoveredMarkChange.subscribe(() => undefined);
       moveToFirst(fixture, 0);
-      expect(interactionAt).toHaveBeenCalled();
-      interactionAt.calls.reset();
+      expect(markRecordAt).toHaveBeenCalled();
+      markRecordAt.calls.reset();
       subscription.unsubscribe();
       moveToFirst(fixture, 2);
-      expect(interactionAt).not.toHaveBeenCalled();
+      expect(markRecordAt).not.toHaveBeenCalled();
     });
   });
 
@@ -471,20 +477,20 @@ export function describeInteractiveMarks<THost extends ListenedMarksHost>(
     const fixture = harness.renderListened();
     const service = getInteractionService(fixture);
     moveToFirst(fixture, 0);
-    service.pin(getDefined(service.hovered()));
+    service.pin(getDefined(service.hoveredMark()));
     harness.removeMarks(fixture);
-    expect(service.hovered()).toBeNull();
-    expect(service.pinned()).toBeNull();
+    expect(service.hoveredMark()).toBeNull();
+    expect(service.pinnedMark()).toBeNull();
   });
 
-  it('keeps a datum pinned when it is drawn elsewhere', () => {
+  it('keeps a mark pinned when it is drawn elsewhere', () => {
     const fixture = harness.renderListened();
     const service = getInteractionService(fixture);
     moveToFirst(fixture, 0);
-    const before = getDefined(service.hovered());
+    const before = getDefined(service.hoveredMark());
     service.pin(before);
     harness.redraw(fixture, true);
-    const after = getDefined(service.pinned());
+    const after = getDefined(service.pinnedMark());
     expect(after.index).toBe(0);
     expect(after.datum).toBe(before.datum);
     expect(after.bounds).not.toEqual(before.bounds);

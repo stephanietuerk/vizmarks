@@ -14,7 +14,7 @@ import { GroupedBarsConfig } from '../grouped-bars/config/grouped-bars-config';
 import { GroupedBarsComponent } from '../grouped-bars/grouped-bars.component';
 import { VicGroupedBarsModule } from '../grouped-bars/grouped-bars.module';
 import { ExternalAction } from '../interaction/external-action';
-import { InteractionAction } from '../interaction/interaction-action';
+import { MarkAction } from '../interaction/mark-action';
 import { VicStackedBarsConfigBuilder } from '../stacked-bars/config/stacked-bars-builder';
 import { StackedBarsConfig } from '../stacked-bars/config/stacked-bars-config';
 import { StackedBarsComponent } from '../stacked-bars/stacked-bars.component';
@@ -25,7 +25,7 @@ import {
   getInteractionService,
 } from '../testing/describe-interactive-marks';
 import { BarsShowLabels } from './actions/bars-show-labels';
-import { BarsInteraction } from './bars-interaction';
+import { BarRecord } from './bar-record';
 import { BarsComponent } from './bars.component';
 import { VicBarsModule } from './bars.module';
 import { VicBarsConfigBuilder } from './config/bars-builder';
@@ -38,11 +38,11 @@ interface Row {
 }
 
 type Ordinal = string | number | Date;
-type Interaction = BarsInteraction<Row, Ordinal>;
-type Action = InteractionAction<Interaction, BarsComponent<Row, Ordinal>>;
+type RowRecord = BarRecord<Row, Ordinal>;
+type Action = MarkAction<RowRecord, BarsComponent<Row, Ordinal>>;
 type Kind = 'bars' | 'grouped' | 'stacked';
 
-/** Plain bars draw only the first row of a state, so rows 0 and 2. */
+/** Plain bars have a bar for only the first row of a state, so for rows 0 and 2. */
 const rows: Row[] = [
   { state: 'AL', fruit: 'apple', value: 10 },
   { state: 'AL', fruit: 'banana', value: 20 },
@@ -51,7 +51,7 @@ const rows: Row[] = [
 ];
 
 @Component({
-  selector: 'vic-test-bars-interaction',
+  selector: 'vic-test-listened-bars',
   template: `
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
@@ -60,8 +60,8 @@ const rows: Row[] = [
             vic-primary-marks-bars
             [config]="config"
             [actions]="actions()"
-            (hoveredChange)="hovered.push($event)"
-            (pinnedChange)="pinned.push($event)"
+            (hoveredMarkChange)="hoveredMarks.push($event)"
+            (pinnedMarkChange)="pinnedMarks.push($event)"
           />
         }
         @if (grouped(); as config) {
@@ -69,8 +69,8 @@ const rows: Row[] = [
             vic-primary-grouped-bars
             [config]="config"
             [actions]="actions()"
-            (hoveredChange)="hovered.push($event)"
-            (pinnedChange)="pinned.push($event)"
+            (hoveredMarkChange)="hoveredMarks.push($event)"
+            (pinnedMarkChange)="pinnedMarks.push($event)"
           />
         }
         @if (stacked(); as config) {
@@ -78,8 +78,8 @@ const rows: Row[] = [
             vic-primary-marks-stacked-bars
             [config]="config"
             [actions]="actions()"
-            (hoveredChange)="hovered.push($event)"
-            (pinnedChange)="pinned.push($event)"
+            (hoveredMarkChange)="hoveredMarks.push($event)"
+            (pinnedMarkChange)="pinnedMarks.push($event)"
           />
         }
       </ng-container>
@@ -109,8 +109,8 @@ class ListenedBarsComponent {
   readonly bars = signal<BarsConfig<Row, Ordinal> | null>(null);
   readonly grouped = signal<GroupedBarsConfig<Row, Ordinal> | null>(null);
   readonly stacked = signal<StackedBarsConfig<Row, Ordinal> | null>(null);
-  readonly hovered: (Interaction | null)[] = [];
-  readonly pinned: (Interaction | null)[] = [];
+  readonly hoveredMarks: (RowRecord | null)[] = [];
+  readonly pinnedMarks: (RowRecord | null)[] = [];
 }
 
 /** Two marks that share a config, with no output that is listened to. */
@@ -179,7 +179,9 @@ type Builder =
   | VicGroupedBarsConfigBuilder<Row, Ordinal>
   | VicStackedBarsConfigBuilder<Row, Ordinal>;
 
-/** Sets what the three builders have in common. Row `i` is drawn in a group of class `row-i`. */
+/**
+ * Sets what the three builders have in common. The bar of row `i` is in a group of class `row-i`.
+ */
 function setShared(
   builder: Builder,
   {
@@ -300,36 +302,42 @@ const cases: { kind: Kind; group: number[] }[] = [
 ];
 
 cases.forEach(({ kind, group }) => {
-  describe(`interactions of ${kind}`, () => {
+  describe(`mark records of ${kind}`, () => {
     describe('what is reported', () => {
       it('describes the row of the bar', () => {
         const fixture = render(kind);
         const bar = getBar(fixture, 2);
         const [marks] = getMarksComponents(fixture, kind);
         moveTo(fixture, bar);
-        const hovered = getDefined(getInteractionService(fixture).hovered());
-        expect(hovered.datum).toBe(rows[2]);
-        expect(hovered.index).toBe(2);
-        expect(hovered.values).toEqual({ x: 'AK', y: 5, color: 'apple' });
-        expect(hovered.formatted).toEqual({
+        const hoveredMark = getDefined(
+          getInteractionService(fixture).hoveredMark()
+        );
+        expect(hoveredMark.datum).toBe(rows[2]);
+        expect(hoveredMark.index).toBe(2);
+        expect(hoveredMark.values).toEqual({ x: 'AK', y: 5, color: 'apple' });
+        expect(hoveredMark.formatted).toEqual({
           x: 'AK',
           y: '5.0',
           color: 'APPLE',
         });
-        expect(hovered.color).toBe('red');
-        expect(hovered.element).toBe(bar);
-        expect(hovered.config).toBe(marks.config);
+        expect(hoveredMark.color).toBe('red');
+        expect(hoveredMark.element).toBe(bar);
+        expect(hoveredMark.config).toBe(marks.config);
       });
 
       it('has every bar at the same ordinal value in its group, in drawn order', () => {
         const fixture = render(kind);
         const [marks] = getMarksComponents(fixture, kind);
-        const interaction = getDefined(marks.interactionFor(2));
-        expect(interaction.group.map((datum) => datum.index)).toEqual(group);
-        expect(interaction.group.map((datum) => datum.datum)).toEqual(
+        const markRecord = getDefined(marks.markRecordFor(2));
+        expect(markRecord.group.map((record) => record.index)).toEqual(group);
+        expect(markRecord.group.map((record) => record.datum)).toEqual(
           group.map((i) => rows[i])
         );
-        expect(interaction.group[0].values).toEqual(interaction.values);
+        expect(markRecord.group[0]).toBe(markRecord);
+        markRecord.group.forEach((record) => {
+          expect(record.group).toBe(markRecord.group);
+          expect(record).toEqual(getDefined(marks.markRecordFor(record.index)));
+        });
       });
 
       (['vertical', 'horizontal'] as const).forEach((orientation) => {
@@ -337,7 +345,7 @@ cases.forEach(({ kind, group }) => {
           const fixture = render(kind, { orientation });
           const [marks] = getMarksComponents(fixture, kind);
           [0, ...group].forEach((i) => {
-            const { anchor, bounds } = getDefined(marks.interactionFor(i));
+            const { anchor, bounds } = getDefined(marks.markRecordFor(i));
             const drawn = getDrawnRect(fixture, getBar(fixture, i));
             expect(drawn.width).toBeGreaterThan(0);
             expect(drawn.height).toBeGreaterThan(0);
@@ -353,7 +361,7 @@ cases.forEach(({ kind, group }) => {
       it('has the dimensions of horizontal bars under their own names', () => {
         const fixture = render(kind, { orientation: 'horizontal' });
         const [marks] = getMarksComponents(fixture, kind);
-        const { formatted, values } = getDefined(marks.interactionFor(2));
+        const { formatted, values } = getDefined(marks.markRecordFor(2));
         expect(values).toEqual({ x: 5, y: 'AK', color: 'apple' });
         expect(formatted).toEqual({ x: '5.0', y: 'AK', color: 'APPLE' });
       });
@@ -362,16 +370,16 @@ cases.forEach(({ kind, group }) => {
         const data = [{ ...rows[0], value: null }, rows[2]];
         const fixture = render(kind, { data });
         const [marks] = getMarksComponents(fixture, kind);
-        const { formatted, values } = getDefined(marks.interactionFor(0));
+        const { formatted, values } = getDefined(marks.markRecordFor(0));
         expect(values.y).toBeNull();
         expect(formatted.y).toBe('');
       });
 
-      it('is null for a row that is not drawn', () => {
+      it('is null for a row that has no bar', () => {
         const data = [...rows, { ...rows[0], fruit: 'cherry' }];
         const fixture = render(kind, { data });
         const [marks] = getMarksComponents(fixture, kind);
-        [-1, 4, 5].forEach((i) => expect(marks.interactionFor(i)).toBeNull());
+        [-1, 4, 5].forEach((i) => expect(marks.markRecordFor(i)).toBeNull());
       });
 
       it('is null at anything but a bar of the marks', () => {
@@ -379,13 +387,11 @@ cases.forEach(({ kind, group }) => {
         const [first, second] = getMarksComponents(fixture, kind);
         const point = { x: 0, y: 0 };
         const bar = getBar(fixture, 0);
-        expect(first.interactionAt(point, bar)?.index).toBe(0);
-        expect(second.interactionAt(point, bar)).toBeNull();
-        expect(first.interactionAt(point, null)).toBeNull();
-        expect(first.interactionAt(point, getSvg(fixture))).toBeNull();
-        expect(
-          first.interactionAt(point, first.elRef.nativeElement)
-        ).toBeNull();
+        expect(first.markRecordAt(point, bar)?.index).toBe(0);
+        expect(second.markRecordAt(point, bar)).toBeNull();
+        expect(first.markRecordAt(point, null)).toBeNull();
+        expect(first.markRecordAt(point, getSvg(fixture))).toBeNull();
+        expect(first.markRecordAt(point, first.elRef.nativeElement)).toBeNull();
       });
 
       it('is null while the bars are not those of the config', () => {
@@ -393,10 +399,10 @@ cases.forEach(({ kind, group }) => {
         const [marks] = getMarksComponents(fixture, kind);
         const bar = getBar(fixture, 0);
         marks.config = { ...marks.config };
-        expect(marks.interactionFor(0)).toBeNull();
-        expect(marks.interactionAt({ x: 0, y: 0 }, bar)).toBeNull();
+        expect(marks.markRecordFor(0)).toBeNull();
+        expect(marks.markRecordAt({ x: 0, y: 0 }, bar)).toBeNull();
         marks.drawMarks();
-        expect(marks.interactionFor(0)).not.toBeNull();
+        expect(marks.markRecordFor(0)).not.toBeNull();
       });
 
       it('finds the row after an action has selected the bars from their groups', () => {
@@ -408,7 +414,7 @@ cases.forEach(({ kind, group }) => {
           marks.barGroups.select('rect');
         }
         moveTo(fixture, getBar(fixture, 2));
-        expect(getInteractionService(fixture).hovered()?.index).toBe(2);
+        expect(getInteractionService(fixture).hoveredMark()?.index).toBe(2);
       });
     });
 
@@ -419,17 +425,17 @@ cases.forEach(({ kind, group }) => {
         const fixture = render(kind, { data });
         const service = getInteractionService(fixture);
         moveTo(fixture, getBar(fixture, 0));
-        expect(service.hovered()?.datum).toBe(data[0]);
+        expect(service.hoveredMark()?.datum).toBe(data[0]);
         if (kind === 'bars') {
-          // The second row is not drawn, so it must not be reported for the first.
+          // The second row has no bar, so it must not be reported for the first.
           expect(
-            getMarksComponents(fixture, kind)[0].interactionFor(1)
+            getMarksComponents(fixture, kind)[0].markRecordFor(1)
           ).toBeNull();
           return;
         }
         moveTo(fixture, getBar(fixture, 1));
-        expect(service.hovered()?.datum).toBe(data[1]);
-        expect(service.hovered()?.formatted).toEqual({
+        expect(service.hoveredMark()?.datum).toBe(data[1]);
+        expect(service.hoveredMark()?.formatted).toEqual({
           x: 'AL',
           y: '10.0',
           color: 'BANANA',
@@ -445,12 +451,14 @@ cases.forEach(({ kind, group }) => {
         });
         const last = kind === 'bars' ? 1 : 3;
         moveTo(fixture, getBar(fixture, last));
-        const hovered = getDefined(getInteractionService(fixture).hovered());
-        expect(hovered.index).toBe(last);
-        expect(hovered.values).toEqual(
+        const hoveredMark = getDefined(
+          getInteractionService(fixture).hoveredMark()
+        );
+        expect(hoveredMark.index).toBe(last);
+        expect(hoveredMark.values).toEqual(
           jasmine.objectContaining({ x: new Date(Date.UTC(2021, 0, 1)) })
         );
-        expect(hovered.group.map(({ index }) => index)).toEqual(
+        expect(hoveredMark.group.map(({ index }) => index)).toEqual(
           kind === 'bars' ? [1] : [2, 3]
         );
       });
@@ -459,10 +467,12 @@ cases.forEach(({ kind, group }) => {
       it('works with an ordinal accessor that uses the index of the row', () => {
         const fixture = render(kind, { ordinal: (_, i) => i });
         moveTo(fixture, getBar(fixture, 3));
-        const hovered = getDefined(getInteractionService(fixture).hovered());
-        expect(hovered.datum).toBe(rows[3]);
-        expect(hovered.values).toEqual({ x: 3, y: 15, color: 'banana' });
-        expect(hovered.formatted).toEqual({
+        const hoveredMark = getDefined(
+          getInteractionService(fixture).hoveredMark()
+        );
+        expect(hoveredMark.datum).toBe(rows[3]);
+        expect(hoveredMark.values).toEqual({ x: 3, y: 15, color: 'banana' });
+        expect(hoveredMark.formatted).toEqual({
           x: '3',
           y: '15.0',
           color: 'BANANA',
@@ -498,11 +508,11 @@ cases.forEach(({ kind, group }) => {
   });
 });
 
-describe('interactions of a stack with a missing row', () => {
+describe('mark records of a stack with a missing row', () => {
   const data = rows.slice(0, 3);
 
   // B-125
-  it('are not reported for the segment that stands in for it', () => {
+  it('are not provided for the segment that stands in for it', () => {
     const fixture = render('stacked', { data });
     const [marks] = getMarksComponents(fixture, 'stacked');
     const segments: Element[] = Array.from(
@@ -514,10 +524,10 @@ describe('interactions of a stack with a missing row', () => {
     expect(segments.length).toBe(4);
     expect(standIns.length).toBe(1);
     moveTo(fixture, standIns[0]);
-    expect(getInteractionService(fixture).hovered()).toBeNull();
-    expect(marks.interactionFor(2)?.group.map((datum) => datum.index)).toEqual([
-      2,
-    ]);
+    expect(getInteractionService(fixture).hoveredMark()).toBeNull();
+    expect(marks.markRecordFor(2)?.group.map((record) => record.index)).toEqual(
+      [2]
+    );
   });
 });
 
@@ -548,11 +558,11 @@ describe('interactions of a stack with a missing row', () => {
       );
       const service = getInteractionService(fixture);
       moveTo(fixture, getBar(fixture, 2, 'background'));
-      const hovered = service.hovered();
-      expect(hovered?.index).toBe(2);
-      expect(hovered?.element).toBe(getBar(fixture, 2));
+      const hoveredMark = service.hoveredMark();
+      expect(hoveredMark?.index).toBe(2);
+      expect(hoveredMark?.element).toBe(getBar(fixture, 2));
       moveTo(fixture, getBar(fixture, 2));
-      expect(service.hovered()).toBe(hovered);
+      expect(service.hoveredMark()).toBe(hoveredMark);
     });
 
     it('report nothing at a background that has no events', () => {
@@ -560,13 +570,13 @@ describe('interactions of a stack with a missing row', () => {
         builder.backgrounds((backgrounds) => backgrounds.events(false))
       );
       moveTo(fixture, getBar(fixture, 2, 'background'));
-      expect(getInteractionService(fixture).hovered()).toBeNull();
+      expect(getInteractionService(fixture).hoveredMark()).toBeNull();
     });
 
     it('report the bar at its label', () => {
       const fixture = renderWith((builder) => builder.labels(() => undefined));
       moveTo(fixture, getBar(fixture, 2, 'label'));
-      expect(getInteractionService(fixture).hovered()?.index).toBe(2);
+      expect(getInteractionService(fixture).hoveredMark()?.index).toBe(2);
     });
   });
 

@@ -41,7 +41,7 @@ export interface BarsConfig<
   readonly ordinal: ResolvedOrdinalChartPosition<TOrdinalValue>;
   readonly quantitative: ResolvedQuantitativeChartPosition;
   readonly color: ResolvedCategoricalVisualValue<string, string>;
-  /** The indices of the data that are drawn. */
+  /** The indices of the data that have a bar. */
   readonly valueIndices: readonly number[];
   readonly hasNegativeValues: boolean;
   /** Returns the key that joins the datum at an index to its elements when a chart redraws. */

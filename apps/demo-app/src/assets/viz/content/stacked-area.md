@@ -31,4 +31,4 @@ error if any of them is missing. The `color` dimension requires one because its 
 which area a datum belongs to.
 
 A datum that has no `x` value cannot be placed in the stack, so it is left out of the chart. A datum
-that has an `x` value but whose `y` value is `null` or `undefined` is drawn as 0.
+that has an `x` value but whose `y` value is `null` or `undefined` counts as 0.

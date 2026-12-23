@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { MarksInteraction } from '../../../interaction/marks-interaction';
+import { MarkRecord } from '../../../interaction/mark-record';
 import { HtmlTooltipAnchor, HtmlTooltipConfig } from './html-tooltip-config';
 import { TooltipPosition } from './position/tooltip-position';
 import { TooltipPositionBuilder } from './position/tooltip-position-builder';
@@ -20,16 +20,16 @@ const DEFAULT_POSITIONS: readonly TooltipPosition[] = [
  * Must be added to a providers array in or above the component that consumes it if it is
  *  injected via the inject function.
  *
- * `TInteraction` is the type that a function given to `anchor` receives, for example,
- *  `BarsInteraction<Datum, string>`. It is only needed if the function reads the datum or the
+ * `TMarkRecord` is the type that a function given to `anchor` receives, for example,
+ *  `BarRecord<Datum, string>`. It is only needed if the function reads the datum or the
  *  values.
  */
 @Injectable()
 export class VicHtmlTooltipConfigBuilder<
   // `inject` infers the constraint, and not the default, if no type is given.
-  TInteraction extends MarksInteraction = MarksInteraction,
+  TMarkRecord extends MarkRecord = MarkRecord,
 > {
-  private _anchor: HtmlTooltipAnchor<TInteraction> = 'mark';
+  private _anchor: HtmlTooltipAnchor<TMarkRecord> = 'mark';
   private _hasBackdrop = true;
   private _offset: { x?: number; y?: number } | null = null;
   private _panelClass: string | string[] | null = null;
@@ -40,12 +40,12 @@ export class VicHtmlTooltipConfigBuilder<
   /**
    * OPTIONAL. What the tooltip is attached to.
    *
-   * @param anchor - 'mark' for the `anchor` of the interaction, for example, the center of a bar.
+   * @param anchor - 'mark' for the `anchor` of the mark record, for example, the center of a bar.
    *  'pointer' to follow the pointer; a pinned tooltip stays where the click was. A function to
-   *  return a point for each interaction, in chart coordinates.
+   *  return a point for each mark record, in chart coordinates.
    * @default 'mark'
    */
-  anchor(anchor: HtmlTooltipAnchor<TInteraction>): this {
+  anchor(anchor: HtmlTooltipAnchor<TMarkRecord>): this {
     this._anchor = anchor;
     return this;
   }
@@ -85,7 +85,7 @@ export class VicHtmlTooltipConfigBuilder<
   }
 
   /**
-   * OPTIONAL. Whether a click on a datum keeps its tooltip open until the backdrop is clicked
+   * OPTIONAL. Whether a click on a mark pins it, which keeps its tooltip open until the backdrop is clicked
    *  or Escape is pressed.
    *
    * @default false
@@ -123,7 +123,7 @@ export class VicHtmlTooltipConfigBuilder<
   }
 
   /** Builds the configuration object. */
-  getConfig(): HtmlTooltipConfig<TInteraction> {
+  getConfig(): HtmlTooltipConfig<TMarkRecord> {
     return {
       anchor: this._anchor,
       hasBackdrop: this._hasBackdrop,

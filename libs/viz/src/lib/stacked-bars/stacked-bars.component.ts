@@ -10,7 +10,7 @@ import { Selection } from 'd3-selection';
 import { BarsComponent } from '../bars/bars.component';
 import { getBandwidth, requirePosition } from '../core/types/scale';
 import { DataValue } from '../core/types/values';
-import { ChartRect } from '../interaction/marks-interaction';
+import { ChartRect } from '../interaction/mark-record';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import { StackDatum } from './config/stack-datum';
 import { StackedBarsConfig } from './config/stacked-bars-config';
@@ -162,7 +162,9 @@ export class StackedBarsComponent<
     return requirePosition(this.quantitativeScale, value, 'Stacked Bars');
   }
 
-  /** Returns null if the bar has no custom fill options, so that it inherits its category's color. */
+  /**
+   * Returns null if the bar has no custom fill options, so that it inherits its category's color.
+   */
   getStackElementFill(datum: StackDatum<TOrdinalValue>): string | null {
     if (!this.config.spec.customFills || datum.i === undefined) {
       return null;

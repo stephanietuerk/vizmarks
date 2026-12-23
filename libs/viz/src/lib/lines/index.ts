@@ -12,9 +12,6 @@ export {
 } from './config/resolve-lines';
 export * from './config/stroke/lines-stroke';
 export * from './config/stroke/lines-stroke-builder';
-export type {
-  LinesInteraction,
-  LinesInteractionValues,
-} from './lines-interaction';
+export type { LinePointRecord, LinePointValues } from './line-point-record';
 export * from './lines.component';
 export * from './lines.module';

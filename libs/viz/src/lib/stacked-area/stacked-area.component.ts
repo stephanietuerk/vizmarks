@@ -15,9 +15,13 @@ import { DataValue } from '../core/types/values';
 import { scaleFitsPosition } from '../data-dimensions/chart-position';
 import { connectInteractiveMarks } from '../interaction/connect-interactive-marks';
 import { ExternalActionFor } from '../interaction/external-action';
-import { InteractionAction } from '../interaction/interaction-action';
+import { MarkAction } from '../interaction/mark-action';
 import { InteractiveMarks } from '../interaction/interactive-marks';
-import { ChartPoint } from '../interaction/marks-interaction';
+import { ChartPoint } from '../interaction/mark-record';
+import {
+  getGroup,
+  UngroupedMarkRecord,
+} from '../interaction/mark-record-parts';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import { XyMarksScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
@@ -29,10 +33,10 @@ import {
 import {
   getPointsAtSameX,
   getRowPoints,
-  getStackedAreaInteractionDatum,
-  StackedAreaInteraction,
+  getStackedAreaSliceDescription,
+  StackedAreaSliceRecord,
   StackedAreaRowPoint,
-} from './stacked-area-interaction';
+} from './stacked-area-slice-record';
 
 // Ideally we would be able to use generic T with the component, but Angular doesn't yet support this, so we use unknown instead
 // https://github.com/angular/angular/issues/46815, https://github.com/angular/angular/pull/47461
@@ -76,12 +80,12 @@ export class StackedAreaComponent<
     StackedAreaConfig<Datum, TCategoricalValue>,
     XyMarksScales<DataValue | null | undefined, DataValue | null | undefined>
   >
-  implements InteractiveMarks<StackedAreaInteraction<Datum, TCategoricalValue>>
+  implements InteractiveMarks<StackedAreaSliceRecord<Datum, TCategoricalValue>>
 {
-  /** What happens to the areas while a datum of one of them is hovered or pinned. */
+  /** What happens to the areas while a slice of one of them is hovered or pinned. */
   readonly actions = input<
-    readonly InteractionAction<
-      StackedAreaInteraction<Datum, TCategoricalValue>,
+    readonly MarkAction<
+      StackedAreaSliceRecord<Datum, TCategoricalValue>,
       NoInfer<this>
     >[]
   >([]);
@@ -94,8 +98,8 @@ export class StackedAreaComponent<
   readonly externalActions = input<
     readonly ExternalActionFor<TExternal, this>[]
   >([]);
-  private readonly interactions = connectInteractiveMarks<
-    StackedAreaInteraction<Datum, TCategoricalValue>,
+  private readonly connection = connectInteractiveMarks<
+    StackedAreaSliceRecord<Datum, TCategoricalValue>,
     this,
     TExternal
   >(this, {
@@ -104,22 +108,22 @@ export class StackedAreaComponent<
     externalActions: this.externalActions,
   });
   /**
-   * Emits the interaction of the hovered area at the x value that is closest to the pointer, or
-   *  null when no area is hovered. Emits again for the same datum if the areas are drawn while
-   *  it is hovered.
+   * Emits the record of the hovered slice, which is that of the area under the pointer at the
+   *  closest x value, or null when no slice is hovered. Emits again for the same slice if the areas
+   *  are drawn while it is hovered.
    */
-  readonly hoveredChange: OutputRef<StackedAreaInteraction<
+  readonly hoveredMarkChange: OutputRef<StackedAreaSliceRecord<
     Datum,
     TCategoricalValue
-  > | null> = outputFromObservable(this.interactions.hoveredChange$);
+  > | null> = outputFromObservable(this.connection.hoveredMarkChange$);
   /**
-   * Emits the interaction of the datum that is pinned, or null when no datum of these areas is.
-   *  Emits again for the same datum if the areas are drawn while it is pinned.
+   * Emits the record of the pinned slice, or null when no slice of these areas is pinned.
+   *  Emits again for the same slice if the areas are drawn while it is pinned.
    */
-  readonly pinnedChange: OutputRef<StackedAreaInteraction<
+  readonly pinnedMarkChange: OutputRef<StackedAreaSliceRecord<
     Datum,
     TCategoricalValue
-  > | null> = outputFromObservable(this.interactions.pinnedChange$);
+  > | null> = outputFromObservable(this.connection.pinnedMarkChange$);
   area: Area<StackedAreaPoint<TCategoricalValue>>;
   areas: StackedAreaSelection<TCategoricalValue>;
   /** The config and scales of the last draw, which the areas in the DOM were made from. */
@@ -167,7 +171,7 @@ export class StackedAreaComponent<
     this.setArea();
     this.drawAreas(transitionDuration);
     this.drawnFrom = { config: this.config, scales: this.scales };
-    this.interactions.marksDrawn();
+    this.connection.marksDrawn();
   }
 
   setArea(): void {
@@ -224,14 +228,14 @@ export class StackedAreaComponent<
   }
 
   /**
-   * Returns the interaction for the datum at the x value that is closest to the pointer, in the
-   *  area that has the pointer's y position at that x value. Returns null if there is none, or
+   * Returns the record of the slice at the x value that is closest to the pointer, in the area
+   *  that has the pointer's y position at that x value. Returns null if there is none, or
    *  if the pointer is not on an area and inside the axes.
    */
-  interactionAt(
+  markRecordAt(
     pointer: ChartPoint,
     target: Element | null
-  ): StackedAreaInteraction<Datum, TCategoricalValue> | null {
+  ): StackedAreaSliceRecord<Datum, TCategoricalValue> | null {
     if (
       !target ||
       !this.isDrawn() ||
@@ -247,38 +251,47 @@ export class StackedAreaComponent<
       ({ point }) => Math.abs(this.getX(point) - pointer.x)
     );
     if (!closest) return null;
-    const hovered = getPointsAtSameX(points, closest).find(({ point }) => {
+    const hoveredMark = getPointsAtSameX(points, closest).find(({ point }) => {
       const { bottom, top } = this.getSegment(point);
       return pointer.y >= top && pointer.y <= bottom;
     });
-    return hovered ? this.getInteraction(hovered, points) : null;
+    return hoveredMark ? this.getMarkRecord(hoveredMark, points) : null;
   }
 
-  interactionFor(
+  markRecordFor(
     index: number
-  ): StackedAreaInteraction<Datum, TCategoricalValue> | null {
+  ): StackedAreaSliceRecord<Datum, TCategoricalValue> | null {
     if (!this.isDrawn()) return null;
     const points = getRowPoints(this.config);
     const point = points.find((other) => other.index === index);
-    return point ? this.getInteraction(point, points) : null;
+    return point ? this.getMarkRecord(point, points) : null;
   }
 
-  private getInteraction(
+  private getMarkRecord(
     rowPoint: StackedAreaRowPoint<TCategoricalValue>,
     points: readonly StackedAreaRowPoint<TCategoricalValue>[]
-  ): StackedAreaInteraction<Datum, TCategoricalValue> {
-    const { index, point, seriesIndex } = rowPoint;
+  ): StackedAreaSliceRecord<Datum, TCategoricalValue> | null {
+    const elements = this.areas.nodes();
+    const group = getGroup<StackedAreaSliceRecord<Datum, TCategoricalValue>>(
+      getPointsAtSameX(points, rowPoint).map((other) =>
+        this.getUngroupedRecord(other, elements)
+      )
+    );
+    return group.find((record) => record.index === rowPoint.index) ?? null;
+  }
+
+  private getUngroupedRecord(
+    { index, point, seriesIndex }: StackedAreaRowPoint<TCategoricalValue>,
+    elements: readonly SVGPathElement[]
+  ): UngroupedMarkRecord<StackedAreaSliceRecord<Datum, TCategoricalValue>> {
     const { bottom, top } = this.getSegment(point);
     const anchor: ChartPoint = { x: this.getX(point), y: top };
     return {
-      ...getStackedAreaInteractionDatum(this.config, index),
+      ...getStackedAreaSliceDescription(this.config, index),
       anchor,
       bounds: { ...anchor, height: bottom - top, width: 0 },
       config: this.config,
-      element: this.areas.nodes()[seriesIndex],
-      group: getPointsAtSameX(points, rowPoint).map((other) =>
-        getStackedAreaInteractionDatum(this.config, other.index)
-      ),
+      element: elements[seriesIndex],
     };
   }
 
