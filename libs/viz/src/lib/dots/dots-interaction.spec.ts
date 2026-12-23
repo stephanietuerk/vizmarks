@@ -9,6 +9,7 @@ import { By } from '@angular/platform-browser';
 import { VicChartModule } from '../charts/chart.module';
 import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { NumberValue } from '../core/types/values';
+import { ExternalAction } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
 import { getDefined } from '../testing/get-defined';
 import {
@@ -68,6 +69,10 @@ class ListenedDotsComponent {
     .transitionDuration(0)
     .getConfig();
   readonly actions = signal<Action[]>([]);
+  readonly external = signal<string | null | undefined>(null);
+  readonly externalActions = signal<
+    ExternalAction<string, DotsComponent<Row>>[]
+  >([]);
   readonly dots = signal<DotsConfig<Row> | null>(null);
   readonly hovered: (Interaction | null)[] = [];
   readonly pinned: (Interaction | null)[] = [];
@@ -85,6 +90,8 @@ class ListenedDotsComponent {
             vic-primary-marks-dots
             [config]="config"
             [actions]="actions()"
+            [external]="external()"
+            [externalActions]="externalActions()"
           />
         }
       </ng-container>
@@ -317,6 +324,10 @@ describe('interactions of dots', () => {
     renderTwo: () => render(undefined, UnlistenedDotsComponent),
     setActions: (fixture, actions) =>
       fixture.componentInstance.actions.set(actions),
+    setExternal: (fixture, external, externalActions) => {
+      fixture.componentInstance.external.set(external);
+      fixture.componentInstance.externalActions.set(externalActions);
+    },
   });
 
   it('open a tooltip that is bound to the config of the dots', async () => {

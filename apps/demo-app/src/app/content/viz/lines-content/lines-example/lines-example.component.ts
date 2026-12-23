@@ -4,6 +4,7 @@ import {
   ElementRef,
   inject,
   OnInit,
+  signal,
   ViewChild,
   ViewEncapsulation,
   ChangeDetectionStrategy,
@@ -37,8 +38,8 @@ import {
 } from 'vizmarks';
 import { MetroUnemploymentDatum } from 'apps/demo-app/src/app/core/models/data';
 import { DataService } from 'apps/demo-app/src/app/core/services/data.service';
-import { BehaviorSubject, filter, map, Observable, Subject } from 'rxjs';
-import { HighlightLineForLabel } from './line-input-actions';
+import { BehaviorSubject, filter, map, Observable } from 'rxjs';
+import { HighlightLineForLabel } from './highlight-line-for-label';
 
 interface ViewModel {
   chartConfig: ChartConfig;
@@ -47,7 +48,7 @@ interface ViewModel {
   yAxisConfig: VicYQuantitativeAxisConfig<number>;
   labels: string[];
 }
-const includeFiles = ['line-input-actions.ts'];
+const includeFiles = ['highlight-line-for-label.ts'];
 
 @Component({
   selector: 'app-lines-example',
@@ -81,10 +82,8 @@ export class LinesExampleComponent implements OnInit {
     bottom: 36,
     left: 64,
   };
-  chartInputEvent: Subject<string | null> = new Subject<string | null>();
-  chartInputEvent$ = this.chartInputEvent.asObservable();
-  highlightLineForLabelAction =
-    new HighlightLineForLabel<MetroUnemploymentDatum>();
+  readonly hoveredLabel = signal<string | null>(null);
+  externalActions = [new HighlightLineForLabel<MetroUnemploymentDatum>()];
   actions = [new LinesDefaultStyles<MetroUnemploymentDatum>()];
   includeFiles = includeFiles;
   folderName = 'lines-example';
@@ -164,10 +163,6 @@ export class LinesExampleComponent implements OnInit {
       yAxisConfig,
       labels,
     };
-  }
-
-  highlightLine(label: string | null): void {
-    this.chartInputEvent.next(label);
   }
 
   async downloadImage(): Promise<void> {

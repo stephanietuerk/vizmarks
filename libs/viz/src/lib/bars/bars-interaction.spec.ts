@@ -13,6 +13,7 @@ import { VicGroupedBarsConfigBuilder } from '../grouped-bars/config/grouped-bars
 import { GroupedBarsConfig } from '../grouped-bars/config/grouped-bars-config';
 import { GroupedBarsComponent } from '../grouped-bars/grouped-bars.component';
 import { VicGroupedBarsModule } from '../grouped-bars/grouped-bars.module';
+import { ExternalAction } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
 import { VicStackedBarsConfigBuilder } from '../stacked-bars/config/stacked-bars-builder';
 import { StackedBarsConfig } from '../stacked-bars/config/stacked-bars-config';
@@ -101,6 +102,10 @@ class ListenedBarsComponent {
     .transitionDuration(0)
     .getConfig();
   readonly actions = signal<Action[]>([]);
+  readonly external = signal<string | null | undefined>(null);
+  readonly externalActions = signal<
+    ExternalAction<string, BarsComponent<Row, Ordinal>>[]
+  >([]);
   readonly bars = signal<BarsConfig<Row, Ordinal> | null>(null);
   readonly grouped = signal<GroupedBarsConfig<Row, Ordinal> | null>(null);
   readonly stacked = signal<StackedBarsConfig<Row, Ordinal> | null>(null);
@@ -120,6 +125,8 @@ class ListenedBarsComponent {
             vic-primary-marks-bars
             [config]="config"
             [actions]="actions()"
+            [external]="external()"
+            [externalActions]="externalActions()"
           />
         }
         @if (grouped(); as config) {
@@ -128,6 +135,8 @@ class ListenedBarsComponent {
             vic-primary-grouped-bars
             [config]="config"
             [actions]="actions()"
+            [external]="external()"
+            [externalActions]="externalActions()"
           />
         }
         @if (stacked(); as config) {
@@ -136,6 +145,8 @@ class ListenedBarsComponent {
             vic-primary-marks-stacked-bars
             [config]="config"
             [actions]="actions()"
+            [external]="external()"
+            [externalActions]="externalActions()"
           />
         }
       </ng-container>
@@ -477,6 +488,10 @@ cases.forEach(({ kind, group }) => {
       renderTwo: () => render(kind, {}, UnlistenedBarsComponent),
       setActions: (fixture, actions) =>
         fixture.componentInstance.actions.set(actions),
+      setExternal: (fixture, external, externalActions) => {
+        fixture.componentInstance.external.set(external);
+        fixture.componentInstance.externalActions.set(externalActions);
+      },
     });
   });
 });

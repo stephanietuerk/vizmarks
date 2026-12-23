@@ -19,6 +19,7 @@ import {
   scaleFitsPosition,
 } from '../data-dimensions/chart-position';
 import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
+import { ExternalActionFor } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
 import { InteractiveMark } from '../interaction/interactive-mark';
 import { ChartPoint } from '../interaction/mark-interaction';
@@ -82,7 +83,13 @@ export type StackedAreaSelection<CategoricalDomain extends DataValue> =
     '[style.mix-blend-mode]': 'config.spec.mixBlendMode',
   },
 })
-export class StackedAreaComponent<Datum, TCategoricalValue extends DataValue>
+export class StackedAreaComponent<
+  Datum,
+  TCategoricalValue extends DataValue,
+  // The type of `external`. `any` lets an action name the component without it.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  TExternal = any,
+>
   extends VicXyPrimaryMarks<
     Datum,
     StackedAreaConfig<Datum, TCategoricalValue>,
@@ -94,13 +101,27 @@ export class StackedAreaComponent<Datum, TCategoricalValue extends DataValue>
   readonly actions = input<
     readonly InteractionAction<
       StackedAreaInteraction<Datum, TCategoricalValue>,
-      this
+      NoInfer<this>
     >[]
+  >([]);
+  /**
+   * A piece of state from outside the chart that changes how the areas look, for example, which
+   *  legend entry is hovered. `externalActions` say what it does. Null or undefined does nothing.
+   */
+  readonly external = input<TExternal | null | undefined>();
+  /** What happens to the areas while `external` has a value. */
+  readonly externalActions = input<
+    readonly ExternalActionFor<TExternal, this>[]
   >([]);
   private readonly interactions = connectInteractiveMark<
     StackedAreaInteraction<Datum, TCategoricalValue>,
-    this
-  >(this, this.actions);
+    this,
+    TExternal
+  >(this, {
+    actions: this.actions,
+    external: this.external,
+    externalActions: this.externalActions,
+  });
   /**
    * Emits the interaction of the hovered area at the x value that is closest to the pointer, or
    *  null when no area is hovered. Emits again for the same datum if the areas are drawn while

@@ -27,6 +27,9 @@ import { GroupedBarsConfig } from './config/grouped-bars-config';
 export class GroupedBarsComponent<
   Datum,
   TOrdinalValue extends DataValue,
-> extends BarsComponent<Datum, TOrdinalValue> {
+  // The type of `external`. `any` lets an action name the component without it.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  TExternal = any,
+> extends BarsComponent<Datum, TOrdinalValue, TExternal> {
   @Input('config') override config: GroupedBarsConfig<Datum, TOrdinalValue>;
 }

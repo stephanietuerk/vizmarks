@@ -11,6 +11,7 @@ import { Feature, FeatureCollection, Polygon } from 'geojson';
 import { VicChartModule } from '../charts/chart.module';
 import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { NumberValue } from '../core/types/values';
+import { ExternalAction } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
 import { ChartPoint } from '../interaction/mark-interaction';
 import {
@@ -149,6 +150,8 @@ class ListenedGeographiesComponent {
     .transitionDuration(0)
     .getConfig();
   readonly actions = signal<Action[]>([]);
+  readonly external = signal<string | null | undefined>(null);
+  readonly externalActions = signal<ExternalAction<string, Mark>[]>([]);
   readonly geographies = signal<Config | null>(null);
   readonly hovered: (Interaction | null)[] = [];
   readonly pinned: (Interaction | null)[] = [];
@@ -167,6 +170,8 @@ class ListenedGeographiesComponent {
             vic-primary-marks-geographies
             [config]="config"
             [actions]="actions()"
+            [external]="external()"
+            [externalActions]="externalActions()"
           />
         }
       </ng-container>
@@ -459,6 +464,10 @@ describe('interactions of geographies', () => {
     renderTwo: () => render(undefined, UnlistenedGeographiesComponent),
     setActions: (fixture, actions) =>
       fixture.componentInstance.actions.set(actions),
+    setExternal: (fixture, external, externalActions) => {
+      fixture.componentInstance.external.set(external);
+      fixture.componentInstance.externalActions.set(externalActions);
+    },
   });
 
   describe('with a tooltip', () => {

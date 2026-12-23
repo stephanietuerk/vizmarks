@@ -20,6 +20,7 @@ import {
 } from '../data-dimensions/chart-position';
 import { getVisualValue } from '../data-dimensions/visual-value';
 import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
+import { ExternalActionFor } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
 import { InteractiveMark } from '../interaction/interactive-mark';
 import { ChartPoint } from '../interaction/mark-interaction';
@@ -95,18 +96,37 @@ interface DotsScales<Datum> extends XyMarkScales<
     '[class]': 'config.spec.marksClass',
   },
 })
-export class DotsComponent<Datum>
+export class DotsComponent<
+  Datum,
+  // The type of `external`. `any` lets an action name the component without it.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  TExternal = any,
+>
   extends VicXyPrimaryMarks<Datum, DotsConfig<Datum>, DotsScales<Datum>>
   implements InteractiveMark<DotsInteraction<Datum>>
 {
   /** What happens to the dots while one of them is hovered or pinned. */
   readonly actions = input<
-    readonly InteractionAction<DotsInteraction<Datum>, this>[]
+    readonly InteractionAction<DotsInteraction<Datum>, NoInfer<this>>[]
+  >([]);
+  /**
+   * A piece of state from outside the chart that changes how the dots look, for example, which
+   *  legend entry is hovered. `externalActions` say what it does. Null or undefined does nothing.
+   */
+  readonly external = input<TExternal | null | undefined>();
+  /** What happens to the dots while `external` has a value. */
+  readonly externalActions = input<
+    readonly ExternalActionFor<TExternal, this>[]
   >([]);
   private readonly interactions = connectInteractiveMark<
     DotsInteraction<Datum>,
-    this
-  >(this, this.actions);
+    this,
+    TExternal
+  >(this, {
+    actions: this.actions,
+    external: this.external,
+    externalActions: this.externalActions,
+  });
   /**
    * Emits the interaction of the dot that the pointer is on, or null when it is on none of
    *  these dots. Emits again for the same dot if the dots are drawn while it is hovered.

@@ -10,6 +10,7 @@ import { By } from '@angular/platform-browser';
 import { VicChartModule } from '../charts/chart.module';
 import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { NumberValue } from '../core/types/values';
+import { ExternalAction } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
 import { ChartPoint } from '../interaction/mark-interaction';
 import {
@@ -77,6 +78,10 @@ class ListenedLinesComponent {
     .transitionDuration(0)
     .getConfig();
   readonly actions = signal<Action[]>([]);
+  readonly external = signal<string | null | undefined>(null);
+  readonly externalActions = signal<
+    ExternalAction<string, LinesComponent<Row>>[]
+  >([]);
   readonly lines = signal<LinesConfig<Row> | null>(null);
   readonly hovered: (Interaction | null)[] = [];
   readonly pinned: (Interaction | null)[] = [];
@@ -96,6 +101,8 @@ class ListenedLinesComponent {
             vic-primary-marks-lines
             [config]="config"
             [actions]="actions()"
+            [external]="external()"
+            [externalActions]="externalActions()"
           />
         }
       </ng-container>
@@ -436,6 +443,10 @@ describe('interactions of lines', () => {
     renderTwo: () => render(undefined, UnlistenedLinesComponent),
     setActions: (fixture, actions) =>
       fixture.componentInstance.actions.set(actions),
+    setExternal: (fixture, external, externalActions) => {
+      fixture.componentInstance.external.set(external);
+      fixture.componentInstance.externalActions.set(externalActions);
+    },
   });
 
   it('open a tooltip that is bound to the config of the lines', async () => {
@@ -574,5 +585,109 @@ describe('the default styles of lines', () => {
       ['blue', GRAY],
       ['red', ''],
     ]);
+  });
+});
+
+describe('the external actions of lines', () => {
+  const GRAY = 'rgb(221, 221, 221)';
+
+  /** Grays every line but the one for a state. */
+  class HighlightState implements ExternalAction<string, LinesComponent<Row>> {
+    apply(state: string, lines: LinesComponent<Row>): void {
+      lines.lineGroups
+        .filter(([category]) => category !== state)
+        .selectAll('path')
+        .style('stroke', '#ddd');
+    }
+
+    remove(lines: LinesComponent<Row>): void {
+      lines.lineGroups.selectAll('path').style('stroke', null);
+    }
+  }
+
+  function renderHighlighted(
+    external: string | null | undefined
+  ): ComponentFixture<ListenedLinesComponent> {
+    const fixture = TestBed.createComponent(UnlistenedLinesComponent);
+    const host = fixture.componentInstance;
+    host.actions.set([new LinesDefaultStyles<Row>()]);
+    host.external.set(external);
+    host.externalActions.set([new HighlightState()]);
+    fixture.detectChanges();
+    host.lines.set(getMarkersBuilder().getConfig());
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  /** Returns the stroke that is set on each line of the second mark, for AL and then AK. */
+  function getStrokes(fixture: ComponentFixture<unknown>): string[] {
+    const [, mark] = fixture.debugElement.queryAll(
+      By.directive(LinesComponent)
+    );
+    const strokes = new Map<string, string>();
+    (mark.componentInstance as LinesComponent<Row>).lineGroups.each(function ([
+      category,
+    ]) {
+      strokes.set(
+        category,
+        getDefined(this.querySelector('path')).style.stroke
+      );
+    });
+    return ['AL', 'AK'].map((state) => getDefined(strokes.get(state)));
+  }
+
+  function setExternal(
+    fixture: ComponentFixture<ListenedLinesComponent>,
+    external: string | null | undefined
+  ): void {
+    fixture.componentInstance.external.set(external);
+    fixture.detectChanges();
+  }
+
+  it('style the lines from the first draw on, and after another draw', () => {
+    const fixture = renderHighlighted('AK');
+    expect(getStrokes(fixture)).toEqual([GRAY, '']);
+    fixture.componentInstance.lines.set(getMarkersBuilder().getConfig());
+    fixture.detectChanges();
+    expect(getStrokes(fixture)).toEqual([GRAY, '']);
+  });
+
+  it('style nothing while the value is null or undefined', () => {
+    [null, undefined].forEach((empty) => {
+      const fixture = renderHighlighted(empty);
+      expect(getStrokes(fixture)).toEqual(['', '']);
+      setExternal(fixture, 'AL');
+      expect(getStrokes(fixture)).toEqual(['', GRAY]);
+      setExternal(fixture, empty);
+      expect(getStrokes(fixture)).toEqual(['', '']);
+    });
+  });
+
+  it('are applied for an empty string, which is a value', () => {
+    expect(getStrokes(renderHighlighted(''))).toEqual([GRAY, GRAY]);
+  });
+
+  it('give way to the actions during a hover, and come back after it', () => {
+    const fixture = renderHighlighted('AK');
+    // The row of AL at an x value of 4, which the second mark draws at 7.
+    moveTo(fixture, 4, 7);
+    expect(getStrokes(fixture)).toEqual(['', GRAY]);
+    setExternal(fixture, 'AL');
+    expect(getStrokes(fixture)).toEqual(['', GRAY]);
+    setExternal(fixture, 'AK');
+    moveTo(fixture, 9, 9);
+    expect(getStrokes(fixture)).toEqual([GRAY, '']);
+    setExternal(fixture, null);
+    expect(getStrokes(fixture)).toEqual(['', '']);
+  });
+
+  it('do not style another mark in the chart', () => {
+    const fixture = renderHighlighted('AK');
+    expect(
+      getMark(fixture)
+        .lineGroups.selectAll<SVGPathElement, unknown>('path')
+        .nodes()
+        .map((path) => path.style.stroke)
+    ).toEqual(['', '']);
   });
 });
