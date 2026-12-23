@@ -1,9 +1,7 @@
 import { safeAssign } from 'vizmarks-app-kit';
-import { QuantitativeRulesLabelsOptions } from './quantitative-rules-labels-options';
+import { RulesLabelsOptions } from './rules-labels-options';
 
-export class QuantitativeRulesLabels<
-  Datum,
-> implements QuantitativeRulesLabelsOptions<Datum> {
+export class RulesLabels<Datum> implements RulesLabelsOptions<Datum> {
   color: (d: Datum) => string;
   display: (d: Datum) => boolean;
   dominantBaseline:
@@ -20,7 +18,7 @@ export class QuantitativeRulesLabels<
   position: (start: number, end: number, d: Datum) => number;
   textAnchor: 'start' | 'middle' | 'end';
 
-  constructor(options: QuantitativeRulesLabelsOptions<Datum>) {
+  constructor(options: RulesLabelsOptions<Datum>) {
     safeAssign(this, options);
   }
 }

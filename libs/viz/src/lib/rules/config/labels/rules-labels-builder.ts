@@ -1,5 +1,5 @@
 import { safeAssign } from 'vizmarks-app-kit';
-import { QuantitativeRulesLabels } from './quantitative-rules-labels';
+import { RulesLabels } from './rules-labels';
 
 const DEFAULT = {
   _display: () => true,
@@ -119,8 +119,8 @@ export class RulesLabelsBuilder<Datum> {
     return this;
   }
 
-  _build(): QuantitativeRulesLabels<Datum> {
-    return new QuantitativeRulesLabels<Datum>({
+  _build(): RulesLabels<Datum> {
+    return new RulesLabels<Datum>({
       color: this._color,
       display: this._display,
       dominantBaseline: this._dominantBaseline,
@@ -156,7 +156,7 @@ export class RulesLabelsBuilder<Datum> {
       this._textAnchor = orientation === 'horizontal' ? 'end' : 'middle';
     }
     if (!this.value) {
-      throw new Error('QuantitativeRulesLabels: value is required');
+      throw new Error('RulesLabels: value is required');
     }
   }
 }

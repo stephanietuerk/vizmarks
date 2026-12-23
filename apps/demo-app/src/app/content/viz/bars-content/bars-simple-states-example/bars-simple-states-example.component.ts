@@ -10,10 +10,13 @@ import {
   BarsConfig,
   ChartConfig,
   ElementSpacing,
+  RulesConfig,
   VicBarsConfigBuilder,
   VicBarsModule,
   VicChartConfigBuilder,
   VicChartModule,
+  VicRulesConfigBuilder,
+  VicRulesModule,
   VicXOrdinalAxisConfig,
   VicXOrdinalAxisConfigBuilder,
   VicXQuantitativeAxisConfig,
@@ -49,6 +52,7 @@ interface ViewModel {
   chartConfig: ChartConfig;
   dataConfig: BarsConfig<LocationCategoryDatum, string>;
   axes: BarsAxes;
+  rulesConfig: RulesConfig<string> | null;
 }
 
 @Component({
@@ -59,6 +63,7 @@ interface ViewModel {
     VicBarsModule,
     VicXyBackgroundModule,
     VicXyAxisModule,
+    VicRulesModule,
   ],
   templateUrl: './bars-simple-states-example.component.html',
   styleUrl: './bars-simple-states-example.component.scss',
@@ -86,6 +91,8 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
   @Input() useBackgrounds = false;
   @Input() usePosNegData = false;
   @Input() useLongLabelsAndWrap = false;
+  /** A state at which to draw a rule across the bars, on the ordinal axis. */
+  @Input() ordinalRule: string | null = null;
   vm: ViewModel;
   private chart = inject(VicChartConfigBuilder);
   private bars = inject(VicBarsConfigBuilder<LocationCategoryDatum, string>);
@@ -204,10 +211,22 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
       .color((color) => color.range(['royalblue']))
       .getConfig();
 
+    // example: a rule on the ordinal scale, across the band of one state
+    const rulesConfig =
+      this.ordinalRule === null
+        ? null
+        : new VicRulesConfigBuilder<string>()
+            .orientation(this.orientation)
+            .data([this.ordinalRule])
+            .color('crimson')
+            .stroke((stroke) => stroke.dasharray('4 2'))
+            .getConfig();
+
     this.vm = {
       chartConfig,
       dataConfig,
       axes,
+      rulesConfig,
     };
   }
 

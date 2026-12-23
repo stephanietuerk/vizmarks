@@ -3,15 +3,15 @@ import {
   BarsConfig,
   ChartConfig,
   LinesConfig,
-  QuantitativeRulesConfig,
+  RulesConfig,
   VicBarsConfigBuilder,
   VicBarsModule,
   VicChartConfigBuilder,
   VicChartModule,
   VicLinesConfigBuilder,
   VicLinesModule,
-  VicQuantitativeRulesConfigBuilder,
-  VicQuantitativeRulesModule,
+  VicRulesConfigBuilder,
+  VicRulesModule,
   VicXDateAxisConfig,
   VicXDateAxisConfigBuilder,
   VicXOrdinalAxisConfig,
@@ -51,15 +51,15 @@ const barsVerticalMargin = { top: 20, right: 20, bottom: 4, left: 40 };
 const barsChartHeight = 400;
 const barsChartWidth = 600;
 
-const groupSelector = '.vic-quantitative-rules-group';
-const ruleSelector = '.vic-quantitative-rules-rule';
-const labelSelector = '.vic-quantitative-rules-label';
+const groupSelector = '.vic-rules-group';
+const ruleSelector = '.vic-rules-rule';
+const labelSelector = '.vic-rules-label';
 
 // ***********************************************************
 // Horizontal bar chart component set up
 // ***********************************************************
 @Component({
-  selector: 'app-test-quantitative-rules-horizontal-bar',
+  selector: 'app-test-rules-horizontal-bar',
   template: `
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
@@ -73,21 +73,16 @@ const labelSelector = '.vic-quantitative-rules-label';
           [config]="barsConfig"
           (vicBarsHoverMoveOutput)="updateTooltipForNewOutput($event)"
         ></svg:g>
-        <svg:g vic-quantitative-rules [config]="rulesConfig"></svg:g>
+        <svg:g vic-rules [config]="rulesConfig"></svg:g>
       </ng-container>
     </vic-xy-chart>
   `,
   styles: [],
-  imports: [
-    VicChartModule,
-    VicBarsModule,
-    VicXyAxisModule,
-    VicQuantitativeRulesModule,
-  ],
+  imports: [VicChartModule, VicBarsModule, VicXyAxisModule, VicRulesModule],
 })
-class TestQuantitativeRulesHorizontalBarsComponent {
+class TestRulesHorizontalBarsComponent {
   @Input() barsConfig: BarsConfig<CountryFactsDatum, string>;
-  @Input() rulesConfig: QuantitativeRulesConfig<number>;
+  @Input() rulesConfig: RulesConfig<number>;
   @Input() yOrdinalAxisConfig: VicYOrdinalAxisConfig<string>;
   @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<number>;
   chartConfig: ChartConfig = new VicChartConfigBuilder()
@@ -99,7 +94,7 @@ class TestQuantitativeRulesHorizontalBarsComponent {
 }
 
 const mountHorizontalBarsComponent = (
-  rulesConfig: QuantitativeRulesConfig<number>
+  rulesConfig: RulesConfig<number>
 ): void => {
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format(',.0f'))
@@ -117,7 +112,7 @@ const mountHorizontalBarsComponent = (
     .labels((labels) => labels.display(true))
     .getConfig();
 
-  cy.mount(TestQuantitativeRulesHorizontalBarsComponent, {
+  cy.mount(TestRulesHorizontalBarsComponent, {
     componentProperties: {
       barsConfig: barsConfig,
       rulesConfig: rulesConfig,
@@ -132,7 +127,7 @@ const mountHorizontalBarsComponent = (
 // Vertical bar chart component set up
 // ***********************************************************
 @Component({
-  selector: 'app-test-quantitative-rules-vertical-bar',
+  selector: 'app-test-rules-vertical-bar',
   template: `
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
@@ -147,21 +142,16 @@ const mountHorizontalBarsComponent = (
           [vicBarsHoverMoveActions]="hoverAndMoveActions"
           (vicBarsHoverMoveOutput)="updateTooltipForNewOutput($event)"
         ></svg:g>
-        <svg:g vic-quantitative-rules [config]="rulesConfig"></svg:g>
+        <svg:g vic-rules [config]="rulesConfig"></svg:g>
       </ng-container>
     </vic-xy-chart>
   `,
   styles: [],
-  imports: [
-    VicChartModule,
-    VicBarsModule,
-    VicXyAxisModule,
-    VicQuantitativeRulesModule,
-  ],
+  imports: [VicChartModule, VicBarsModule, VicXyAxisModule, VicRulesModule],
 })
 class TestVerticalBarsComponent {
   @Input() barsConfig: BarsConfig<CountryFactsDatum, string>;
-  @Input() rulesConfig: QuantitativeRulesConfig<number>;
+  @Input() rulesConfig: RulesConfig<number>;
   @Input() xOrdinalAxisConfig: VicXOrdinalAxisConfig<string>;
   @Input() yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>;
   @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<number>;
@@ -173,9 +163,7 @@ class TestVerticalBarsComponent {
     .getConfig();
 }
 
-const mountVerticalBarsComponent = (
-  rulesConfig: QuantitativeRulesConfig<number>
-): void => {
+const mountVerticalBarsComponent = (rulesConfig: RulesConfig<number>): void => {
   const xAxisConfig = new VicXOrdinalAxisConfigBuilder().getConfig();
   const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
@@ -232,21 +220,16 @@ const linesQuantitativeData = ContinentPopulationNumYearData;
           [vicLinesHoverMoveActions]="hoverActions"
           (vicLinesHoverMoveOutput)="updateTooltipForNewOutput($event)"
         ></svg:g>
-        <svg:g vic-quantitative-rules [config]="rulesConfig"></svg:g>
+        <svg:g vic-rules [config]="rulesConfig"></svg:g>
       </ng-container>
     </vic-xy-chart>
   `,
   styles: [],
-  imports: [
-    VicChartModule,
-    VicLinesModule,
-    VicXyAxisModule,
-    VicQuantitativeRulesModule,
-  ],
+  imports: [VicChartModule, VicLinesModule, VicXyAxisModule, VicRulesModule],
 })
 class TestLinesComponent<Datum, RuleDatum extends number | Date> {
   @Input() linesConfig: LinesConfig<Datum>;
-  @Input() rulesConfig: QuantitativeRulesConfig<RuleDatum>;
+  @Input() rulesConfig: RulesConfig<RuleDatum>;
   @Input() yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>;
   @Input() xAxisConfig: VicXDateAxisConfig | VicXQuantitativeAxisConfig;
   chartConfig: ChartConfig = new VicChartConfigBuilder()
@@ -258,7 +241,7 @@ class TestLinesComponent<Datum, RuleDatum extends number | Date> {
 }
 
 function mountDateLinesComponent<RuleDatum extends number | Date>(
-  rulesConfig: QuantitativeRulesConfig<RuleDatum>
+  rulesConfig: RulesConfig<RuleDatum>
 ): void {
   const xAxisConfig = new VicXDateAxisConfigBuilder()
     .ticks((ticks) => ticks.format('%Y'))
@@ -286,7 +269,7 @@ function mountDateLinesComponent<RuleDatum extends number | Date>(
 }
 
 function mountQuantitativeLinesComponent(
-  rulesConfig: QuantitativeRulesConfig<number>
+  rulesConfig: RulesConfig<number>
 ): void {
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
@@ -319,14 +302,14 @@ function mountQuantitativeLinesComponent(
 // Creating the correct rules - horizontal bars, vertical rule + labels
 // ***********************************************************
 describe('it creates the correct rules and labels - vertical rules on horizontal bars', () => {
-  let rulesConfig: QuantitativeRulesConfig<number>;
+  let rulesConfig: RulesConfig<number>;
   beforeEach(() => {
     rulesConfig = undefined;
   });
   it('draws one rule per item in the data array with the specified color string', () => {
     const ruleData = [200000, 500000];
     const ruleColor = 'magenta';
-    rulesConfig = new VicQuantitativeRulesConfigBuilder<number>()
+    rulesConfig = new VicRulesConfigBuilder<number>()
       .orientation('vertical')
       .data(ruleData)
       .color(ruleColor)
@@ -341,7 +324,7 @@ describe('it creates the correct rules and labels - vertical rules on horizontal
   it('draws one rule per item in the data array using the color function', () => {
     const ruleData = [200000, 500000];
     const getColor = (d: number) => (d < 300000 ? 'chartreuse' : 'magenta');
-    rulesConfig = new VicQuantitativeRulesConfigBuilder<number>()
+    rulesConfig = new VicRulesConfigBuilder<number>()
       .orientation('vertical')
       .data(ruleData)
       .color(getColor)
@@ -358,7 +341,7 @@ describe('it creates the correct rules and labels - vertical rules on horizontal
   it('draws the user-specified labels - no label color specified, no value specified', () => {
     const ruleData = [200000, 500000];
     const getColor = (d: number) => (d < 300000 ? 'chartreuse' : 'magenta');
-    rulesConfig = new VicQuantitativeRulesConfigBuilder<number>()
+    rulesConfig = new VicRulesConfigBuilder<number>()
       .orientation('vertical')
       .data(ruleData)
       .color(getColor)
@@ -384,7 +367,7 @@ describe('it creates the correct rules and labels - vertical rules on horizontal
   it('draws the user-specified labels - specified label color and value', () => {
     const ruleData = [200000, 500000];
     const getColor = (d: number) => (d < 300000 ? 'chartreuse' : 'magenta');
-    rulesConfig = new VicQuantitativeRulesConfigBuilder<number>()
+    rulesConfig = new VicRulesConfigBuilder<number>()
       .orientation('vertical')
       .data(ruleData)
       .color(getColor)
@@ -413,14 +396,14 @@ describe('it creates the correct rules and labels - vertical rules on horizontal
 // Creating the correct rules - vertical bars, horizontal rule + labels
 // ***********************************************************
 describe('it creates the correct rules and labels - horizontal rules on vertical bars', () => {
-  let rulesConfig: QuantitativeRulesConfig<number>;
+  let rulesConfig: RulesConfig<number>;
   beforeEach(() => {
     rulesConfig = undefined;
   });
   it('draws one rule per item in the data array with the specified color string', () => {
     const ruleData = [200000, 500000];
     const getColor = (d: number) => (d < 300000 ? 'chartreuse' : 'magenta');
-    rulesConfig = new VicQuantitativeRulesConfigBuilder<number>()
+    rulesConfig = new VicRulesConfigBuilder<number>()
       .orientation('horizontal')
       .data(ruleData)
       .color(getColor)
@@ -433,15 +416,15 @@ describe('it creates the correct rules and labels - horizontal rules on vertical
     mountVerticalBarsComponent(rulesConfig);
     cy.get(groupSelector).each(($group, index) => {
       if (index === 0) {
-        expect(
-          $group.find('.vic-quantitative-rules-rule').attr('stroke')
-        ).to.equal('chartreuse');
+        expect($group.find('.vic-rules-rule').attr('stroke')).to.equal(
+          'chartreuse'
+        );
         expect($group.find(labelSelector).attr('fill')).to.equal('green');
         expect($group.find(labelSelector).text()).to.equal('pretty big');
       } else {
-        expect(
-          $group.find('.vic-quantitative-rules-rule').attr('stroke')
-        ).to.equal('magenta');
+        expect($group.find('.vic-rules-rule').attr('stroke')).to.equal(
+          'magenta'
+        );
         expect($group.find(labelSelector).attr('fill')).to.equal('hotpink');
         expect($group.find(labelSelector).text()).to.equal('really big');
       }
@@ -456,7 +439,7 @@ describe('it creates the correct rules and labels on a date line chart', () => {
   it('draws a horizontal line on the chart with the correct color and label value', () => {
     const ruleData = [1000000000];
     const ruleColor = 'magenta';
-    const rulesConfig = new VicQuantitativeRulesConfigBuilder<number>()
+    const rulesConfig = new VicRulesConfigBuilder<number>()
       .orientation('horizontal')
       .data(ruleData)
       .color(ruleColor)
@@ -475,7 +458,7 @@ describe('it creates the correct rules and labels on a date line chart', () => {
   it('draws a vertical line on the chart with the correct color and label value', () => {
     const ruleData = [new Date('2042-01-01')];
     const ruleColor = 'magenta';
-    const rulesConfig = new VicQuantitativeRulesConfigBuilder<Date>()
+    const rulesConfig = new VicRulesConfigBuilder<Date>()
       .orientation('vertical')
       .data(ruleData)
       .color(ruleColor)
@@ -500,7 +483,7 @@ describe('it creates the correct rules and labels on a number line chart', () =>
   it('draws a horizontal line on the chart with the correct color and label value', () => {
     const ruleData = [1000000000];
     const ruleColor = 'magenta';
-    const rulesConfig = new VicQuantitativeRulesConfigBuilder<number>()
+    const rulesConfig = new VicRulesConfigBuilder<number>()
       .orientation('horizontal')
       .data(ruleData)
       .color(ruleColor)
@@ -519,7 +502,7 @@ describe('it creates the correct rules and labels on a number line chart', () =>
   it('draws a vertical line on the chart with the correct color and label value', () => {
     const ruleData = [2042];
     const ruleColor = 'magenta';
-    const rulesConfig = new VicQuantitativeRulesConfigBuilder<number>()
+    const rulesConfig = new VicRulesConfigBuilder<number>()
       .orientation('vertical')
       .data(ruleData)
       .color(ruleColor)

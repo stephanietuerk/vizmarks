@@ -1,26 +1,32 @@
 import { Injectable } from '@angular/core';
 import { safeAssign } from 'vizmarks-app-kit';
 import { VicAuxMarksBuilder } from '../../marks/aux-marks/config/aux-marks-builder';
+import { DataValue } from '../../core/types/values';
 import { StrokeBuilder } from '../../stroke/stroke-builder';
-import { RulesLabelsBuilder } from './labels/quantitative-rules-labels-builder';
-import { QuantitativeRulesConfig } from './quantitative-rules-config';
+import { RulesLabelsBuilder } from './labels/rules-labels-builder';
+import { RulesConfig } from './rules-config';
 import {
   HORIZONTAL_RULE_DIMENSIONS,
-  QuantitativeRulesDimensions,
+  RulesDimensions,
   VERTICAL_RULE_DIMENSIONS,
-} from './quantitative-rules-dimensions';
+} from './rules-dimensions';
+import { RulesBandPosition } from './rules-options';
+
+const DEFAULT_BAND_POSITION: RulesBandPosition = 'center';
 
 const DEFAULT = {
+  _bandPosition: DEFAULT_BAND_POSITION,
   _color: () => '#cccccc',
 };
 
 @Injectable()
-export class VicQuantitativeRulesConfigBuilder<
-  Datum extends number | Date,
+export class VicRulesConfigBuilder<
+  Datum extends DataValue,
 > extends VicAuxMarksBuilder<Datum> {
+  protected _bandPosition: RulesBandPosition;
   protected _color: (d: Datum) => string;
   protected _data: Datum[];
-  protected dimensions: QuantitativeRulesDimensions;
+  protected dimensions: RulesDimensions;
   protected _orientation: 'horizontal' | 'vertical';
   private labelsBuilder: RulesLabelsBuilder<Datum>;
   private strokeBuilder: StrokeBuilder;
@@ -28,6 +34,20 @@ export class VicQuantitativeRulesConfigBuilder<
   constructor() {
     super();
     safeAssign(this, DEFAULT);
+  }
+
+  /**
+   * OPTIONAL. Determines where a rule on a band scale is drawn within the band of its value.
+   *
+   * @param bandPosition - `'start'`, `'center'` or `'end'` of the band, or `null` to unset the band position.
+   *
+   * If not called, or called with `null`, the default value is `'center'`.
+   *
+   * Rules on a point scale, and on quantitative and date scales, are not affected, because their values have no band.
+   */
+  bandPosition(bandPosition: RulesBandPosition | null): this {
+    this._bandPosition = bandPosition ?? DEFAULT_BAND_POSITION;
+    return this;
   }
 
   /**
@@ -45,11 +65,11 @@ export class VicQuantitativeRulesConfigBuilder<
   }
 
   /**
-   * REQUIRED. Sets the data that will be used to render the quantitative rules.
+   * REQUIRED. Sets the data that will be used to render the rules.
    *
    * This component is not a Primary Marks component, so this data will not affect chart-level scales.
    *
-   * @param data The data to be used to render the quantitative rules. Should be an array of numbers or dates.
+   * @param data The values at which to draw rules: numbers or dates on a quantitative or date scale, or values in the domain of an ordinal scale. A rule whose value is not in the domain of an ordinal scale is not drawn.
    */
   data(data: Datum[]): this {
     this._data = data;
@@ -106,10 +126,11 @@ export class VicQuantitativeRulesConfigBuilder<
   /**
    * REQUIRED. Builds the configuration object for the RuleComponent.
    */
-  getConfig(): QuantitativeRulesConfig<Datum> {
+  getConfig(): RulesConfig<Datum> {
     this.validateBuilder();
-    return new QuantitativeRulesConfig({
-      marksClass: 'vic-quantitative-rules',
+    return new RulesConfig({
+      marksClass: 'vic-rules',
+      bandPosition: this._bandPosition,
       color: this._color,
       data: this._data,
       datumClass: this._class,
@@ -122,7 +143,7 @@ export class VicQuantitativeRulesConfigBuilder<
 
   protected validateBuilder(): void {
     if (this.data === undefined) {
-      throw new Error('Data is required for the Quantitative Rules component.');
+      throw new Error('Data is required for the Rules component.');
     }
     if (this.strokeBuilder === undefined) {
       this.initStrokeBuilder();
