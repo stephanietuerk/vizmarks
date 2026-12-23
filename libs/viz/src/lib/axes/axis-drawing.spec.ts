@@ -552,7 +552,7 @@ describe('drawing axes', () => {
       ]);
     });
 
-    it('rotates the tick labels', async () => {
+    it('rotates the tick labels counterclockwise if the rotation is positive', async () => {
       await drawBars('vertical', 'positive', {
         xOrdinal: (axis) => axis.ticks((t) => t.rotate(30)),
       });
@@ -563,6 +563,19 @@ describe('drawing axes', () => {
       labels.forEach((label) => {
         expect(label?.style.transform).toBe('rotate(-30deg)');
         expect(label?.getAttribute('text-anchor')).toBe('end');
+      });
+    });
+
+    it('rotates the tick labels clockwise if the rotation is negative', async () => {
+      await drawBars('vertical', 'positive', {
+        xOrdinal: (axis) => axis.ticks((t) => t.rotate(-30)),
+      });
+      const labels = ticks(fixture, 'x-ordinal').map((tick) =>
+        tick.querySelector('text')
+      );
+      expect(labels.length).toBe(3);
+      labels.forEach((label) => {
+        expect(label?.style.transform).toBe('rotate(30deg)');
       });
     });
 
