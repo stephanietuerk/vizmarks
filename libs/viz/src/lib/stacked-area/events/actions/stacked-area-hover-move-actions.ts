@@ -8,6 +8,7 @@ export class StackedAreaHoverMoveEmitTooltipData<
 > implements HoverMoveAction<StackedAreaHost<Datum, TCategoricalValue>> {
   onStart(host: StackedAreaHost<Datum, TCategoricalValue>): void {
     const tooltipData = host.getInteractionOutput(EventType.HoverMove);
+    // The pointer can move within an area to where there is no datum, so null is emitted to clear the last output.
     host.emitInteractionOutput(tooltipData);
   }
 

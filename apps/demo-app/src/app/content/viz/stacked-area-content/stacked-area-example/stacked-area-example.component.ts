@@ -13,6 +13,7 @@ import {
   StackedAreaConfig,
   StackedAreaHost,
   StackedAreaHoverMoveEmitTooltipData,
+  StackedAreaInteractionOutput,
   VicChartConfigBuilder,
   VicChartModule,
   VicHtmlTooltipConfigBuilder,
@@ -28,7 +29,6 @@ import {
 } from 'vizmarks';
 import { IndustryUnemploymentDatum } from 'apps/demo-app/src/app/core/models/data';
 import { DataService } from 'apps/demo-app/src/app/core/services/data.service';
-import { StackedAreaInteractionOutput } from 'libs/viz/src/lib/stacked-area/events/stacked-area-interaction-output';
 import { BehaviorSubject, filter, map, Observable } from 'rxjs';
 
 interface ViewModel {

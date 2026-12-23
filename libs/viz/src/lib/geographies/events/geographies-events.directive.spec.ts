@@ -217,6 +217,7 @@ describe('GeographiesEventsDirective', () => {
     const layer = geographiesStub.config.layers[1];
     const tooltipData = spyOn(layer, 'tooltipData').and.callThrough();
     directive.initFromElement(createPath(1));
+    directive.setPositionsFromElement();
     const output = directive.getInteractionOutput(EventType.Hover);
     expect(tooltipData).toHaveBeenCalledOnceWith({ id: 'feature' });
     expect('foo' in output && output.foo).toBe('baz');
@@ -248,5 +249,9 @@ describe('GeographiesEventsDirective', () => {
     expect(directive.interactionOutput.emit).toHaveBeenCalledWith(
       output as any
     );
+  });
+
+  it('has no interaction output if no geography is active', () => {
+    expect(directive.getInteractionOutput(EventType.Hover)).toBeNull();
   });
 });

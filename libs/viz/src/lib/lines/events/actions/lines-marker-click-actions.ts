@@ -6,23 +6,25 @@ export class LinesMarkerClickEmitTooltipData<Datum> implements EventAction<
 > {
   onStart(host: LinesHost<Datum>) {
     const tooltipData = host.getInteractionOutput(EventType.Click);
+    if (!tooltipData) {
+      return;
+    }
     host.disableOtherActions(EventType.Click);
-    host
-      .getClosestMarker()
-      .attr('r', (): number => {
-        const r =
-          host.marks.config.spec.pointMarkers.radius +
-          host.marks.config.spec.pointMarkers.growByOnHover;
-        return r;
-      })
-      .raise();
+    const { pointMarkers } = host.marks.config.spec;
+    if (pointMarkers) {
+      host
+        .getClosestMarker()
+        .attr('r', pointMarkers.radius + pointMarkers.growByOnHover)
+        .raise();
+    }
     host.emitInteractionOutput(tooltipData);
   }
 
   onEnd(host: LinesHost<Datum>) {
-    host
-      .getClosestMarker()
-      .attr('r', (): number => host.marks.config.spec.pointMarkers.radius);
+    const { pointMarkers } = host.marks.config.spec;
+    if (pointMarkers) {
+      host.getClosestMarker().attr('r', pointMarkers.radius);
+    }
     host.resumeOtherActions(EventType.Click);
     host.emitInteractionOutput(null);
   }

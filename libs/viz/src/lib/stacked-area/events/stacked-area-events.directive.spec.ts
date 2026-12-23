@@ -5,6 +5,7 @@ import { selectAll } from 'd3';
 import { of } from 'rxjs';
 import { EventType } from '../../events';
 import { STACKED_AREA } from '../stacked-area.component';
+import { StackedAreaHoverMoveEmitTooltipData } from './actions/stacked-area-hover-move-actions';
 import { StackedAreaEventsDirective } from './stacked-area-events.directive';
 
 describe('StackedAreaEventsDirective', () => {
@@ -161,5 +162,29 @@ describe('StackedAreaEventsDirective', () => {
     expect(directive.interactionOutput.emit).toHaveBeenCalledWith(
       output as any
     );
+  });
+
+  it('has no interaction output if the pointer has not moved over an area', () => {
+    expect(directive.getInteractionOutput(EventType.HoverMove)).toBeNull();
+  });
+
+  it('has no closest area if the pointer is outside every area', () => {
+    directive.positionX = 1;
+    directive.positionY = 99;
+    directive.setClosestXIndicies();
+    directive.setClosestDatumPosition();
+    expect(directive.closestXIndicies).toEqual([0]);
+    expect(directive.categoryIndex).toBeUndefined();
+    expect(directive.categoryYMin).toBeUndefined();
+  });
+
+  it('clears the last output if no row has the closest x value', () => {
+    const emit = spyOn(directive.interactionOutput, 'emit');
+    stackedAreaStub.config.valueIndices = [1, 2];
+    directive.positionX = 1;
+    directive.positionY = 5;
+    directive.setClosestXIndicies();
+    new StackedAreaHoverMoveEmitTooltipData<any, any>().onStart(directive);
+    expect(emit).toHaveBeenCalledOnceWith(null);
   });
 });

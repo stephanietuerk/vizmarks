@@ -55,14 +55,13 @@ export class GeographiesEventsDirective<
     GeographiesHost<Datum>,
     GeographiesInteractionOutput<Datum>
   >[];
-  @Output() interactionOutput = new EventEmitter<
-    GeographiesInteractionOutput<Datum>
-  >();
+  @Output() interactionOutput =
+    new EventEmitter<GeographiesInteractionOutput<Datum> | null>();
 
-  bounds: [[number, number], [number, number]];
-  feature: GeographiesFeature<TProperties, TGeometry>;
-  layer: ResolvedGeographiesLayer<Datum, TProperties, TGeometry>;
-  path: SVGPathElement;
+  bounds: [[number, number], [number, number]] | undefined;
+  feature: GeographiesFeature<TProperties, TGeometry> | undefined;
+  layer: ResolvedGeographiesLayer<Datum, TProperties, TGeometry> | undefined;
+  path: SVGPathElement | undefined;
 
   public geographies = inject<TComponent>(GEOGRAPHIES);
 
@@ -85,18 +84,24 @@ export class GeographiesEventsDirective<
     return this.bindEventListeners(
       elements,
       this.buildInteractionListeners({
-        hover: this.hoverActions?.length && {
-          pointerenter: (e, el) => this.onEnter(e, el),
-          pointerleave: (e, el) => this.onLeave(e, el),
-        },
-        hoverMove: this.hoverMoveActions?.length && {
-          pointerenter: (e, el) => this.onEnter(e, el),
-          pointermove: (e, el) => this.onMove(e, el),
-          pointerleave: (e, el) => this.onLeave(e, el),
-        },
-        click: this.clickActions?.length && {
-          click: (e, el) => this.onClick(e, el),
-        },
+        hover: this.hoverActions?.length
+          ? {
+              pointerenter: (e, el) => this.onEnter(e, el),
+              pointerleave: (e, el) => this.onLeave(e, el),
+            }
+          : undefined,
+        hoverMove: this.hoverMoveActions?.length
+          ? {
+              pointerenter: (e, el) => this.onEnter(e, el),
+              pointermove: (e, el) => this.onMove(e, el),
+              pointerleave: (e, el) => this.onLeave(e, el),
+            }
+          : undefined,
+        click: this.clickActions?.length
+          ? {
+              click: (e, el) => this.onClick(e, el),
+            }
+          : undefined,
       })
     );
   }
@@ -120,16 +125,16 @@ export class GeographiesEventsDirective<
   onMove(event: PointerEvent, _: Element): void {
     if (this.isEventAllowed(EventType.HoverMove)) {
       this.setPositionsFromPointer(event);
-      this.hoverMoveActions.forEach((action) => action.onStart(this.asHost()));
+      this.runActions(this.hoverMoveActions, (a) => a.onStart(this.asHost()));
     }
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onLeave(_: PointerEvent, __: Element): void {
     if (this.isEventAllowed(EventType.Hover)) {
-      this.hoverActions.forEach((action) => action.onEnd(this.asHost()));
+      this.runActions(this.hoverActions, (a) => a.onEnd(this.asHost()));
     } else if (this.isEventAllowed(EventType.HoverMove)) {
-      this.hoverMoveActions.forEach((action) => action.onEnd(this.asHost()));
+      this.runActions(this.hoverMoveActions, (a) => a.onEnd(this.asHost()));
     }
     this.resetDirective();
   }
@@ -168,40 +173,52 @@ export class GeographiesEventsDirective<
   }
 
   initFromElement(el: Element): void {
-    this.path = el as SVGPathElement;
-    const layerIndex = parseFloat(this.path.dataset['layerIndex']);
+    const path = el as SVGPathElement;
+    this.path = path;
+    const layerIndex = parseFloat(path.dataset['layerIndex'] ?? '');
     this.layer = this.geographies.config.layers[layerIndex];
     if (!this.layer) {
       throw new Error(
         `Geographies: the config has no layer with the index ${layerIndex} of the element that has the event.`
       );
     }
-    this.feature = select<
+    const feature = select<
       SVGPathElement,
       GeographiesFeature<TProperties, TGeometry>
-    >(this.path).datum();
-    this.bounds = this.geographies.path.bounds(this.feature);
+    >(path).datum();
+    this.feature = feature;
+    this.bounds = this.geographies.path.bounds(feature);
   }
 
   setPositionsFromElement(): void {
+    if (!this.bounds) {
+      return;
+    }
     this.positionX = (this.bounds[1][0] - this.bounds[0][0]) / 2;
     this.positionY = (this.bounds[1][1] - this.bounds[0][1]) / 2;
   }
 
-  getInteractionOutput(type: EventType): GeographiesInteractionOutput<Datum> {
-    const tooltipData = this.layer.tooltipData(this.feature);
-    const position = new GeographiesTooltipPositioner({
-      x: this.positionX,
-      y: this.positionY,
-    });
+  getInteractionOutput(
+    type: EventType
+  ): GeographiesInteractionOutput<Datum> | null {
+    const { feature, layer, path, positionX, positionY } = this;
+    if (
+      !feature ||
+      !layer ||
+      !path ||
+      positionX === undefined ||
+      positionY === undefined
+    ) {
+      return null;
+    }
+    const tooltipData = layer.tooltipData(feature);
+    const anchor = { x: positionX, y: positionY };
+    const position = new GeographiesTooltipPositioner(anchor);
 
     return {
       ...tooltipData,
-      origin: this.path,
-      anchor: {
-        x: this.positionX,
-        y: this.positionY,
-      },
+      origin: path,
+      anchor,
       defaultPosition: position.fromAnchor({
         x: 0,
         y: DEFAULT_TOOLTIP_Y_OFFSET,

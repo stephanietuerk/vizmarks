@@ -8,6 +8,9 @@ export class GeographiesHoverEmitTooltipData<Datum> implements EventAction<
 > {
   onStart(host: GeographiesHost<Datum>): void {
     const outputData = host.getInteractionOutput(EventType.Hover);
+    if (!outputData) {
+      return;
+    }
     host.emitInteractionOutput(outputData);
   }
 

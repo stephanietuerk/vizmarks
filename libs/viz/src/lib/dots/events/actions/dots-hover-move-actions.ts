@@ -6,12 +6,12 @@ export class DotsHoverMoveDefaultStyles<Datum> implements HoverMoveAction<
 > {
   onStart(host: DotsHost<Datum>): void {
     host.marks.dotGroups
-      .filter((d) => d.index !== host.getDotDatum().index)
+      .filter((d) => d.index !== host.getDotDatum()?.index)
       .selectAll<SVGCircleElement, number>('circle')
       .style('fill', '#ccc');
 
     host.marks.dotGroups
-      .filter((d) => d.index === host.getDotDatum().index)
+      .filter((d) => d.index === host.getDotDatum()?.index)
       .selectAll<SVGCircleElement, number>('circle')
       .select((d, i, nodes) => nodes[i].parentElement)
       .raise();
@@ -29,6 +29,9 @@ export class DotsHoverMoveEmitTooltipData<Datum> implements HoverMoveAction<
 > {
   onStart(host: DotsHost<Datum>): void {
     const output = host.getInteractionOutput(EventType.HoverMove);
+    if (!output) {
+      return;
+    }
     host.emitInteractionOutput(output);
   }
 

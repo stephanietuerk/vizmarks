@@ -5,6 +5,8 @@ import { selectAll } from 'd3';
 import { of } from 'rxjs';
 import { EventType } from '../../events/events.types';
 import { STACKED_BARS } from '../stacked-bars.component';
+import { StackedBarsClickEmitTooltipDataPauseOtherActions } from './actions/stacked-bars-click-actions';
+import { StackedBarsHoverEmitTooltipData } from './actions/stacked-bars-hover-actions';
 import { StackedBarsEventsDirective } from './stacked-bars-events.directive';
 
 describe('StackedBarsEventsDirective', () => {
@@ -262,5 +264,25 @@ describe('StackedBarsEventsDirective', () => {
       stackedBarsStub.getSourceDatumFromStackedBarDatum
     ).toHaveBeenCalledWith(stackDatum);
     expect(stackedBarsStub.getTooltipData).toHaveBeenCalled();
+  });
+
+  it('has no interaction output if no bar is active', () => {
+    expect(directive.getInteractionOutput(EventType.Hover)).toBeNull();
+  });
+
+  it('does not report a segment that has no row in the data', () => {
+    stackedBarsStub.getSourceDatumFromStackedBarDatum.and.returnValue(
+      undefined
+    );
+    spyOn(directive.interactionOutput, 'emit');
+    directive.initFromElement(barElement);
+    directive.setPositionsFromElement();
+    new StackedBarsHoverEmitTooltipData<any, any>().onStart(directive);
+    new StackedBarsClickEmitTooltipDataPauseOtherActions<any, any>().onStart(
+      directive
+    );
+    expect(stackedBarsStub.getTooltipData).not.toHaveBeenCalled();
+    expect(directive.interactionOutput.emit).not.toHaveBeenCalled();
+    expect(directive.preventAction.hover).toBeFalse();
   });
 });

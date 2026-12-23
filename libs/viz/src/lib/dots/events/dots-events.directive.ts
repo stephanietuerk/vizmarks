@@ -44,12 +44,11 @@ export class DotsEventsDirective<
     DotsHost<Datum>,
     DotsInteractionOutput<Datum>
   >[];
-  @Output() interactionOutput = new EventEmitter<
-    DotsInteractionOutput<Datum>
-  >();
+  @Output() interactionOutput =
+    new EventEmitter<DotsInteractionOutput<Datum> | null>();
 
-  dotDatum: DotDatum;
-  origin: SVGCircleElement;
+  dotDatum: DotDatum | undefined;
+  origin: SVGCircleElement | undefined;
 
   public dots = inject<TDotsComponent>(DOTS);
 
@@ -62,7 +61,7 @@ export class DotsEventsDirective<
   }
 
   getDotDatum(): DotDatum | null {
-    return this.dotDatum;
+    return this.dotDatum ?? null;
   }
 
   setupListeners(elements: Element[]): UnlistenFunction[] {
@@ -73,18 +72,24 @@ export class DotsEventsDirective<
     return this.bindEventListeners(
       elements,
       this.buildInteractionListeners({
-        hover: this.hoverActions?.length && {
-          pointerenter: (e, el) => this.onEnter(e, el),
-          pointerleave: (e, el) => this.onLeave(e, el),
-        },
-        hoverMove: this.hoverMoveActions?.length && {
-          pointerenter: (e, el) => this.onEnter(e, el),
-          pointermove: (e, el) => this.onMove(e, el),
-          pointerleave: (e, el) => this.onLeave(e, el),
-        },
-        click: this.clickActions?.length && {
-          click: (e, el) => this.onClick(e, el),
-        },
+        hover: this.hoverActions?.length
+          ? {
+              pointerenter: (e, el) => this.onEnter(e, el),
+              pointerleave: (e, el) => this.onLeave(e, el),
+            }
+          : undefined,
+        hoverMove: this.hoverMoveActions?.length
+          ? {
+              pointerenter: (e, el) => this.onEnter(e, el),
+              pointermove: (e, el) => this.onMove(e, el),
+              pointerleave: (e, el) => this.onLeave(e, el),
+            }
+          : undefined,
+        click: this.clickActions?.length
+          ? {
+              click: (e, el) => this.onClick(e, el),
+            }
+          : undefined,
       })
     );
   }
@@ -107,16 +112,16 @@ export class DotsEventsDirective<
   onMove(event: PointerEvent, _: Element): void {
     if (this.isEventAllowed(EventType.HoverMove)) {
       this.setPositionsFromPointer(event);
-      this.hoverMoveActions.forEach((action) => action.onStart(this));
+      this.runActions(this.hoverMoveActions, (a) => a.onStart(this));
     }
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onLeave(_: PointerEvent, __: Element): void {
     if (this.isEventAllowed(EventType.Hover)) {
-      this.hoverActions.forEach((action) => action.onEnd(this));
+      this.runActions(this.hoverActions, (a) => a.onEnd(this));
     } else if (this.isEventAllowed(EventType.HoverMove)) {
-      this.hoverMoveActions.forEach((action) => action.onEnd(this));
+      this.runActions(this.hoverMoveActions, (a) => a.onEnd(this));
     }
     this.resetDirective();
   }
@@ -160,27 +165,32 @@ export class DotsEventsDirective<
   }
 
   setPositionsFromElement(): void {
+    if (!this.origin) {
+      return;
+    }
     const dotRect = this.origin.getBoundingClientRect();
     this.positionX = dotRect.width / 2;
     this.positionY = dotRect.height / 2;
   }
 
-  getInteractionOutput(type: EventType): DotsInteractionOutput<Datum> {
-    const tooltipData = this.dotDatum
-      ? this.dots.getTooltipData(this.dotDatum)
-      : undefined;
-    const position = new DotsTooltipPositioner({
-      x: this.positionX,
-      y: this.positionY,
-    });
+  getInteractionOutput(type: EventType): DotsInteractionOutput<Datum> | null {
+    const { dotDatum, origin, positionX, positionY } = this;
+    if (
+      !dotDatum ||
+      !origin ||
+      positionX === undefined ||
+      positionY === undefined
+    ) {
+      return null;
+    }
+    const tooltipData = this.dots.getTooltipData(dotDatum);
+    const anchor = { x: positionX, y: positionY };
+    const position = new DotsTooltipPositioner(anchor);
 
     return {
       ...tooltipData,
-      origin: this.origin,
-      anchor: {
-        x: this.positionX,
-        y: this.positionY,
-      },
+      origin,
+      anchor,
       defaultPosition: position.fromAnchor({
         x: 0,
         y: DEFAULT_TOOLTIP_Y_OFFSET,
@@ -198,7 +208,7 @@ export class DotsEventsDirective<
     };
   }
 
-  emitInteractionOutput(output: DotsInteractionOutput<Datum>): void {
+  emitInteractionOutput(output: DotsInteractionOutput<Datum> | null): void {
     this.interactionOutput.emit(output);
   }
 

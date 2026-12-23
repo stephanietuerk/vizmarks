@@ -71,8 +71,8 @@ export class BarsEventsDirective<
   @Output() interactionOutput =
     new EventEmitter<BarsInteractionOutput<Datum> | null>();
 
-  barDatum: BarDatum<TOrdinalValue>;
-  origin: SVGRectElement;
+  barDatum: BarDatum<TOrdinalValue> | undefined;
+  origin: SVGRectElement | undefined;
 
   public bars = inject<TBarsComponent>(BARS);
 
@@ -96,18 +96,24 @@ export class BarsEventsDirective<
     return this.bindEventListeners(
       elements,
       this.buildInteractionListeners({
-        hover: this.hoverActions?.length && {
-          pointerenter: (e, el) => this.onEnter(e, el),
-          pointerleave: (e, el) => this.onLeave(e, el),
-        },
-        hoverMove: this.hoverMoveActions?.length && {
-          pointerenter: (e, el) => this.onEnter(e, el),
-          pointermove: (e, el) => this.onMove(e, el),
-          pointerleave: (e, el) => this.onLeave(e, el),
-        },
-        click: this.clickActions?.length && {
-          click: (e, el) => this.onClick(e, el),
-        },
+        hover: this.hoverActions?.length
+          ? {
+              pointerenter: (e, el) => this.onEnter(e, el),
+              pointerleave: (e, el) => this.onLeave(e, el),
+            }
+          : undefined,
+        hoverMove: this.hoverMoveActions?.length
+          ? {
+              pointerenter: (e, el) => this.onEnter(e, el),
+              pointermove: (e, el) => this.onMove(e, el),
+              pointerleave: (e, el) => this.onLeave(e, el),
+            }
+          : undefined,
+        click: this.clickActions?.length
+          ? {
+              click: (e, el) => this.onClick(e, el),
+            }
+          : undefined,
       })
     );
   }
@@ -130,16 +136,16 @@ export class BarsEventsDirective<
   onMove(event: PointerEvent, _: Element): void {
     if (this.isEventAllowed(EventType.HoverMove)) {
       this.setPositionsFromPointer(event);
-      this.hoverMoveActions.forEach((action) => action.onStart(this.asHost()));
+      this.runActions(this.hoverMoveActions, (a) => a.onStart(this.asHost()));
     }
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onLeave(_: PointerEvent, __: Element): void {
     if (this.isEventAllowed(EventType.Hover)) {
-      this.hoverActions.forEach((action) => action.onEnd(this.asHost()));
+      this.runActions(this.hoverActions, (a) => a.onEnd(this.asHost()));
     } else if (this.isEventAllowed(EventType.HoverMove)) {
-      this.hoverMoveActions.forEach((action) => action.onEnd(this.asHost()));
+      this.runActions(this.hoverMoveActions, (a) => a.onEnd(this.asHost()));
     }
     this.resetDirective();
   }
@@ -185,26 +191,36 @@ export class BarsEventsDirective<
   }
 
   setPositionsFromElement(): void {
+    if (!this.origin) {
+      return;
+    }
     const barRect = this.origin.getBoundingClientRect();
     this.positionX = barRect.width / 2;
     this.positionY = barRect.height / 2;
   }
 
-  getInteractionOutput(type: EventType): BarsInteractionOutput<Datum> {
-    const datum = this.bars.getSourceDatumFromBarDatum(this.barDatum);
-    const tooltipData = datum ? this.bars.getTooltipData(datum) : undefined;
-    const position = new BarsTooltipPositioner({
-      x: this.positionX,
-      y: this.positionY,
-    });
+  getInteractionOutput(type: EventType): BarsInteractionOutput<Datum> | null {
+    const { barDatum, origin, positionX, positionY } = this;
+    if (
+      !barDatum ||
+      !origin ||
+      positionX === undefined ||
+      positionY === undefined
+    ) {
+      return null;
+    }
+    const datum = this.bars.getSourceDatumFromBarDatum(barDatum);
+    if (datum === undefined) {
+      return null;
+    }
+    const tooltipData = this.bars.getTooltipData(datum);
+    const anchor = { x: positionX, y: positionY };
+    const position = new BarsTooltipPositioner(anchor);
 
     return {
       ...tooltipData,
-      origin: this.origin,
-      anchor: {
-        x: this.positionX,
-        y: this.positionY,
-      },
+      origin,
+      anchor,
       defaultPosition: position.fromAnchor({
         x: 0,
         y: DEFAULT_TOOLTIP_Y_OFFSET,

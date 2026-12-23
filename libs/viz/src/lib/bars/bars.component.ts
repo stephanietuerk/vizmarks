@@ -735,7 +735,10 @@ export class BarsComponent<
     return tooltipData;
   }
 
-  getSourceDatumFromBarDatum(barDatum: BarDatum<TOrdinalValue>): Datum {
+  /** Returns undefined if no row of the data has the values of the bar. */
+  getSourceDatumFromBarDatum(
+    barDatum: BarDatum<TOrdinalValue>
+  ): Datum | undefined {
     return this.config.spec.data.find(
       (d, i) =>
         this.config.ordinal.values[barDatum.index] ===
