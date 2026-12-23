@@ -25,13 +25,8 @@ const SPEC_ROOT = 'libs/viz/src/lib';
 const GROUPS = {
   // ~1:16
   geographies: ['geographies'],
-  // ~1:14: axes 1:07, charts, data-dimensions, quantitative-rules
-  'foundations-misc': [
-    'charts',
-    'data-dimensions',
-    'axes',
-    'quantitative-rules',
-  ],
+  // ~1:14: axes 1:07, charts, data-dimensions, rules
+  'foundations-misc': ['charts', 'data-dimensions', 'axes', 'rules'],
   // ~1:49: bars 1:26, dots 0:23
   'bars-dots': ['bars', 'dots'],
   // ~0:57
