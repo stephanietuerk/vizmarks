@@ -13,6 +13,7 @@ import {
 } from 'vizmarks';
 import { extent } from 'd3';
 import { beforeEach, cy, describe, expect, it } from 'local-cypress';
+import { getDefined } from '../../testing/get-defined';
 
 // Cypress will get the tick elements before d3 has set the text value of the elements,
 // because d3 creates the elements and sets the text value in a transition).
@@ -120,7 +121,9 @@ describe('it correctly sets ticks', () => {
     it('has the specified tick values', () => {
       cy.get(tickTextSelector).then((ticks) => {
         const tickValues = ticks.toArray().map((tick) => tick.textContent);
-        expect(tickValues).to.deep.equal(axisConfig.ticks.values.map(String));
+        expect(tickValues).to.deep.equal(
+          getDefined(axisConfig.ticks.values).map(String)
+        );
       });
     });
   });
@@ -441,7 +444,7 @@ describe('float formatted ticks', () => {
         .getConfig();
       const numDecimalPlaces = 1;
       possibleValues =
-        extent(barsConfig.spec.data.map((d) => d.value))[1] *
+        getDefined(extent(barsConfig.spec.data.map((d) => d.value))[1]) *
           Math.pow(10, numDecimalPlaces) +
         1;
       cy.mount(TestXQuantitativeAxisComponent, {
@@ -592,7 +595,7 @@ describe('percent formatted ticks', () => {
         .getConfig();
       const numDecimalPlaces = 2;
       possibleValues =
-        extent(barsConfig.spec.data.map((d) => d.value))[1] *
+        getDefined(extent(barsConfig.spec.data.map((d) => d.value))[1]) *
           Math.pow(10, numDecimalPlaces) +
         1;
       cy.mount(TestXQuantitativeAxisComponent, {
@@ -707,7 +710,9 @@ describe('grid lines', () => {
           cy.wrap($line)
             .invoke('attr', 'y2')
             .then((tickLineHeight) => {
-              const absTickLineHeight = Math.abs(parseFloat(tickLineHeight));
+              const absTickLineHeight = Math.abs(
+                parseFloat(getDefined(tickLineHeight))
+              );
               expect(absTickLineHeight).to.equal(backgroundHeight);
             });
         });

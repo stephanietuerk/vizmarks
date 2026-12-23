@@ -14,7 +14,7 @@ import {
   MultiPolygon,
   Polygon,
 } from 'geojson';
-import { beforeEach, cy, describe, expect, it } from 'local-cypress';
+import { cy, describe, expect, it } from 'local-cypress';
 import { range } from 'rxjs';
 import * as topojson from 'topojson-client';
 import { GeometryCollection, Objects, Topology } from 'topojson-specification';
@@ -30,7 +30,7 @@ const attributeData = stateIncomePopulationYearData
   .filter((x) => x.year === 2020)
   .filter((x) => x.state !== 'Puerto Rico');
 
-interface TestMapGeometryProperties extends GeoJsonProperties {
+interface TestMapGeometryProperties extends NonNullable<GeoJsonProperties> {
   name: string;
   id: string;
 }
@@ -53,8 +53,6 @@ type TestUsMapTopology = Topology<TestMapObjects>;
         vic-primary-marks-geographies
         svg-elements
         [config]="geographiesConfig"
-        [vicGeographiesHoverActions]="hoverActions"
-        (vicGeographiesHoverOutput)="updateTooltipForNewOutput($event)"
       ></svg:g>
     </vic-map-chart>
   `,
@@ -95,9 +93,6 @@ describe('the Categorical Bins Attribute Data dimension', () => {
     StateIncomePopulationYearDatum,
     TestMapGeometryProperties
   >;
-  beforeEach(() => {
-    geographiesConfig = undefined;
-  });
   it('User provides domain and range - colors states by domain and range in 1:1 relationship', () => {
     const binValues = [50000, 75000];
     const rangeValues = ['red', 'violet', 'blue'];
@@ -312,9 +307,9 @@ describe('the Categorical Bins Attribute Data dimension', () => {
       ) as FeatureCollection<MultiPolygon | Polygon, TestMapGeometryProperties>;
       const dataWithFalsyValues = attributeData.map((d) => {
         if (d.state === 'Texas') {
-          return { ...d, income: null };
+          return { ...d, income: null as unknown as number };
         } else if (d.state === 'California') {
-          return { ...d, income: undefined };
+          return { ...d, income: undefined as unknown as number };
         } else if (d.state === 'Florida') {
           return { ...d, income: 'Not a number' as unknown as number };
         } else {

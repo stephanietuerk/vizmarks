@@ -13,7 +13,7 @@ import {
   VicYOrdinalAxisConfigBuilder,
 } from 'vizmarks';
 import { schemeTableau10 } from 'd3';
-import { beforeEach, cy, describe, expect, it } from 'local-cypress';
+import { cy, describe, expect, it } from 'local-cypress';
 import {
   countryFactsData,
   CountryFactsDatum,
@@ -121,9 +121,6 @@ const mountHorizontalBarsComponent = (
 // ***********************************************************
 describe('marks have expected fill', () => {
   let barsConfig: BarsConfig<CountryFactsDatum, string>;
-  beforeEach(() => {
-    barsConfig = undefined;
-  });
   describe('user does not specify a categorical valueAccessor or a custom scale', () => {
     it('colors every mark by first color in user-provided range if user provides range of length >= 1', () => {
       const color = 'chartreuse';
@@ -267,9 +264,6 @@ describe('marks have expected fill', () => {
 // ***********************************************************
 describe('user provides a fill pattern', () => {
   let barsConfig: BarsConfig<CountryFactsDatum, string>;
-  beforeEach(() => {
-    barsConfig = undefined;
-  });
   it('sets bar fill with either the pattern name or the regular fill according to shouldApply function', () => {
     barsConfig = new VicBarsConfigBuilder<CountryFactsDatum, string>()
       .data(countryFactsData)

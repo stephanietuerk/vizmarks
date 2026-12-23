@@ -25,7 +25,7 @@ import {
   VicYQuantitativeAxisConfigBuilder,
 } from 'vizmarks';
 import 'cypress-real-events';
-import { beforeEach, cy, describe, expect, it } from 'local-cypress';
+import { cy, describe, expect, it } from 'local-cypress';
 import {
   continentPopulationDateYearData,
   ContinentPopulationDateYearDatum,
@@ -68,11 +68,7 @@ const labelSelector = '.vic-rules-label';
           [config]="xQuantitativeAxisConfig"
         ></svg:g>
         <svg:g vic-y-ordinal-axis [config]="yOrdinalAxisConfig"></svg:g>
-        <svg:g
-          vic-primary-marks-bars
-          [config]="barsConfig"
-          (vicBarsHoverMoveOutput)="updateTooltipForNewOutput($event)"
-        ></svg:g>
+        <svg:g vic-primary-marks-bars [config]="barsConfig"></svg:g>
         <svg:g vic-rules [config]="rulesConfig"></svg:g>
       </ng-container>
     </vic-xy-chart>
@@ -136,12 +132,7 @@ const mountHorizontalBarsComponent = (
           vic-y-quantitative-axis
           [config]="yQuantitativeAxisConfig"
         ></svg:g>
-        <svg:g
-          vic-primary-marks-bars
-          [config]="barsConfig"
-          [vicBarsHoverMoveActions]="hoverAndMoveActions"
-          (vicBarsHoverMoveOutput)="updateTooltipForNewOutput($event)"
-        ></svg:g>
+        <svg:g vic-primary-marks-bars [config]="barsConfig"></svg:g>
         <svg:g vic-rules [config]="rulesConfig"></svg:g>
       </ng-container>
     </vic-xy-chart>
@@ -214,12 +205,7 @@ const linesQuantitativeData = ContinentPopulationNumYearData;
           vic-y-quantitative-axis
           [config]="yQuantitativeAxisConfig"
         ></svg:g>
-        <svg:g
-          vic-primary-marks-lines
-          [config]="linesConfig"
-          [vicLinesHoverMoveActions]="hoverActions"
-          (vicLinesHoverMoveOutput)="updateTooltipForNewOutput($event)"
-        ></svg:g>
+        <svg:g vic-primary-marks-lines [config]="linesConfig"></svg:g>
         <svg:g vic-rules [config]="rulesConfig"></svg:g>
       </ng-container>
     </vic-xy-chart>
@@ -303,9 +289,6 @@ function mountQuantitativeLinesComponent(
 // ***********************************************************
 describe('it creates the correct rules and labels - vertical rules on horizontal bars', () => {
   let rulesConfig: RulesConfig<number>;
-  beforeEach(() => {
-    rulesConfig = undefined;
-  });
   it('draws one rule per item in the data array with the specified color string', () => {
     const ruleData = [200000, 500000];
     const ruleColor = 'magenta';
@@ -397,9 +380,6 @@ describe('it creates the correct rules and labels - vertical rules on horizontal
 // ***********************************************************
 describe('it creates the correct rules and labels - horizontal rules on vertical bars', () => {
   let rulesConfig: RulesConfig<number>;
-  beforeEach(() => {
-    rulesConfig = undefined;
-  });
   it('draws one rule per item in the data array with the specified color string', () => {
     const ruleData = [200000, 500000];
     const getColor = (d: number) => (d < 300000 ? 'chartreuse' : 'magenta');

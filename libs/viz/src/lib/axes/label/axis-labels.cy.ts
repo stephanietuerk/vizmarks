@@ -252,7 +252,7 @@ describe('It creates axis labels that are visible when default values are used',
     // dy values are evenly spaced
     cy.get('.vic-axis-y-quantitative .vic-axis-label tspan').then((spans) => {
       const dyValues = Array.from(spans).map((span) => span.getAttribute('dy'));
-      const differences = dyValues.reduce((acc, val, i) => {
+      const differences = dyValues.reduce<number[]>((acc, val, i) => {
         if (i === 0) return acc;
         const diff =
           parseFloat(val || '0') - parseFloat(dyValues[i - 1] || '0');

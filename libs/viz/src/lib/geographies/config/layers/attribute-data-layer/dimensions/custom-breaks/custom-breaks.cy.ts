@@ -14,7 +14,7 @@ import {
   MultiPolygon,
   Polygon,
 } from 'geojson';
-import { beforeEach, cy, describe, expect, it } from 'local-cypress';
+import { cy, describe, expect, it } from 'local-cypress';
 import * as topojson from 'topojson-client';
 import { GeometryCollection, Objects, Topology } from 'topojson-specification';
 import {
@@ -29,7 +29,7 @@ const attributeData = stateIncomePopulationYearData
   .filter((x) => x.year === 2020)
   .filter((x) => x.state !== 'Puerto Rico');
 
-interface TestMapGeometryProperties extends GeoJsonProperties {
+interface TestMapGeometryProperties extends NonNullable<GeoJsonProperties> {
   name: string;
   id: string;
 }
@@ -52,8 +52,6 @@ type TestUsMapTopology = Topology<TestMapObjects>;
         vic-primary-marks-geographies
         svg-elements
         [config]="geographiesConfig"
-        [vicGeographiesHoverActions]="hoverActions"
-        (vicGeographiesHoverOutput)="updateTooltipForNewOutput($event)"
       ></svg:g>
     </vic-map-chart>
   `,
@@ -94,9 +92,6 @@ describe('the Custom Breaks Attribute Data dimension', () => {
     StateIncomePopulationYearDatum,
     TestMapGeometryProperties
   >;
-  beforeEach(() => {
-    geographiesConfig = undefined;
-  });
   it('User provides break values - it colors states according to break values', () => {
     const breakValues = [40000, 55000, 70000, 85000, 100000];
     const rangeValues = ['red', 'orange', 'yellow', 'green'];
@@ -275,9 +270,9 @@ describe('the Custom Breaks Attribute Data dimension', () => {
       ) as FeatureCollection<MultiPolygon | Polygon, TestMapGeometryProperties>;
       const dataWithFalsyValues = attributeData.map((d) => {
         if (d.state === 'Texas') {
-          return { ...d, income: null };
+          return { ...d, income: null as unknown as number };
         } else if (d.state === 'California') {
-          return { ...d, income: undefined };
+          return { ...d, income: undefined as unknown as number };
         } else if (d.state === 'Florida') {
           return { ...d, income: 'Not a number' as unknown as number };
         } else {

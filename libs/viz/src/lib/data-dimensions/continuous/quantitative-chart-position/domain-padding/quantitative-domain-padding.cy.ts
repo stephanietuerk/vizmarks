@@ -42,7 +42,10 @@ class TestXQuantitativeDomainComponent implements AfterViewInit {
   @Input() barsConfig: BarsConfig<Datum, string>;
   @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<number>;
   @ViewChild(BarsComponent) barsComponent: BarsComponent<Datum, string>;
-  domain = new BehaviorSubject<[number, number]>([undefined, undefined]);
+  domain = new BehaviorSubject<[number | undefined, number | undefined]>([
+    undefined,
+    undefined,
+  ]);
   domain$ = this.domain.asObservable();
   chartConfig: ChartConfig = new VicChartConfigBuilder()
     .maxHeight(800)

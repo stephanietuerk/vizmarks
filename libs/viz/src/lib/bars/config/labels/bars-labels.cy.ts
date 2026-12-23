@@ -18,7 +18,7 @@ import {
 } from 'vizmarks';
 import { beforeEach, cy, describe, expect, it } from 'local-cypress';
 
-type Datum = { state: string; value: number };
+type Datum = { state: string; value: number | null };
 
 const dataWithAllValueTypes = [
   { state: 'Alabama', value: -10 },

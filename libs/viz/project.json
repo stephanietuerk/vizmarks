@@ -75,7 +75,7 @@
         "build"
       ],
       "options": {
-        "command": "npx tsc --noEmit -p libs/viz/tsconfig.json"
+        "command": "npx ngc --noEmit -p libs/viz/tsconfig.json"
       }
     },
     "component-test": {

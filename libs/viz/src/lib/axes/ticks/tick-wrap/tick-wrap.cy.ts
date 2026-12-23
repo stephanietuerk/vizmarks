@@ -160,7 +160,7 @@ describe('horizontal bar chart tick labels', () => {
             expect(new Set(dyValues).size).to.equal(3);
 
             // dy values are evenly spaced
-            const differences = dyValues.reduce((acc, val, i) => {
+            const differences = dyValues.reduce<number[]>((acc, val, i) => {
               if (i === 0) return acc;
               const diff =
                 parseFloat(val || '0') - parseFloat(dyValues[i - 1] || '0');
