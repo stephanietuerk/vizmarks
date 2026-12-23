@@ -29,7 +29,10 @@ describe('getNumberValues()', () => {
 });
 
 describe('resolveQuantitativeDomain()', () => {
-  const options = { domain: undefined, includeZeroInDomain: false };
+  const options: Pick<typeof spec, 'domain' | 'includeZeroInDomain'> = {
+    domain: undefined,
+    includeZeroInDomain: false,
+  };
 
   it("is the user's domain, then the derived extent, then the [min, max] of the values", () => {
     expect(

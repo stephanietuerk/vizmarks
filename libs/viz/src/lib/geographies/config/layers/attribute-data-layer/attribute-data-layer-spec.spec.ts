@@ -110,7 +110,7 @@ describe('resolveAttributeDataLayer()', () => {
 
   describe('if a datum has no value', () => {
     it('has nullColor and no attribute value for a number', () => {
-      const datum = { state: 'AL', value: null };
+      const datum: Datum = { state: 'AL', value: null };
       const layer = resolve(getNumberBuilder([datum]));
       expect(layer.fill(getFeature('AL'))).toBe('black');
       expect(layer.tooltipData(getFeature('AL'))).toEqual({

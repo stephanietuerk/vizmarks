@@ -2,6 +2,7 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
+    "noImplicitAny": true,
     "outDir": "../../out-tsc/spec",
     "types": ["jasmine"],
     "rootDir": ".."

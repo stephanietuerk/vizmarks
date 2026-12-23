@@ -4,7 +4,6 @@ import { DataDimensionBuilder } from '../../dimension-builder';
 import { CategoricalVisualValueSpec } from './categorical-visual-value-spec';
 
 const DEFAULT = {
-  _range: null,
   _valueAccessor: () => '',
 };
 
@@ -29,7 +28,7 @@ export class CategoricalVisualValueDimensionBuilder<
 > extends DataDimensionBuilder<Datum, Domain> {
   private _domain: Domain[];
   /** Null if the user has not set a range. */
-  private _range: Range[] | null;
+  private _range: Range[] | null = null;
   private _scale: (category: Domain) => Range;
   private readonly defaultValueAccessor: (d: Datum) => Domain;
 
@@ -70,7 +69,7 @@ export class CategoricalVisualValueDimensionBuilder<
   range(range: Range[]): this;
   range(range: Range[]): this {
     if (range === null) {
-      this._range = DEFAULT._range;
+      this._range = null;
       return this;
     }
     this._range = range;

@@ -9,7 +9,10 @@ import {
 describe('MapChartScalesService', () => {
   let service: MapChartScalesService;
   let values: MapChartAttributeProperties[];
-  const initial = { config: undefined, scale: undefined };
+  const initial: MapChartAttributeProperties = {
+    config: undefined,
+    scale: undefined,
+  };
   const properties = { config: { binType: 'none' }, scale: () => 'red' } as any;
 
   beforeEach(() => {

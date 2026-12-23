@@ -757,7 +757,7 @@ describe('BarsComponent', () => {
     let datum: BarDatum<string>;
     const customFill = {
       defId: 'pattern1',
-      shouldApply: (d) => d.fruit === 'avocado',
+      shouldApply: (d: { fruit: string }) => d.fruit === 'avocado',
     };
     beforeEach(() => {
       spyOn(component, 'getBarColor').and.returnValue('blue');

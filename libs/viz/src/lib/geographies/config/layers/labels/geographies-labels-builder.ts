@@ -28,7 +28,6 @@ const DEFAULT = {
   _fontWeight: 400,
   _textAnchor: 'middle',
   _pointerEvents: 'none',
-  _valueAccessor: (feature) => feature,
 };
 
 export class GeographiesLabelsBuilder<
@@ -171,7 +170,7 @@ export class GeographiesLabelsBuilder<
   }
 
   /**
-   * A function that determines the value of the label for a given feature
+   * REQUIRED. A function that determines the value of the label for a given feature.
    */
   valueAccessor(
     valueAccessor: (
@@ -183,6 +182,9 @@ export class GeographiesLabelsBuilder<
   }
 
   _build(): GeographiesLabels<TProperties, TGeometry> {
+    if (!this._valueAccessor) {
+      throw new Error('Geographies Labels: a valueAccessor is required.');
+    }
     return {
       alignmentBaseline: this._alignmentBaseline,
       color: this._color,
