@@ -22,5 +22,9 @@ export * from './events/actions/geographies-hover-move-actions';
 export * from './events/geographies-events.directive';
 export * from './events/geographies-interaction-output';
 export * from './geographies-feature';
+export type {
+  GeographiesInteraction,
+  GeographiesInteractionValues,
+} from './geographies-interaction';
 export * from './geographies.component';
 export * from './geographies.module';

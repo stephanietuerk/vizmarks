@@ -1,0 +1,56 @@
+import { GeoJsonProperties, Geometry } from 'geojson';
+import { NumberValue } from '../core/types/values';
+import {
+  InteractionDatum,
+  MarkInteraction,
+} from '../interaction/mark-interaction';
+import { ResolvedGeographiesLayer } from './config/geographies-config';
+import { GeographiesFeature } from './geographies-feature';
+
+/**
+ * The values of the dimensions of geographies. `geography` is what the `featureIndexAccessor`
+ *  of the config returns. `attribute` is a string if the attribute data have categorical bins,
+ *  and otherwise a number. It is undefined if the geography has no row in the data, or is in a
+ *  geojson properties layer.
+ */
+export interface GeographiesInteractionValues {
+  readonly attribute: string | NumberValue;
+  readonly geography: string;
+}
+
+/**
+ * What geographies report about a geography.
+ *
+ * `bounds` is the bounding box of the geography, and `anchor` the center of the box. `group`
+ *  holds the geography alone. A geography that has no row in the data, or is in a geojson
+ *  properties layer, has an undefined `datum` and a negative `index`.
+ */
+export type GeographiesInteraction<Datum> = MarkInteraction<
+  Datum | undefined,
+  GeographiesInteractionValues
+>;
+
+/** Describes a geography of a layer. */
+export function getGeographiesInteractionDatum<
+  Datum,
+  TProperties extends GeoJsonProperties,
+  TGeometry extends Geometry,
+>(
+  layer: ResolvedGeographiesLayer<Datum, TProperties, TGeometry>,
+  feature: GeographiesFeature<TProperties, TGeometry>,
+  index: number
+): InteractionDatum<Datum | undefined, GeographiesInteractionValues> {
+  const { attributeValue, color, datum, geography } =
+    layer.tooltipData(feature);
+  const attribute =
+    layer.kind === 'attributeData' && datum !== undefined
+      ? layer.spec.attributeDimension.valueAccessor(datum)
+      : undefined;
+  return {
+    color,
+    datum,
+    formatted: { attribute: attributeValue ?? '', geography },
+    index,
+    values: { attribute, geography },
+  };
+}

@@ -14,23 +14,17 @@ import {
   BinStrategy,
   ChartConfig,
   ElementSpacing,
-  EventAction,
   GeographiesAttributeDataLayerBuilder,
-  GeographiesClickEmitTooltipDataPauseOtherActions,
   GeographiesConfig,
   GeographiesFeature,
   GeographiesGeojsonPropertiesLayerBuilder,
-  GeographiesHost,
-  GeographiesHoverEmitTooltipData,
-  GeographiesInteractionOutput,
   GeographiesLabelsBuilder,
-  HtmlTooltipConfig,
   VicChartConfigBuilder,
   VicChartModule,
   VicGeographiesConfigBuilder,
   VicGeographiesModule,
-  VicHtmlTooltipConfigBuilder,
   VicHtmlTooltipModule,
+  VicHtmlTooltipTemplateConfigBuilder,
   VicMapLegendModule,
   valueFormat,
 } from 'vizmarks';
@@ -43,12 +37,12 @@ import { MultiPolygon } from 'geojson';
 import {
   BehaviorSubject,
   Observable,
-  Subject,
   combineLatest,
   filter,
   map,
   shareReplay,
 } from 'rxjs';
+import { FadeOtherGeographies } from './fade-other-geographies';
 
 const polylabelStates = ['CA', 'ID', 'MN', 'LA', 'MI', 'KY', 'FL', 'VA', 'NY'];
 const unlabelledTerritories = ['GU', 'MP', 'PR', 'VI', 'AS'];
@@ -83,7 +77,7 @@ interface ViewModel {
   providers: [
     VicChartConfigBuilder,
     VicGeographiesConfigBuilder,
-    VicHtmlTooltipConfigBuilder,
+    VicHtmlTooltipTemplateConfigBuilder,
   ],
   templateUrl: './geographies-example.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -95,17 +89,7 @@ export class GeographiesExampleComponent implements OnInit {
   height = 400;
   margin: ElementSpacing = { top: 16, right: 40, bottom: 0, left: 40 };
   outlineColor = colors.base;
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
-    new BehaviorSubject<HtmlTooltipConfig | null>(null);
-  tooltipConfig$ = this.tooltipConfig.asObservable();
-  interactionOutput: BehaviorSubject<GeographiesInteractionOutput<StateIncomeDatum> | null> =
-    new BehaviorSubject<GeographiesInteractionOutput<StateIncomeDatum> | null>(
-      null
-    );
-  interactionOutput$ = this.interactionOutput.asObservable();
-  hoverActions: EventAction<GeographiesHost<StateIncomeDatum>>[] = [
-    new GeographiesHoverEmitTooltipData<StateIncomeDatum>(),
-  ];
+  actions = [new FadeOtherGeographies<StateIncomeDatum>()];
   patternName = 'dotPattern';
   folderName = 'geographies-example';
   selectedYear: BehaviorSubject<string> = new BehaviorSubject<string>('2020');
@@ -121,12 +105,6 @@ export class GeographiesExampleComponent implements OnInit {
     BinStrategy.equalFrequencies,
     BinStrategy.customBreaks,
   ];
-
-  clickActions: EventAction<GeographiesHost<StateIncomeDatum>>[] = [
-    new GeographiesClickEmitTooltipDataPauseOtherActions<StateIncomeDatum>(),
-  ];
-  removeTooltipEvent: Subject<void> = new Subject<void>();
-  removeTooltipEvent$ = this.removeTooltipEvent.asObservable();
   featureIndexAccessor = (d: GeographiesFeature<MapGeometryProperties>) =>
     d.properties.name;
   private dataService = inject(DataService);
@@ -135,7 +113,11 @@ export class GeographiesExampleComponent implements OnInit {
   private geographies = inject(
     VicGeographiesConfigBuilder<StateIncomeDatum, MapGeometryProperties>
   );
-  private tooltip = inject(VicHtmlTooltipConfigBuilder);
+  tooltipOptions = inject(VicHtmlTooltipTemplateConfigBuilder)
+    .size((size) => size.minWidth(130))
+    .offset({ y: 12 })
+    .pinOnClick(true)
+    .getConfig();
 
   ngOnInit(): void {
     const filteredData$ = combineLatest([
@@ -341,34 +323,11 @@ export class GeographiesExampleComponent implements OnInit {
       .fontWeight({ default: 700, contrastAlternative: 400, pattern: 700 });
   }
 
-  updateTooltipForNewOutput(
-    output: GeographiesInteractionOutput<StateIncomeDatum> | null
-  ): void {
-    this.interactionOutput.next(output);
-    this.updateTooltipConfig(output);
-  }
-
-  updateTooltipConfig(
-    output: GeographiesInteractionOutput<StateIncomeDatum> | null
-  ): void {
-    const config = this.tooltip
-      .size((size) => size.minWidth(130))
-      .positionFromOutput(output, output?.fromAnchor({ y: 12 }))
-      .hasBackdrop(output?.type === 'click')
-      .show(!!output)
-      .getConfig();
-    this.tooltipConfig.next(config);
-  }
-
   setYear(change: MatButtonToggleChange): void {
     this.selectedYear.next(change.value);
   }
 
   setBinType(change: MatButtonToggleChange): void {
     this.attributeDataBinType.next(change.value);
-  }
-
-  onBackdropClick(): void {
-    this.removeTooltipEvent.next();
   }
 }

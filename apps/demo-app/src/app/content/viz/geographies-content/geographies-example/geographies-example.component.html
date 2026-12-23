@@ -78,42 +78,33 @@
         vic-primary-marks-geographies
         svg-elements
         [config]="vm.geographiesConfig"
-        vicGeographiesEvents
-        [hoverActions]="hoverActions"
-        [clickActions]="clickActions"
-        [clickRemoveEvent$]="removeTooltipEvent$"
-        (interactionOutput)="updateTooltipForNewOutput($event)"
+        [actions]="actions"
+      />
+      <ng-template
+        [vicHtmlTooltip]="vm.geographiesConfig"
+        [vicHtmlTooltipOptions]="tooltipOptions"
+        let-geography
       >
-        <vic-html-tooltip
-          [config]="tooltipConfig$ | async"
-          [template]="htmlTooltip"
-          (backdropClick)="onBackdropClick()"
-        ></vic-html-tooltip>
-      </svg:g>
+        <div class="geographies-example-tooltip-container">
+          <div class="tooltip-body">
+            <p class="tooltip-label category">
+              {{ geography.formatted.geography }}
+            </p>
+            <div class="values-container">
+              <p class="tooltip-label x">
+                <span class="value-label">Income</span>
+                @if (geography.datum) {
+                  {{ geography.formatted.attribute }}
+                } @else {
+                  No data available
+                }
+              </p>
+            </div>
+          </div>
+        </div>
+      </ng-template>
     </vic-map-chart>
   </div>
 } @else {
   Loading...
 }
-
-<ng-template #htmlTooltip>
-  @if (interactionOutput$ | async; as interactionOutput) {
-    <div class="geographies-example-tooltip-container">
-      <div class="tooltip-body">
-        <p class="tooltip-label category">
-          {{ interactionOutput.geography }}
-        </p>
-        <div class="values-container">
-          <p class="tooltip-label x">
-            <span class="value-label">Income</span>
-            @if (interactionOutput.datum) {
-              {{ interactionOutput.attributeValue }}
-            } @else {
-              No data available
-            }
-          </p>
-        </div></div
-      >
-    </div>
-  }
-</ng-template>

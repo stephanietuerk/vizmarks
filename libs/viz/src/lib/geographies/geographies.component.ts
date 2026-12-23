@@ -4,13 +4,20 @@ import {
   ElementRef,
   inject,
   InjectionToken,
+  input,
+  OutputRef,
   ViewEncapsulation,
 } from '@angular/core';
+import { outputFromObservable } from '@angular/core/rxjs-interop';
 import { GeoPath, geoPath, GeoProjection, select } from 'd3';
 import { Selection } from 'd3-selection';
 import { GeoJsonProperties, Geometry, MultiPolygon, Polygon } from 'geojson';
 import { BehaviorSubject, filter, Observable } from 'rxjs';
 import { requireLayoutValue } from '../charts/chart/require-layout-value';
+import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
+import { InteractionAction } from '../interaction/interaction-action';
+import { InteractiveMark } from '../interaction/interactive-mark';
+import { ChartPoint } from '../interaction/mark-interaction';
 import { MapPrimaryMarks } from '../marks/map-marks/map-primary-marks/map-primary-marks';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import {
@@ -23,6 +30,10 @@ import {
   getGeographyLabelFontWeight,
 } from './config/layers/labels/geographies-labels';
 import { GeographiesFeature } from './geographies-feature';
+import {
+  GeographiesInteraction,
+  getGeographiesInteractionDatum,
+} from './geographies-interaction';
 
 export type LayersGroup = Selection<SVGGElement, unknown, null, undefined>;
 
@@ -54,10 +65,35 @@ export class GeographiesComponent<
   Datum,
   TProperties extends GeoJsonProperties = GeoJsonProperties,
   TGeometry extends Geometry = MultiPolygon | Polygon,
-> extends MapPrimaryMarks<
-  Datum,
-  GeographiesConfig<Datum, TProperties, TGeometry>
-> {
+>
+  extends MapPrimaryMarks<
+    Datum,
+    GeographiesConfig<Datum, TProperties, TGeometry>
+  >
+  implements InteractiveMark<GeographiesInteraction<Datum>>
+{
+  /** What happens to the geographies while one of them is hovered or pinned. */
+  readonly actions = input<
+    readonly InteractionAction<GeographiesInteraction<Datum>, this>[]
+  >([]);
+  private readonly interactions = connectInteractiveMark<
+    GeographiesInteraction<Datum>,
+    this
+  >(this, this.actions);
+  /**
+   * Emits the interaction of the geography that the pointer is on, or null when it leaves.
+   *  Emits again for the same geography if the geographies are drawn while it is hovered. Only
+   *  geographies of layers with `enableEventActions` are reported.
+   */
+  readonly hoveredChange: OutputRef<GeographiesInteraction<Datum> | null> =
+    outputFromObservable(this.interactions.hoveredChange$);
+  /**
+   * Emits the interaction of the geography that is pinned, or null when none of these
+   *  geographies is. Emits again for the same geography if the geographies are drawn while it
+   *  is pinned.
+   */
+  readonly pinnedChange: OutputRef<GeographiesInteraction<Datum> | null> =
+    outputFromObservable(this.interactions.pinnedChange$);
   projection: GeoProjection;
   path: GeoPath;
   /** Null until the geographies are first drawn. */
@@ -78,6 +114,16 @@ export class GeographiesComponent<
       GeographiesFeature<TProperties, TGeometry>
     >[]
   > = this.pathsByLayer.asObservable().pipe(filter((d) => d !== null));
+  /** The config and path generator of the last draw, which the geographies in the DOM were made from. */
+  private drawnFrom: Pick<this, 'config' | 'path'> | undefined;
+  /**
+   * The geographies without a row of data that have been given an index. The place of a geography
+   *  here gives its index, so that it has the same index in every config.
+   */
+  private readonly withoutRow: {
+    readonly geography: string;
+    readonly layerId: number;
+  }[] = [];
   public elRef = inject<ElementRef<SVGGElement>>(ElementRef);
 
   get class(): Record<GeographiesSvgElement, string> {
@@ -132,6 +178,8 @@ export class GeographiesComponent<
     const transitionDuration = this.getTransitionDuration();
     this.drawMap(transitionDuration);
     this.updateGeographyElements();
+    this.drawnFrom = { config: this.config, path: this.path };
+    this.interactions.markDrawn();
   }
 
   drawMap(transitionDuration: number): void {
@@ -307,6 +355,120 @@ export class GeographiesComponent<
     return labels.position(d, this.path, this.projection);
   }
 
+  /** Returns null if the target is not a geography of a layer with `enableEventActions`. */
+  interactionAt(
+    _pointer: ChartPoint,
+    target: Element | null
+  ): GeographiesInteraction<Datum> | null {
+    if (!target || !this.isDrawn()) return null;
+    for (const layer of this.config.layers) {
+      const path = this.getInteractivePaths(layer).find(
+        (path) => path === target
+      );
+      if (path) return this.getInteraction(layer, path);
+    }
+    return null;
+  }
+
+  /**
+   * @param index The index of a row in the data of the attribute data layer, or the negative
+   *  index that this component reported for a geography without a row.
+   */
+  interactionFor(index: number): GeographiesInteraction<Datum> | null {
+    if (!this.isDrawn()) return null;
+    const layer =
+      index < 0
+        ? this.config.layers[this.withoutRow[-index - 1]?.layerId]
+        : this.config.attributeDataLayer;
+    if (!layer) return null;
+    const path = this.getInteractivePaths(layer).find(
+      (path) => this.getIndex(layer, getFeature(path)) === index
+    );
+    return path ? this.getInteraction(layer, path) : null;
+  }
+
+  /** Returns null for a geography that is outside what the projection shows. */
+  private getInteraction(
+    layer: ResolvedGeographiesLayer<Datum, TProperties, TGeometry>,
+    path: SVGPathElement
+  ): GeographiesInteraction<Datum> | null {
+    const feature: GeographiesFeature<TProperties, TGeometry> =
+      getFeature(path);
+    const [[x0, y0], [x1, y1]] = this.path.bounds(feature);
+    if (![x0, y0, x1, y1].every(Number.isFinite)) return null;
+    // The geographies are drawn in a group that is moved by the margin.
+    const { left, top } = requireLayoutValue(this.layout.margin(), 'margin');
+    const bounds = {
+      height: y1 - y0,
+      width: x1 - x0,
+      x: left + x0,
+      y: top + y0,
+    };
+    const datum = getGeographiesInteractionDatum(
+      layer,
+      feature,
+      this.getIndex(layer, feature)
+    );
+    return {
+      ...datum,
+      anchor: {
+        x: bounds.x + bounds.width / 2,
+        y: bounds.y + bounds.height / 2,
+      },
+      bounds,
+      config: this.config,
+      element: path,
+      group: [datum],
+    };
+  }
+
+  /**
+   * Whether the geographies in the DOM were drawn from the current config and at the current
+   *  size. They are not before the first draw.
+   */
+  private isDrawn(): boolean {
+    return (
+      this.drawnFrom !== undefined &&
+      this.drawnFrom.config === this.config &&
+      this.drawnFrom.path === this.path
+    );
+  }
+
+  /** Returns the paths of a layer, or none if the layer does not take part in interactions. */
+  private getInteractivePaths(
+    layer: ResolvedGeographiesLayer<Datum, TProperties, TGeometry>
+  ): SVGPathElement[] {
+    return layer.spec.enableEventActions
+      ? select(this.elRef.nativeElement)
+          .selectAll<SVGPathElement, unknown>(
+            `.${this.class.layer}-${layer.id} .${this.class.feature}`
+          )
+          .nodes()
+      : [];
+  }
+
+  /** Returns the index of a geography's row, or a negative index if it has none. */
+  private getIndex(
+    layer: ResolvedGeographiesLayer<Datum, TProperties, TGeometry>,
+    feature: GeographiesFeature<TProperties, TGeometry>
+  ): number {
+    const geography = this.config.spec.featureIndexAccessor(feature);
+    if (
+      layer.kind === 'attributeData' &&
+      layer.datumByGeography.has(geography)
+    ) {
+      return layer.spec.data.indexOf(
+        layer.datumByGeography.get(geography) as Datum
+      );
+    }
+    const i = this.withoutRow.findIndex(
+      (other) => other.geography === geography && other.layerId === layer.id
+    );
+    return i === -1
+      ? -this.withoutRow.push({ geography, layerId: layer.id })
+      : -i - 1;
+  }
+
   updateGeographyElements(): void {
     const pathsByLayer = this.config.layers.reduce(
       (paths, layer, i) => {
@@ -328,4 +490,14 @@ export class GeographiesComponent<
     );
     this.pathsByLayer.next(pathsByLayer);
   }
+}
+
+/** Returns the feature that a path is drawn from. */
+function getFeature<
+  TProperties extends GeoJsonProperties,
+  TGeometry extends Geometry,
+>(path: SVGPathElement): GeographiesFeature<TProperties, TGeometry> {
+  return select<SVGPathElement, GeographiesFeature<TProperties, TGeometry>>(
+    path
+  ).datum();
 }
