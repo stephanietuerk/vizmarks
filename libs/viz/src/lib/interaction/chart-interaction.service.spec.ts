@@ -21,17 +21,19 @@ import {
   VIC_CHART_POINTER_LISTENER,
 } from './chart-pointer-listener';
 import { InteractiveMarks } from './interactive-marks';
+import { getDefined } from '../testing/get-defined';
 import { ChartPoint, MarkRecord } from './mark-record';
 
 /** Draws a column for each row, and builds a new mark record on every call. */
 class StubMarks<Datum = string> implements InteractiveMarks<MarkRecord<Datum>> {
-  readonly config = {};
   calls = 0;
+  element: SVGGraphicsElement | null = null;
 
   /** `data` and `width`, the width of a column, are what the marks component draws. */
   constructor(
     public data: Datum[],
-    public width = 10
+    public width = 10,
+    public config = {}
   ) {}
 
   markRecordAt(pointer: ChartPoint): MarkRecord<Datum> | null {
@@ -52,7 +54,7 @@ class StubMarks<Datum = string> implements InteractiveMarks<MarkRecord<Datum>> {
       color: 'red',
       config: this.config,
       datum: this.data[index],
-      element: null,
+      element: this.element,
       formatted: {},
       group: [],
       index,
@@ -345,6 +347,136 @@ describe('ChartInteractionService', () => {
       service.unpin();
       expect(service.pinnedMark()).toBeNull();
       expect(service.activeMark()?.datum).toBe('b');
+    });
+  });
+
+  describe('pinning a record that the service has not reported', () => {
+    const a = { name: 'a' };
+    const b = { name: 'b' };
+    let marks: StubMarks<{ name: string }>;
+    let unregister: () => void;
+    let record: MarkRecord;
+
+    beforeEach(() => {
+      marks = new StubMarks([a, b]);
+      unregister = register(marks);
+      record = getDefined(marks.markRecordFor(1));
+    });
+
+    it('pins that record, and knows its marks component', () => {
+      const other = new StubMarks([a, b]);
+      register(other);
+      service.pin(record);
+      expect(service.pinnedMark()).toBe(record);
+      expect(service.activeMark()).toBe(record);
+      expect(service.isFrom(marks, record)).toBeTrue();
+      expect(service.isFrom(other, record)).toBeFalse();
+    });
+
+    it('tells marks components that share a config apart by the element of the mark', () => {
+      const other = new StubMarks([a, b], 10, marks.config);
+      other.element = addElement();
+      marks.element = addElement();
+      register(other);
+      record = getDefined(marks.markRecordFor(1));
+      service.pin(record);
+      expect(service.isFrom(marks, record)).toBeTrue();
+      expect(service.isFrom(other, record)).toBeFalse();
+    });
+
+    it('refreshes it when its marks component draws', () => {
+      service.pin(record);
+      marks.config = {};
+      marks.width = 100;
+      service.marksDrawn(marks);
+      expect(service.pinnedMark()?.datum).toBe(b);
+      expect(service.pinnedMark()?.config).toBe(marks.config);
+      expect(service.pinnedMark()?.bounds.width).toBe(100);
+    });
+
+    it('unpins it if there is a new row object at its index', () => {
+      service.pin(record);
+      marks.data = [a, { ...b }];
+      service.marksDrawn(marks);
+      expect(service.pinnedMark()).toBeNull();
+      service.pointerMoved(inA, null);
+      expect(service.activeMark()?.datum).toBe(a);
+    });
+
+    it('unpins it when its marks component is unregistered', () => {
+      service.pin(record);
+      unregister();
+      expect(service.pinnedMark()).toBeNull();
+    });
+
+    it('pins the current record if the mark has moved', () => {
+      marks.width = 100;
+      service.marksDrawn(marks);
+      service.pin(record);
+      expect(service.pinnedMark()?.datum).toBe(b);
+      expect(service.pinnedMark()?.bounds.x).toBe(100);
+    });
+
+    it('does not make its caller depend on what the marks component reads', () => {
+      const data = signal([a, b]);
+      spyOn(marks, 'markRecordFor').and.callFake((index) => ({
+        ...record,
+        group: [],
+        datum: data()[index],
+      }));
+      let runs = 0;
+      TestBed.runInInjectionContext(() =>
+        effect(() => {
+          runs++;
+          service.pin(record);
+        })
+      );
+      TestBed.tick();
+      data.set([b, a]);
+      TestBed.tick();
+      expect(runs).toBe(1);
+    });
+  });
+
+  describe('pinning a record of a mark that is not drawn', () => {
+    let marks: StubMarks;
+    let pinned: MarkRecord;
+
+    beforeEach(() => {
+      marks = new StubMarks(['a', 'b']);
+      register(marks);
+      service.pointerMoved(inA, null);
+      pinned = getDefined(service.hoveredMark());
+      service.pin(pinned);
+      service.pointerMoved(inB, null);
+    });
+
+    it('does nothing if its marks component is not registered', () => {
+      service.pin(getDefined(new StubMarks(['a']).markRecordFor(0)));
+      expect(service.pinnedMark()).toBe(pinned);
+    });
+
+    it('does nothing if its marks component has been unregistered', () => {
+      const other = new StubMarks(['other']);
+      const unregister = register(other);
+      service.pointerMoved(inA, null);
+      const reported = getDefined(service.hoveredMark());
+      expect(reported.datum).toBe('other');
+      unregister();
+      service.pin(reported);
+      expect(service.pinnedMark()).toBe(pinned);
+    });
+
+    it('does nothing if the marks are drawn from another config', () => {
+      const reported = getDefined(service.hoveredMark());
+      const notReported = getDefined(marks.markRecordFor(1));
+      service.unpin();
+      marks.config = {};
+      service.marksDrawn(marks);
+      service.pin(reported);
+      expect(service.pinnedMark()).toBeNull();
+      service.pin(notReported);
+      expect(service.pinnedMark()).toBeNull();
     });
   });
 

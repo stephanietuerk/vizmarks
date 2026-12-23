@@ -131,6 +131,18 @@ export function getInteractionService(
     .injector.get(ChartInteractionService);
 }
 
+/**
+ * Returns the record of row 2 from the group of the record of another row, or from its own group
+ *  if no other row shares its position.
+ */
+function getFromGroup(marks: TestedMarks): MarkRecord | undefined {
+  return [0, 1, 3, 4, 5, 2]
+    .map((index) =>
+      marks.markRecordFor(index)?.group.find((record) => record.index === 2)
+    )
+    .find((record) => !!record);
+}
+
 /** Adds the cases that are the same for every marks component that provides mark records. */
 export function describeInteractiveMarks<THost extends ListenedMarksHost>(
   harness: InteractiveMarksHarness<THost>
@@ -470,6 +482,72 @@ export function describeInteractiveMarks<THost extends ListenedMarksHost>(
       subscription.unsubscribe();
       moveToFirst(fixture, 2);
       expect(markRecordAt).not.toHaveBeenCalled();
+    });
+  });
+
+  // The two ways to get a record that the service has not reported.
+  (
+    [
+      ['markRecordFor', (marks) => marks.markRecordFor(2)],
+      ['the group of another record', getFromGroup],
+    ] as [string, (marks: TestedMarks) => MarkRecord | null | undefined][]
+  ).forEach(([source, getRecord]) => {
+    describe(`pinning a record from ${source}`, () => {
+      it('emits it from the output, and null when it is unpinned', () => {
+        const fixture = harness.renderListened();
+        const { pinnedMarks } = fixture.componentInstance;
+        const service = getInteractionService(fixture);
+        const record = getDefined(getRecord(getMarksComponents(fixture)[0]));
+        service.pin(record);
+        fixture.detectChanges();
+        service.unpin();
+        fixture.detectChanges();
+        expect(pinnedMarks).toEqual([record, null]);
+        expect(pinnedMarks[0]).toBe(record);
+      });
+
+      it('applies the actions of its own marks component until it is unpinned', () => {
+        const fixture = harness.renderTwo();
+        const action = new LogAction();
+        harness.setActions(fixture, [action]);
+        fixture.detectChanges();
+        const service = getInteractionService(fixture);
+        const [first, second] = getMarksComponents(fixture);
+        service.pin(getDefined(getRecord(first)));
+        fixture.detectChanges();
+        expect(action.takeLog()).toEqual([]);
+        service.pin(getDefined(getRecord(second)));
+        fixture.detectChanges();
+        expect(action.takeLog()).toEqual(['apply 2 pinned']);
+        moveTo(fixture, getPlace(fixture, 1, 0));
+        expect(action.takeLog()).toEqual([]);
+        service.unpin();
+        fixture.detectChanges();
+        expect(action.takeLog()).toEqual(['remove', 'apply 0 hovered']);
+      });
+
+      it('keeps it pinned, with a current record, when it is drawn again', () => {
+        const fixture = harness.renderListened();
+        const service = getInteractionService(fixture);
+        const [marks] = getMarksComponents(fixture);
+        const before = getDefined(getRecord(marks));
+        service.pin(before);
+        harness.redraw(fixture, true);
+        const after = getDefined(service.pinnedMark());
+        expect(after.index).toBe(2);
+        expect(after.datum).toBe(before.datum);
+        expect(after.config).toBe(marks.config);
+        expect(after.config).not.toBe(before.config);
+        expect(after.bounds).toEqual(getDefined(marks.markRecordFor(2)).bounds);
+      });
+
+      it('unpins it when its marks component is destroyed', () => {
+        const fixture = harness.renderListened();
+        const service = getInteractionService(fixture);
+        service.pin(getDefined(getRecord(getMarksComponents(fixture)[0])));
+        harness.removeMarks(fixture);
+        expect(service.pinnedMark()).toBeNull();
+      });
     });
   });
 

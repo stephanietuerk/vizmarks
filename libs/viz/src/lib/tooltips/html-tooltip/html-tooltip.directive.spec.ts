@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { BarRecord } from '../../bars/bar-record';
+import { BarsComponent } from '../../bars/bars.component';
 import { VicBarsModule } from '../../bars/bars.module';
 import { VicBarsConfigBuilder } from '../../bars/config/bars-builder';
 import { BarsConfig } from '../../bars/config/bars-config';
@@ -689,5 +690,24 @@ describe('ng-template[vicHtmlTooltip]', () => {
     service.unpin();
     await fixture.whenStable();
     expect(getPanels()).toEqual([]);
+  });
+
+  it('follows a mark that is pinned with a record from the marks component', async () => {
+    const marks: BarsComponent<Row, string> = fixture.debugElement.query(
+      By.directive(BarsComponent)
+    ).componentInstance;
+    service.pin(getDefined(marks.markRecordFor(1)));
+    await fixture.whenStable();
+    expect(getText()).toBe('AK 5.0');
+    host.first.set(getBarsConfig([rows[0], rows[1]]));
+    await settle();
+    expect(getText()).toBe('AK 5.0');
+    expectAbove(getPlace(getBar(1)));
+    host.first.set(getBarsConfig([rows[0], { ...rows[1] }]));
+    await settle();
+    expect(service.pinnedMark()).toBeNull();
+    expect(getPanels()).toEqual([]);
+    await dispatch('pointermove', getBar(0));
+    expect(getText()).toBe('AL 10.0');
   });
 });
