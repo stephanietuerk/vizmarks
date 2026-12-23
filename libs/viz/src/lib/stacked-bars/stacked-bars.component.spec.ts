@@ -5,6 +5,8 @@ import { VicChartModule } from '../charts/chart.module';
 import { ChartLayoutService } from '../charts/chart/chart-layout.service';
 import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { XyChartScalesService } from '../charts/xy-chart/xy-chart-scales.service';
+import { ChartInteractionService } from '../interaction/chart-interaction.service';
+import { chartPointerListenerProvider } from '../interaction/chart-pointer-listener';
 import { VicStackedBarsConfigBuilder } from './config/stacked-bars-builder';
 import { StackedBarsConfig } from './config/stacked-bars-config';
 import { StackedBarsComponent } from './stacked-bars.component';
@@ -18,7 +20,12 @@ describe('StackedBarsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [StackedBarsComponent],
-      providers: [ChartLayoutService, XyChartScalesService],
+      providers: [
+        ChartInteractionService,
+        ChartLayoutService,
+        XyChartScalesService,
+        chartPointerListenerProvider,
+      ],
     }).compileComponents();
   });
 

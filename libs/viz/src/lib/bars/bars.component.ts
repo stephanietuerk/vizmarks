@@ -4,8 +4,11 @@ import {
   ElementRef,
   inject,
   InjectionToken,
+  input,
+  OutputRef,
   ViewEncapsulation,
 } from '@angular/core';
+import { outputFromObservable } from '@angular/core/rxjs-interop';
 import { select, Transition } from 'd3';
 import { Selection } from 'd3-selection';
 import { BehaviorSubject, filter } from 'rxjs';
@@ -21,10 +24,15 @@ import { FillUtilities } from '../core/utilities/fill-utilities';
 import { isNumber } from '../core/utilities/type-guards';
 import { ValueUtilities } from '../core/utilities/values';
 import { formatNumber } from '../data-dimensions/chart-position';
+import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
+import { InteractionAction } from '../interaction/interaction-action';
+import { InteractiveMark } from '../interaction/interactive-mark';
+import { ChartPoint, ChartRect } from '../interaction/mark-interaction';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import { XyMarkScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
 import { BandSlots, getBandSlots } from './band-slots';
+import { BarsInteraction, getBarsInteractionDatum } from './bars-interaction';
 import { BarsConfig } from './config/bars-config';
 import { BarsLabels } from './config/labels/bars-labels';
 
@@ -87,14 +95,38 @@ type BarsSvgElement = 'g' | 'bar' | 'label' | 'background';
     '[style.mixBlendMode]': 'config.spec.mixBlendMode',
   },
 })
-export class BarsComponent<
-  Datum,
-  TOrdinalValue extends DataValue,
-> extends VicXyPrimaryMarks<
-  Datum,
-  BarsConfig<Datum, TOrdinalValue>,
-  XyMarkScales<TOrdinalValue | NumberValue, TOrdinalValue | NumberValue>
-> {
+export class BarsComponent<Datum, TOrdinalValue extends DataValue>
+  extends VicXyPrimaryMarks<
+    Datum,
+    BarsConfig<Datum, TOrdinalValue>,
+    XyMarkScales<TOrdinalValue | NumberValue, TOrdinalValue | NumberValue>
+  >
+  implements InteractiveMark<BarsInteraction<Datum, TOrdinalValue>>
+{
+  /** What happens to the bars while one of them is hovered or pinned. */
+  readonly actions = input<
+    readonly InteractionAction<BarsInteraction<Datum, TOrdinalValue>, this>[]
+  >([]);
+  private readonly interactions = connectInteractiveMark<
+    BarsInteraction<Datum, TOrdinalValue>,
+    this
+  >(this, this.actions);
+  /**
+   * Emits the interaction of the bar that the pointer is on, or null when it is on none of
+   *  these bars. Emits again for the same bar if the bars are drawn while it is hovered.
+   */
+  readonly hoveredChange: OutputRef<BarsInteraction<
+    Datum,
+    TOrdinalValue
+  > | null> = outputFromObservable(this.interactions.hoveredChange$);
+  /**
+   * Emits the interaction of the bar that is pinned, or null when none of these bars is.
+   *  Emits again for the same bar if the bars are drawn while it is pinned.
+   */
+  readonly pinnedChange: OutputRef<BarsInteraction<
+    Datum,
+    TOrdinalValue
+  > | null> = outputFromObservable(this.interactions.pinnedChange$);
   barGroups: BarGroupSelection;
   /** Null until the bars are first drawn. */
   bars = new BehaviorSubject<BarSelection | null>(null);
@@ -104,6 +136,8 @@ export class BarsComponent<
   labels$ = this.labels.asObservable().pipe(filter((s) => s !== null));
   /** Set at the start of every draw, because it depends on the bandwidth of the ordinal scale. */
   bandSlots: BandSlots;
+  /** The config and scales of the last draw, which the bars in the DOM were made from. */
+  private drawnFrom: Pick<this, 'config' | 'scales'> | undefined;
   public elRef = inject(ElementRef<SVGGElement>);
 
   get class(): Record<BarsSvgElement, string> {
@@ -159,6 +193,8 @@ export class BarsComponent<
       this.drawLabels(transitionDuration);
     }
     this.updateBarElements();
+    this.drawnFrom = { config: this.config, scales: this.scales };
+    this.interactions.markDrawn();
   }
 
   /** Whether the ordinal scale is a band or point scale with a position for every bar. */
@@ -707,14 +743,113 @@ export class BarsComponent<
     return value === 0 || !isNumber(value);
   }
 
-  updateBarElements(): void {
-    const barEventElementsSelector = this.config.spec.backgrounds?.events
+  /**
+   * Returns the interaction for the bar that the target element belongs to. The label of a bar
+   *  belongs to it, and so does its background if the config's backgrounds have events.
+   */
+  interactionAt(
+    _pointer: ChartPoint,
+    target: Element | null
+  ): BarsInteraction<Datum, TOrdinalValue> | null {
+    if (
+      !target ||
+      !this.isDrawn() ||
+      !this.elRef.nativeElement.contains(target) ||
+      !target.matches(
+        `${this.getBarEventElementsSelector()}, .${this.class.label}`
+      )
+    ) {
+      return null;
+    }
+    const index = this.getRowIndex(target);
+    return index === undefined ? null : this.interactionFor(index);
+  }
+
+  interactionFor(index: number): BarsInteraction<Datum, TOrdinalValue> | null {
+    if (!this.isDrawn()) return null;
+    const { config } = this;
+    const bars = this.getDrawnBars();
+    const bar = bars.find((other) => other.index === index);
+    if (!bar) return null;
+    const bounds = this.getBarBounds(bar.element, index);
+    // Dates are compared by time, as they are on the scale.
+    const getOrdinalKey = (i: number) => config.ordinal.values[i]?.valueOf();
+    return {
+      ...getBarsInteractionDatum(config, index),
+      anchor: {
+        x: bounds.x + bounds.width / 2,
+        y: bounds.y + bounds.height / 2,
+      },
+      bounds,
+      config,
+      element: bar.element,
+      group: bars
+        .filter((other) => getOrdinalKey(other.index) === getOrdinalKey(index))
+        .map((other) => getBarsInteractionDatum(config, other.index)),
+    };
+  }
+
+  /**
+   * Whether the bars in the DOM were drawn from the current config and scales. They are not
+   *  before the first draw, or if the chart's scales do not fit the config.
+   */
+  private isDrawn(): boolean {
+    return (
+      this.drawnFrom !== undefined &&
+      this.drawnFrom.config === this.config &&
+      this.drawnFrom.scales === this.scales
+    );
+  }
+
+  /** Returns every bar that is drawn from a row of the data, in drawn order. */
+  private getDrawnBars(): { element: SVGRectElement; index: number }[] {
+    return select<SVGGElement, unknown>(this.elRef.nativeElement)
+      .selectAll<SVGRectElement, unknown>(`.${this.class.bar}`)
+      .nodes()
+      .flatMap((element) => {
+        const index = this.getRowIndex(element);
+        return index === undefined ? [] : [{ element, index }];
+      });
+  }
+
+  /**
+   * Returns the index of the row that a bar, label or background is drawn from, or undefined
+   *  if there is no such row.
+   */
+  protected getRowIndex(element: Element): number | undefined {
+    return this.getGroupDatum<number>(element);
+  }
+
+  /** Returns the rectangle of a bar as it is when any transition has ended. */
+  protected getBarBounds(_bar: SVGRectElement, index: number): ChartRect {
+    const datum = this.getBarDatumFromIndex(index);
+    return {
+      height: this.getBarHeight(datum),
+      width: this.getBarWidth(datum),
+      x: this.getBarX(datum),
+      y: this.getBarY(datum),
+    };
+  }
+
+  /**
+   * Returns what D3 bound to the group around a bar. It is read from the group because a
+   *  `select` from the groups, for example in an action, replaces what is bound to the bar.
+   */
+  protected getGroupDatum<GroupDatum>(element: Element): GroupDatum {
+    return select<Element | null, GroupDatum>(element.parentElement).datum();
+  }
+
+  private getBarEventElementsSelector(): string {
+    return this.config.spec.backgrounds?.events
       ? `.${this.class.bar}, .${this.class.background}`
       : `.${this.class.bar}`;
+  }
+
+  updateBarElements(): void {
     const bars = select(this.elRef.nativeElement).selectAll<
       SVGRectElement,
       number
-    >(barEventElementsSelector);
+    >(this.getBarEventElementsSelector());
     const labels = select(this.elRef.nativeElement).selectAll<
       SVGTextElement,
       number

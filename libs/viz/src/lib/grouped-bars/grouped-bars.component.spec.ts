@@ -6,6 +6,8 @@ import { ChartLayoutService } from '../charts/chart/chart-layout.service';
 import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { XyChartScalesService } from '../charts/xy-chart/xy-chart-scales.service';
 import { NumberValue } from '../core/types/values';
+import { ChartInteractionService } from '../interaction/chart-interaction.service';
+import { chartPointerListenerProvider } from '../interaction/chart-pointer-listener';
 import { VicGroupedBarsConfigBuilder } from './config/grouped-bars-builder';
 import { GroupedBarsConfig } from './config/grouped-bars-config';
 import { GroupedBarsComponent } from './grouped-bars.component';
@@ -19,7 +21,12 @@ describe('GroupedBarsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [GroupedBarsComponent],
-      providers: [ChartLayoutService, XyChartScalesService],
+      providers: [
+        ChartInteractionService,
+        ChartLayoutService,
+        XyChartScalesService,
+        chartPointerListenerProvider,
+      ],
     }).compileComponents();
   });
 

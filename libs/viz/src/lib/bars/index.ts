@@ -1,4 +1,9 @@
+export * from './actions/bars-show-labels';
 export * from './band-slots';
+export type {
+  BarsInteraction,
+  BarsInteractionValues,
+} from './bars-interaction';
 export * from './bars.component';
 export * from './bars.module';
 export * from './config/backgrounds/bars-backgrounds';
