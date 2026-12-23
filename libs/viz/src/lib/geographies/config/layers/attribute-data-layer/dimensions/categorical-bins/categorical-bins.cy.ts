@@ -135,6 +135,7 @@ describe('the Categorical Bins Attribute Data dimension', () => {
         )
         .getConfig();
       mountGeographiesComponent(geographiesConfig);
+      let numStatesInBins = 0;
       rangeValues.forEach((color, i) => {
         const statesInAttributeData = attributeData
           .filter((x) => {
@@ -143,10 +144,11 @@ describe('the Categorical Bins Attribute Data dimension', () => {
             } else if (i === rangeValues.length - 1) {
               return x.income >= binValues[i - 1];
             } else {
-              return x.income < binValues[i + 1] && x.income >= binValues[i];
+              return x.income < binValues[i] && x.income >= binValues[i - 1];
             }
           })
           .map((x) => x.state);
+        numStatesInBins += statesInAttributeData.length;
         statesInAttributeData.forEach((state) => {
           cy.get(
             `.vic-geographies-group.${state.split(' ').join('-')} path`
@@ -155,6 +157,8 @@ describe('the Categorical Bins Attribute Data dimension', () => {
           });
         });
       });
+      // guard against a bin that selects no states and skips its assertions
+      expect(numStatesInBins).to.equal(attributeData.length);
     });
   });
 

@@ -175,7 +175,9 @@ describe('the Equal Frequencies Bins Attribute Data dimension', () => {
             .filter(
               (i, el) =>
                 !!attributeData.find(
-                  (x) => x.state.split(' ').join('-') === el.classList[0]
+                  (x) =>
+                    x.state.split(' ').join('-') ===
+                    getDefined(el.parentElement).classList[1]
                 )
             )
             .map((i, el) => {
@@ -188,6 +190,8 @@ describe('the Equal Frequencies Bins Attribute Data dimension', () => {
         )
           .sort((a, b) => b.r - a.r)
           .map((x) => `rgb(${x.r}, ${x.g}, 255)`);
+        // guard against an empty list, which would skip every assertion below
+        expect(binColors).to.have.lengthOf(statesByBin.length);
         binColors.forEach((color, i) => {
           // check that the states in each bin have the same color
           statesByBin[i].forEach((state) => {
