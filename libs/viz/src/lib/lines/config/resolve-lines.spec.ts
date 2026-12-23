@@ -41,8 +41,8 @@ function getBuilderWithoutX(rows = data): VicLinesConfigBuilder<Datum> {
     );
 }
 
-function getNumericBuilder(rows = data): VicLinesConfigBuilder<Datum> {
-  return getBuilderWithoutX(rows).xNumeric((x) =>
+function getQuantitativeBuilder(rows = data): VicLinesConfigBuilder<Datum> {
+  return getBuilderWithoutX(rows).xQuantitative((x) =>
     x.valueAccessor((d) => d.year).includeZeroInDomain(false)
   );
 }
@@ -52,9 +52,9 @@ function getDateBuilder(rows = data): VicLinesConfigBuilder<Datum> {
 }
 
 describe('a resolved lines config', () => {
-  it('holds the values and domain of a numeric x dimension', () => {
-    const { x } = getNumericBuilder().getConfig();
-    expect(x.kind).toBe('number');
+  it('holds the values and domain of a quantitative x dimension', () => {
+    const { x } = getQuantitativeBuilder().getConfig();
+    expect(x.kind).toBe('quantitative');
     expect(x.values).toEqual([2020, 2020, 2021, 2021, 2022]);
     expect(x.domain).toEqual([2020, 2022]);
   });
@@ -67,7 +67,7 @@ describe('a resolved lines config', () => {
   });
 
   it('holds the values and domains of the y and color dimensions', () => {
-    const { y, color } = getNumericBuilder().getConfig();
+    const { y, color } = getQuantitativeBuilder().getConfig();
     expect(y.values).toEqual([1, 4, 2, 5, 3]);
     expect(y.domain).toEqual([0, 5]);
     expect(color.values).toEqual(['a', 'b', 'a', 'b', 'a']);
@@ -75,7 +75,7 @@ describe('a resolved lines config', () => {
   });
 
   it('has one line per category, with the indices of its data in data order', () => {
-    const { lines, valueIndices } = getNumericBuilder().getConfig();
+    const { lines, valueIndices } = getQuantitativeBuilder().getConfig();
     expect(valueIndices).toEqual([0, 1, 2, 3, 4]);
     expect(lines).toEqual([
       ['a', [0, 2, 4]],
@@ -84,7 +84,7 @@ describe('a resolved lines config', () => {
   });
 
   it('leaves out categories that are not in a color domain set by the user', () => {
-    const config = getNumericBuilder()
+    const config = getQuantitativeBuilder()
       .stroke((stroke) =>
         stroke.color((color) =>
           color.valueAccessor((d) => d.category).domain(['b'])
@@ -104,7 +104,7 @@ describe('a resolved lines config', () => {
       getRow(2022, 3, 'a'),
       getRow(2022, null, 'only missing values'),
     ];
-    [getNumericBuilder(rows), getDateBuilder(rows)].forEach((builder) => {
+    [getQuantitativeBuilder(rows), getDateBuilder(rows)].forEach((builder) => {
       const config = builder.getConfig();
       expect(config.valueIndices).toEqual([0, 1, 2, 3, 4, 5]);
       expect(config.lines).toEqual([['a', [0, 4]]]);
@@ -118,20 +118,22 @@ describe('a resolved lines config', () => {
       getRow(NaN, 2, 'a'),
       getRow(2022, 3, 'a'),
     ];
-    expect(getNumericBuilder(rows).getConfig().lines).toEqual([['a', [0, 3]]]);
+    expect(getQuantitativeBuilder(rows).getConfig().lines).toEqual([
+      ['a', [0, 3]],
+    ]);
   });
 
   it('has one line in the first default color if the user sets no color dimension', () => {
-    const config = getNumericBuilder().stroke(null).getConfig();
+    const config = getQuantitativeBuilder().stroke(null).getConfig();
     expect(config.lines).toEqual([['', [0, 1, 2, 3, 4]]]);
     expect(config.color.scale('')).toBe('#4e79a7');
   });
 
   it('has no lines, and domains of zero, if there are no data', () => {
-    const numeric = getNumericBuilder([]).getConfig();
-    expect(numeric.lines).toEqual([]);
-    expect(numeric.x.domain).toEqual([0, 0]);
-    expect(numeric.y.domain).toEqual([0, 0]);
+    const quantitative = getQuantitativeBuilder([]).getConfig();
+    expect(quantitative.lines).toEqual([]);
+    expect(quantitative.x.domain).toEqual([0, 0]);
+    expect(quantitative.y.domain).toEqual([0, 0]);
     expect(getDateBuilder([]).getConfig().x.domain).toEqual([
       new Date(0),
       new Date(0),
@@ -139,7 +141,7 @@ describe('a resolved lines config', () => {
   });
 
   it('holds what the user asked for on the spec', () => {
-    const { spec } = getNumericBuilder()
+    const { spec } = getQuantitativeBuilder()
       .curve(curveBasis)
       .labelLines(true)
       .pointerDetectionRadius(12)
@@ -159,7 +161,7 @@ describe('a resolved lines config', () => {
   });
 
   it('has default options if the user sets none', () => {
-    const { spec } = getNumericBuilder().getConfig();
+    const { spec } = getQuantitativeBuilder().getConfig();
     expect(spec.curve).toBe(curveLinear);
     expect(spec.pointerDetectionRadius).toBe(80);
     expect(spec.pointMarkers).toBeUndefined();
@@ -168,7 +170,7 @@ describe('a resolved lines config', () => {
   });
 
   it('is not changed by later calls on the builder that made it', () => {
-    const builder = getNumericBuilder();
+    const builder = getQuantitativeBuilder();
     const first = builder.getConfig();
     const second = builder.data(data.slice(0, 1)).getConfig();
     expect(first.y.values.length).toBe(5);
@@ -184,7 +186,7 @@ describe('VicLinesConfigBuilder', () => {
   });
 
   it('throws if there is no y dimension', () => {
-    expect(() => getNumericBuilder().y(null).getConfig()).toThrowError(
+    expect(() => getQuantitativeBuilder().y(null).getConfig()).toThrowError(
       /Y dimension is required/
     );
   });
@@ -192,7 +194,7 @@ describe('VicLinesConfigBuilder', () => {
 
 describe('getDataFromCategory()', () => {
   it('returns the data that the line joins', () => {
-    const config = getNumericBuilder([
+    const config = getQuantitativeBuilder([
       ...data,
       getRow(2023, null, 'b'),
     ]).getConfig();
@@ -200,15 +202,15 @@ describe('getDataFromCategory()', () => {
   });
 
   it('returns an empty array if the category has no line', () => {
-    expect(getDataFromCategory(getNumericBuilder().getConfig(), 'z')).toEqual(
-      []
-    );
+    expect(
+      getDataFromCategory(getQuantitativeBuilder().getConfig(), 'z')
+    ).toEqual([]);
   });
 });
 
 describe('getLinesMarkerData()', () => {
   it('returns the key, index, category and display of each marker', () => {
-    const config = getNumericBuilder()
+    const config = getQuantitativeBuilder()
       .pointMarkers((markers) => markers.display((d) => d.value > 1))
       .getConfig();
     expect(

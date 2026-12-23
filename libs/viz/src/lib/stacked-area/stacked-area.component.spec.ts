@@ -56,7 +56,7 @@ describe('StackedAreaComponent', () => {
     component.setChartScalesFromRanges(false);
     expect(TestBed.inject(XyChartScalesService).scales().kinds).toEqual({
       x: 'date',
-      y: 'number',
+      y: 'quantitative',
     });
   });
 });

@@ -3,7 +3,7 @@ import { Orientation, Side } from '../core/types/layout';
 import { BinStrategy } from '../geographies/config/layers/attribute-data-layer/dimensions/attribute-data-bin-enums';
 import {
   ResolvedAttributeDimension,
-  ResolvedNumberAttributeDimension,
+  ResolvedQuantitativeAttributeDimension,
 } from '../geographies/config/layers/attribute-data-layer/dimensions/attribute-data/attribute-dimension-spec';
 import { ResolvedCategoricalBins } from '../geographies/config/layers/attribute-data-layer/dimensions/categorical-bins/categorical-bins-spec';
 
@@ -29,7 +29,7 @@ export abstract class MapLegend<
 
   /** Returns the numbers that the legend shows, from lowest to highest. */
   abstract getNumberValues(
-    config: ResolvedNumberAttributeDimension
+    config: ResolvedQuantitativeAttributeDimension
   ): readonly number[];
   abstract getLeftOffset(values?: string[]): number;
 
@@ -51,7 +51,7 @@ export abstract class MapLegend<
     }
   }
 
-  setQuantitativeValues(config: ResolvedNumberAttributeDimension): void {
+  setQuantitativeValues(config: ResolvedQuantitativeAttributeDimension): void {
     this.values = this.orient(this.getNumberValues(config)).map((d) =>
       config.formatValue(d)
     );

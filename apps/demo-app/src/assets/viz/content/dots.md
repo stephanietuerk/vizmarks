@@ -7,12 +7,12 @@ styled according to four different dimensions of data that control the `cx`, `cy
 properties of the circles.
 
 While you can use the `DotsComponent` to create a scatterplot, it is not limited to that. Both the x
-and y dimensions can be either ordinal or continuous-quantitative dimensions. Using two
-continuous-quantitative dimensions will create a scatterplot, but you can also use an ordinal
-dimension for one or both of the axes to create other types of charts that also feature circles.
+and y dimensions can be ordinal, quantitative or date dimensions. Using two quantitative dimensions
+will create a scatterplot, but you can also use an ordinal dimension for one or both of the axes to
+create other types of charts that also feature circles.
 
 A circle is drawn only for data that can be positioned on both axes. A datum is left out if it has
-no value for a continuous-quantitative dimension, or if its value for an ordinal dimension is not in
+no value for a quantitative or date dimension, or if its value for an ordinal dimension is not in
 the domain that you set.
 
 ```custom-angular
@@ -56,11 +56,11 @@ data: WeatherDatum[];
 ...
 this.dotsConfig = this.dots
   .data(data)
-  .radiusNumeric((radiusNumeric) =>
-    radiusNumeric.valueAccessor((d) => d.wind).range([2, 8])
+  .radiusQuantitative((radiusQuantitative) =>
+    radiusQuantitative.valueAccessor((d) => d.wind).range([2, 8])
   )
-  .xNumeric((xNumeric) => xNumeric.valueAccessor((d) => d.tempMax))
-  .yNumeric((yNumeric) => yNumeric.valueAccessor((d) => d.precipitation))
+  .xQuantitative((xQuantitative) => xQuantitative.valueAccessor((d) => d.tempMax))
+  .yQuantitative((yQuantitative) => yQuantitative.valueAccessor((d) => d.precipitation))
   .getConfig();
 ```
 
@@ -87,11 +87,11 @@ methods:
       - name: x
         type: '(x: DateChartPositionDimensionBuilder<Datum>) => void'
         description: A callback that allows for specification of how Date values will be transformed into x position values to be used for the cx attribute for circles.
-  - name: xNumeric
+  - name: xQuantitative
     description: Create the specifications for the x position of the circles using number values.
     params:
       - name: x
-        type: '(x: NumberChartPositionDimensionBuilder<Datum>) => void'
+        type: '(x: QuantitativeChartPositionDimensionBuilder<Datum>) => void'
         description: A callback that allows for specification of how number values will be transformed into x position values to be used for the cx attribute for circles.
   - name: xOrdinal
     description: Create the specifications for the x position of the circles using ordinal (string, number or Date) values.
@@ -110,11 +110,11 @@ methods:
       - name: y
         type: '(y: DateChartPositionDimensionBuilder<Datum>) => void'
         description: A callback that allows for specification of how Date values will be transformed into y position values to be used for the cy attribute for circles.
-  - name: yNumeric
+  - name: yQuantitative
     description: Create the specifications for the y position of the circles using number values.
     params:
       - name: y
-        type: '(y: NumberChartPositionDimensionBuilder<Datum>) => void'
+        type: '(y: QuantitativeChartPositionDimensionBuilder<Datum>) => void'
         description: A callback that allows for specification of how number values will be transformed into y position values to be used for the cy attribute for circles.
   - name: yOrdinal
     description: Create the specifications for the y position of the circles using ordinal (string, number or Date) values.
@@ -148,14 +148,14 @@ methods:
     description: Create the specifications for the fill color of the dots using string values.
     params:
       - name: fillCategorical
-        type: '((fill: OrdinalVisualValueDimensionBuilder<Datum, string, string>) => void) | null'
+        type: '((fill: CategoricalVisualValueDimensionBuilder<Datum, string, string>) => void) | null'
         description: A callback that allows for specification of how categorical values will be transformed into string values (named HTML colors or hex codes) to be used as values for the fill attribute for circles.
-  - name: fillNumeric
+  - name: fillQuantitative
     description: Create the specifications for the fill color of the dots using number values.
     params:
-      - name: fillNumeric
-        type: '((fill: OrdinalVisualValueDimensionBuilder<Datum, number, string>) => void) | null'
-        description: A callback that allows for specification of how numeric values will be transformed into string values (named HTML colors or hex codes) to be used as values for the fill attribute for circles. A circle whose datum has no value is gray, unless the scale has a color for a missing value (for example, a D3 scale with `unknown`).
+      - name: fillQuantitative
+        type: '((fill: CategoricalVisualValueDimensionBuilder<Datum, number, string>) => void) | null'
+        description: A callback that allows for specification of how quantitative values will be transformed into string values (named HTML colors or hex codes) to be used as values for the fill attribute for circles. A circle whose datum has no value is gray, unless the scale has a color for a missing value (for example, a D3 scale with `unknown`).
 ```
 
 ```builder-method
@@ -189,14 +189,14 @@ methods:
     description: Create the specifications for the radius of the dots using string values.
     params:
       - name: radiusCategorical
-        type: '((radius: OrdinalVisualValueDimensionBuilder<Datum, string, string>) => void) | null'
+        type: '((radius: CategoricalVisualValueDimensionBuilder<Datum, string, string>) => void) | null'
         description: A callback that allows for specification of how categorical values will be transformed into numbers to be used as values for the r attribute for circles. Either a range or a scale must be provided.
-  - name: radiusNumeric
+  - name: radiusQuantitative
     description: Create the specifications for the radius of the dots using number values.
     params:
-      - name: radiusNumeric
-        type: '((radius: OrdinalVisualValueDimensionBuilder<Datum, number, string>) => void) | null'
-        description: A callback that allows for specification of how numeric values will be transformed into numbers to be used as values for the the r attribute for circles. A circle whose datum has no value has a radius of 0, unless the scale has a radius for a missing value (for example, a D3 scale with `unknown`).
+      - name: radiusQuantitative
+        type: '((radius: CategoricalVisualValueDimensionBuilder<Datum, number, string>) => void) | null'
+        description: A callback that allows for specification of how quantitative values will be transformed into numbers to be used as values for the the r attribute for circles. A circle whose datum has no value has a radius of 0, unless the scale has a radius for a missing value (for example, a D3 scale with `unknown`).
 ```
 
 ```builder-method

@@ -2,9 +2,9 @@ import { ScaleLinear } from 'd3';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import {
   getNumberExtent,
-  NumberAttributeDimensionSpecBase,
-  resolveNumberAttributeDimensionBase,
-  ResolvedNumberAttributeDimensionBase,
+  QuantitativeAttributeDimensionSpecBase,
+  resolveQuantitativeAttributeDimensionBase,
+  ResolvedQuantitativeAttributeDimensionBase,
 } from '../attribute-data/attribute-dimension-base';
 
 /** Creates the scale for attribute data without bins. D3's linear, power, square root and log scale factories satisfy it. */
@@ -13,7 +13,7 @@ export type NoBinsScaleFactory = () => ScaleLinear<string, string, string>;
 /** What the user asked for of attribute data that is quantitative and does not have bins. */
 export interface NoBinsSpec<
   Datum,
-> extends NumberAttributeDimensionSpecBase<Datum> {
+> extends QuantitativeAttributeDimensionSpecBase<Datum> {
   readonly binType: BinStrategy.none;
   /** The domain the user set, or undefined to take it from the data. */
   readonly domain: readonly [number, number] | undefined;
@@ -22,7 +22,7 @@ export interface NoBinsSpec<
 }
 
 /** What is derived from a `NoBinsSpec` and data. */
-export interface ResolvedNoBins extends ResolvedNumberAttributeDimensionBase {
+export interface ResolvedNoBins extends ResolvedQuantitativeAttributeDimensionBase {
   readonly binType: BinStrategy.none;
   /** The [min, max] of the user's domain if set, otherwise of the values. Is [0, 0] if there are no numbers. */
   readonly domain: readonly [number, number];
@@ -43,7 +43,7 @@ export function resolveNoBins<Datum>(
   return {
     binType: BinStrategy.none,
     domain,
-    ...resolveNumberAttributeDimensionBase(
+    ...resolveQuantitativeAttributeDimensionBase(
       spec,
       data,
       values,

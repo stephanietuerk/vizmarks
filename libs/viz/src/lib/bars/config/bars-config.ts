@@ -1,7 +1,7 @@
 import { DataValue } from '../../core/types/values';
-import { ResolvedNumberChartPosition } from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-spec';
+import { ResolvedQuantitativeChartPosition } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
 import { ResolvedOrdinalChartPosition } from '../../data-dimensions/ordinal/ordinal-chart-position/ordinal-chart-position-spec';
-import { ResolvedOrdinalVisualValue } from '../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-spec';
+import { ResolvedCategoricalVisualValue } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-spec';
 import { StackDatum } from '../../stacked-bars/config/stack-datum';
 import { BarsDimensions } from './bars-dimensions';
 import { BarsSpec } from './bars-spec';
@@ -39,8 +39,8 @@ export interface BarsConfig<
   readonly spec: BarsSpec<Datum, TOrdinalValue>;
   readonly dimensions: BarsDimensions;
   readonly ordinal: ResolvedOrdinalChartPosition<TOrdinalValue>;
-  readonly quantitative: ResolvedNumberChartPosition;
-  readonly color: ResolvedOrdinalVisualValue<string, string>;
+  readonly quantitative: ResolvedQuantitativeChartPosition;
+  readonly color: ResolvedCategoricalVisualValue<string, string>;
   /** The indices of the data that are drawn. */
   readonly valueIndices: readonly number[];
   readonly hasNegativeValues: boolean;

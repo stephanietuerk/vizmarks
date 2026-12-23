@@ -1,14 +1,14 @@
 import { schemeTableau10 } from 'd3';
-import { OrdinalVisualValueDimensionBuilder } from './ordinal-visual-value-builder';
+import { CategoricalVisualValueDimensionBuilder } from './categorical-visual-value-builder';
 import {
-  OrdinalVisualValueSpec,
-  resolveOrdinalVisualValue,
-} from './ordinal-visual-value-spec';
+  CategoricalVisualValueSpec,
+  resolveCategoricalVisualValue,
+} from './categorical-visual-value-spec';
 
 const data = ['a', 'b', 'c', 'a', 'b'];
 
-const spec: OrdinalVisualValueSpec<string, string, string> = {
-  kind: 'ordinal',
+const spec: CategoricalVisualValueSpec<string, string, string> = {
+  kind: 'categorical',
   valueAccessor: (d) => d,
   formatFunction: undefined,
   domain: undefined,
@@ -16,17 +16,21 @@ const spec: OrdinalVisualValueSpec<string, string, string> = {
   scale: undefined,
 };
 
-describe('resolveOrdinalVisualValue()', () => {
-  it("sets kind to 'ordinal'", () => {
-    expect(resolveOrdinalVisualValue(spec, data, 'Color').kind).toBe('ordinal');
+describe('resolveCategoricalVisualValue()', () => {
+  it("sets kind to 'categorical'", () => {
+    expect(resolveCategoricalVisualValue(spec, data, 'Color').kind).toBe(
+      'categorical'
+    );
   });
 
   it('returns one value per datum, in data order', () => {
-    expect(resolveOrdinalVisualValue(spec, data, 'Color').values).toEqual(data);
+    expect(resolveCategoricalVisualValue(spec, data, 'Color').values).toEqual(
+      data
+    );
   });
 
   it('uses the unique values of the data as the domain if the user sets no domain', () => {
-    expect(resolveOrdinalVisualValue(spec, data, 'Color').domain).toEqual([
+    expect(resolveCategoricalVisualValue(spec, data, 'Color').domain).toEqual([
       'a',
       'b',
       'c',
@@ -34,7 +38,7 @@ describe('resolveOrdinalVisualValue()', () => {
   });
 
   it("uses the unique values of the user's domain if set", () => {
-    const { domain, domainIncludes } = resolveOrdinalVisualValue(
+    const { domain, domainIncludes } = resolveCategoricalVisualValue(
       { ...spec, domain: ['c', 'd', 'b', 'a', 'd'] },
       data,
       'Color'
@@ -45,12 +49,16 @@ describe('resolveOrdinalVisualValue()', () => {
   });
 
   it('maps the domain to the range in order, and repeats a range that is too short', () => {
-    const { domain, scale } = resolveOrdinalVisualValue(spec, data, 'Color');
+    const { domain, scale } = resolveCategoricalVisualValue(
+      spec,
+      data,
+      'Color'
+    );
     expect(domain.map(scale)).toEqual(['red', 'blue', 'red']);
   });
 
   it("uses the user's scale instead of the range", () => {
-    const { scale } = resolveOrdinalVisualValue(
+    const { scale } = resolveCategoricalVisualValue(
       { ...spec, scale: (value) => `${value}!` },
       data,
       'Color'
@@ -60,26 +68,30 @@ describe('resolveOrdinalVisualValue()', () => {
 
   it('throws an error that names the dimension if there is no range or scale', () => {
     expect(() =>
-      resolveOrdinalVisualValue({ ...spec, range: undefined }, data, 'Color')
+      resolveCategoricalVisualValue(
+        { ...spec, range: undefined },
+        data,
+        'Color'
+      )
     ).toThrowError(
       'Color Dimension: Either a range or a scale must be provided.'
     );
   });
 });
 
-describe('OrdinalVisualValueDimensionBuilder _build()', () => {
+describe('CategoricalVisualValueDimensionBuilder _build()', () => {
   it('returns what the user set', () => {
     const valueAccessor = (d: string) => d;
     const scale = (d: string) => d;
     expect(
-      new OrdinalVisualValueDimensionBuilder<string, string, string>()
+      new CategoricalVisualValueDimensionBuilder<string, string, string>()
         .valueAccessor(valueAccessor)
         .domain(['a'])
         .range(['red'])
         .scale(scale)
         ._build('Color')
     ).toEqual({
-      kind: 'ordinal',
+      kind: 'categorical',
       domain: ['a'],
       formatFunction: undefined,
       range: ['red'],
@@ -90,10 +102,10 @@ describe('OrdinalVisualValueDimensionBuilder _build()', () => {
   describe('defaults', () => {
     const valueAccessor = () => 'default';
     const defaults = { range: ['black'], valueAccessor };
-    let builder: OrdinalVisualValueDimensionBuilder<string, string, string>;
+    let builder: CategoricalVisualValueDimensionBuilder<string, string, string>;
 
     beforeEach(() => {
-      builder = new OrdinalVisualValueDimensionBuilder();
+      builder = new CategoricalVisualValueDimensionBuilder();
     });
 
     it('are used if the user has set no accessor and no range', () => {
@@ -119,7 +131,7 @@ describe('OrdinalVisualValueDimensionBuilder _build()', () => {
     });
   });
   it('throws if there is no accessor from the user or the defaults', () => {
-    const builder = new OrdinalVisualValueDimensionBuilder<
+    const builder = new CategoricalVisualValueDimensionBuilder<
       string,
       string,
       string
@@ -132,7 +144,7 @@ describe('OrdinalVisualValueDimensionBuilder _build()', () => {
     );
   });
   it('throws if there is no range or scale', () => {
-    const builder = new OrdinalVisualValueDimensionBuilder<
+    const builder = new CategoricalVisualValueDimensionBuilder<
       string,
       string,
       string

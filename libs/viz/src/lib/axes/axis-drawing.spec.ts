@@ -208,7 +208,7 @@ class YDatesComponent {
   chart = chartConfig(700);
   dots = new VicDotsConfigBuilder<DateDatum>()
     .data(dates)
-    .xNumeric((x) => x.valueAccessor((d) => d.value))
+    .xQuantitative((x) => x.valueAccessor((d) => d.value))
     .yDate((y) => y.valueAccessor((d) => d.date))
     .getConfig();
   x = new VicXQuantitativeAxisConfigBuilder<number>().getConfig();

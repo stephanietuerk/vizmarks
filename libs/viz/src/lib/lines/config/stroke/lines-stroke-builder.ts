@@ -1,6 +1,6 @@
 import { safeAssign } from 'vizmarks-app-kit';
 import { schemeTableau10 } from 'd3';
-import { OrdinalVisualValueDimensionBuilder } from '../../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-builder';
+import { CategoricalVisualValueDimensionBuilder } from '../../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-builder';
 import { LinesStrokeSpec } from './lines-stroke';
 
 const DEFAULT = {
@@ -12,7 +12,7 @@ const DEFAULT = {
 };
 
 export class LinesStrokeBuilder<Datum> {
-  private colorDimensionBuilder: OrdinalVisualValueDimensionBuilder<
+  private colorDimensionBuilder: CategoricalVisualValueDimensionBuilder<
     Datum,
     string,
     string
@@ -35,13 +35,17 @@ export class LinesStrokeBuilder<Datum> {
   color(color: null): this;
   color(
     color: (
-      dimension: OrdinalVisualValueDimensionBuilder<Datum, string, string>
+      dimension: CategoricalVisualValueDimensionBuilder<Datum, string, string>
     ) => void
   ): this;
   color(
     color:
       | ((
-          dimension: OrdinalVisualValueDimensionBuilder<Datum, string, string>
+          dimension: CategoricalVisualValueDimensionBuilder<
+            Datum,
+            string,
+            string
+          >
         ) => void)
       | null
   ): this {
@@ -55,7 +59,7 @@ export class LinesStrokeBuilder<Datum> {
   }
 
   private initColorDimensionBuilder() {
-    this.colorDimensionBuilder = new OrdinalVisualValueDimensionBuilder();
+    this.colorDimensionBuilder = new CategoricalVisualValueDimensionBuilder();
   }
 
   /**

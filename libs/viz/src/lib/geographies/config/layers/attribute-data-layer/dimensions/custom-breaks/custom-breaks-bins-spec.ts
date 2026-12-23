@@ -1,9 +1,9 @@
 import { ScaleThreshold } from 'd3';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import {
-  NumberAttributeDimensionSpecBase,
-  resolveNumberAttributeDimensionBase,
-  ResolvedNumberAttributeDimensionBase,
+  QuantitativeAttributeDimensionSpecBase,
+  resolveQuantitativeAttributeDimensionBase,
+  ResolvedQuantitativeAttributeDimensionBase,
 } from '../attribute-data/attribute-dimension-base';
 import { createBinRange } from '../attribute-data/bin-range';
 
@@ -17,7 +17,7 @@ export type CustomBreaksScaleFactory = () => ScaleThreshold<
 /** What the user asked for of attribute data that is quantitative and binned at custom breaks. */
 export interface CustomBreaksBinsSpec<
   Datum,
-> extends NumberAttributeDimensionSpecBase<Datum> {
+> extends QuantitativeAttributeDimensionSpecBase<Datum> {
   readonly binType: BinStrategy.customBreaks;
   /** The breaks as the user gave them. The resolved dimension holds them sorted. */
   readonly breakValues: readonly number[];
@@ -26,7 +26,7 @@ export interface CustomBreaksBinsSpec<
 }
 
 /** What is derived from a `CustomBreaksBinsSpec` and data. */
-export interface ResolvedCustomBreaksBins extends ResolvedNumberAttributeDimensionBase {
+export interface ResolvedCustomBreaksBins extends ResolvedQuantitativeAttributeDimensionBase {
   readonly binType: BinStrategy.customBreaks;
   /** Sorted from lowest to highest. The domain of the scale is all of them but the first. */
   readonly breakValues: readonly number[];
@@ -50,7 +50,13 @@ export function resolveCustomBreaksBins<Datum>(
     binType: BinStrategy.customBreaks,
     breakValues,
     numBins,
-    ...resolveNumberAttributeDimensionBase(spec, data, values, range, scale),
+    ...resolveQuantitativeAttributeDimensionBase(
+      spec,
+      data,
+      values,
+      range,
+      scale
+    ),
   };
 }
 

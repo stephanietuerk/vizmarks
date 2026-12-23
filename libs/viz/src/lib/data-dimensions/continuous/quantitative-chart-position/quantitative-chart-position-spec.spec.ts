@@ -1,16 +1,16 @@
 import { scaleLinear, scaleSqrt } from 'd3';
 import { PercentOverDomainPadding } from './domain-padding/percent-over/percent-over';
 import { PixelDomainPadding } from './domain-padding/pixel/pixel';
-import { NumberChartPositionDimensionBuilder } from './number-chart-position-builder';
+import { QuantitativeChartPositionDimensionBuilder } from './quantitative-chart-position-builder';
 import {
   getNumberValues,
-  NumberChartPositionSpec,
-  resolveNumberChartPosition,
-  resolveNumberDomain,
-} from './number-chart-position-spec';
+  QuantitativeChartPositionSpec,
+  resolveQuantitativeChartPosition,
+  resolveQuantitativeDomain,
+} from './quantitative-chart-position-spec';
 
-const spec: NumberChartPositionSpec<{ value: number | null }> = {
-  kind: 'number',
+const spec: QuantitativeChartPositionSpec<{ value: number | null }> = {
+  kind: 'quantitative',
   valueAccessor: (d) => d.value,
   formatFunction: undefined,
   formatSpecifier: undefined,
@@ -28,90 +28,103 @@ describe('getNumberValues()', () => {
   });
 });
 
-describe('resolveNumberDomain()', () => {
+describe('resolveQuantitativeDomain()', () => {
   const options = { domain: undefined, includeZeroInDomain: false };
 
   it("is the user's domain, then the derived extent, then the [min, max] of the values", () => {
     expect(
-      resolveNumberDomain({ ...options, domain: [5, 1] }, [2, 9], [20, 80])
+      resolveQuantitativeDomain(
+        { ...options, domain: [5, 1] },
+        [2, 9],
+        [20, 80]
+      )
     ).toEqual([5, 1]);
-    expect(resolveNumberDomain(options, [2, 9], [20, 80])).toEqual([20, 80]);
-    expect(resolveNumberDomain(options, [9, null, 2])).toEqual([2, 9]);
+    expect(resolveQuantitativeDomain(options, [2, 9], [20, 80])).toEqual([
+      20, 80,
+    ]);
+    expect(resolveQuantitativeDomain(options, [9, null, 2])).toEqual([2, 9]);
   });
 
   it('is [0, 0] if there are no numeric values', () => {
-    expect(resolveNumberDomain(options, [null, undefined])).toEqual([0, 0]);
+    expect(resolveQuantitativeDomain(options, [null, undefined])).toEqual([
+      0, 0,
+    ]);
   });
 
   it('is extended to zero if includeZeroInDomain is true', () => {
     const zeroOptions = { ...options, includeZeroInDomain: true };
-    expect(resolveNumberDomain(zeroOptions, [2, 9])).toEqual([0, 9]);
-    expect(resolveNumberDomain(zeroOptions, [-9, -2])).toEqual([-9, 0]);
+    expect(resolveQuantitativeDomain(zeroOptions, [2, 9])).toEqual([0, 9]);
+    expect(resolveQuantitativeDomain(zeroOptions, [-9, -2])).toEqual([-9, 0]);
   });
 });
 
-describe('resolveNumberChartPosition()', () => {
-  it("sets kind to 'number'", () => {
-    expect(resolveNumberChartPosition(spec, []).kind).toBe('number');
+describe('resolveQuantitativeChartPosition()', () => {
+  it("sets kind to 'quantitative'", () => {
+    expect(resolveQuantitativeChartPosition(spec, []).kind).toBe(
+      'quantitative'
+    );
   });
 
   describe('domain', () => {
     it('is the [min, max] of the values', () => {
-      expect(resolveNumberChartPosition(spec, [3, 1, 5, 2]).domain).toEqual([
-        1, 5,
-      ]);
+      expect(
+        resolveQuantitativeChartPosition(spec, [3, 1, 5, 2]).domain
+      ).toEqual([1, 5]);
     });
     it('ignores missing values', () => {
       expect(
-        resolveNumberChartPosition(spec, [3, null, 5, undefined]).domain
+        resolveQuantitativeChartPosition(spec, [3, null, 5, undefined]).domain
       ).toEqual([3, 5]);
     });
     it('is the derived extent if given', () => {
-      expect(resolveNumberChartPosition(spec, [1, 5], [20, 80]).domain).toEqual(
-        [20, 80]
-      );
+      expect(
+        resolveQuantitativeChartPosition(spec, [1, 5], [20, 80]).domain
+      ).toEqual([20, 80]);
     });
     it("is the user's domain if set, even with a derived extent", () => {
       const userSpec = { ...spec, domain: [5, 1] } as const;
-      expect(resolveNumberChartPosition(userSpec, [2, 9]).domain).toEqual([
-        5, 1,
-      ]);
+      expect(resolveQuantitativeChartPosition(userSpec, [2, 9]).domain).toEqual(
+        [5, 1]
+      );
       expect(
-        resolveNumberChartPosition(userSpec, [2, 9], [20, 80]).domain
+        resolveQuantitativeChartPosition(userSpec, [2, 9], [20, 80]).domain
       ).toEqual([5, 1]);
     });
     it('is [0, 0] if there are no numeric values', () => {
       [true, false].forEach((includeZeroInDomain) => {
         const zeroSpec = { ...spec, includeZeroInDomain };
-        expect(resolveNumberChartPosition(zeroSpec, []).domain).toEqual([0, 0]);
+        expect(resolveQuantitativeChartPosition(zeroSpec, []).domain).toEqual([
+          0, 0,
+        ]);
         expect(
-          resolveNumberChartPosition(zeroSpec, [null, undefined]).domain
+          resolveQuantitativeChartPosition(zeroSpec, [null, undefined]).domain
         ).toEqual([0, 0]);
       });
     });
     it('is extended to zero if includeZeroInDomain is true', () => {
       const zeroSpec = { ...spec, includeZeroInDomain: true };
-      expect(resolveNumberChartPosition(zeroSpec, [1, 5]).domain).toEqual([
-        0, 5,
-      ]);
-      expect(resolveNumberChartPosition(zeroSpec, [-5, -1]).domain).toEqual([
-        -5, 0,
-      ]);
-      expect(resolveNumberChartPosition(zeroSpec, [-5, 5]).domain).toEqual([
-        -5, 5,
-      ]);
+      expect(resolveQuantitativeChartPosition(zeroSpec, [1, 5]).domain).toEqual(
+        [0, 5]
+      );
       expect(
-        resolveNumberChartPosition(zeroSpec, [1, 5], [20, 80]).domain
+        resolveQuantitativeChartPosition(zeroSpec, [-5, -1]).domain
+      ).toEqual([-5, 0]);
+      expect(
+        resolveQuantitativeChartPosition(zeroSpec, [-5, 5]).domain
+      ).toEqual([-5, 5]);
+      expect(
+        resolveQuantitativeChartPosition(zeroSpec, [1, 5], [20, 80]).domain
       ).toEqual([0, 80]);
       expect(
-        resolveNumberChartPosition({ ...zeroSpec, domain: [2, 4] }, []).domain
+        resolveQuantitativeChartPosition({ ...zeroSpec, domain: [2, 4] }, [])
+          .domain
       ).toEqual([0, 4]);
     });
   });
 
   it('says whether zero is in the domain', () => {
     const includesZero = (low: number, high: number) =>
-      resolveNumberChartPosition(spec, [low, high]).domainIncludesZero;
+      resolveQuantitativeChartPosition(spec, [low, high]).domainIncludesZero;
     expect(includesZero(0, 5)).toBeTrue();
     expect(includesZero(-5, 5)).toBeTrue();
     expect(includesZero(-5, 0)).toBeTrue();
@@ -121,7 +134,7 @@ describe('resolveNumberChartPosition()', () => {
 
   describe('scaleForRange()', () => {
     it("makes a scale from the spec's scale function, the domain and the range", () => {
-      const scale = resolveNumberChartPosition(
+      const scale = resolveQuantitativeChartPosition(
         { ...spec, scaleFn: scaleSqrt },
         [0, 100]
       ).scaleForRange([0, 10]);
@@ -130,7 +143,7 @@ describe('resolveNumberChartPosition()', () => {
       expect(scale(25)).toBeCloseTo(5);
     });
     it('pads the domain of the scale, and not the resolved domain', () => {
-      const resolved = resolveNumberChartPosition(
+      const resolved = resolveQuantitativeChartPosition(
         {
           ...spec,
           domainPadding: new PercentOverDomainPadding({ percentOver: 0.1 }),
@@ -143,7 +156,7 @@ describe('resolveNumberChartPosition()', () => {
       expect(resolved.domain).toEqual([0, 100]);
     });
     it('computes pixel padding again for each range', () => {
-      const { scaleForRange } = resolveNumberChartPosition(
+      const { scaleForRange } = resolveQuantitativeChartPosition(
         { ...spec, domainPadding: new PixelDomainPadding({ numPixels: 20 }) },
         [0, 100]
       );
@@ -154,17 +167,17 @@ describe('resolveNumberChartPosition()', () => {
   });
 });
 
-describe('NumberChartPositionDimensionBuilder _build()', () => {
+describe('QuantitativeChartPositionDimensionBuilder _build()', () => {
   it('returns what the user set, and the defaults for the rest', () => {
     const valueAccessor = (d: number) => d;
     expect(
-      new NumberChartPositionDimensionBuilder<number>()
+      new QuantitativeChartPositionDimensionBuilder<number>()
         .valueAccessor(valueAccessor)
         .domain([1, 2])
         .formatSpecifier('.1f')
         ._build('X')
     ).toEqual({
-      kind: 'number',
+      kind: 'quantitative',
       domain: [1, 2],
       domainPadding: undefined,
       formatFunction: undefined,
@@ -175,7 +188,7 @@ describe('NumberChartPositionDimensionBuilder _build()', () => {
     });
   });
   it('returns the default scale function if the user has unset scaleFn with null', () => {
-    const { scaleFn } = new NumberChartPositionDimensionBuilder<number>()
+    const { scaleFn } = new QuantitativeChartPositionDimensionBuilder<number>()
       .valueAccessor((d) => d)
       .scaleFn(scaleSqrt)
       .scaleFn(null)
@@ -184,7 +197,7 @@ describe('NumberChartPositionDimensionBuilder _build()', () => {
   });
   it('throws if the user has not set valueAccessor', () => {
     expect(() =>
-      new NumberChartPositionDimensionBuilder<number>()._build('X')
+      new QuantitativeChartPositionDimensionBuilder<number>()._build('X')
     ).toThrowError(/^X Dimension: valueAccessor is required/);
   });
 });

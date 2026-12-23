@@ -9,12 +9,12 @@ import { isDate, isNumber } from '../../core/utilities/type-guards';
 import { resolveContinuousChartPosition } from '../../data-dimensions/chart-position';
 import {
   getNumberValues,
-  resolveNumberChartPosition,
-} from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-spec';
+  resolveQuantitativeChartPosition,
+} from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
 import {
-  ResolvedOrdinalVisualValue,
-  resolveOrdinalVisualValue,
-} from '../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-spec';
+  ResolvedCategoricalVisualValue,
+  resolveCategoricalVisualValue,
+} from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-spec';
 import { StackedAreaConfig, StackedAreaDatum } from './stacked-area-config';
 import { StackedAreaRow, StackedAreaSpec } from './stacked-area-spec';
 
@@ -28,7 +28,7 @@ export function resolveStackedArea<Datum, CategoricalDomain extends DataValue>(
   spec: StackedAreaSpec<Datum, CategoricalDomain>
 ): StackedAreaConfig<Datum, CategoricalDomain> {
   const x = resolveContinuousChartPosition(spec.x, spec.data);
-  const color = resolveOrdinalVisualValue(spec.color, spec.data, 'Color');
+  const color = resolveCategoricalVisualValue(spec.color, spec.data, 'Color');
   const yValues = getNumberValues(spec.y, spec.data);
   const stackableData = getStackableData(x.values, color);
   const seriesCategories = spec.categoricalOrder
@@ -44,7 +44,11 @@ export function resolveStackedArea<Datum, CategoricalDomain extends DataValue>(
   return {
     spec,
     x,
-    y: resolveNumberChartPosition(spec.y, yValues, getStackExtent(series)),
+    y: resolveQuantitativeChartPosition(
+      spec.y,
+      yValues,
+      getStackExtent(series)
+    ),
     color,
     valueIndices: stackableData.map(({ i }) => i),
     series,
@@ -55,7 +59,7 @@ export function resolveStackedArea<Datum, CategoricalDomain extends DataValue>(
 /** Returns the data that have an x value and a category in the color domain. */
 function getStackableData<CategoricalDomain extends DataValue>(
   xValues: readonly (NumberValue | DateValue)[],
-  color: ResolvedOrdinalVisualValue<CategoricalDomain, string>
+  color: ResolvedCategoricalVisualValue<CategoricalDomain, string>
 ): StackableDatum[] {
   return xValues.flatMap((x, i) =>
     isContinuousValue(x) && color.domainIncludes(color.values[i])

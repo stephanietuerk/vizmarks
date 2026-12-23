@@ -17,15 +17,17 @@ describe('VicDotsConfigBuilder', () => {
   });
 
   describe('x and y dimension types', () => {
-    const dimensionTypes = ['date', 'number', 'ordinal'] as const;
+    const dimensionTypes = ['date', 'quantitative', 'ordinal'] as const;
     const setX = {
       date: () => builder.xDate((x) => x.valueAccessor((d) => d.date)),
-      number: () => builder.xNumeric((x) => x.valueAccessor((d) => d.value)),
+      quantitative: () =>
+        builder.xQuantitative((x) => x.valueAccessor((d) => d.value)),
       ordinal: () => builder.xOrdinal((x) => x.valueAccessor((d) => d.name)),
     };
     const setY = {
       date: () => builder.yDate((y) => y.valueAccessor((d) => d.date)),
-      number: () => builder.yNumeric((y) => y.valueAccessor((d) => d.value)),
+      quantitative: () =>
+        builder.yQuantitative((y) => y.valueAccessor((d) => d.value)),
       ordinal: () => builder.yOrdinal((y) => y.valueAccessor((d) => d.name)),
     };
     dimensionTypes.forEach((x) => {
@@ -43,14 +45,14 @@ describe('VicDotsConfigBuilder', () => {
 
   describe('xOrdinal(null)', () => {
     beforeEach(() => {
-      builder.yNumeric((y) => y.valueAccessor((d) => d.value));
+      builder.yQuantitative((y) => y.valueAccessor((d) => d.value));
     });
     it('unsets the ordinal x dimension', () => {
       builder
         .xOrdinal((x) => x.valueAccessor((d) => d.name))
         .xOrdinal(null)
-        .xNumeric((x) => x.valueAccessor((d) => d.value));
-      expect(builder.getConfig().x.kind).toBe('number');
+        .xQuantitative((x) => x.valueAccessor((d) => d.value));
+      expect(builder.getConfig().x.kind).toBe('quantitative');
     });
     it('does not unset the date x dimension', () => {
       builder.xDate((x) => x.valueAccessor((d) => d.date)).xOrdinal(null);
@@ -61,13 +63,13 @@ describe('VicDotsConfigBuilder', () => {
   describe('more than one fill or radius method', () => {
     beforeEach(() => {
       builder
-        .xNumeric((x) => x.valueAccessor((d) => d.value))
-        .yNumeric((y) => y.valueAccessor((d) => d.value));
+        .xQuantitative((x) => x.valueAccessor((d) => d.value))
+        .yQuantitative((y) => y.valueAccessor((d) => d.value));
     });
     it('throws with the number of fill methods that are called', () => {
       builder
         .fill('red')
-        .fillNumeric((fill) => fill.valueAccessor((d) => d.value));
+        .fillQuantitative((fill) => fill.valueAccessor((d) => d.value));
       expect(() => builder.getConfig()).toThrowError(
         'Dots Builder: Only one fill method can be called with a truthy value. Currently 2 are called.'
       );
@@ -75,7 +77,7 @@ describe('VicDotsConfigBuilder', () => {
     it('throws with the number of radius methods that are called', () => {
       builder
         .radius(2)
-        .radiusNumeric((radius) => radius.valueAccessor((d) => d.value));
+        .radiusQuantitative((radius) => radius.valueAccessor((d) => d.value));
       expect(() => builder.getConfig()).toThrowError(
         'Dots Builder: Only one radius method can be called with a truthy value. Currently 2 are called.'
       );
@@ -85,8 +87,8 @@ describe('VicDotsConfigBuilder', () => {
   describe('radiusCategorical', () => {
     beforeEach(() => {
       builder
-        .xNumeric((x) => x.valueAccessor((d) => d.value))
-        .yNumeric((y) => y.valueAccessor((d) => d.value));
+        .xQuantitative((x) => x.valueAccessor((d) => d.value))
+        .yQuantitative((y) => y.valueAccessor((d) => d.value));
     });
     it('throws if neither a range nor a scale is provided', () => {
       builder.radiusCategorical((radius) =>
@@ -126,8 +128,8 @@ describe('VicDotsConfigBuilder', () => {
   describe('fill and radius values of a dot', () => {
     beforeEach(() => {
       builder
-        .xNumeric((x) => x.valueAccessor((d) => d.value))
-        .yNumeric((y) => y.valueAccessor((d) => d.value));
+        .xQuantitative((x) => x.valueAccessor((d) => d.value))
+        .yQuantitative((y) => y.valueAccessor((d) => d.value));
     });
     function getFills(): string[] {
       const { fill } = builder.getConfig();
@@ -162,7 +164,7 @@ describe('VicDotsConfigBuilder', () => {
   it('cannot be built without the valueAccessor of an ordinal position', () => {
     builder
       .xOrdinal(() => undefined)
-      .yNumeric((y) => y.valueAccessor((d) => d.value));
+      .yQuantitative((y) => y.valueAccessor((d) => d.value));
     expect(() => builder.getConfig()).toThrowError(
       /^Dots X Dimension: valueAccessor is required/
     );

@@ -45,8 +45,8 @@ export class MyCustomComponent {
 ```
 
 Alongside `x` and `y`, the scales hold `kinds`, which says whether each scale positions ordinal
-values, numbers or dates. The primary marks set the kinds from their dimensions, so you can read
-`kinds.x` instead of inspecting the x scale. If you write your own primary marks for an
+values, quantitative values or dates. The primary marks set the kinds from their dimensions, so you
+can read `kinds.x` instead of inspecting the x scale. If you write your own primary marks for an
 `XyChartComponent`, they must set `kinds` in the same call to `updateScales` as the scales; axes
 throw an error if the scales arrive without kinds.
 

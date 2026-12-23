@@ -115,7 +115,7 @@ function getRow(x: NumberValue, y: NumberValue, category = 'a'): LineDatum {
 function getLinesBuilder(data: LineDatum[]): VicLinesConfigBuilder<LineDatum> {
   return new VicLinesConfigBuilder<LineDatum>()
     .data(data)
-    .xNumeric((x) => x.valueAccessor((d) => d.x).domain([0, 10]))
+    .xQuantitative((x) => x.valueAccessor((d) => d.x).domain([0, 10]))
     .y((y) => y.valueAccessor((d) => d.y).domain([0, 10]))
     .stroke((stroke) =>
       stroke.color((color) => color.valueAccessor((d) => d.category))
@@ -253,13 +253,13 @@ describe('LinesComponent in a chart', () => {
   });
 
   describe('the kinds published with the scales', () => {
-    it('are number for numeric x and y dimensions', () => {
+    it('are quantitative for quantitative x and y dimensions', () => {
       const lines = getLines(
         renderLines(getLinesBuilder([getRow(0, 5), getRow(10, 5)]).getConfig())
       );
       expect(lines['chartScales'].scales().kinds).toEqual({
-        x: 'number',
-        y: 'number',
+        x: 'quantitative',
+        y: 'quantitative',
       });
     });
 
@@ -275,7 +275,7 @@ describe('LinesComponent in a chart', () => {
       );
       expect(lines['chartScales'].scales().kinds).toEqual({
         x: 'date',
-        y: 'number',
+        y: 'quantitative',
       });
     });
   });
@@ -302,7 +302,7 @@ describe('LinesComponent in a chart', () => {
       const lines = getLines(
         renderLines(
           getLinesBuilder([getRow(1, 5)])
-            .xNumeric((x) =>
+            .xQuantitative((x) =>
               x
                 .valueAccessor((d) => d.x)
                 .domain([0, 10])

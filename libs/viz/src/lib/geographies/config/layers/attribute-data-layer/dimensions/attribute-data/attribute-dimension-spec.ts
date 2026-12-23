@@ -40,12 +40,12 @@ export type ResolvedBinnedAttributeDimension =
   | ResolvedCustomBreaksBins;
 
 /** A resolved attribute dimension whose values are numbers. */
-export type ResolvedNumberAttributeDimension =
+export type ResolvedQuantitativeAttributeDimension =
   ResolvedNoBins | ResolvedBinnedAttributeDimension;
 
 /** What is derived from an `AttributeDimensionSpec` and data. */
 export type ResolvedAttributeDimension =
-  ResolvedCategoricalBins | ResolvedNumberAttributeDimension;
+  ResolvedCategoricalBins | ResolvedQuantitativeAttributeDimension;
 
 /**
  * @param data The data of the layer, with one row per geography.

@@ -1,8 +1,8 @@
 import { Series } from 'd3';
 import { DataValue } from '../../core/types/values';
-import { NumberChartPositionSpec } from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-spec';
+import { QuantitativeChartPositionSpec } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
 import { OrdinalChartPositionSpec } from '../../data-dimensions/ordinal/ordinal-chart-position/ordinal-chart-position-spec';
-import { OrdinalVisualValueSpec } from '../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-spec';
+import { CategoricalVisualValueSpec } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-spec';
 import { FillDefinition } from '../../fill-definitions/fill-definitions';
 import { BarsBackgrounds } from './backgrounds/bars-backgrounds';
 import { BarsLabels } from './labels/bars-labels';
@@ -41,8 +41,8 @@ export interface BarsSpec<
   readonly datumClass: (d: Datum, i: number) => string;
   readonly orientation: 'horizontal' | 'vertical';
   readonly ordinal: OrdinalChartPositionSpec<Datum, TOrdinalValue>;
-  readonly quantitative: NumberChartPositionSpec<Datum>;
-  readonly color: OrdinalVisualValueSpec<Datum, string, string>;
+  readonly quantitative: QuantitativeChartPositionSpec<Datum>;
+  readonly color: CategoricalVisualValueSpec<Datum, string, string>;
   readonly customFills: readonly FillDefinition<Datum>[] | undefined;
   readonly labels: BarsLabels<Datum> | undefined;
   readonly backgrounds: BarsBackgrounds | undefined;

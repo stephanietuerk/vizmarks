@@ -5,7 +5,7 @@ import {
   resolveBarsCategories,
 } from '../../bars/config/resolve-bars';
 import { DataValue } from '../../core/types/values';
-import { resolveNumberChartPosition } from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-spec';
+import { resolveQuantitativeChartPosition } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
 import { GroupedBarsConfig } from './grouped-bars-config';
 
 export function resolveGroupedBars<Datum, TOrdinalValue extends DataValue>(
@@ -18,7 +18,7 @@ export function resolveGroupedBars<Datum, TOrdinalValue extends DataValue>(
     dimensions,
     ordinal,
     color,
-    quantitative: resolveNumberChartPosition(
+    quantitative: resolveQuantitativeChartPosition(
       spec.quantitative,
       quantitativeValues
     ),

@@ -40,6 +40,6 @@ function canDraw<OrdinalDomain extends DataValue>(
 ): boolean {
   return (
     canPosition(dimension, i) &&
-    !(dimension.kind === 'number' && Number.isNaN(dimension.values[i]))
+    !(dimension.kind === 'quantitative' && Number.isNaN(dimension.values[i]))
   );
 }

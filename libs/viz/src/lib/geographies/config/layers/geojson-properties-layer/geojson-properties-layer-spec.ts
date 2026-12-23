@@ -1,10 +1,10 @@
 import { GeoJsonProperties, Geometry, MultiPolygon, Polygon } from 'geojson';
 import { FillUtilities } from '../../../../core/utilities/fill-utilities';
 import {
-  OrdinalVisualValueSpec,
-  resolveOrdinalVisualValue,
-  ResolvedOrdinalVisualValue,
-} from '../../../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-spec';
+  CategoricalVisualValueSpec,
+  resolveCategoricalVisualValue,
+  ResolvedCategoricalVisualValue,
+} from '../../../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-spec';
 import { FillDefinition } from '../../../../fill-definitions/fill-definitions';
 import { GeographiesFeature } from '../../../geographies-feature';
 import {
@@ -18,7 +18,7 @@ export interface GeojsonPropertiesLayerSpec<
   TGeometry extends Geometry = MultiPolygon | Polygon,
 > extends GeographiesLayerSpecBase<TProperties, TGeometry> {
   readonly kind: 'geojsonProperties';
-  readonly fill: OrdinalVisualValueSpec<
+  readonly fill: CategoricalVisualValueSpec<
     GeographiesFeature<TProperties, TGeometry>,
     string,
     string
@@ -37,7 +37,7 @@ export interface ResolvedGeojsonPropertiesLayer<
 > extends ResolvedGeographiesLayerBase<Datum, TProperties, TGeometry> {
   readonly kind: 'geojsonProperties';
   readonly spec: GeojsonPropertiesLayerSpec<TProperties, TGeometry>;
-  readonly fillDimension: ResolvedOrdinalVisualValue<string, string>;
+  readonly fillDimension: ResolvedCategoricalVisualValue<string, string>;
 }
 
 /**
@@ -54,7 +54,7 @@ export function resolveGeojsonPropertiesLayer<
     feature: GeographiesFeature<TProperties, TGeometry>
   ) => string
 ): ResolvedGeojsonPropertiesLayer<Datum, TProperties, TGeometry> {
-  const fillDimension = resolveOrdinalVisualValue(
+  const fillDimension = resolveCategoricalVisualValue(
     spec.fill,
     spec.geographies,
     'Fill'

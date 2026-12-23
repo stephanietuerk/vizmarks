@@ -4,7 +4,7 @@ import {
   BarsComponent,
   BarsConfig,
   ChartConfig,
-  NumberChartPositionDimensionBuilder,
+  QuantitativeChartPositionDimensionBuilder,
   VicBarsConfigBuilder,
   VicBarsModule,
   VicChartConfigBuilder,
@@ -106,8 +106,9 @@ function getBarWidthByIndex(index: number): Cypress.Chainable {
 /** Builds horizontal bars, and lets a test set the options of the quantitative dimension. */
 function getBarsConfig(
   data: Datum[],
-  setOptions: (x: NumberChartPositionDimensionBuilder<Datum>) => void = () =>
-    undefined
+  setOptions: (
+    x: QuantitativeChartPositionDimensionBuilder<Datum>
+  ) => void = () => undefined
 ): BarsConfig<Datum, string> {
   return new VicBarsConfigBuilder<Datum, string>()
     .data(data)

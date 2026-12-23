@@ -7,7 +7,7 @@ import {
   resolveBarsCategories,
 } from '../../bars/config/resolve-bars';
 import { DataValue } from '../../core/types/values';
-import { resolveNumberChartPosition } from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-spec';
+import { resolveQuantitativeChartPosition } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
 import { StackDatum, StackRow } from './stack-datum';
 import { StackedBarsConfig } from './stacked-bars-config';
 
@@ -24,7 +24,7 @@ export function resolveStackedBars<Datum, TOrdinalValue extends DataValue>(
     dimensions,
     ordinal,
     color,
-    quantitative: resolveNumberChartPosition(
+    quantitative: resolveQuantitativeChartPosition(
       spec.quantitative,
       quantitativeValues,
       getStackExtent(series)

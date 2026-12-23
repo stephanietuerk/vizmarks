@@ -1,6 +1,6 @@
 import { CurveFactory } from 'd3';
 import { ContinuousChartPositionSpec } from '../../data-dimensions/chart-position';
-import { NumberChartPositionSpec } from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-spec';
+import { QuantitativeChartPositionSpec } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
 import { PointMarkers } from '../../point-markers/point-markers';
 import { AreaFills } from './area-fills/area-fills';
 import { LinesStrokeSpec } from './stroke/lines-stroke';
@@ -19,5 +19,5 @@ export interface LinesSpec<Datum> {
   readonly pointMarkers: PointMarkers<Datum> | undefined;
   readonly stroke: LinesStrokeSpec<Datum>;
   readonly x: ContinuousChartPositionSpec<Datum>;
-  readonly y: NumberChartPositionSpec<Datum>;
+  readonly y: QuantitativeChartPositionSpec<Datum>;
 }

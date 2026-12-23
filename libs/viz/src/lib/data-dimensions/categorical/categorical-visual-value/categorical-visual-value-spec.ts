@@ -2,12 +2,12 @@ import { InternSet, scaleOrdinal } from 'd3';
 import { DataValue, VisualValue } from '../../../core/types/values';
 
 /** What the user asked for of a dimension that maps categorical values to a visual property. */
-export interface OrdinalVisualValueSpec<
+export interface CategoricalVisualValueSpec<
   Datum,
   Domain extends DataValue,
   Range extends VisualValue,
 > {
-  readonly kind: 'ordinal';
+  readonly kind: 'categorical';
   readonly valueAccessor: (d: Datum) => Domain;
   readonly formatFunction: ((d: Datum) => string) | undefined;
   /** The domain the user set, or undefined to take it from the data. */
@@ -18,12 +18,12 @@ export interface OrdinalVisualValueSpec<
   readonly scale: ((value: Domain) => Range) | undefined;
 }
 
-/** What is derived from an `OrdinalVisualValueSpec` and data. */
-export interface ResolvedOrdinalVisualValue<
+/** What is derived from an `CategoricalVisualValueSpec` and data. */
+export interface ResolvedCategoricalVisualValue<
   Domain extends DataValue,
   Range extends VisualValue,
 > {
-  readonly kind: 'ordinal';
+  readonly kind: 'categorical';
   /** One value per row of the data, in data order. */
   readonly values: readonly Domain[];
   /** The unique values of the user's domain if set, otherwise of the data. */
@@ -35,20 +35,20 @@ export interface ResolvedOrdinalVisualValue<
 /**
  * @param dimensionName A user-intelligible name for the dimension. Used for error messages. Should be title cased.
  */
-export function resolveOrdinalVisualValue<
+export function resolveCategoricalVisualValue<
   Datum,
   Domain extends DataValue,
   Range extends VisualValue,
 >(
-  spec: OrdinalVisualValueSpec<Datum, Domain, Range>,
+  spec: CategoricalVisualValueSpec<Datum, Domain, Range>,
   data: readonly Datum[],
   dimensionName: string
-): ResolvedOrdinalVisualValue<Domain, Range> {
+): ResolvedCategoricalVisualValue<Domain, Range> {
   const values = data.map((d) => spec.valueAccessor(d));
   const domainSet = new InternSet<Domain>(spec.domain ?? values);
   const domain = [...domainSet.values()];
   return {
-    kind: 'ordinal',
+    kind: 'categorical',
     values,
     domain,
     domainIncludes: (value) => domainSet.has(value),

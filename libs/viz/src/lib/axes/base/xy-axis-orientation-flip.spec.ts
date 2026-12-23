@@ -210,7 +210,7 @@ describe('flipping the orientation of a bar chart that has axes', () => {
     const mismatches = [
       jasmine.stringMatching(/^The quantitative x axis was given an ordinal/),
       jasmine.stringMatching(
-        /^The ordinal y axis was given a scale of numbers/
+        /^The ordinal y axis was given a quantitative scale/
       ),
     ];
     let fixture: ComponentFixture<FlipComponent>;

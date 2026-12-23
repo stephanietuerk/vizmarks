@@ -2,16 +2,16 @@ import { DataValue, NumberValue } from '../../core/types/values';
 import { isNumber } from '../../core/utilities/type-guards';
 import {
   getNumberValues,
-  resolveNumberChartPosition,
-} from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-spec';
+  resolveQuantitativeChartPosition,
+} from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
 import {
   ResolvedOrdinalChartPosition,
   resolveOrdinalChartPosition,
 } from '../../data-dimensions/ordinal/ordinal-chart-position/ordinal-chart-position-spec';
 import {
-  ResolvedOrdinalVisualValue,
-  resolveOrdinalVisualValue,
-} from '../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-spec';
+  ResolvedCategoricalVisualValue,
+  resolveCategoricalVisualValue,
+} from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-spec';
 import { BarsConfig, SimpleBarsLayout } from './bars-config';
 import {
   BarsDimensions,
@@ -24,7 +24,7 @@ import { BarsSpec, SimpleBarsLayoutSpec } from './bars-spec';
 export interface BarsCategories<TOrdinalValue extends DataValue> {
   readonly dimensions: BarsDimensions;
   readonly ordinal: ResolvedOrdinalChartPosition<TOrdinalValue>;
-  readonly color: ResolvedOrdinalVisualValue<string, string>;
+  readonly color: ResolvedCategoricalVisualValue<string, string>;
   readonly quantitativeValues: readonly NumberValue[];
   readonly hasNegativeValues: boolean;
 }
@@ -42,7 +42,7 @@ export function resolveBarsCategories<Datum, TOrdinalValue extends DataValue>(
     ordinal: resolveOrdinalChartPosition(spec.ordinal, spec.data, {
       reverseDomain: dimensions.isHorizontal,
     }),
-    color: resolveOrdinalVisualValue(spec.color, spec.data, 'Color'),
+    color: resolveCategoricalVisualValue(spec.color, spec.data, 'Color'),
     quantitativeValues,
     hasNegativeValues: quantitativeValues.some(
       (value) => isNumber(value) && value < 0
@@ -53,7 +53,7 @@ export function resolveBarsCategories<Datum, TOrdinalValue extends DataValue>(
 /** Returns the indices of the data whose ordinal value and category are both in their domains. */
 export function getIndicesInBothDomains<TOrdinalValue extends DataValue>(
   ordinal: ResolvedOrdinalChartPosition<TOrdinalValue>,
-  color: ResolvedOrdinalVisualValue<string, string>
+  color: ResolvedCategoricalVisualValue<string, string>
 ): number[] {
   return ordinal.values
     .map((_, i) => i)
@@ -67,7 +67,7 @@ export function getIndicesInBothDomains<TOrdinalValue extends DataValue>(
 /** Returns the key of a bar in a layout where bars of several categories share an ordinal value. */
 export function getCategoryBarKey<TOrdinalValue extends DataValue>(
   ordinal: ResolvedOrdinalChartPosition<TOrdinalValue>,
-  color: ResolvedOrdinalVisualValue<string, string>
+  color: ResolvedCategoricalVisualValue<string, string>
 ): (i: number) => string {
   return (i) => `${color.values[i]}-${ordinal.values[i]}`;
 }
@@ -82,7 +82,7 @@ export function resolveSimpleBars<Datum, TOrdinalValue extends DataValue>(
     dimensions,
     ordinal,
     color,
-    quantitative: resolveNumberChartPosition(
+    quantitative: resolveQuantitativeChartPosition(
       spec.quantitative,
       quantitativeValues
     ),

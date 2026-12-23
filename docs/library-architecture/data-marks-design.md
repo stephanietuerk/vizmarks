@@ -155,10 +155,10 @@ relevant for that dimension.
 The library provides default values to be used in the case that the user does not specify a property
 value whenever possible.
 
-There is no default `valueAccessor` for a dimension that positions values on a chart, whether those
-values are numbers, dates or ordinal values, nor for one that maps numbers to a visual property. The
-color of `StackedArea` has no default either, since its categories may be of any type. In all of
-these cases, the builder throws an error if a user does not provide a `valueAccessor`.
+There is no default `valueAccessor` for a dimension that positions values on a chart, whether that
+dimension is quantitative, date or ordinal, nor for one that maps quantitative values to a visual
+property. The color of `StackedArea` has no default either, since its categories may be of any type.
+In all of these cases, the builder throws an error if a user does not provide a `valueAccessor`.
 
 ### Configuration of primary marks: spec and resolved config
 
@@ -187,18 +187,21 @@ return every property at once, so that no property depends on the order in which
 #### Data dimensions
 
 A data dimension is split in the same way. The `_build` method of a dimension builder returns a
-spec, such as a `NumberChartPositionSpec`, and the resolve function of the mark calls the matching
-function for each of its dimensions, such as `resolveNumberChartPosition`. This function uses the
-`valueAccessor` to extract one value per datum, and returns those `values` with the `domain` and the
-scale that follow from them. Since values that are missing in the data are also missing in `values`,
-an index into the data is always an index into `values`.
+spec, such as a `QuantitativeChartPositionSpec`, and the resolve function of the mark calls the
+matching function for each of its dimensions, such as `resolveQuantitativeChartPosition`. This
+function uses the `valueAccessor` to extract one value per datum, and returns those `values` with
+the `domain` and the scale that follow from them. Since values that are missing in the data are also
+missing in `values`, an index into the data is always an index into `values`.
 
 Many marks accept more than one kind of dimension in the same place. For example, the x dimension of
-`Lines` can hold numbers or dates, and the fill of `Dots` can be categorical or numeric. The specs
-and the resolved dimensions have a property `kind`, which is `'number'`, `'date'` or `'ordinal'`,
-and we combine them in union types such as `ResolvedChartPosition` and `ResolvedVisualValue`. Code
-that needs a property of one kind should check `kind` first, so that TypeScript can narrow the union
-and no cast is needed.
+`Lines` can hold quantitative values or dates, and the fill of `Dots` can be categorical or
+quantitative. The specs and the resolved dimensions have a property `kind`. A dimension that
+positions values is `'ordinal'`, `'quantitative'` or `'date'`, and one that maps values to a visual
+property is `'categorical'` or `'quantitative'`. We use two words for discrete values because a
+position always puts values in a sequence, so a discrete position is ordinal, while a visual value
+such as a color has no sequence, so a discrete visual value is categorical. We combine the kinds in
+union types such as `ResolvedChartPosition` and `ResolvedVisualValue`. Code that needs a property of
+one kind should check `kind` first, so that TypeScript can narrow the union and no cast is needed.
 
 Any functionality that requires values from multiple dimensions, such as finding the `valueIndices`
 used to draw marks, should be located in the resolve function of the mark. Likewise, data dimensions
@@ -239,11 +242,11 @@ when the config is resolved and is available as `scale` on the dimension. This i
 attribute data scale of a map, which the component passes to `MapChartScalesService` along with its
 dimension.
 
-In an XY chart, the component passes the `kind` of each position dimension (`'ordinal'`, `'number'`
-or `'date'`) to `XyChartScalesService` as `kinds`, in the same call to `updateScales` as the scales
-made from those dimensions. Components that show the scales, such as axes, read the kind there
-instead of inspecting the scale. Nothing else about a dimension, such as its format, goes to the
-axes: an axis's format and ticks are set in its own config.
+In an XY chart, the component passes the `kind` of each position dimension (`'ordinal'`,
+`'quantitative'` or `'date'`) to `XyChartScalesService` as `kinds`, in the same call to
+`updateScales` as the scales made from those dimensions. Components that show the scales, such as
+axes, read the kind there instead of inspecting the scale. Nothing else about a dimension, such as
+its format, goes to the axes: an axis's format and ticks are set in its own config.
 
 `updateScales` takes a partial update, and an update without `kinds` keeps the kinds already set.
 For this reason, an update that replaces a scale with one of another kind must also set `kinds`.

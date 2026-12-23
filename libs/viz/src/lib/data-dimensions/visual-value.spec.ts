@@ -1,7 +1,7 @@
 import { scaleLinear } from 'd3';
 import { NumberValue } from '../core/types/values';
-import { NumberVisualValueSpec } from './continuous-quantitative/number-visual-value/number-visual-value-spec';
-import { OrdinalVisualValueSpec } from './ordinal/ordinal-visual-value/ordinal-visual-value-spec';
+import { QuantitativeVisualValueSpec } from './continuous/quantitative-visual-value/quantitative-visual-value-spec';
+import { CategoricalVisualValueSpec } from './categorical/categorical-visual-value/categorical-visual-value-spec';
 import { getVisualValue, resolveVisualValue } from './visual-value';
 
 type Datum = { amount?: NumberValue; name: string };
@@ -13,8 +13,8 @@ const data: Datum[] = [
   { name: 'b' },
 ];
 
-const ordinalSpec: OrdinalVisualValueSpec<Datum, string, number> = {
-  kind: 'ordinal',
+const categoricalSpec: CategoricalVisualValueSpec<Datum, string, number> = {
+  kind: 'categorical',
   valueAccessor: (d) => d.name,
   formatFunction: undefined,
   domain: undefined,
@@ -22,8 +22,8 @@ const ordinalSpec: OrdinalVisualValueSpec<Datum, string, number> = {
   scale: undefined,
 };
 
-const numberSpec: NumberVisualValueSpec<Datum, number> = {
-  kind: 'number',
+const quantitativeSpec: QuantitativeVisualValueSpec<Datum, number> = {
+  kind: 'quantitative',
   valueAccessor: (d) => d.amount,
   formatFunction: undefined,
   formatSpecifier: undefined,
@@ -35,17 +35,17 @@ const numberSpec: NumberVisualValueSpec<Datum, number> = {
 };
 
 describe('resolveVisualValue()', () => {
-  it('resolves an ordinal or a number dimension according to its kind', () => {
-    const ordinal = resolveVisualValue(ordinalSpec, data, 'Radius');
-    expect(ordinal.kind).toBe('ordinal');
-    expect(ordinal.domain).toEqual(['a', 'b']);
-    const number = resolveVisualValue(numberSpec, data, 'Radius');
-    expect(number.kind).toBe('number');
-    expect(number.domain).toEqual([0, 10]);
+  it('resolves a categorical or a quantitative dimension according to its kind', () => {
+    const categorical = resolveVisualValue(categoricalSpec, data, 'Radius');
+    expect(categorical.kind).toBe('categorical');
+    expect(categorical.domain).toEqual(['a', 'b']);
+    const quantitative = resolveVisualValue(quantitativeSpec, data, 'Radius');
+    expect(quantitative.kind).toBe('quantitative');
+    expect(quantitative.domain).toEqual([0, 10]);
   });
 
   it('throws an error that names the dimension if there is no range or scale', () => {
-    [ordinalSpec, numberSpec].forEach((spec) => {
+    [categoricalSpec, quantitativeSpec].forEach((spec) => {
       expect(() =>
         resolveVisualValue({ ...spec, range: undefined }, data, 'Radius')
       ).toThrowError(
@@ -57,14 +57,14 @@ describe('resolveVisualValue()', () => {
 
 describe('getVisualValue()', () => {
   it('returns the visual value of the category of a row', () => {
-    const dimension = resolveVisualValue(ordinalSpec, data, 'Radius');
+    const dimension = resolveVisualValue(categoricalSpec, data, 'Radius');
     expect(data.map((_, i) => getVisualValue(dimension, i))).toEqual([
       1, 2, 1, 2,
     ]);
   });
 
   it('returns the visual value of the number of a row, or undefined if it has none', () => {
-    const dimension = resolveVisualValue(numberSpec, data, 'Radius');
+    const dimension = resolveVisualValue(quantitativeSpec, data, 'Radius');
     expect(data.map((_, i) => getVisualValue(dimension, i))).toEqual([
       5,
       25,

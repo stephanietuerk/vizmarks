@@ -73,7 +73,7 @@ function mountAxisLabelsComponent(
   const linesConfig =
     new VicLinesConfigBuilder<ContinentPopulationNumYearDatum>()
       .data(data)
-      .xNumeric((dimension) =>
+      .xQuantitative((dimension) =>
         dimension.valueAccessor((d) => d.year).includeZeroInDomain(false)
       )
       .y((y) => y.valueAccessor((d) => d.population))

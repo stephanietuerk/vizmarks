@@ -2,9 +2,9 @@ import { Injectable } from '@angular/core';
 import { schemeTableau10 } from 'd3';
 import { DataValue } from '../../core/types/values';
 import { FillDefinition } from '../../data-dimensions';
-import { NumberChartPositionDimensionBuilder } from '../../data-dimensions/continuous-quantitative/number-chart-position/number-chart-position-builder';
+import { QuantitativeChartPositionDimensionBuilder } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-builder';
 import { OrdinalChartPositionDimensionBuilder } from '../../data-dimensions/ordinal/ordinal-chart-position/ordinal-chart-position-builder';
-import { OrdinalVisualValueDimensionBuilder } from '../../data-dimensions/ordinal/ordinal-visual-value/ordinal-visual-value-builder';
+import { CategoricalVisualValueDimensionBuilder } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-builder';
 import { PrimaryMarksBuilder } from '../../marks/primary-marks/config/primary-marks-builder';
 import { BarsBackgroundsBuilder } from './backgrounds/bars-backgrounds-builder';
 import { BarsConfig } from './bars-config';
@@ -17,7 +17,7 @@ abstract class BaseDimensionsBuilder<Datum, TOrdinalValue extends DataValue> {
     Datum,
     TOrdinalValue
   >;
-  protected _quantitativeDimensionBuilder: NumberChartPositionDimensionBuilder<Datum>;
+  protected _quantitativeDimensionBuilder: QuantitativeChartPositionDimensionBuilder<Datum>;
 
   // Getter methods for VicBarsConfigBuilder to access the builders
   get ordinalDimensionBuilder() {
@@ -34,7 +34,7 @@ abstract class BaseDimensionsBuilder<Datum, TOrdinalValue extends DataValue> {
 
   protected initQuantitativeDimensionBuilder() {
     this._quantitativeDimensionBuilder =
-      new NumberChartPositionDimensionBuilder();
+      new QuantitativeChartPositionDimensionBuilder();
   }
 }
 
@@ -47,7 +47,7 @@ export class HorizontalBarsDimensionsBuilder<
    *
    * @param x - A function that specifies how the quantitative values that are mapped to the x dimension will be used in the chart.
    */
-  x(x: (x: NumberChartPositionDimensionBuilder<Datum>) => void): this {
+  x(x: (x: QuantitativeChartPositionDimensionBuilder<Datum>) => void): this {
     this.initQuantitativeDimensionBuilder();
     x(this._quantitativeDimensionBuilder);
     return this;
@@ -56,7 +56,7 @@ export class HorizontalBarsDimensionsBuilder<
   /**
    * REQUIRED. Specifies how values derived from `Datum` (may be type `string`, `number`, or `Date`, though typically `string`) set the y domain of the chart, and how those values are displayed.
    *
-   * @param y - A function that specifies how ordinal/categorical values that are mapped to the y dimension will be used in the chart.
+   * @param y - A function that specifies how ordinal values that are mapped to the y dimension will be used in the chart.
    */
   y(
     y: (y: OrdinalChartPositionDimensionBuilder<Datum, TOrdinalValue>) => void
@@ -74,7 +74,7 @@ export class VerticalBarsDimensionsBuilder<
   /**
    * REQUIRED. Specifies how values derived from `Datum` (may be type `string`, `number`, or `Date`, though typically `string`) set the x domain of the chart, and how those values are displayed.
    *
-   * @param x - A function that specifies how ordinal/categorical values that are mapped to the x dimension will be used in the chart.
+   * @param x - A function that specifies how ordinal values that are mapped to the x dimension will be used in the chart.
    */
   x(
     x: (x: OrdinalChartPositionDimensionBuilder<Datum, TOrdinalValue>) => void
@@ -89,7 +89,7 @@ export class VerticalBarsDimensionsBuilder<
    *
    * @param y - A function that specifies how the quantitative values that are mapped to the y dimension will be used in the chart.
    */
-  y(y: (y: NumberChartPositionDimensionBuilder<Datum>) => void): this {
+  y(y: (y: QuantitativeChartPositionDimensionBuilder<Datum>) => void): this {
     this.initQuantitativeDimensionBuilder();
     y(this._quantitativeDimensionBuilder);
     return this;
@@ -111,7 +111,7 @@ export abstract class BarsBaseConfigBuilder<
 > extends PrimaryMarksBuilder<Datum> {
   protected _customFills: FillDefinition<Datum>[];
   protected _orientation: 'horizontal' | 'vertical';
-  protected colorDimensionBuilder: OrdinalVisualValueDimensionBuilder<
+  protected colorDimensionBuilder: CategoricalVisualValueDimensionBuilder<
     Datum,
     string,
     string
@@ -120,7 +120,7 @@ export abstract class BarsBaseConfigBuilder<
     Datum,
     OrdinalDomain
   >;
-  protected quantitativeDimensionBuilder: NumberChartPositionDimensionBuilder<Datum>;
+  protected quantitativeDimensionBuilder: QuantitativeChartPositionDimensionBuilder<Datum>;
 
   /**
    * OPTIONAL. Specifies how values derived from `Datum` (of type `string`) set the color of the bars, and how those values are displayed.
@@ -131,14 +131,14 @@ export abstract class BarsBaseConfigBuilder<
    */
   color(
     color: (
-      color: OrdinalVisualValueDimensionBuilder<Datum, string, string>
+      color: CategoricalVisualValueDimensionBuilder<Datum, string, string>
     ) => void
   ): this;
   color(color: null): this;
   color(
     color:
       | ((
-          color: OrdinalVisualValueDimensionBuilder<Datum, string, string>
+          color: CategoricalVisualValueDimensionBuilder<Datum, string, string>
         ) => void)
       | null
   ): this {
@@ -152,7 +152,7 @@ export abstract class BarsBaseConfigBuilder<
   }
 
   private initColorDimensionBuilder() {
-    this.colorDimensionBuilder = new OrdinalVisualValueDimensionBuilder();
+    this.colorDimensionBuilder = new CategoricalVisualValueDimensionBuilder();
   }
 
   /**

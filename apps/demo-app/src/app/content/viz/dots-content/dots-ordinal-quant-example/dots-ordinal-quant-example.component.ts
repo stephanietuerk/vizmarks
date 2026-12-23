@@ -88,7 +88,7 @@ export class DotsOrdinalQuantExampleComponent implements OnInit {
     const dataConfig = this.dots
       .data(statesElectionData)
       .opacity(0.8)
-      .xNumeric((x) =>
+      .xQuantitative((x) =>
         x
           .valueAccessor((d) => d.value)
           .domain([0.42, 0.52])

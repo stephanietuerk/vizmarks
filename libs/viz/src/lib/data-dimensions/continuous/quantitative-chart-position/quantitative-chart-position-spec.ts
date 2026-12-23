@@ -4,8 +4,8 @@ import { isNumber } from '../../../core/utilities/type-guards';
 import { ConcreteDomainPadding } from './domain-padding/concrete-domain-padding';
 
 /** What the user asked for of a dimension that positions number values on a chart. */
-export interface NumberChartPositionSpec<Datum> {
-  readonly kind: 'number';
+export interface QuantitativeChartPositionSpec<Datum> {
+  readonly kind: 'quantitative';
   readonly valueAccessor: (d: Datum) => NumberValue;
   readonly formatFunction: ((d: Datum) => string) | undefined;
   readonly formatSpecifier: string | undefined;
@@ -19,9 +19,9 @@ export interface NumberChartPositionSpec<Datum> {
   ) => ScaleContinuousNumeric<number, number>;
 }
 
-/** What is derived from a `NumberChartPositionSpec` and data. */
-export interface ResolvedNumberChartPosition {
-  readonly kind: 'number';
+/** What is derived from a `QuantitativeChartPositionSpec` and data. */
+export interface ResolvedQuantitativeChartPosition {
+  readonly kind: 'quantitative';
   /** One value per row of the data, in data order. */
   readonly values: readonly NumberValue[];
   /**
@@ -50,7 +50,7 @@ export function getNumberValues<Datum>(
  * @param derivedExtent An extent that a mark derived from the values and that replaces their
  *  [min, max], for example the extent of a stack.
  */
-export function resolveNumberDomain(
+export function resolveQuantitativeDomain(
   options: {
     readonly domain: readonly [number, number] | undefined;
     readonly includeZeroInDomain: boolean;
@@ -64,15 +64,15 @@ export function resolveNumberDomain(
     : [low, high];
 }
 
-/** `resolveNumberDomain` describes how the domain is found, and `derivedExtent`. */
-export function resolveNumberChartPosition<Datum>(
-  spec: NumberChartPositionSpec<Datum>,
+/** `resolveQuantitativeDomain` describes how the domain is found, and `derivedExtent`. */
+export function resolveQuantitativeChartPosition<Datum>(
+  spec: QuantitativeChartPositionSpec<Datum>,
   values: readonly NumberValue[],
   derivedExtent?: readonly [number, number]
-): ResolvedNumberChartPosition {
-  const domain = resolveNumberDomain(spec, values, derivedExtent);
+): ResolvedQuantitativeChartPosition {
+  const domain = resolveQuantitativeDomain(spec, values, derivedExtent);
   return {
-    kind: 'number',
+    kind: 'quantitative',
     values,
     domain,
     domainIncludesZero: domain[0] <= 0 && 0 <= domain[1],
@@ -90,7 +90,7 @@ function getExtent(values: readonly NumberValue[]): readonly [number, number] {
 }
 
 function getScaleDomain<Datum>(
-  spec: NumberChartPositionSpec<Datum>,
+  spec: QuantitativeChartPositionSpec<Datum>,
   domain: readonly [number, number],
   range: readonly [number, number]
 ): readonly [number, number] {

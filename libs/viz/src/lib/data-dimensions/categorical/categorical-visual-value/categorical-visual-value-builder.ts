@@ -1,7 +1,7 @@
 import { safeAssign } from 'vizmarks-app-kit';
 import { DataValue, VisualValue } from '../../../core/types/values';
 import { DataDimensionBuilder } from '../../dimension-builder';
-import { OrdinalVisualValueSpec } from './ordinal-visual-value-spec';
+import { CategoricalVisualValueSpec } from './categorical-visual-value-spec';
 
 const DEFAULT = {
   _range: null,
@@ -13,7 +13,7 @@ const DEFAULT = {
  *
  * The mark gives these because only the mark knows `Domain` and `Range`. A constant accessor such as `() => ''` returns a `Domain` only if `Domain` is `string`.
  */
-export interface OrdinalVisualValueDefaults<
+export interface CategoricalVisualValueDefaults<
   Datum,
   Domain extends DataValue,
   Range extends VisualValue,
@@ -22,7 +22,7 @@ export interface OrdinalVisualValueDefaults<
   readonly valueAccessor?: (d: Datum) => Domain;
 }
 
-export class OrdinalVisualValueDimensionBuilder<
+export class CategoricalVisualValueDimensionBuilder<
   Datum,
   Domain extends DataValue,
   Range extends VisualValue,
@@ -56,7 +56,7 @@ export class OrdinalVisualValueDimensionBuilder<
   }
 
   /**
-   * OPTIONAL. Sets an array of visual values that will be the output from D3 scale ordinal.
+   * OPTIONAL. Sets an array of visual values that will be the output from D3's ordinal scale.
    *
    * For example, this could be an array of colors or sizes.
    *
@@ -103,8 +103,8 @@ export class OrdinalVisualValueDimensionBuilder<
    */
   _build(
     dimensionName: string,
-    defaults: OrdinalVisualValueDefaults<Datum, Domain, Range> = {}
-  ): OrdinalVisualValueSpec<Datum, Domain, Range> {
+    defaults: CategoricalVisualValueDefaults<Datum, Domain, Range> = {}
+  ): CategoricalVisualValueSpec<Datum, Domain, Range> {
     const valueAccessor =
       this._valueAccessor === this.defaultValueAccessor
         ? defaults.valueAccessor
@@ -117,7 +117,7 @@ export class OrdinalVisualValueDimensionBuilder<
     const range = this._range === null ? defaults.range : this._range;
     this.validateRangeOrScale(range, dimensionName);
     return {
-      kind: 'ordinal',
+      kind: 'categorical',
       domain: this._domain,
       formatFunction: this._formatFunction,
       range,

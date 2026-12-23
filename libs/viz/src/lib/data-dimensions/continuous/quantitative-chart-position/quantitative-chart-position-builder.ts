@@ -6,7 +6,7 @@ import { PercentOverDomainPadding } from './domain-padding/percent-over/percent-
 import { PixelDomainPadding } from './domain-padding/pixel/pixel';
 import { RoundUpToIntervalDomainPadding } from './domain-padding/round-to-interval/round-to-interval';
 import { RoundUpToSigFigDomainPadding } from './domain-padding/round-to-sig-fig/round-to-sig-fig';
-import { NumberChartPositionSpec } from './number-chart-position-spec';
+import { QuantitativeChartPositionSpec } from './quantitative-chart-position-spec';
 
 const DEFAULT = {
   _includeZeroInDomain: true,
@@ -20,7 +20,7 @@ const DEFAULT_PADDING = {
   roundUp: () => 1,
 };
 
-export class NumberChartPositionDimensionBuilder<
+export class QuantitativeChartPositionDimensionBuilder<
   Datum,
 > extends DataDimensionBuilder<Datum, number> {
   private _domain: [number, number];
@@ -164,10 +164,10 @@ export class NumberChartPositionDimensionBuilder<
    *
    * @param dimensionName A user-intelligible name for the dimension being built. Used for error messages. Should be title cased.
    */
-  _build(dimensionName: string): NumberChartPositionSpec<Datum> {
+  _build(dimensionName: string): QuantitativeChartPositionSpec<Datum> {
     this.validateBuilder(dimensionName);
     return {
-      kind: 'number',
+      kind: 'quantitative',
       domain: this._domain,
       domainPadding: this._domainPadding,
       formatFunction: this._formatFunction,

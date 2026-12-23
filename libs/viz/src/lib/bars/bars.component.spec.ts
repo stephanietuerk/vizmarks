@@ -139,7 +139,7 @@ describe('BarsComponent', () => {
         ).toHaveBeenCalledOnceWith({
           x: 'quantitative scale',
           y: 'ordinal scale',
-          kinds: { x: 'number', y: 'ordinal' },
+          kinds: { x: 'quantitative', y: 'ordinal' },
           useTransition: false,
         } as any);
       });
@@ -173,7 +173,7 @@ describe('BarsComponent', () => {
         ).toHaveBeenCalledOnceWith({
           x: 'ordinal scale',
           y: 'quantitative scale',
-          kinds: { x: 'ordinal', y: 'number' },
+          kinds: { x: 'ordinal', y: 'quantitative' },
           useTransition: false,
         } as any);
       });

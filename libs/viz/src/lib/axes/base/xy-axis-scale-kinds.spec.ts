@@ -76,7 +76,7 @@ const lineData: LineDatum[] = [1960, 1990].map((year, value) => ({
   value,
 }));
 
-/** Lines of dates or of numbers on x, with an x axis of dates or of numbers. */
+/** Lines of dates or of quantitative values on x, with a date or a quantitative x axis. */
 @Component({
   selector: 'vic-test-axes-date-scale-kinds',
   template: `
@@ -86,7 +86,10 @@ const lineData: LineDatum[] = [1960, 1990].map((year, value) => ({
         @if (dateAxis) {
           <svg:g vic-x-date-axis [config]="dateAxisConfig"></svg:g>
         } @else {
-          <svg:g vic-x-quantitative-axis [config]="numberAxisConfig"></svg:g>
+          <svg:g
+            vic-x-quantitative-axis
+            [config]="quantitativeAxisConfig"
+          ></svg:g>
         }
       </ng-container>
     </vic-xy-chart>
@@ -104,7 +107,7 @@ class LinesAxesComponent {
     .getConfig();
   linesConfig = linesOfDates();
   dateAxisConfig = new VicXDateAxisConfigBuilder().getConfig();
-  numberAxisConfig = new VicXQuantitativeAxisConfigBuilder().getConfig();
+  quantitativeAxisConfig = new VicXQuantitativeAxisConfigBuilder().getConfig();
 }
 
 function linesOfDates() {
@@ -115,10 +118,10 @@ function linesOfDates() {
     .getConfig();
 }
 
-function linesOfNumbers() {
+function linesOfQuantities() {
   return new VicLinesConfigBuilder<LineDatum>()
     .data(lineData)
-    .xNumeric((x) => x.valueAccessor((d) => d.year))
+    .xQuantitative((x) => x.valueAccessor((d) => d.year))
     .y((y) => y.valueAccessor((d) => d.value))
     .getConfig();
 }
@@ -155,7 +158,7 @@ describe('axes given scales whose kinds the marks published', () => {
 
   it('publishes the kinds of the bars dimensions with the scales', async () => {
     await detectChanges();
-    expect(scales.scales().kinds).toEqual({ x: 'number', y: 'ordinal' });
+    expect(scales.scales().kinds).toEqual({ x: 'quantitative', y: 'ordinal' });
     expect(errors).toEqual([]);
   });
 
@@ -180,7 +183,7 @@ describe('axes given scales whose kinds the marks published', () => {
   });
 });
 
-describe('axes of numbers and of dates given the other kind of scale', () => {
+describe('quantitative and date axes given the other kind of scale', () => {
   const initialOnUnhandledError = rxjsConfig.onUnhandledError;
   let errors: string[];
 
@@ -211,28 +214,28 @@ describe('axes of numbers and of dates given the other kind of scale', () => {
     await new Promise((resolve) => setTimeout(resolve));
   }
 
-  it('a quantitative axis does not draw a scale of dates, and throws after render', async () => {
+  it('a quantitative axis does not draw a date scale, and throws after render', async () => {
     const drawAxis = spyOn(XyAxis.prototype as any, 'drawAxis');
     await draw(false, linesOfDates());
     expect(drawAxis).not.toHaveBeenCalled();
     expect(errors).toEqual([
-      "The quantitative x axis was given a scale of dates. The axis must match the marks' x dimension: use a date x axis, or give the marks a number x dimension.",
+      "The quantitative x axis was given a date scale. The axis must match the marks' x dimension: use a date x axis, or give the marks a quantitative x dimension.",
     ]);
   });
 
-  it('a date axis does not draw a scale of numbers, and throws after render', async () => {
+  it('a date axis does not draw a quantitative scale, and throws after render', async () => {
     const drawAxis = spyOn(XyAxis.prototype as any, 'drawAxis');
-    await draw(true, linesOfNumbers());
+    await draw(true, linesOfQuantities());
     expect(drawAxis).not.toHaveBeenCalled();
     expect(errors).toEqual([
-      "The date x axis was given a scale of numbers. The axis must match the marks' x dimension: use a quantitative x axis, or give the marks a date x dimension.",
+      "The date x axis was given a quantitative scale. The axis must match the marks' x dimension: use a quantitative x axis, or give the marks a date x dimension.",
     ]);
   });
 
   it('each axis draws the scale of its own kind', async () => {
     const drawAxis = spyOn(XyAxis.prototype as any, 'drawAxis');
     await draw(true, linesOfDates());
-    await draw(false, linesOfNumbers());
+    await draw(false, linesOfQuantities());
     expect(drawAxis).toHaveBeenCalledTimes(2);
     expect(errors).toEqual([]);
   });

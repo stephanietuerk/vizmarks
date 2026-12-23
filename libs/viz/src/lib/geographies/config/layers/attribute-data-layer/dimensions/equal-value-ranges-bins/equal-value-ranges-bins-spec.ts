@@ -4,9 +4,9 @@ import { BinStrategy } from '../attribute-data-bin-enums';
 import {
   getCalculatedBinRange,
   getNumberExtent,
-  NumberAttributeDimensionSpecBase,
-  resolveNumberAttributeDimensionBase,
-  ResolvedNumberAttributeDimensionBase,
+  QuantitativeAttributeDimensionSpecBase,
+  resolveQuantitativeAttributeDimensionBase,
+  ResolvedQuantitativeAttributeDimensionBase,
 } from '../attribute-data/attribute-dimension-base';
 
 /** Creates the scale for attribute data that is binned into equal value ranges. */
@@ -15,7 +15,7 @@ export type EqualValueRangesScaleFactory = () => ScaleQuantize<string, string>;
 /** What the user asked for of attribute data that is quantitative and binned into equal value ranges. */
 export interface EqualValueRangesBinsSpec<
   Datum,
-> extends NumberAttributeDimensionSpecBase<Datum> {
+> extends QuantitativeAttributeDimensionSpecBase<Datum> {
   readonly binType: BinStrategy.equalValueRanges;
   /** The domain the user set, or undefined to take it from the data. */
   readonly domain: readonly [number, number] | undefined;
@@ -26,7 +26,7 @@ export interface EqualValueRangesBinsSpec<
 }
 
 /** What is derived from an `EqualValueRangesBinsSpec` and data. */
-export interface ResolvedEqualValueRangesBins extends ResolvedNumberAttributeDimensionBase {
+export interface ResolvedEqualValueRangesBins extends ResolvedQuantitativeAttributeDimensionBase {
   readonly binType: BinStrategy.equalValueRanges;
   /**
    * The [min, max] of the user's domain if set, otherwise of the values. Is [0, 0] if there are
@@ -59,7 +59,13 @@ export function resolveEqualValueRangesBins<Datum>(
     binType: BinStrategy.equalValueRanges,
     domain,
     numBins,
-    ...resolveNumberAttributeDimensionBase(spec, data, values, range, scale),
+    ...resolveQuantitativeAttributeDimensionBase(
+      spec,
+      data,
+      values,
+      range,
+      scale
+    ),
   };
 }
 

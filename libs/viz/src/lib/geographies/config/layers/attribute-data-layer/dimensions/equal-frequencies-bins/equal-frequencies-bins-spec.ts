@@ -2,9 +2,9 @@ import { ScaleQuantile } from 'd3';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import {
   getCalculatedBinRange,
-  NumberAttributeDimensionSpecBase,
-  resolveNumberAttributeDimensionBase,
-  ResolvedNumberAttributeDimensionBase,
+  QuantitativeAttributeDimensionSpecBase,
+  resolveQuantitativeAttributeDimensionBase,
+  ResolvedQuantitativeAttributeDimensionBase,
 } from '../attribute-data/attribute-dimension-base';
 
 /** Creates the scale for attribute data that is binned into equal numbers of observations. */
@@ -13,7 +13,7 @@ export type EqualFrequenciesScaleFactory = () => ScaleQuantile<string, string>;
 /** What the user asked for of attribute data that is quantitative and binned into equal numbers of observations. */
 export interface EqualFrequenciesBinsSpec<
   Datum,
-> extends NumberAttributeDimensionSpecBase<Datum> {
+> extends QuantitativeAttributeDimensionSpecBase<Datum> {
   readonly binType: BinStrategy.equalFrequencies;
   readonly numBins: number;
   /** Called with no arguments. The domain, range and null color are set on the scale it returns. */
@@ -21,7 +21,7 @@ export interface EqualFrequenciesBinsSpec<
 }
 
 /** What is derived from an `EqualFrequenciesBinsSpec` and data. The domain of its scale is all of the values. */
-export interface ResolvedEqualFrequenciesBins extends ResolvedNumberAttributeDimensionBase {
+export interface ResolvedEqualFrequenciesBins extends ResolvedQuantitativeAttributeDimensionBase {
   readonly binType: BinStrategy.equalFrequencies;
   readonly numBins: number;
 }
@@ -40,6 +40,12 @@ export function resolveEqualFrequenciesBins<Datum>(
   return {
     binType: BinStrategy.equalFrequencies,
     numBins: spec.numBins,
-    ...resolveNumberAttributeDimensionBase(spec, data, values, range, scale),
+    ...resolveQuantitativeAttributeDimensionBase(
+      spec,
+      data,
+      values,
+      range,
+      scale
+    ),
   };
 }

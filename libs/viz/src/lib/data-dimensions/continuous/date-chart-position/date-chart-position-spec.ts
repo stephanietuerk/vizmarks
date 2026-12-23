@@ -27,7 +27,7 @@ export interface ResolvedDateChartPosition {
 
 /**
  * Uses the user's domain if set, then the [min, max] of the valid dates. If there are none,
- *  both ends of the domain are `new Date(0)`, as a number dimension without numeric values has
+ *  both ends of the domain are `new Date(0)`, as a quantitative dimension without numeric values has
  *  the domain [0, 0].
  */
 export function resolveDateChartPosition<Datum>(

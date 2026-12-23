@@ -207,7 +207,7 @@ const linesMargin = { top: 60, right: 20, bottom: 40, left: 80 };
 const linesChartHeight = 400;
 const linesChartWidth = 600;
 const linesDateData = continentPopulationDateYearData;
-const linesNumericData = ContinentPopulationNumYearData;
+const linesQuantitativeData = ContinentPopulationNumYearData;
 
 // ***********************************************************
 // LINE CHART
@@ -285,7 +285,7 @@ function mountDateLinesComponent<RuleDatum extends number | Date>(
   cy.wait(axisTickTextWaitTime); // have to wait for axes to render
 }
 
-function mountNumberLinesComponent(
+function mountQuantitativeLinesComponent(
   rulesConfig: QuantitativeRulesConfig<number>
 ): void {
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
@@ -295,8 +295,8 @@ function mountNumberLinesComponent(
     new VicYQuantitativeAxisConfigBuilder<number>().getConfig();
   const linesConfig =
     new VicLinesConfigBuilder<ContinentPopulationNumYearDatum>()
-      .data(linesNumericData)
-      .xNumeric((dimension) =>
+      .data(linesQuantitativeData)
+      .xQuantitative((dimension) =>
         dimension.valueAccessor((d) => d.year).includeZeroInDomain(false)
       )
       .y((dimension) => dimension.valueAccessor((d) => d.population))
@@ -506,7 +506,7 @@ describe('it creates the correct rules and labels on a number line chart', () =>
       .color(ruleColor)
       .labels()
       .getConfig();
-    mountNumberLinesComponent(rulesConfig);
+    mountQuantitativeLinesComponent(rulesConfig);
     cy.get(groupSelector).should('have.length', ruleData.length);
     cy.get(ruleSelector).should('have.length', ruleData.length);
     cy.get(ruleSelector).each(($rule) => {
@@ -525,7 +525,7 @@ describe('it creates the correct rules and labels on a number line chart', () =>
       .color(ruleColor)
       .labels((labels) => labels.value(() => 'no return'))
       .getConfig();
-    mountNumberLinesComponent(rulesConfig);
+    mountQuantitativeLinesComponent(rulesConfig);
     cy.get(groupSelector).should('have.length', ruleData.length);
     cy.get(ruleSelector).should('have.length', ruleData.length);
     cy.get(ruleSelector).each(($rule) => {

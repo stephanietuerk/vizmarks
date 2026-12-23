@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { scaleLinear } from 'd3';
 import { Orientation } from '../../core/types/layout';
-import { ResolvedNumberAttributeDimension } from '../../geographies/config/layers/attribute-data-layer/dimensions/attribute-data/attribute-dimension-spec';
+import { ResolvedQuantitativeAttributeDimension } from '../../geographies/config/layers/attribute-data-layer/dimensions/attribute-data/attribute-dimension-spec';
 import { ResolvedNoBins } from '../../geographies/config/layers/attribute-data-layer/dimensions/no-bins/no-bins-spec';
 import { MapLegend } from '../map-legend-base';
 
@@ -34,7 +34,9 @@ export class ContinuousLegendComponent
     this.drawLinearGradient();
   }
 
-  getNumberValues(config: ResolvedNumberAttributeDimension): readonly number[] {
+  getNumberValues(
+    config: ResolvedQuantitativeAttributeDimension
+  ): readonly number[] {
     return config.scale.domain();
   }
 

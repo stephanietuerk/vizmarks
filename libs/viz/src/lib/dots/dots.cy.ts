@@ -291,12 +291,12 @@ describe('it creates one dot for each valid value in the data with the expected 
     const dotsConfig = new VicDotsConfigBuilder<CountryFactsDatum>()
       .data(data)
       .datumClass((d) => d.country)
-      .xNumeric((x) => x.valueAccessor((d) => d.population))
-      .yNumeric((y) => y.valueAccessor((d) => d.gdpPerCapita))
+      .xQuantitative((x) => x.valueAccessor((d) => d.population))
+      .yQuantitative((y) => y.valueAccessor((d) => d.gdpPerCapita))
       .fillCategorical((fill) =>
         fill.valueAccessor((d) => d.continent).range(colors)
       )
-      .radiusNumeric((radius) =>
+      .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.popGrowth).range([2, 10])
       )
       .getConfig();
@@ -361,12 +361,12 @@ describe('it handles negative y-dimension values', () => {
     const dotsConfig = new VicDotsConfigBuilder<CountryFactsDatum>()
       .data(dataWithNegatives)
       .datumClass((d) => d.country)
-      .xNumeric((x) => x.valueAccessor((d) => d.population))
-      .yNumeric((y) => y.valueAccessor((d) => d.gdpPerCapita))
+      .xQuantitative((x) => x.valueAccessor((d) => d.population))
+      .yQuantitative((y) => y.valueAccessor((d) => d.gdpPerCapita))
       .fillCategorical((fill) =>
         fill.valueAccessor((d) => d.continent).range(colors)
       )
-      .radiusNumeric((radius) =>
+      .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.popGrowth).range([2, 10])
       )
       .getConfig();
@@ -396,12 +396,12 @@ describe('it handles negative x-dimension values', () => {
     const dotsConfig = new VicDotsConfigBuilder<CountryFactsDatum>()
       .data(dataWithNegatives)
       .datumClass((d) => d.country)
-      .xNumeric((x) => x.valueAccessor((d) => d.gdpPerCapita))
-      .yNumeric((y) => y.valueAccessor((d) => d.population))
+      .xQuantitative((x) => x.valueAccessor((d) => d.gdpPerCapita))
+      .yQuantitative((y) => y.valueAccessor((d) => d.population))
       .fillCategorical((fill) =>
         fill.valueAccessor((d) => d.continent).range(colors)
       )
-      .radiusNumeric((radius) =>
+      .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.popGrowth).range([2, 10])
       )
       .getConfig();
@@ -432,12 +432,12 @@ describe('displays a tooltips with correct data on each dot', () => {
     const dotsConfig = new VicDotsConfigBuilder<CountryFactsDatum>()
       .data(data)
       .datumClass((d) => d.country)
-      .xNumeric((x) => x.valueAccessor((d) => d.population))
-      .yNumeric((y) => y.valueAccessor((d) => d.gdpPerCapita))
+      .xQuantitative((x) => x.valueAccessor((d) => d.population))
+      .yQuantitative((y) => y.valueAccessor((d) => d.gdpPerCapita))
       .fillCategorical((fill) =>
         fill.valueAccessor((d) => d.continent).range(colors)
       )
-      .radiusNumeric((radius) =>
+      .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.popGrowth).range([4, 16])
       )
       .getConfig();
@@ -475,12 +475,12 @@ describe('it creates one dot for each valid value in the data with the expected 
     const dotsConfig = new VicDotsConfigBuilder<CountryFactsDatum>()
       .data(data)
       .datumClass((d) => d.country)
-      .xNumeric((x) => x.valueAccessor((d) => d.population))
+      .xQuantitative((x) => x.valueAccessor((d) => d.population))
       .yOrdinal((y) => y.valueAccessor((d) => d.continent))
-      .fillNumeric((fill) =>
+      .fillQuantitative((fill) =>
         fill.valueAccessor((d) => d.gdpPerCapita).range(['white', 'dodgerblue'])
       )
-      .radiusNumeric((radius) =>
+      .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.popGrowth).range([2, 10])
       )
       .stroke((stroke) => stroke.color('black').width(1))
@@ -536,12 +536,12 @@ describe('it creates one dot for each valid value in the data with the expected 
     const dotsConfig = new VicDotsConfigBuilder<CountryFactsDatum>()
       .data(data)
       .datumClass((d) => d.country)
-      .yNumeric((x) => x.valueAccessor((d) => d.population))
+      .yQuantitative((x) => x.valueAccessor((d) => d.population))
       .xOrdinal((y) => y.valueAccessor((d) => d.continent))
-      .fillNumeric((fill) =>
+      .fillQuantitative((fill) =>
         fill.valueAccessor((d) => d.gdpPerCapita).range(['white', 'dodgerblue'])
       )
-      .radiusNumeric((radius) =>
+      .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.popGrowth).range([2, 10])
       )
       .stroke((stroke) => stroke.color('black').width(1))

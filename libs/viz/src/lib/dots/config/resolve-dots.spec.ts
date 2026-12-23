@@ -27,9 +27,11 @@ describe('a resolved dots config', () => {
   it('holds the values and domain of each dimension', () => {
     const { x, y, fill, radius } = getBuilder()
       .xDate((x) => x.valueAccessor((d) => d.date))
-      .yNumeric((y) => y.valueAccessor((d) => d.rain).includeZeroInDomain(true))
+      .yQuantitative((y) =>
+        y.valueAccessor((d) => d.rain).includeZeroInDomain(true)
+      )
       .fillCategorical((fill) => fill.valueAccessor((d) => d.state))
-      .radiusNumeric((radius) =>
+      .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.snow).range([1, 82])
       )
       .getConfig();
@@ -55,21 +57,21 @@ describe('a resolved dots config', () => {
   it('positions ordinal values on a point scale', () => {
     const { x } = getBuilder()
       .xOrdinal((x) => x.valueAccessor((d) => d.state).paddingOuter(0))
-      .yNumeric((y) => y.valueAccessor((d) => d.rain))
+      .yQuantitative((y) => y.valueAccessor((d) => d.rain))
       .getConfig();
     const scale = x.scaleForRange([0, 100]);
     expect(scale.copy().domain().map(String)).toEqual(['AL', 'AK', 'AZ']);
     expect(scale.range()).toEqual([0, 100]);
   });
 
-  it('has a domain of [0, 0] for a numeric dimension without numeric values', () => {
+  it('has a domain of [0, 0] for a quantitative dimension without numeric values', () => {
     const { x, y, fill, radius } = getBuilder([])
-      .xNumeric((x) => x.valueAccessor((d) => d.rain))
-      .yNumeric((y) => y.valueAccessor((d) => d.rain))
-      .fillNumeric((fill) =>
+      .xQuantitative((x) => x.valueAccessor((d) => d.rain))
+      .yQuantitative((y) => y.valueAccessor((d) => d.rain))
+      .fillQuantitative((fill) =>
         fill.valueAccessor((d) => d.rain).range(['white', 'red'])
       )
-      .radiusNumeric((radius) =>
+      .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.rain).range([1, 2])
       )
       .getConfig();
@@ -82,7 +84,7 @@ describe('a resolved dots config', () => {
     it('holds every row that has a value on both axes, even if ordinal values repeat', () => {
       const config = getBuilder()
         .xOrdinal((x) => x.valueAccessor((d) => d.state))
-        .yNumeric((y) => y.valueAccessor((d) => d.rain))
+        .yQuantitative((y) => y.valueAccessor((d) => d.rain))
         .getConfig();
       expect(config.valueIndices).toEqual([0, 1, 2, 3]);
     });
@@ -99,7 +101,7 @@ describe('a resolved dots config', () => {
       ];
       const config = getBuilder(rows)
         .xDate((x) => x.valueAccessor((d) => d.date))
-        .yNumeric((y) => y.valueAccessor((d) => d.rain))
+        .yQuantitative((y) => y.valueAccessor((d) => d.rain))
         .getConfig();
       expect(config.valueIndices).toEqual([0, 6]);
     });
@@ -107,10 +109,10 @@ describe('a resolved dots config', () => {
     it('leaves out rows whose ordinal value is not in the domain set by the user', () => {
       const onX = getBuilder()
         .xOrdinal((x) => x.valueAccessor((d) => d.state).domain(['AL', 'AZ']))
-        .yNumeric((y) => y.valueAccessor((d) => d.rain))
+        .yQuantitative((y) => y.valueAccessor((d) => d.rain))
         .getConfig();
       const onY = getBuilder()
-        .xNumeric((x) => x.valueAccessor((d) => d.rain))
+        .xQuantitative((x) => x.valueAccessor((d) => d.rain))
         .yOrdinal((y) => y.valueAccessor((d) => d.state).domain(['AK']))
         .getConfig();
       expect(onX.valueIndices).toEqual([0, 2]);
@@ -119,12 +121,12 @@ describe('a resolved dots config', () => {
 
     it('keeps rows without a fill or radius value', () => {
       const config = getBuilder([{ ...data[0], snow: null }, data[1]])
-        .xNumeric((x) => x.valueAccessor((d) => d.rain))
-        .yNumeric((y) => y.valueAccessor((d) => d.rain))
-        .fillNumeric((fill) =>
+        .xQuantitative((x) => x.valueAccessor((d) => d.rain))
+        .yQuantitative((y) => y.valueAccessor((d) => d.rain))
+        .fillQuantitative((fill) =>
           fill.valueAccessor((d) => d.snow).range(['white', 'red'])
         )
-        .radiusNumeric((radius) =>
+        .radiusQuantitative((radius) =>
           radius.valueAccessor((d) => d.snow).range([1, 2])
         )
         .getConfig();
@@ -135,15 +137,15 @@ describe('a resolved dots config', () => {
   it('gives a row without a value what the fill or radius scale returns for a missing value', () => {
     const getScaled = (unknownFill?: string, unknownRadius?: number) => {
       const { fill, radius } = getBuilder([{ ...data[0], snow: null }, data[1]])
-        .xNumeric((x) => x.valueAccessor((d) => d.rain))
-        .yNumeric((y) => y.valueAccessor((d) => d.rain))
-        .fillNumeric((fill) =>
+        .xQuantitative((x) => x.valueAccessor((d) => d.rain))
+        .yQuantitative((y) => y.valueAccessor((d) => d.rain))
+        .fillQuantitative((fill) =>
           fill
             .valueAccessor((d) => d.snow)
             .range(['white', 'red'])
             .scaleFn(() => scaleLinear<string>().unknown(unknownFill))
         )
-        .radiusNumeric((radius) =>
+        .radiusQuantitative((radius) =>
           radius
             .valueAccessor((d) => d.snow)
             .range([1, 2])
@@ -158,8 +160,8 @@ describe('a resolved dots config', () => {
 
   it('holds the spec that the user built', () => {
     const { spec } = getBuilder()
-      .xNumeric((x) => x.valueAccessor((d) => d.rain))
-      .yNumeric((y) => y.valueAccessor((d) => d.rain))
+      .xQuantitative((x) => x.valueAccessor((d) => d.rain))
+      .yQuantitative((y) => y.valueAccessor((d) => d.rain))
       .datumClass('my-class')
       .mixBlendMode('multiply')
       .opacity(0.5)
@@ -183,8 +185,8 @@ describe('a resolved dots config', () => {
 
   it('is not changed by later calls to the builder', () => {
     const builder = getBuilder()
-      .xNumeric((x) => x.valueAccessor((d) => d.rain))
-      .yNumeric((y) => y.valueAccessor((d) => d.rain));
+      .xQuantitative((x) => x.valueAccessor((d) => d.rain))
+      .yQuantitative((y) => y.valueAccessor((d) => d.rain));
     const config = builder.getConfig();
     const nextConfig = builder.data(data.slice(0, 1)).opacity(0.5).getConfig();
     expect(nextConfig.valueIndices).toEqual([0]);

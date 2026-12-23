@@ -94,7 +94,7 @@ name: x
 description: 'Specifies how values derived from `Datum` set the x domain of the chart, and how those values are displayed. _Called from within the `horizontal` or `vertical` orientation functions._'
 params:
   - name: x
-    type: '(x: (dimension: OrdinalChartPositionDimensionBuilder<Datum, TOrdinalValue>) => void) | x: (dimension: NumberChartPositionDimensionBuilder<Datum>) => void)'
+    type: '(x: (dimension: OrdinalChartPositionDimensionBuilder<Datum, TOrdinalValue>) => void) | x: (dimension: QuantitativeChartPositionDimensionBuilder<Datum>) => void)'
     description: 'If called from the `horizontal` orientation method, a function that specifies how quantitative values (of type `number`) will be used in the chart. If called from the `vertical` orientation method, a function that specifies how ordinal values (may be of type `string`, `number` or `Date`, thought typically `string`) will be used in the chart. `valueAccessor` must be called on the ordinal dimension.'
 ```
 
@@ -103,7 +103,7 @@ name: y
 description: 'Specifies how values derived from `Datum` set the y domain of the chart, and how those values are displayed. _Called from within the `horizontal` or `vertical` orientation functions._'
 params:
   - name: y
-    type: '(y: (dimension: OrdinalChartPositionDimensionBuilder<Datum, TOrdinalValue>) => void) | y: (dimension: NumberChartPositionDimensionBuilder<Datum>) => void)'
+    type: '(y: (dimension: OrdinalChartPositionDimensionBuilder<Datum, TOrdinalValue>) => void) | y: (dimension: QuantitativeChartPositionDimensionBuilder<Datum>) => void)'
     description: 'If called from the `horizontal` orientation method, a function that specifies how ordinal values (may be of type `string`, `number` or `Date`, thought typically `string`) will be used in the chart. `valueAccessor` must be called on the ordinal dimension. If called from the `vertical` orientation method, a function that specifies how quantitative values (of type `number`) will be used in the chart.'
 ```
 
@@ -126,7 +126,7 @@ name: color
 description: 'Specifies how values derived from `Datum` (of type `string`) set the color of the bars, and how those values are displayed.'
 params:
   - name: color
-    type: '((color: OrdinalVisualValueDimensionBuilder<Datum, string, string>) => void) | null'
+    type: '((color: CategoricalVisualValueDimensionBuilder<Datum, string, string>) => void) | null'
     description:
       - 'A function that specifies how values derived from `Datum` will be used to set the color of the bars, or null to unset the color.'
       - 'If not called, all bars will be colored with the first color in `d3.schemeTableau10`, the default `range` color scale.'

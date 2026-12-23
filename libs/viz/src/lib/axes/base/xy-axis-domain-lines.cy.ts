@@ -77,7 +77,7 @@ function mountZeroAxisLinesComponent(
   const linesConfig =
     new VicLinesConfigBuilder<ContinentPopulationNumYearDatum>()
       .data(data)
-      .xNumeric((dimension) =>
+      .xQuantitative((dimension) =>
         dimension.valueAccessor((d) => d.year).includeZeroInDomain(false)
       )
       .y((y) => y.valueAccessor((d) => d.population))
@@ -193,7 +193,7 @@ class TestZeroAxisLinesWithChangesComponent {
   getLinesConfig(): LinesConfig<ContinentPopulationNumYearDatum> {
     return new VicLinesConfigBuilder<ContinentPopulationNumYearDatum>()
       .data(this.data())
-      .xNumeric((dimension) =>
+      .xQuantitative((dimension) =>
         dimension.valueAccessor((d) => d.year).includeZeroInDomain(false)
       )
       .y((y) => y.valueAccessor((d) => d.population))

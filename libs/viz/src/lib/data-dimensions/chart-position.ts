@@ -6,13 +6,13 @@ import {
   DateChartPositionSpec,
   resolveDateChartPosition,
   ResolvedDateChartPosition,
-} from './continuous-quantitative/date-chart-position/date-chart-position-spec';
+} from './continuous/date-chart-position/date-chart-position-spec';
 import {
   getNumberValues,
-  NumberChartPositionSpec,
-  resolveNumberChartPosition,
-  ResolvedNumberChartPosition,
-} from './continuous-quantitative/number-chart-position/number-chart-position-spec';
+  QuantitativeChartPositionSpec,
+  resolveQuantitativeChartPosition,
+  ResolvedQuantitativeChartPosition,
+} from './continuous/quantitative-chart-position/quantitative-chart-position-spec';
 import {
   OrdinalChartPositionSpec,
   resolveOrdinalChartPosition,
@@ -21,7 +21,7 @@ import {
 
 /** What the user asked for of a dimension that positions number or Date values on a continuous scale. */
 export type ContinuousChartPositionSpec<Datum> =
-  NumberChartPositionSpec<Datum> | DateChartPositionSpec<Datum>;
+  QuantitativeChartPositionSpec<Datum> | DateChartPositionSpec<Datum>;
 
 /** What the user asked for of a dimension that positions values of any kind. */
 export type ChartPositionSpec<Datum, Ordinal extends DataValue> =
@@ -29,7 +29,7 @@ export type ChartPositionSpec<Datum, Ordinal extends DataValue> =
 
 /** What is derived from a `ContinuousChartPositionSpec` and data. */
 export type ResolvedContinuousChartPosition =
-  ResolvedNumberChartPosition | ResolvedDateChartPosition;
+  ResolvedQuantitativeChartPosition | ResolvedDateChartPosition;
 
 /** What is derived from a `ChartPositionSpec` and data. */
 export type ResolvedChartPosition<Ordinal extends DataValue> =
@@ -41,7 +41,7 @@ export function resolveContinuousChartPosition<Datum>(
 ): ResolvedContinuousChartPosition {
   return spec.kind === 'date'
     ? resolveDateChartPosition(spec, data)
-    : resolveNumberChartPosition(spec, getNumberValues(spec, data));
+    : resolveQuantitativeChartPosition(spec, getNumberValues(spec, data));
 }
 
 export function resolveChartPosition<Datum, Ordinal extends DataValue>(
@@ -65,7 +65,7 @@ export function canPosition<Ordinal extends DataValue>(
   i: number
 ): boolean {
   switch (dimension.kind) {
-    case 'number':
+    case 'quantitative':
       return isNumber(dimension.values[i]);
     case 'date':
       return isDate(dimension.values[i]);
@@ -105,7 +105,7 @@ export function formatPositionValue<Datum, Ordinal extends DataValue>(
     return spec.formatFunction(datum);
   }
   switch (spec.kind) {
-    case 'number':
+    case 'quantitative':
       return formatNumber(spec.valueAccessor(datum), spec.formatSpecifier);
     case 'date':
       return formatDate(spec.valueAccessor(datum), spec.formatSpecifier);
