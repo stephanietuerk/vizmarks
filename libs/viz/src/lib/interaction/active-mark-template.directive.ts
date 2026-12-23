@@ -18,10 +18,10 @@ import {
 } from './active-mark-template-context';
 
 /**
- * Draws a template inside the chart while a mark of a marks component is hovered, for example, a
- *  line at the position of the mark. Takes the config of the marks component. The template
- *  receives the record of the hovered mark, whose `anchor` and `bounds` are in the units of the
- *  chart's SVG.
+ * Draws a template inside the chart for the active mark of a marks component, for example, a line
+ *  at the position of the mark. The active mark is the pinned mark if there is one, and otherwise
+ *  the hovered mark. Takes the config of the marks component. The template receives the record of
+ *  the active mark, whose `anchor` and `bounds` are in the units of the chart's SVG.
  *
  * ```html
  * <ng-container svg-elements>
@@ -33,11 +33,11 @@ import {
  * ```
  *
  * Elements that can be under the pointer need the style `pointer-events: none`. Otherwise the
- *  pointer is on them and not on the marks, and the template is removed.
+ *  pointer is on them and not on the marks, and the template of a hovered mark is removed.
  */
 @Directive({ selector: 'ng-template[vicActiveMark]' })
 export class ActiveMarkTemplateDirective<TConfig> {
-  /** The config of the marks component whose hovered mark the template is for. */
+  /** The config of the marks component whose active mark the template is for. */
   readonly vicActiveMark = input.required<TConfig>();
 
   private readonly service = inject(ChartInteractionService);
@@ -47,9 +47,9 @@ export class ActiveMarkTemplateDirective<TConfig> {
     );
   private readonly viewContainer = inject(ViewContainerRef);
 
-  private readonly hoveredMark = getMarkRecordOf(
+  private readonly activeMark = getMarkRecordOf(
     this.vicActiveMark,
-    this.service.hoveredMark
+    this.service.activeMark
   );
   private open: {
     readonly markRecord: WritableSignal<MarkRecordFor<TConfig>>;
@@ -68,7 +68,7 @@ export class ActiveMarkTemplateDirective<TConfig> {
 
   constructor() {
     effect(() => {
-      const markRecord = this.hoveredMark();
+      const markRecord = this.activeMark();
       untracked(() => this.update(markRecord));
     });
   }

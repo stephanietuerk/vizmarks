@@ -89,7 +89,8 @@ is 80px by default.
 The tooltip of a hovered mark closes when the pointer leaves the mark. Pinning keeps the mark
 active, so its tooltip stays open and a user can move the pointer into it, for example to select its
 text or click a link. The [actions](/viz/content/interaction#changing-the-marks-with-actions) of the
-marks remain applied as well.
+marks remain applied as well, and any
+[additional svg elements](/viz/content/interaction#drawing-additional-svg-elements) remain drawn.
 
 To let users pin a mark by clicking it, call `pinOnClick(true)` on the builder of the mark's
 [tooltip configuration](/viz/content/interaction#configuring-the-tooltip).
@@ -168,8 +169,9 @@ does nothing if the marks have a different configuration than they had when the 
 
 ## What you can do with the active mark
 
-Tooltips and actions follow the active mark, whether it is hovered or pinned. If your application
-should treat the two differently, you can also use the hovered mark and the pinned mark separately.
+Tooltips, actions and additional svg elements follow the active mark, whether it is hovered or
+pinned. If your application should treat the two differently, you can also use the hovered mark and
+the pinned mark separately.
 
 ### Showing a tooltip
 
@@ -478,8 +480,8 @@ If an action should do something different for a pinned mark, `apply` receives t
 
 A tooltip is an HTML element on top of the page. To draw an svg element inside the chart, such as a
 vertical line at the `x` value of a mark, use the `vicActiveMark` directive on an `<ng-template>`
-among the chart's svg elements. The template is shown for the hovered mark only, and not for a
-pinned mark.
+among the chart's svg elements. The template is shown for the active mark, so while a mark is
+pinned, it stays at that mark wherever the pointer moves.
 
 The directive is not part of a module, so you will need to import `ActiveMarkTemplateDirective` from
 `vizmarks` in your component.
