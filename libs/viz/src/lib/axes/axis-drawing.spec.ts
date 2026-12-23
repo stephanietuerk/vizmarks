@@ -1010,3 +1010,199 @@ describe('drawing axes', () => {
     });
   });
 });
+
+/**
+ * Charts whose drawn size can differ from their configured size. The chart sits in a container of
+ *  the given width, and is 600 by 400 at most unless the test sets another config.
+ */
+@Component({
+  selector: 'vic-test-axis-drawing-sized',
+  template: `
+    <div [style.width.px]="containerWidth()">
+      <vic-xy-chart [config]="chart()">
+        <ng-container svg-elements>
+          @if (marks() === 'dates') {
+            <svg:g vic-primary-marks-lines [config]="lines"></svg:g>
+            <svg:g vic-x-date-axis [config]="xDate()"></svg:g>
+          } @else {
+            <svg:g vic-primary-marks-bars [config]="bars()"></svg:g>
+            @if (marks() === 'horizontal') {
+              <svg:g vic-x-quantitative-axis [config]="xQuantitative()"></svg:g>
+            } @else {
+              <svg:g vic-y-quantitative-axis [config]="yQuantitative()"></svg:g>
+            }
+          }
+        </ng-container>
+      </vic-xy-chart>
+    </div>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [VicChartModule, VicBarsModule, VicLinesModule, VicXyAxisModule],
+})
+class SizedChartComponent {
+  containerWidth = signal(600);
+  marks = signal<Orientation | 'dates'>('horizontal');
+  chart = signal(
+    new VicChartConfigBuilder()
+      .scalingStrategy('responsive-width')
+      .maxWidth(600)
+      .maxHeight(400)
+      .margin(margin)
+      .transitionDuration(0)
+      .getConfig()
+  );
+  bars = signal(barsConfig('horizontal', data([20, 100, 60])));
+  lines = new VicLinesConfigBuilder<DateDatum>()
+    .data(dates)
+    .xDate((x) => x.valueAccessor((d) => d.date))
+    .y((y) => y.valueAccessor((d) => d.value))
+    .getConfig();
+  xQuantitative = signal(xQuantitativeConfig({}));
+  yQuantitative = signal(yQuantitativeConfig({}));
+  xDate = signal(new VicXDateAxisConfigBuilder().getConfig());
+}
+
+describe('the default tick count', () => {
+  let fixture: ComponentFixture<SizedChartComponent>;
+
+  async function draw(
+    marks: Orientation | 'dates',
+    containerWidth: number,
+    setUp: (chart: SizedChartComponent) => void = () => undefined
+  ): Promise<void> {
+    fixture = TestBed.createComponent(SizedChartComponent);
+    const chart = fixture.componentInstance;
+    chart.marks.set(marks);
+    chart.containerWidth.set(containerWidth);
+    if (marks === 'vertical') {
+      chart.bars.set(barsConfig('vertical', data([20, 100, 60])));
+    }
+    setUp(chart);
+    await render(fixture);
+  }
+
+  function labelsOf(axis: AxisName): string[] {
+    return tickLabels(fixture, axis);
+  }
+
+  // Each test also states the count asked of D3: the plot length divided by the spacing of 40 px.
+
+  it('follows the drawn width of an x axis, not the configured width', async () => {
+    // 600 px wide: a plot of 534 px asks for 13 ticks.
+    await draw('horizontal', 600);
+    expect(labelsOf('x-quantitative').length).toBe(11);
+    // 320 px wide: a plot of 254 px asks for 6 ticks.
+    await draw('horizontal', 320);
+    expect(labelsOf('x-quantitative')).toEqual([
+      '0.0',
+      '20.0',
+      '40.0',
+      '60.0',
+      '80.0',
+      '100.0',
+    ]);
+  });
+
+  it('changes when the container of a drawn chart narrows', async () => {
+    await draw('horizontal', 600);
+    expect(labelsOf('x-quantitative').length).toBe(11);
+    fixture.componentInstance.containerWidth.set(320);
+    await render(fixture);
+    expect(labelsOf('x-quantitative').length).toBe(6);
+  });
+
+  it('follows the drawn height of a y axis, not the configured height', async () => {
+    // 600 by 400: a plot of 356 px asks for 8 ticks.
+    await draw('vertical', 600);
+    expect(labelsOf('y-quantitative').length).toBe(11);
+    // 320 by 213: a plot of 169 px asks for 4 ticks.
+    await draw('vertical', 320);
+    expect(labelsOf('y-quantitative')).toEqual([
+      '0.0',
+      '20.0',
+      '40.0',
+      '60.0',
+      '80.0',
+      '100.0',
+    ]);
+  });
+
+  it('follows the drawn width of a date axis, not the configured width', async () => {
+    // 600 px wide: a plot of 534 px asks for 13 ticks, every two years from 1962.
+    await draw('dates', 600);
+    expect(labelsOf('x-date').length).toBe(15);
+    // 320 px wide: a plot of 254 px asks for 6 ticks, every five years from 1965.
+    await draw('dates', 320);
+    expect(labelsOf('x-date')).toEqual([
+      '1965',
+      '1970',
+      '1975',
+      '1980',
+      '1985',
+      '1990',
+    ]);
+  });
+
+  describe('with viewbox scaling and no configured size', () => {
+    // The viewBox is 800 by 400, whatever the container's width.
+    const viewboxChart = new VicChartConfigBuilder()
+      .scalingStrategy('viewbox')
+      .margin(margin)
+      .transitionDuration(0)
+      .getConfig();
+
+    it('follows the length of an x axis in the viewBox', async () => {
+      // A plot of 734 px asks for 18 ticks.
+      await draw('horizontal', 320, (chart) => chart.chart.set(viewboxChart));
+      expect(labelsOf('x-quantitative').length).toBe(21);
+    });
+
+    it('follows the length of a y axis in the viewBox', async () => {
+      // A plot of 356 px asks for 8 ticks.
+      await draw('vertical', 320, (chart) => chart.chart.set(viewboxChart));
+      expect(labelsOf('y-quantitative').length).toBe(11);
+    });
+
+    it('follows the length of a date axis in the viewBox', async () => {
+      await draw('dates', 320, (chart) => chart.chart.set(viewboxChart));
+      expect(labelsOf('x-date').length).toBe(15);
+    });
+  });
+
+  describe('is not used if the count is set', () => {
+    [600, 320].forEach((containerWidth) => {
+      it(`on an x axis ${containerWidth} px wide`, async () => {
+        await draw('horizontal', containerWidth, (chart) =>
+          chart.xQuantitative.set(
+            xQuantitativeConfig({
+              xQuantitative: (axis) => axis.ticks((ticks) => ticks.count(2)),
+            })
+          )
+        );
+        expect(labelsOf('x-quantitative')).toEqual(['0.0', '50.0', '100.0']);
+      });
+
+      it(`on a y axis in a chart ${containerWidth} px wide`, async () => {
+        await draw('vertical', containerWidth, (chart) =>
+          chart.yQuantitative.set(
+            yQuantitativeConfig({
+              yQuantitative: (axis) => axis.ticks((ticks) => ticks.count(2)),
+            })
+          )
+        );
+        expect(labelsOf('y-quantitative')).toEqual(['0.0', '50.0', '100.0']);
+      });
+
+      it(`on a date axis ${containerWidth} px wide`, async () => {
+        await draw('dates', containerWidth, (chart) =>
+          chart.xDate.set(
+            new VicXDateAxisConfigBuilder()
+              .ticks((ticks) => ticks.count(utcYear.every(10)))
+              .getConfig()
+          )
+        );
+        expect(labelsOf('x-date')).toEqual(['1970', '1980', '1990']);
+      });
+    });
+  });
+});

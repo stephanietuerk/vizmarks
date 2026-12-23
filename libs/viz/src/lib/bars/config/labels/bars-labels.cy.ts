@@ -270,9 +270,9 @@ describe('it correctly positions the vertical bar chart data labels', () => {
           3,
           (barPosition: DOMRect, labelPosition: DOMRect) => {
             expect(labelPosition.bottom).to.be.lessThan(barPosition.top);
-            cy.get('.vic-axis-y-quantitative').then(($axis) => {
-              const axisPosition = $axis[0].getBoundingClientRect();
-              expect(labelPosition.top).to.be.greaterThan(axisPosition.top);
+            cy.get('.vic-chart-svg').then(($svg) => {
+              const svgPosition = $svg[0].getBoundingClientRect();
+              expect(labelPosition.top).to.be.greaterThan(svgPosition.top);
             });
             distanceBetweenElementAndDataLabelIsOffset(
               barPosition.top - labelPosition.bottom
