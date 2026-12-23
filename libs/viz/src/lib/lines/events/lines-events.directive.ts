@@ -2,7 +2,7 @@ import { Directive, EventEmitter, inject, Input, Output } from '@angular/core';
 import { least, sort } from 'd3';
 import { Observable, of } from 'rxjs';
 import { ChartLayoutService } from '../../charts/chart/chart-layout.service';
-import { ContinuousValue } from '../../core/types/values';
+import { ContinuousValue, NumberValue } from '../../core/types/values';
 import {
   DEFAULT_TOOLTIP_Y_OFFSET,
   EventAction,
@@ -28,7 +28,8 @@ export interface LinesHost<
   Datum,
   TLinesComponent extends LinesComponent<Datum> = LinesComponent<Datum>,
 > extends MarksHost<LinesInteractionOutput<Datum>, TLinesComponent> {
-  getClosestPointIndex(): number;
+  /** Returns undefined if no point is active. */
+  getClosestPointIndex(): number | undefined;
   getClosestLineGroup(): LinesGroupSelection;
   getOtherLineGroups(): LinesGroupSelection;
   getClosestMarker(): MarkerSelection;
@@ -56,11 +57,10 @@ export class LinesEventsDirective<
     LinesHost<Datum>,
     LinesInteractionOutput<Datum>
   >[];
-  @Output() interactionOutput = new EventEmitter<
-    LinesInteractionOutput<Datum>
-  >();
+  @Output() interactionOutput =
+    new EventEmitter<LinesInteractionOutput<Datum> | null>();
 
-  closestPointIndex: number;
+  closestPointIndex: number | undefined;
   actionActive: boolean = false;
 
   public lines = inject<TLinesComponent>(LINES);
@@ -71,24 +71,29 @@ export class LinesEventsDirective<
   }
 
   getElements(): Observable<Element[]> {
-    return of([this.layout.svgElement()]);
+    const svg = this.layout.svgElement();
+    return of(svg ? [svg] : []);
   }
 
-  getClosestPointIndex(): number {
+  getClosestPointIndex(): number | undefined {
     return this.closestPointIndex;
   }
 
   getClosestLineGroup(): LinesGroupSelection {
+    const index = this.getClosestPointIndex();
     return this.marks.lineGroups.filter(
       ([category]) =>
-        this.marks.config.color.values[this.getClosestPointIndex()] === category
+        index !== undefined &&
+        this.marks.config.color.values[index] === category
     );
   }
 
   getOtherLineGroups(): LinesGroupSelection {
+    const index = this.getClosestPointIndex();
     return this.marks.lineGroups.filter(
       ([category]) =>
-        this.marks.config.color.values[this.getClosestPointIndex()] !== category
+        index === undefined ||
+        this.marks.config.color.values[index] !== category
     );
   }
 
@@ -112,14 +117,18 @@ export class LinesEventsDirective<
     return this.bindEventListeners(
       elements,
       this.buildInteractionListeners({
-        hoverMove: this.hoverMoveActions?.length && {
-          pointerenter: (e, el) => this.onEnter(e, el),
-          pointermove: (e, el) => this.onMove(e, el),
-          pointerleave: (e, el) => this.onLeave(e, el),
-        },
-        click: this.clickActions?.length && {
-          click: (e, el) => this.onClick(e, el),
-        },
+        hoverMove: this.hoverMoveActions?.length
+          ? {
+              pointerenter: (e, el) => this.onEnter(e, el),
+              pointermove: (e, el) => this.onMove(e, el),
+              pointerleave: (e, el) => this.onLeave(e, el),
+            }
+          : undefined,
+        click: this.clickActions?.length
+          ? {
+              click: (e, el) => this.onClick(e, el),
+            }
+          : undefined,
       })
     );
   }
@@ -152,7 +161,7 @@ export class LinesEventsDirective<
   onLeave(_: PointerEvent, __: Element): void {
     if (this.isEventAllowed(EventType.HoverMove)) {
       if (this.actionActive) {
-        this.hoverMoveActions.forEach((action) => action.onEnd(this));
+        this.runActions(this.hoverMoveActions, (a) => a.onEnd(this));
         this.actionActive = false;
       }
       this.resetDirective();
@@ -171,7 +180,7 @@ export class LinesEventsDirective<
 
   onClickRemove(): void {
     if (this.isEventAllowed(EventType.Click)) {
-      this.clickActions.forEach((action) => action.onEnd(this));
+      this.runActions(this.clickActions, (a) => a.onEnd(this));
     }
   }
 
@@ -190,41 +199,52 @@ export class LinesEventsDirective<
   }
 
   pointerIsInChartArea(): boolean {
+    const { positionX, positionY } = this;
+    if (positionX === undefined || positionY === undefined) {
+      return false;
+    }
     return (
-      this.positionX > this.lines.ranges.x[0] &&
-      this.positionX < this.lines.ranges.x[1] &&
-      this.positionY > this.lines.ranges.y[1] &&
-      this.positionY < this.lines.ranges.y[0]
+      positionX > this.lines.ranges.x[0] &&
+      positionX < this.lines.ranges.x[1] &&
+      positionY > this.lines.ranges.y[1] &&
+      positionY < this.lines.ranges.y[0]
     );
   }
 
   private callPointerEventActions(
     type: EventType,
-    actions: EventAction<this>[]
+    actions: EventAction<LinesHost<Datum>>[] | null
   ): void {
     if (!this.isEventAllowed(type)) return;
 
-    this.closestPointIndex = this._getClosestPointIndex();
+    const { positionX, positionY } = this;
+    if (positionX === undefined || positionY === undefined) return;
 
-    const isInside = this.pointerIsInsideShowTooltipRadius(
-      this.closestPointIndex,
-      this.positionX,
-      this.positionY
-    );
+    this.closestPointIndex = this._getClosestPointIndex(positionX, positionY);
 
-    if (isInside) {
-      actions.forEach((action) => action.onStart(this));
+    if (
+      this.closestPointIndex !== undefined &&
+      this.pointerIsInsideShowTooltipRadius(
+        this.closestPointIndex,
+        positionX,
+        positionY
+      )
+    ) {
+      this.runActions(actions, (a) => a.onStart(this));
       this.actionActive = true;
     } else {
-      this.closestPointIndex = null;
+      this.closestPointIndex = undefined;
       if (this.actionActive) {
-        actions.forEach((action) => action.onEnd(this));
+        this.runActions(actions, (a) => a.onEnd(this));
         this.actionActive = false;
       }
     }
   }
 
-  protected _getClosestPointIndex(): number {
+  protected _getClosestPointIndex(
+    pointerX: number,
+    pointerY: number
+  ): number | undefined {
     // In data order, so that if two points are equally close, the first in the data is chosen.
     const drawnIndices = sort(
       this.lines.config.lines.flatMap(([, indices]) => indices)
@@ -233,22 +253,30 @@ export class LinesEventsDirective<
       this.getPointerDistanceFromPoint(
         this.lines.config.x.values[i],
         this.lines.config.y.values[i],
-        this.positionX,
-        this.positionY
+        pointerX,
+        pointerY
       )
     );
   }
 
+  /** Returns NaN for a point that has a missing value or no position. */
   getPointerDistanceFromPoint(
-    xValue: ContinuousValue,
-    yValue: number,
+    xValue: ContinuousValue | null | undefined,
+    yValue: NumberValue,
     pointerX: number,
     pointerY: number
   ): number {
-    return Math.hypot(
-      this.lines.scales.x(xValue) - pointerX,
-      this.lines.scales.y(yValue) - pointerY
-    );
+    if (
+      xValue === null ||
+      xValue === undefined ||
+      yValue === null ||
+      yValue === undefined
+    ) {
+      return NaN;
+    }
+    const x = this.lines.scales.x(xValue) ?? NaN;
+    const y = this.lines.scales.y(yValue) ?? NaN;
+    return Math.hypot(x - pointerX, y - pointerY);
   }
 
   pointerIsInsideShowTooltipRadius(
@@ -275,7 +303,10 @@ export class LinesEventsDirective<
     return;
   }
 
-  getInteractionOutput(type: EventType): LinesInteractionOutput<Datum> {
+  getInteractionOutput(type: EventType): LinesInteractionOutput<Datum> | null {
+    if (this.closestPointIndex === undefined) {
+      return null;
+    }
     const tooltipData = this.lines.getTooltipData(this.closestPointIndex);
     const position = new LinesTooltipPositioner({
       x: tooltipData.anchor.x,
@@ -301,7 +332,7 @@ export class LinesEventsDirective<
     };
   }
 
-  emitInteractionOutput(output: LinesInteractionOutput<Datum>): void {
+  emitInteractionOutput(output: LinesInteractionOutput<Datum> | null): void {
     this.interactionOutput.emit(output);
   }
 

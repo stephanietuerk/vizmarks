@@ -63,11 +63,11 @@ interface ViewModel {
 })
 export class DotsExampleComponent implements OnInit {
   vm$: Observable<ViewModel>;
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig> =
-    new BehaviorSubject<HtmlTooltipConfig>(null);
+  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
+    new BehaviorSubject<HtmlTooltipConfig | null>(null);
   tooltipConfig$ = this.tooltipConfig.asObservable();
-  interactionOutput: BehaviorSubject<DotsInteractionOutput<WeatherDatum>> =
-    new BehaviorSubject<DotsInteractionOutput<WeatherDatum>>(null);
+  interactionOutput: BehaviorSubject<DotsInteractionOutput<WeatherDatum> | null> =
+    new BehaviorSubject<DotsInteractionOutput<WeatherDatum> | null>(null);
   interactionOutput$ = this.interactionOutput.asObservable();
   hoverActions: HoverMoveAction<DotsHost<WeatherDatum>>[] = [
     new DotsHoverMoveDefaultStyles(),

@@ -2,10 +2,11 @@
 import { Renderer2 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { select } from 'd3';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { EventType } from '../../events';
 import { BARS } from '../bars.component';
 import { BarsEventsDirective } from './bars-events.directive';
+import { getDefined } from '../../testing/get-defined';
 
 describe('BarsEventsDirective', () => {
   let directive: BarsEventsDirective<any, any, any>;
@@ -182,5 +183,60 @@ describe('BarsEventsDirective', () => {
     expect(directive.interactionOutput.emit).toHaveBeenCalledWith(
       output as any
     );
+  });
+
+  it('has no interaction output if no bar is active', () => {
+    expect(directive.getInteractionOutput(EventType.Hover)).toBeNull();
+  });
+
+  it('has no interaction output if no row of the data matches the bar', () => {
+    barsStub.getSourceDatumFromBarDatum = (): undefined => undefined;
+    directive.initFromElement(
+      getDefined(
+        select(document.createElement('rect')).datum({ index: 0 }).node()
+      )
+    );
+    directive.setPositionsFromElement();
+    expect(directive.getInteractionOutput(EventType.Hover)).toBeNull();
+  });
+
+  describe('if hoverActions are replaced with hoverMoveActions', () => {
+    let bars$: Subject<any>;
+    let hover: any;
+    let hoverMove: any;
+
+    beforeEach(() => {
+      bars$ = new Subject();
+      barsStub.bars$ = bars$;
+      hover = jasmine.createSpyObj('hover', ['onStart', 'onEnd']);
+      hoverMove = jasmine.createSpyObj('hoverMove', [
+        'initialize',
+        'onStart',
+        'onEnd',
+      ]);
+      (directive as any).renderer = {
+        listen: () => jasmine.createSpy('unlisten'),
+      };
+      directive.hoverActions = [hover];
+      directive.ngAfterViewInit();
+      bars$.next(select(document.createElement('rect')));
+      directive.hoverActions = null;
+      directive.hoverMoveActions = [hoverMove];
+    });
+
+    it('does not throw if the pointer leaves before the bars are drawn again', () => {
+      const el = document.createElement('rect');
+      expect(() => directive.onLeave({} as PointerEvent, el)).not.toThrow();
+    });
+
+    it('runs the hoverMoveActions after the bars are drawn again', () => {
+      const el = document.createElement('rect');
+      bars$.next(select(el));
+      directive.onEnter({} as PointerEvent, el);
+      directive.onLeave({} as PointerEvent, el);
+      expect(hoverMove.initialize).toHaveBeenCalledTimes(1);
+      expect(hoverMove.onEnd).toHaveBeenCalledTimes(1);
+      expect(hover.onEnd).not.toHaveBeenCalled();
+    });
   });
 });

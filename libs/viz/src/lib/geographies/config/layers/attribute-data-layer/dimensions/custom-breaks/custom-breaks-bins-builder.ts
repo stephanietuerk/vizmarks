@@ -1,5 +1,6 @@
 import { safeAssign } from 'vizmarks-app-kit';
 import { interpolateLab, InterpolatorFactory, scaleThreshold } from 'd3';
+import { NumberValue } from '../../../../../../core/types/values';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import { AttributeDataDimensionBuilder } from '../attribute-data/attribute-data-dimension-builder';
 import {
@@ -16,9 +17,9 @@ const DEFAULT = {
 
 export class CustomBreaksBinsAttributeDataDimensionBuilder<
   Datum,
-> extends AttributeDataDimensionBuilder<Datum, number> {
-  private _breakValues: number[];
-  private _formatSpecifier: string;
+> extends AttributeDataDimensionBuilder<Datum, NumberValue> {
+  private _breakValues: number[] | undefined;
+  private _formatSpecifier: string | undefined;
   private _interpolator: InterpolatorFactory<string, string>;
   private _scale: CustomBreaksScaleFactory;
 
@@ -70,22 +71,22 @@ export class CustomBreaksBinsAttributeDataDimensionBuilder<
    * @internal This method is not intended to be used by consumers of this library.
    */
   _build(): CustomBreaksBinsSpec<Datum> {
-    this.validateValueAccessor('Custom Breaks Bins');
-    this.validateBreakValues('Custom Breaks Bins');
+    const valueAccessor = this.getRequiredValueAccessor('Custom Breaks Bins');
+    const breakValues = this.getRequiredBreakValues('Custom Breaks Bins');
     return {
       binType: BinStrategy.customBreaks,
-      breakValues: this._breakValues,
+      breakValues,
       formatFunction: this._formatFunction,
       formatSpecifier: this._formatSpecifier,
       interpolator: this._interpolator,
       nullColor: this._nullColor,
       range: this._range,
       scale: this._scale,
-      valueAccessor: this._valueAccessor,
+      valueAccessor,
     };
   }
 
-  private validateBreakValues(dimensionName: string): void {
+  private getRequiredBreakValues(dimensionName: string): number[] {
     if (!this._breakValues) {
       throw new Error(
         `${dimensionName} Dimension: breakValues are required. Please use method 'breakValues' to set them.`
@@ -96,5 +97,6 @@ export class CustomBreaksBinsAttributeDataDimensionBuilder<
         `${dimensionName} Dimension: breakValues must have at least two values.`
       );
     }
+    return this._breakValues;
   }
 }

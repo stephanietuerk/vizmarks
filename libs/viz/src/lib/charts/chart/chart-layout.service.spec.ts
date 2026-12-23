@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Observable, Subscription, firstValueFrom, skip } from 'rxjs';
 import { ChartLayoutService, Ranges } from './chart-layout.service';
 import { VicChartConfigBuilder } from './config/chart-builder';
+import { getDefined } from '../../testing/get-defined';
 
 describe('ChartLayoutService', () => {
   let service: ChartLayoutService;
@@ -131,7 +132,7 @@ describe('ChartLayoutService', () => {
           .getConfig()
       );
       service.setConfig({
-        ...service.config(),
+        ...getDefined(service.config()),
         height: 0,
       });
       expect(ranges.length).toBe(1);

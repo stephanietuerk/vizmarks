@@ -106,7 +106,7 @@ export class StackedBarsComponent<
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             .transition(t as any)
             .delay((_, i) => i * 20)
-            .attr('y', this.scales.y(0))
+            .attr('y', this.scales.y(0) ?? null)
             .attr('height', 0)
             .remove()
       );
@@ -166,7 +166,8 @@ export class StackedBarsComponent<
     return this.getBarPattern(this.getBarDatumFromIndex(datum.i));
   }
 
-  getSourceDatumFromStackedBarDatum(datum: StackDatum): Datum {
-    return this.config.spec.data[datum.i];
+  /** Returns undefined for a segment that stands in for a missing row. */
+  getSourceDatumFromStackedBarDatum(datum: StackDatum): Datum | undefined {
+    return datum.i === undefined ? undefined : this.config.spec.data[datum.i];
   }
 }

@@ -84,14 +84,16 @@ function getMissingCategoryConfig() {
         [width]="200"
         [height]="20"
       ></vic-map-legend>
-      <svg:g
-        vic-primary-marks-geographies
-        svg-elements
-        [config]="geographiesConfig()"
-        vicGeographiesEvents
-        [hoverActions]="hoverActions"
-        (interactionOutput)="output = $event"
-      ></svg:g>
+      @if (geographiesConfig(); as config) {
+        <svg:g
+          vic-primary-marks-geographies
+          svg-elements
+          [config]="config"
+          vicGeographiesEvents
+          [hoverActions]="hoverActions"
+          (interactionOutput)="output = $event"
+        ></svg:g>
+      }
     </vic-map-chart>
   `,
   imports: [VicChartModule, VicGeographiesModule, VicMapLegendModule],
@@ -101,10 +103,11 @@ class GeographiesLayersComponent {
     .scalingStrategy('fixed')
     .transitionDuration(0)
     .getConfig();
-  geographiesConfig =
-    signal<GeographiesConfig<Datum, Properties, Polygon>>(undefined);
+  geographiesConfig = signal<
+    GeographiesConfig<Datum, Properties, Polygon> | undefined
+  >(undefined);
   hoverActions = [new GeographiesHoverEmitTooltipData<Datum>()];
-  output: GeographiesInteractionOutput<Datum>;
+  output: GeographiesInteractionOutput<Datum> | null = null;
 }
 
 describe('GeographiesComponent layers in a chart', () => {
@@ -132,11 +135,11 @@ describe('GeographiesComponent layers in a chart', () => {
       'gray',
     ]);
     getPaths(0)[1].dispatchEvent(new PointerEvent('pointerenter'));
-    expect(fixture.componentInstance.output.geography).toBe('b');
-    expect(fixture.componentInstance.output.color).toBe('gray');
+    expect(fixture.componentInstance.output?.geography).toBe('b');
+    expect(fixture.componentInstance.output?.color).toBe('gray');
     getPaths(1)[0].dispatchEvent(new PointerEvent('pointerenter'));
-    expect(fixture.componentInstance.output.geography).toBe('c');
-    expect(fixture.componentInstance.output.color).toBe('lime');
+    expect(fixture.componentInstance.output?.geography).toBe('c');
+    expect(fixture.componentInstance.output?.color).toBe('lime');
   });
 
   it('fills a geography with no category with nullColor and leaves the category out of the legend', () => {

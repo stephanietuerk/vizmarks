@@ -13,6 +13,7 @@ import {
   StackedAreaConfig,
   StackedAreaHost,
   StackedAreaHoverMoveEmitTooltipData,
+  StackedAreaInteractionOutput,
   VicChartConfigBuilder,
   VicChartModule,
   VicHtmlTooltipConfigBuilder,
@@ -28,7 +29,6 @@ import {
 } from 'vizmarks';
 import { IndustryUnemploymentDatum } from 'apps/demo-app/src/app/core/models/data';
 import { DataService } from 'apps/demo-app/src/app/core/services/data.service';
-import { StackedAreaInteractionOutput } from 'libs/viz/src/lib/stacked-area/events/stacked-area-interaction-output';
 import { BehaviorSubject, filter, map, Observable } from 'rxjs';
 
 interface ViewModel {
@@ -68,14 +68,16 @@ export class StackedAreaExampleComponent implements OnInit {
     left: 64,
   };
   folderName = 'stacked-area-example';
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig> =
-    new BehaviorSubject<HtmlTooltipConfig>(null);
+  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
+    new BehaviorSubject<HtmlTooltipConfig | null>(null);
   tooltipConfig$ = this.tooltipConfig.asObservable();
-  interactionOutput: BehaviorSubject<
-    StackedAreaInteractionOutput<IndustryUnemploymentDatum, string>
-  > = new BehaviorSubject<
-    StackedAreaInteractionOutput<IndustryUnemploymentDatum, string>
-  >(null);
+  interactionOutput: BehaviorSubject<StackedAreaInteractionOutput<
+    IndustryUnemploymentDatum,
+    string
+  > | null> = new BehaviorSubject<StackedAreaInteractionOutput<
+    IndustryUnemploymentDatum,
+    string
+  > | null>(null);
   interactionOutput$ = this.interactionOutput.asObservable();
   hoverMoveActions: HoverMoveAction<
     StackedAreaHost<IndustryUnemploymentDatum, string>
@@ -119,7 +121,10 @@ export class StackedAreaExampleComponent implements OnInit {
   }
 
   updateTooltipForNewOutput(
-    output: StackedAreaInteractionOutput<IndustryUnemploymentDatum, string>
+    output: StackedAreaInteractionOutput<
+      IndustryUnemploymentDatum,
+      string
+    > | null
   ): void {
     this.interactionOutput.next(output);
     this.updateTooltipConfig(output);

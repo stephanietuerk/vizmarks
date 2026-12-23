@@ -32,6 +32,7 @@ import {
   StateIncomePopulationYearDatum,
   stateIncomePopulationYearData,
 } from '../testing/data/state-population-income-year-data';
+import { getDefined } from '../testing/get-defined';
 interface StateIncomeDatum {
   state: string;
   population: number;
@@ -47,7 +48,7 @@ const attributeData = stateIncomePopulationYearData
   .filter((x) => x.state !== 'Puerto Rico');
 const tooltipYOffset = DEFAULT_TOOLTIP_Y_OFFSET;
 
-interface TestMapGeometryProperties extends GeoJsonProperties {
+interface TestMapGeometryProperties extends NonNullable<GeoJsonProperties> {
   name: string;
   id: string;
 }
@@ -109,11 +110,13 @@ class TestGeographiesComponent {
     StateIncomePopulationYearDatum,
     TestMapGeometryProperties
   >;
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig> =
-    new BehaviorSubject<HtmlTooltipConfig>(null);
+  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
+    new BehaviorSubject<HtmlTooltipConfig | null>(null);
   tooltipConfig$ = this.tooltipConfig.asObservable();
-  tooltipData: BehaviorSubject<GeographiesInteractionOutput<StateIncomeDatum>> =
-    new BehaviorSubject<GeographiesInteractionOutput<StateIncomeDatum>>(null);
+  tooltipData: BehaviorSubject<GeographiesInteractionOutput<StateIncomeDatum> | null> =
+    new BehaviorSubject<GeographiesInteractionOutput<StateIncomeDatum> | null>(
+      null
+    );
   tooltipData$ = this.tooltipData.asObservable();
   hoverActions: EventAction<GeographiesHost<StateIncomeDatum>>[] = [
     new GeographiesHoverEmitTooltipData<StateIncomeDatum>(),
@@ -126,20 +129,20 @@ class TestGeographiesComponent {
     .getConfig();
 
   updateTooltipForNewOutput(
-    data: GeographiesInteractionOutput<StateIncomeDatum>
+    data: GeographiesInteractionOutput<StateIncomeDatum> | null
   ): void {
     this.updateTooltipData(data);
     this.updateTooltipConfig(data);
   }
 
   updateTooltipData(
-    data: GeographiesInteractionOutput<StateIncomeDatum>
+    data: GeographiesInteractionOutput<StateIncomeDatum> | null
   ): void {
     this.tooltipData.next(data);
   }
 
   updateTooltipConfig(
-    data: GeographiesInteractionOutput<StateIncomeDatum>
+    data: GeographiesInteractionOutput<StateIncomeDatum> | null
   ): void {
     const config = new VicHtmlTooltipConfigBuilder()
       .size((size) => size.minWidth(80))
@@ -171,9 +174,6 @@ describe('drawing the geography paths for various layers', () => {
     StateIncomePopulationYearDatum,
     TestMapGeometryProperties
   >;
-  beforeEach(() => {
-    geographiesConfig = undefined;
-  });
   describe('layers: attributeDataLayer: true, geojsonPropertiesLayers: 0', () => {
     it('it draws a map with one geography per geography in geojson', () => {
       cy.fixture('usMap.json').then((response) => {
@@ -357,9 +357,6 @@ describe('drawing the geography paths for various layers', () => {
     StateIncomePopulationYearDatum,
     TestMapGeometryProperties
   >;
-  beforeEach(() => {
-    geographiesConfig = undefined;
-  });
   describe('layers: attributeDataLayer: false, geojsonPropertiesLayers: 2', () => {
     it('it colors geographies in a geoJsonProperties layer by value returned from valueAccessor', () => {
       cy.fixture('usMap.json').then((response) => {
@@ -386,7 +383,11 @@ describe('drawing the geography paths for various layers', () => {
           )
           .sort((a, b) => ascending(a.length, b.length));
         const stateNamesScale = scaleLinear<string>()
-          .domain(extent(stateNames.map((x) => x.length)))
+          .domain(
+            extent(stateNames.map((x) => x.length)).map((d) =>
+              getDefined<number>(d)
+            )
+          )
           .range(['white', 'magenta']);
         geographiesConfig = new VicGeographiesConfigBuilder<
           StateIncomePopulationYearDatum,
@@ -438,7 +439,7 @@ describe('drawing the geography paths for various layers', () => {
           const state = d.replace(/\s/g, '-');
           cy.get(`.vic-geographies-group.${state} path`).then((path) => {
             const color = parseInt(
-              path.attr('fill').split('(')[1].split(',')[1]
+              getDefined(path.attr('fill')).split('(')[1].split(',')[1]
             );
             expect(color).to.be.lte(colors[i]);
             colors.push(color);
@@ -457,9 +458,6 @@ describe('drawing the geography labels various layers', () => {
     StateIncomePopulationYearDatum,
     TestMapGeometryProperties
   >;
-  beforeEach(() => {
-    geographiesConfig = undefined;
-  });
   describe('layers: attributeDataLayer: true, geojsonPropertiesLayers: 1', () => {
     it('it draws a map with labels on both data and non-data layers', () => {
       cy.fixture('usMap.json').then((response) => {
@@ -622,11 +620,11 @@ describe('displays tooltips for correct data per hover position', () => {
           ).then(($stateEl) => {
             const stateBox = $stateEl[0].getBoundingClientRect();
             expect(mean([tooltipBox.left, tooltipBox.right])).to.be.closeTo(
-              mean([stateBox.left, stateBox.right]),
+              getDefined(mean([stateBox.left, stateBox.right])),
               4
             );
             expect(tooltipBox.bottom + tooltipYOffset).to.be.closeTo(
-              mean([stateBox.top, stateBox.bottom]),
+              getDefined(mean([stateBox.top, stateBox.bottom])),
               20
             );
           });

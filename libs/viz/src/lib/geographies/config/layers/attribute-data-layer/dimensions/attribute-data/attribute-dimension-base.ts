@@ -6,7 +6,8 @@ import { createBinRange } from './bin-range';
 
 /** What the spec of every attribute dimension holds. */
 export interface AttributeDimensionSpecBase<Datum> {
-  readonly formatFunction: ((d: Datum) => string) | undefined;
+  /** Called with undefined for a geography that has no datum. */
+  readonly formatFunction: ((d: Datum | undefined) => string) | undefined;
   /** The fill of a geography that has no row in the data, or whose row has no value. */
   readonly nullColor: string;
   /** The colors the user set. The resolved dimension holds the colors in use. */
@@ -83,7 +84,9 @@ export function resolveQuantitativeAttributeDimensionBase<Datum>(
   scale: AttributeScale<number, string>
 ): ResolvedQuantitativeAttributeDimensionBase {
   const formatValue = (value: number): string =>
-    ValueUtilities.d3Format(value, spec.formatSpecifier);
+    spec.formatSpecifier
+      ? ValueUtilities.d3Format(value, spec.formatSpecifier)
+      : value.toString();
   return {
     values,
     range,

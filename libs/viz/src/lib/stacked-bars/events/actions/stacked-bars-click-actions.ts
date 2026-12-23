@@ -12,6 +12,9 @@ export class StackedBarsClickEmitTooltipDataPauseOtherActions<
 > {
   onStart(host: StackedBarsHost<Datum, TOrdinalValue>) {
     const outputData = host.getInteractionOutput(EventType.Click);
+    if (!outputData) {
+      return;
+    }
     host.disableOtherActions(EventType.Click);
     host.emitInteractionOutput(outputData);
   }

@@ -6,6 +6,9 @@ export class LinesClickEmitTooltipDataPauseHoverMoveActions<
 > implements EventAction<LinesHost<Datum>> {
   onStart(host: LinesHost<Datum>) {
     const outputData = host.getInteractionOutput(EventType.Click);
+    if (!outputData) {
+      return;
+    }
     host.disableOtherActions(EventType.Click);
     host.emitInteractionOutput(outputData);
   }

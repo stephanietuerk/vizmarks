@@ -1,11 +1,6 @@
-import { safeAssign } from 'vizmarks-app-kit';
 import { DataValue, VisualValue } from '../../../core/types/values';
 import { DataDimensionBuilder } from '../../dimension-builder';
 import { CategoricalVisualValueSpec } from './categorical-visual-value-spec';
-
-const DEFAULT = {
-  _valueAccessor: () => '',
-};
 
 /**
  * What a mark uses for a categorical dimension where the user has set nothing.
@@ -26,26 +21,16 @@ export class CategoricalVisualValueDimensionBuilder<
   Domain extends DataValue,
   Range extends VisualValue,
 > extends DataDimensionBuilder<Datum, Domain> {
-  private _domain: Domain[];
-  /** Null if the user has not set a range. */
-  private _range: Range[] | null = null;
-  private _scale: (category: Domain) => Range;
-  private readonly defaultValueAccessor: (d: Datum) => Domain;
-
-  constructor() {
-    super();
-    safeAssign(this, DEFAULT);
-    this.defaultValueAccessor = this._valueAccessor;
-  }
+  private _domain: Domain[] | undefined;
+  private _range: Range[] | undefined;
+  private _scale: ((category: Domain) => Range) | undefined;
 
   /**
    * OPTIONAL. Sets an array of categorical values that will be used to define the domain of the scale.
    *
    * If not provided, the domain will be determined by the data.
    */
-  domain(domain: null): this;
-  domain(domain: Domain[]): this;
-  domain(domain: Domain[]): this {
+  domain(domain: Domain[] | null): this {
     if (domain === null) {
       this._domain = undefined;
       return this;
@@ -65,11 +50,9 @@ export class CategoricalVisualValueDimensionBuilder<
    *
    * @default d3.schemeTableau10
    */
-  range(range: null): this;
-  range(range: Range[]): this;
-  range(range: Range[]): this {
+  range(range: Range[] | null): this {
     if (range === null) {
-      this._range = null;
+      this._range = undefined;
       return this;
     }
     this._range = range;
@@ -83,9 +66,7 @@ export class CategoricalVisualValueDimensionBuilder<
    *
    * If a custom valueAccessor function is not provided, this function will not be used even if provided (due to default value of `valueAccessor`).
    */
-  scale(scale: null): this;
-  scale(scale: (category: Domain) => Range): this;
-  scale(scale: (category: Domain) => Range): this {
+  scale(scale: ((category: Domain) => Range) | null): this {
     if (scale === null) {
       this._scale = undefined;
       return this;
@@ -104,16 +85,13 @@ export class CategoricalVisualValueDimensionBuilder<
     dimensionName: string,
     defaults: CategoricalVisualValueDefaults<Datum, Domain, Range> = {}
   ): CategoricalVisualValueSpec<Datum, Domain, Range> {
-    const valueAccessor =
-      this._valueAccessor === this.defaultValueAccessor
-        ? defaults.valueAccessor
-        : this._valueAccessor;
+    const valueAccessor = this._valueAccessor ?? defaults.valueAccessor;
     if (!valueAccessor) {
       throw new Error(
         `${dimensionName} Dimension: a valueAccessor is required.`
       );
     }
-    const range = this._range === null ? defaults.range : this._range;
+    const range = this._range ?? defaults.range;
     this.validateRangeOrScale(range, dimensionName);
     return {
       kind: 'categorical',

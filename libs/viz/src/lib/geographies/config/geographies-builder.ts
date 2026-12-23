@@ -40,18 +40,16 @@ export class VicGeographiesConfigBuilder<
     | ExtendedFeature
     | ExtendedFeatureCollection
     | GeoGeometryObjects
-    | ExtendedGeometryCollection;
+    | ExtendedGeometryCollection
+    | undefined;
   protected _class: (d: Datum) => string;
-  private _featureIndexAccessor: (
-    d: GeographiesFeature<TProperties, TGeometry>
-  ) => string;
+  private _featureIndexAccessor:
+    ((d: GeographiesFeature<TProperties, TGeometry>) => string) | undefined;
   private _mixBlendMode: string;
-  private _projection: GeoProjection;
-  private attributeDataBuilder: GeographiesAttributeDataLayerBuilder<
-    Datum,
-    TProperties,
-    TGeometry
-  >;
+  private _projection: GeoProjection | undefined;
+  private attributeDataBuilder:
+    | GeographiesAttributeDataLayerBuilder<Datum, TProperties, TGeometry>
+    | undefined;
   public geojsonBuilders: GeographiesGeojsonPropertiesLayerBuilder<
     TProperties,
     TGeometry
@@ -100,12 +98,6 @@ export class VicGeographiesConfigBuilder<
    *
    * Multiple layers can be used to draw different parts of the map with different styles.
    */
-  geojsonPropertiesLayer(geojson: null): this;
-  geojsonPropertiesLayer(
-    geojson: (
-      geojson: GeographiesGeojsonPropertiesLayerBuilder<TProperties, TGeometry>
-    ) => void
-  ): this;
   geojsonPropertiesLayer(
     geojson:
       | ((
@@ -136,16 +128,6 @@ export class VicGeographiesConfigBuilder<
    *
    * This method can be called only once.
    */
-  attributeDataLayer(attributeData: null): this;
-  attributeDataLayer(
-    attributeData: (
-      attributeData: GeographiesAttributeDataLayerBuilder<
-        Datum,
-        TProperties,
-        TGeometry
-      >
-    ) => void
-  ): this;
   attributeDataLayer(
     attributeData:
       | ((
@@ -194,7 +176,15 @@ export class VicGeographiesConfigBuilder<
    * REQUIRED. Builds the GeographiesConfig object.
    */
   getConfig(): GeographiesConfig<Datum, TProperties, TGeometry> {
-    this.validateBuilder();
+    if (!this._boundary) {
+      throw new Error('Boundary is required');
+    }
+    if (!this._featureIndexAccessor) {
+      throw new Error('Feature index accessor is required');
+    }
+    if (!this.attributeDataBuilder && !this.geojsonBuilders.length) {
+      throw new Error('At least one layer is required');
+    }
     const config = resolveGeographies({
       marksClass: 'vic-geographies',
       attributeDataLayer: this.attributeDataBuilder?._build(),
@@ -209,17 +199,5 @@ export class VicGeographiesConfigBuilder<
     });
     this.geojsonBuilders = [];
     return config;
-  }
-
-  private validateBuilder(): void {
-    if (!this._boundary) {
-      throw new Error('Boundary is required');
-    }
-    if (!this._featureIndexAccessor) {
-      throw new Error('Feature index accessor is required');
-    }
-    if (!this.attributeDataBuilder && !this.geojsonBuilders.length) {
-      throw new Error('At least one layer is required');
-    }
   }
 }

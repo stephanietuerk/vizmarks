@@ -2,13 +2,15 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { ScaleLinear, scaleLinear, scalePoint } from 'd3';
+import { ScaleContinuousNumeric, scaleLinear, scalePoint } from 'd3';
 import {
   ChartLayoutService,
   VicChartConfigBuilder,
   VicChartModule,
   XyChartScalesService,
+  XyChartScales,
 } from '../charts';
+import { NumberValue } from '../core/types/values';
 import { VicDotsConfigBuilder } from './config/dots-builder';
 import { DotsConfig } from './config/dots-config';
 import { DotsComponent } from './dots.component';
@@ -91,11 +93,6 @@ describe('DotsComponent', () => {
       component.setChartScalesFromRanges(false);
       expect(component.config.y.scaleForRange).toHaveBeenCalledOnceWith([3, 4]);
     });
-    it('sets scales.fill and scales.radius to the scales in the config', () => {
-      component.setChartScalesFromRanges(false);
-      expect(component.scales.fill).toBe(component.config.fill.scale);
-      expect(component.scales.radius).toBe(component.config.radius.scale);
-    });
     it('calls updateScales once with the scales and their kinds', () => {
       component.setChartScalesFromRanges(false);
       expect(
@@ -105,6 +102,23 @@ describe('DotsComponent', () => {
         y: 'yScale' as any,
         kinds: { x: 'quantitative', y: 'quantitative' },
         useTransition: false,
+      });
+    });
+  });
+
+  describe('getMarkScales', () => {
+    it("returns the chart's scales with the fill and radius scales of the config", () => {
+      component.config = getNewConfig(testData);
+      const chartScales: XyChartScales = {
+        x: scaleLinear(),
+        y: scaleLinear(),
+        kinds: { x: 'quantitative', y: 'quantitative' },
+        useTransition: true,
+      };
+      expect(component['getMarkScales'](chartScales)).toEqual({
+        ...chartScales,
+        fill: component.config.fill.scale,
+        radius: component.config.radius.scale,
       });
     });
   });
@@ -136,9 +150,11 @@ describe('DotsComponent', () => {
         .xQuantitative((x) => x.valueAccessor((d) => d.year))
         .yOrdinal((y) => y.valueAccessor((d) => d.state))
         .getConfig();
-      Object.assign(component.scales, {
+      component.scales = component['getMarkScales']({
         x: scaleLinear(),
         y: scalePoint(['AL', 'AK', 'AZ', 'CA', 'CO'], [0, 1]),
+        kinds: { x: 'quantitative', y: 'ordinal' },
+        useTransition: false,
       });
     });
     it('is true if each scale could have been made from the config', () => {
@@ -203,7 +219,12 @@ describe('DotsComponent in a chart', () => {
   });
 
   describe('with data that has missing values', () => {
-    type Row = { x: number; y: number; state: string; value: number };
+    type Row = {
+      x: NumberValue;
+      y: NumberValue;
+      state: string;
+      value: NumberValue;
+    };
     const rows: Row[] = [
       { x: 1, y: 1, state: 'AL', value: 0 },
       { x: 2, y: 2, state: 'AK', value: null },
@@ -224,7 +245,7 @@ describe('DotsComponent in a chart', () => {
       fixture.detectChanges();
     }
 
-    function getAttributes(selector: string, name: string): string[] {
+    function getAttributes(selector: string, name: string): (string | null)[] {
       const elements: Element[] = Array.from(
         fixture.nativeElement.querySelectorAll(selector)
       );
@@ -275,7 +296,7 @@ describe('DotsComponent in a chart', () => {
 
     it('draws a dot without a numeric radius value with a radius of 0, or the unknown radius of the scale', () => {
       const getConfig = (
-        scaleFn: () => ScaleLinear<number, number, number | undefined>
+        scaleFn: () => ScaleContinuousNumeric<number, number>
       ) =>
         getBuilder()
           .radiusQuantitative((radius) =>

@@ -1,11 +1,12 @@
 import { Polygon } from 'geojson';
+import { NumberValue } from '../../../../core/types/values';
 import { GeographiesFeature } from '../../../geographies-feature';
 import { GeographiesAttributeDataLayerBuilder } from './attribute-data-layer-builder';
 import { resolveAttributeDataLayer } from './attribute-data-layer-spec';
 
 interface Datum {
   state: string;
-  value?: number;
+  value?: NumberValue;
   region?: string;
 }
 type Properties = { name: string };
@@ -144,15 +145,15 @@ describe('resolveAttributeDataLayer()', () => {
       expect(layer.fill(getFeature('TX'))).toBe('black');
       expect(layer.tooltipData(getFeature('TX'))).toEqual({
         datum: undefined,
-        geography: undefined,
+        geography: 'TX',
         attributeValue: undefined,
         color: 'black',
       });
     });
-    it('calls the functions of the user with undefined', () => {
+    it('calls shouldApply and formatFunction with undefined, but not geographyIndexAccessor', () => {
       const geographyIndexAccessor = jasmine
         .createSpy('geographyIndexAccessor')
-        .and.callFake((d: Datum) => d?.state);
+        .and.callFake((d: Datum) => d.state);
       const formatFunction = jasmine
         .createSpy('formatFunction')
         .and.returnValue('none');
@@ -169,7 +170,7 @@ describe('resolveAttributeDataLayer()', () => {
       layer.fill(getFeature('TX'));
       expect(shouldApply).toHaveBeenCalledOnceWith(undefined);
       expect(layer.tooltipData(getFeature('TX')).attributeValue).toBe('none');
-      expect(geographyIndexAccessor).toHaveBeenCalledOnceWith(undefined);
+      expect(geographyIndexAccessor).not.toHaveBeenCalled();
       expect(formatFunction).toHaveBeenCalledOnceWith(undefined);
     });
   });
@@ -178,8 +179,8 @@ describe('resolveAttributeDataLayer()', () => {
     it('win over the attribute fill, the last one that applies first, but are not the tooltip color', () => {
       const layer = resolve(
         getNumberBuilder(data).customFills([
-          { defId: 'dots', shouldApply: (d) => d.value > 0 },
-          { defId: 'stripes', shouldApply: (d) => d.value > 5 },
+          { defId: 'dots', shouldApply: (d) => Number(d?.value) > 0 },
+          { defId: 'stripes', shouldApply: (d) => Number(d?.value) > 5 },
         ])
       );
       expect(layer.fill(getFeature('AL'))).toBe('url(#dots)');

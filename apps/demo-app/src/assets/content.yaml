@@ -9,7 +9,7 @@
 #   [key: string]: FilesItem;
 # }
 
-# export type FilesItem = string | null | FilesConfig;
+# export type FilesItem = string | FilesConfig;
 ---
 shared-packages:
   title: Vizmarks

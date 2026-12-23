@@ -8,6 +8,7 @@ import {
   scaleThreshold,
   scaleUtc,
 } from 'd3';
+import { XyChartScales } from '../../charts/xy-chart/xy-chart-scales.service';
 import {
   getBandwidth,
   getInvertExtent,
@@ -72,30 +73,33 @@ describe('requirePosition()', () => {
   it('throws an error that names the mark if given a missing value and a continuous scale', () => {
     const dates = [new Date(0), new Date(1)];
     [null, undefined].forEach((missing) => {
-      [scaleLinear([0, 1], [0, 100]), scaleUtc(dates, [0, 100])].forEach(
-        (scale) => {
-          expect(() =>
-            requirePosition<Date | number>(scale, missing, 'Lines')
-          ).toThrowError(/^Lines: .* has no value to position/);
-        }
-      );
+      const scales: XyChartScales['x'][] = [
+        scaleLinear([0, 1], [0, 100]),
+        scaleUtc(dates, [0, 100]),
+      ];
+      scales.forEach((scale) => {
+        expect(() => requirePosition(scale, missing, 'Lines')).toThrowError(
+          /^Lines: .* has no value to position/
+        );
+      });
     });
   });
 
   it('throws if given a missing value and a continuous scale whose unknown is a position', () => {
-    const scale = scaleLinear([0, 1], [0, 100]).unknown(50);
+    const scale: XyChartScales['x'] = scaleLinear([0, 1], [0, 100]).unknown(50);
     expect(() => requirePosition(scale, null, 'Lines')).toThrowError(
       /^Lines: .* has no value to position/
     );
   });
 
   it('returns the position of a missing value that is in the domain of a band scale', () => {
-    const scale = scaleBand(['a', null], [0, 100]);
+    // @ts-expect-error D3's types do not allow null in the domain of a band scale.
+    const scale: XyChartScales['x'] = scaleBand(['a', null], [0, 100]);
     expect(requirePosition(scale, null, 'Bars')).toBe(50);
   });
 
   it('throws if given a missing value that is not in the domain of a band scale', () => {
-    const scale = scaleBand(['a', 'b'], [0, 100]);
+    const scale: XyChartScales['x'] = scaleBand(['a', 'b'], [0, 100]);
     expect(() => requirePosition(scale, null, 'Bars')).toThrowError(
       /^Bars: .* no position for "null"/
     );

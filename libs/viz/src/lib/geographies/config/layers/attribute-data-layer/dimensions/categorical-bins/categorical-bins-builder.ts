@@ -16,8 +16,8 @@ const DEFAULT = {
 
 export class CategoricalBinsBuilder<
   Datum,
-> extends AttributeDataDimensionBuilder<Datum, string> {
-  private _domain: string[];
+> extends AttributeDataDimensionBuilder<Datum, string | null | undefined> {
+  private _domain: string[] | undefined;
   private _scale: CategoricalBinsScaleFactory;
 
   constructor() {
@@ -47,7 +47,7 @@ export class CategoricalBinsBuilder<
    * @internal This method is not intended to be used by consumers of this library.
    */
   _build(): CategoricalBinsSpec<Datum> {
-    this.validateValueAccessor('Categorical Bins');
+    const valueAccessor = this.getRequiredValueAccessor('Categorical Bins');
     return {
       binType: BinStrategy.categorical,
       domain: this._domain,
@@ -55,7 +55,7 @@ export class CategoricalBinsBuilder<
       nullColor: this._nullColor,
       range: this._range,
       scale: this._scale,
-      valueAccessor: this._valueAccessor,
+      valueAccessor,
     };
   }
 }

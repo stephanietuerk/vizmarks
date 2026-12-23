@@ -41,7 +41,7 @@ export class SvgTextWrap implements SvgTextWrapOptions {
         line.push(word);
         tspan.text(line.join('').trimEnd());
 
-        if (tspan.node().getComputedTextLength() > maxWidth) {
+        if ((tspan.node()?.getComputedTextLength() ?? 0) > maxWidth) {
           line.pop();
           if (line.length > 0) {
             tspan.text(line.join('').trimEnd());

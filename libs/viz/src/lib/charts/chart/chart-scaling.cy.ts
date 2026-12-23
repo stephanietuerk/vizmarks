@@ -19,6 +19,7 @@ import {
   CountryFactsDatum,
   countryFactsData,
 } from '../../testing/data/country-area-continent';
+import { getDefined } from '../../testing/get-defined';
 
 @Component({
   selector: 'app-svg-attr-test-component',
@@ -183,7 +184,7 @@ export class ScalingStrategyTestComponent {
   @Input() yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>;
   @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<number>;
   @Input() containerWidth = 400;
-  @Input() containerHeight = null;
+  @Input() containerHeight: number | null = null;
 }
 
 describe('ChartComponent correctly changes size of chart with scaling strategies', () => {
@@ -201,7 +202,7 @@ describe('ChartComponent correctly changes size of chart with scaling strategies
       .first()
       .invoke('attr', 'transform')
       .then((t) => {
-        const match = /translate\(([^,]+),\s*([^)]+)\)/.exec(t);
+        const match = /translate\(([^,]+),\s*([^)]+)\)/.exec(getDefined(t));
         if (!match) throw new Error(`Failed to parse transform string: ${t}`);
         return {
           x: parseFloat(match[1]),
@@ -212,8 +213,8 @@ describe('ChartComponent correctly changes size of chart with scaling strategies
 
   function mountWithStrategy(
     config: ChartConfig,
-    containerWidth,
-    containerHeight
+    containerWidth: number,
+    containerHeight: number | null
   ) {
     const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f').count(5))
@@ -296,7 +297,7 @@ describe('ChartComponent correctly changes size of chart with scaling strategies
       });
 
       // remount with narrower container
-      mountWithStrategy(config, testContainerWidth - 100, true);
+      mountWithStrategy(config, testContainerWidth - 100, null);
       cy.wait(100);
 
       getDotTransform().should((newPosition) => {
@@ -326,7 +327,7 @@ describe('ChartComponent correctly changes size of chart with scaling strategies
       });
 
       // remount with narrower container
-      mountWithStrategy(config, testContainerWidth - 100, true);
+      mountWithStrategy(config, testContainerWidth - 100, null);
       cy.wait(100);
 
       getDotTransform().should((newPosition) => {

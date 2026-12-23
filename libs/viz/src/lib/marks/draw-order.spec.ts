@@ -241,7 +241,10 @@ describe('draw order in an XyChart', () => {
       '[vic-x-quantitative-axis]'
     );
     expect(axis.getAttribute('transform')).toBe('translate(0, 370)');
-    layout.setConfig({ ...layout.config(), height: 300 });
+    layout.setConfig({
+      ...(layout.config() as NonNullable<ReturnType<typeof layout.config>>),
+      height: 300,
+    });
     fixture.detectChanges();
     expect(axis.getAttribute('transform')).toBe('translate(0, 270)');
   });
@@ -253,7 +256,7 @@ describe('draw order in an XyChart', () => {
     const axis = fixture.nativeElement.querySelector(
       '[vic-x-quantitative-axis]'
     );
-    const y = (scales.scales().y as any).copy().range([200, 10]);
+    const y = (scales.scales() as any).y.copy().range([200, 10]);
     scales.updateScales({ y });
     fixture.detectChanges();
     expect(axis.getAttribute('transform')).toBe('translate(0, 200)');
@@ -290,7 +293,10 @@ describe('an axis declared by an OnPush component inside an XyChart', () => {
       '[vic-x-quantitative-axis]'
     );
     expect(axis.getAttribute('transform')).toBe('translate(0, 370)');
-    layout.setConfig({ ...layout.config(), height: 300 });
+    layout.setConfig({
+      ...(layout.config() as NonNullable<ReturnType<typeof layout.config>>),
+      height: 300,
+    });
     fixture.detectChanges();
     expect(axis.getAttribute('transform')).toBe('translate(0, 270)');
   });

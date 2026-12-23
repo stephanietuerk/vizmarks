@@ -24,6 +24,11 @@ describe('getContrastRatio', () => {
       ) / 100
     ).toEqual(8.59);
   });
+  it('throws an error that names a color it cannot read', () => {
+    expect(() =>
+      ColorUtilities.getContrastRatio('url(#dots)', 'white')
+    ).toThrowError('"url(#dots)" is not a color that D3 can read.');
+  });
   it('works with named colors', () => {
     expect(
       Math.floor(ColorUtilities.getContrastRatio('blue', 'white') * 100) / 100

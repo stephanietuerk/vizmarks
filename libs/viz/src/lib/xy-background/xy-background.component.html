@@ -1,4 +1,4 @@
-@if(chartScales.scales(); as scales) { @if(scales.x && scales.y) {
+@if(chartScales.scales(); as scales) {
 <svg:rect
   class="vic-xy-background"
   [attr.x]="scales.x.range()[0]"
@@ -7,4 +7,4 @@
   [attr.height]="scales.y.range()[0] - scales.y.range()[1]"
   [attr.fill]="color"
 ></svg:rect>
-} }
+}

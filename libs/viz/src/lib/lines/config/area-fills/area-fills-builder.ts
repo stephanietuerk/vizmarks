@@ -10,8 +10,8 @@ const DEFAULT = {
 export class AreaFillsBuilder<Datum> {
   private _display: (category: string) => boolean;
   private _opacity: number;
-  private _customFills: FillDefinition<Datum>[];
-  private _color: (d: Datum) => string;
+  private _customFills: FillDefinition<Datum>[] | undefined;
+  private _color: ((d: Datum) => string) | undefined;
 
   constructor() {
     safeAssign(this, DEFAULT);
@@ -27,9 +27,6 @@ export class AreaFillsBuilder<Datum> {
    *
    * To unset the color, call with `null`.
    */
-  color(color: null): this;
-  color(color: string): this;
-  color(color: (d: Datum) => string): this;
   color(color: string | ((d: Datum) => string) | null): this {
     if (color === null) {
       this._color = undefined;

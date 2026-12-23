@@ -29,17 +29,11 @@ class ValidateValue {
 
   constructor(options: { value: number; assert?: Assert; tolerance?: number }) {
     this.value = options.value;
-    this.assert = options.assert;
-    this.tolerance = options.tolerance;
+    this.assert = options.assert ?? 'isEqual';
+    this.tolerance = options.tolerance ?? 0.0001;
   }
 
   validate(expected: number): void {
-    if (this.assert === undefined) {
-      this.assert = 'isEqual';
-    }
-    if (this.tolerance === undefined && this.assert === 'isCloseTo') {
-      this.tolerance = 0.0001;
-    }
     switch (this.assert) {
       case 'isEqual':
         expect(expected).to.equal(this.value);

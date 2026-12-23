@@ -23,8 +23,12 @@ export interface AttributeDataLayerSpec<
   /** Returns what the config's `featureIndexAccessor` returns for the geography that a datum belongs to. */
   readonly geographyIndexAccessor: (d: Datum) => string;
   readonly attributeDimension: AttributeDimensionSpec<Datum>;
-  /** Win over the fills of the attribute dimension. If several apply to a datum, the last one is used. */
-  readonly customFills: readonly FillDefinition<Datum>[] | undefined;
+  /**
+   * Win over the fills of the attribute dimension. If several apply to a datum, the last one is
+   *  used. Called with undefined for a geography that has no datum.
+   */
+  readonly customFills:
+    readonly FillDefinition<Datum | undefined>[] | undefined;
 }
 
 /** What is derived from an `AttributeDataLayerSpec` and its data. */
@@ -70,7 +74,7 @@ export function resolveAttributeDataLayer<
       ? attributeDimension.nullColor
       : attributeDimension.fillAt(i);
   };
-  // If a geography has no datum, the user's functions are called with undefined.
+  // If a geography has no datum, the user's format function is called with undefined.
   const getAttributeValue = (geography: string): string | undefined => {
     const i = rowByGeography.get(geography);
     return i === undefined
@@ -97,7 +101,7 @@ export function resolveAttributeDataLayer<
       const datum = datumByGeography.get(geography);
       return {
         datum,
-        geography: spec.geographyIndexAccessor(datum),
+        geography,
         attributeValue: getAttributeValue(geography),
         color: getAttributeFill(geography),
       };

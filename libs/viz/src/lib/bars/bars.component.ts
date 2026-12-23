@@ -9,6 +9,7 @@ import {
 import { select, Transition } from 'd3';
 import { Selection } from 'd3-selection';
 import { BehaviorSubject, filter } from 'rxjs';
+import { XyChartScales } from '../charts/xy-chart/xy-chart-scales.service';
 import {
   getBandwidth,
   PositionScale,
@@ -19,11 +20,13 @@ import { ColorUtilities } from '../core/utilities/colors';
 import { FillUtilities } from '../core/utilities/fill-utilities';
 import { isNumber } from '../core/utilities/type-guards';
 import { ValueUtilities } from '../core/utilities/values';
+import { formatNumber } from '../data-dimensions/chart-position';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import { XyMarkScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
 import { BandSlots, getBandSlots } from './band-slots';
 import { BarsConfig } from './config/bars-config';
+import { BarsLabels } from './config/labels/bars-labels';
 
 // Ideally we would be able to use generic T with the component, but Angular doesn't yet support this, so we use "unknown"
 // https://github.com/angular/angular/issues/46815, https://github.com/angular/angular/pull/47461
@@ -87,21 +90,18 @@ type BarsSvgElement = 'g' | 'bar' | 'label' | 'background';
 export class BarsComponent<
   Datum,
   TOrdinalValue extends DataValue,
-> extends VicXyPrimaryMarks<Datum, BarsConfig<Datum, TOrdinalValue>> {
+> extends VicXyPrimaryMarks<
+  Datum,
+  BarsConfig<Datum, TOrdinalValue>,
+  XyMarkScales<TOrdinalValue | NumberValue, TOrdinalValue | NumberValue>
+> {
   barGroups: BarGroupSelection;
-  bars: BehaviorSubject<BarSelection> = new BehaviorSubject(null);
-  bars$ = this.bars.asObservable().pipe(filter((s) => !!s));
-  labels: BehaviorSubject<BarLabelSelection> = new BehaviorSubject(null);
-  labels$ = this.labels.asObservable().pipe(filter((s) => !!s));
-  override scales: XyMarkScales<
-    TOrdinalValue | number,
-    TOrdinalValue | number
-  > = {
-    x: undefined,
-    y: undefined,
-    kinds: undefined,
-    useTransition: undefined,
-  };
+  /** Null until the bars are first drawn. */
+  bars = new BehaviorSubject<BarSelection | null>(null);
+  bars$ = this.bars.asObservable().pipe(filter((s) => s !== null));
+  /** Null until the bars are first drawn. */
+  labels = new BehaviorSubject<BarLabelSelection | null>(null);
+  labels$ = this.labels.asObservable().pipe(filter((s) => s !== null));
   /** Set at the start of every draw, because it depends on the bandwidth of the ordinal scale. */
   bandSlots: BandSlots;
   public elRef = inject(ElementRef<SVGGElement>);
@@ -121,10 +121,16 @@ export class BarsComponent<
     ] as PositionScale<TOrdinalValue>;
   }
 
-  protected get quantitativeScale(): PositionScale<number> {
+  protected get quantitativeScale(): PositionScale<NumberValue> {
     return this.scales[
       this.config.dimensions.quantitative
-    ] as PositionScale<number>;
+    ] as PositionScale<NumberValue>;
+  }
+
+  protected getMarkScales(
+    scales: XyChartScales
+  ): XyMarkScales<TOrdinalValue | NumberValue, TOrdinalValue | NumberValue> {
+    return scales;
   }
 
   setChartScalesFromRanges(useTransition: boolean): void {
@@ -219,6 +225,10 @@ export class BarsComponent<
   }
 
   drawBackgrounds(transitionDuration: number): void {
+    const { backgrounds } = this.config.spec;
+    if (!backgrounds) {
+      return;
+    }
     const t = select(this.layout.svgElement())
       .transition()
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -232,7 +242,7 @@ export class BarsComponent<
           enter
             .append('rect')
             .attr('class', this.class.background)
-            .attr('fill', this.config.spec.backgrounds.color)
+            .attr('fill', backgrounds.color)
             .attr('transform', (d) => this.getBackgroundTransform(d))
             .attr('width', this.getBackgroundWidth())
             .attr('height', this.getBackgroundBarHeight()),
@@ -298,7 +308,7 @@ export class BarsComponent<
           enter
             .append<SVGTextElement>('text')
             .attr('class', this.class.label)
-            .style('display', this.config.spec.labels.display ? null : 'none')
+            .style('display', () => (this.getLabels().display ? null : 'none'))
             .text((d) => this.getLabelText(d))
             .call((selection) => {
               selection.each((d, i, nodes) => {
@@ -393,7 +403,7 @@ export class BarsComponent<
   }
 
   getQuantitativeDomainFromScale(): number[] {
-    return this.quantitativeScale.domain();
+    return this.quantitativeScale.domain().filter(isNumber);
   }
 
   getBarWidth(d: BarDatum<TOrdinalValue>): number {
@@ -479,10 +489,19 @@ export class BarsComponent<
     return this.config.color.scale(d.color);
   }
 
+  /** Returns the labels of the config, or throws if it has none. */
+  private getLabels(): BarsLabels<Datum> {
+    const { labels } = this.config.spec;
+    if (!labels) {
+      throw new Error('Bars: the config has no labels.');
+    }
+    return labels;
+  }
+
   getLabelText(d: BarDatum<TOrdinalValue>): string {
     const datum = this.config.spec.data[d.index];
     if (!isNumber(d.quantitative)) {
-      return this.config.spec.labels.noValueFunction(datum);
+      return this.getLabels().noValueFunction(datum);
     }
     return this.config.spec.quantitative.formatFunction
       ? ValueUtilities.customFormat(
@@ -538,31 +557,31 @@ export class BarsComponent<
         // try to use the default label color if it has enough contrast
         if (
           ColorUtilities.getContrastRatio(
-            this.config.spec.labels.color.default,
+            this.getLabels().color.default,
             this.config.spec.backgrounds.color
           ) >= 4.5
         ) {
-          return this.config.spec.labels.color.default;
+          return this.getLabels().color.default;
         }
         // if it doesn't, user the color with the higher contrast against the background
         return ColorUtilities.getHigherContrastColorForBackground(
           this.config.spec.backgrounds.color,
-          this.config.spec.labels.color.default,
-          this.config.spec.labels.color.withinBarAlternative
+          this.getLabels().color.default,
+          this.getLabels().color.withinBarAlternative
         );
       }
-      return this.config.spec.labels.color.default;
+      return this.getLabels().color.default;
     }
     const barColor = this.getBarColor(d);
     return ColorUtilities.getHigherContrastColorForBackground(
       barColor,
-      this.config.spec.labels.color.default,
-      this.config.spec.labels.color.withinBarAlternative
+      this.getLabels().color.default,
+      this.getLabels().color.withinBarAlternative
     );
   }
 
   labelFitsOutsideBar(d: BarDatum<TOrdinalValue>, labelBbox: DOMRect): boolean {
-    const isPositiveValue = d.quantitative > 0;
+    const isPositiveValue = this.isPositive(d.quantitative);
     // This approach assumes that the bar labels do not wrap.
     const distanceToChartEdge = this.getBarToChartEdgeDistance(
       isPositiveValue,
@@ -571,13 +590,9 @@ export class BarsComponent<
     );
 
     if (this.config.dimensions.isHorizontal) {
-      return (
-        distanceToChartEdge > labelBbox.width + this.config.spec.labels.offset
-      );
+      return distanceToChartEdge > labelBbox.width + this.getLabels().offset;
     }
-    return (
-      distanceToChartEdge > labelBbox.height + this.config.spec.labels.offset
-    );
+    return distanceToChartEdge > labelBbox.height + this.getLabels().offset;
   }
 
   getBarToChartEdgeDistance(
@@ -600,7 +615,11 @@ export class BarsComponent<
         `.${this.class.label}`
       )
       .filter((datum) => datum.index === d.index);
-    return selection.node().getBoundingClientRect();
+    const label = selection.node();
+    if (!label) {
+      throw new Error(`Bars: the bar with index ${d.index} has no label.`);
+    }
+    return label.getBoundingClientRect();
   }
 
   getLabelX(d: BarDatum<TOrdinalValue>, bbox: DOMRect): number {
@@ -633,15 +652,15 @@ export class BarsComponent<
     return (positionInPositiveDirection &&
       this.config.dimensions.isHorizontal) ||
       (!positionInPositiveDirection && this.config.dimensions.isVertical)
-      ? this.config.spec.labels.offset
-      : -this.config.spec.labels.offset;
+      ? this.getLabels().offset
+      : -this.getLabels().offset;
   }
 
   getLabelPositionForNumericValue(
     d: BarDatum<TOrdinalValue>,
     bbox: DOMRect
   ): number {
-    const isPositiveValue = d.quantitative > 0;
+    const isPositiveValue = this.isPositive(d.quantitative);
     const origin = this.getLabelOrigin(d, isPositiveValue);
     const placeLabelOutsideBar = this.labelFitsOutsideBar(d, bbox);
     if (
@@ -649,12 +668,12 @@ export class BarsComponent<
       (this.config.dimensions.isHorizontal && !placeLabelOutsideBar)
     ) {
       return isPositiveValue
-        ? origin - this.config.spec.labels.offset
-        : origin + this.config.spec.labels.offset;
+        ? origin - this.getLabels().offset
+        : origin + this.getLabels().offset;
     }
     return isPositiveValue
-      ? origin + this.config.spec.labels.offset
-      : origin - this.config.spec.labels.offset;
+      ? origin + this.getLabels().offset
+      : origin - this.getLabels().offset;
   }
 
   getLabelOrigin(d: BarDatum<TOrdinalValue>, isPositiveValue: boolean): number {
@@ -666,7 +685,9 @@ export class BarsComponent<
 
   positionZeroOrNonNumericValueLabelInPositiveDirection(): boolean {
     const quantitativeValues = this.config.quantitative.values;
-    const someValuesArePositive = quantitativeValues.some((x) => x > 0);
+    const someValuesArePositive = quantitativeValues.some((x) =>
+      this.isPositive(x)
+    );
     if (someValuesArePositive) {
       return true;
     }
@@ -678,7 +699,11 @@ export class BarsComponent<
     return domainMaxIsGreaterThanZero && everyValueIsEitherZeroOrNonnumeric;
   }
 
-  isZeroOrNonNumeric(value: unknown): boolean {
+  private isPositive(value: NumberValue): boolean {
+    return isNumber(value) && value > 0;
+  }
+
+  isZeroOrNonNumeric(value: NumberValue): value is 0 | null | undefined {
     return value === 0 || !isNumber(value);
   }
 
@@ -712,7 +737,7 @@ export class BarsComponent<
           datum,
           this.config.spec.quantitative.formatFunction
         )
-      : ValueUtilities.d3Format(
+      : formatNumber(
           this.config.spec.quantitative.valueAccessor(datum),
           this.config.spec.quantitative.formatSpecifier
         );
@@ -735,7 +760,10 @@ export class BarsComponent<
     return tooltipData;
   }
 
-  getSourceDatumFromBarDatum(barDatum: BarDatum<TOrdinalValue>): Datum {
+  /** Returns undefined if no row of the data has the values of the bar. */
+  getSourceDatumFromBarDatum(
+    barDatum: BarDatum<TOrdinalValue>
+  ): Datum | undefined {
     return this.config.spec.data.find(
       (d, i) =>
         this.config.ordinal.values[barDatum.index] ===

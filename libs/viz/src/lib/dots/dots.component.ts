@@ -8,6 +8,7 @@ import {
 import { select } from 'd3';
 import { Selection } from 'd3-selection';
 import { BehaviorSubject, filter } from 'rxjs';
+import { XyChartScales } from '../charts/xy-chart/xy-chart-scales.service';
 import { requirePosition } from '../core/types/scale';
 import { DataValue, NumberValue } from '../core/types/values';
 import {
@@ -46,8 +47,8 @@ export type DotLabelSelection = Selection<
 
 export type DotDatum = {
   index: number;
-  x: DataValue;
-  y: DataValue;
+  x: DataValue | null | undefined;
+  y: DataValue | null | undefined;
   fill: string | NumberValue;
   radius: string | NumberValue;
 };
@@ -65,6 +66,14 @@ export interface DotsTooltipDatum<Datum> {
 
 type DotsSvgElement = 'g' | 'dot';
 
+interface DotsScales<Datum> extends XyMarkScales<
+  DataValue | null | undefined,
+  DataValue | null | undefined
+> {
+  fill: DotsConfig<Datum>['fill']['scale'];
+  radius: DotsConfig<Datum>['radius']['scale'];
+}
+
 @Component({
   selector: '[vic-primary-marks-dots]',
   template: '',
@@ -80,22 +89,13 @@ type DotsSvgElement = 'g' | 'dot';
 })
 export class DotsComponent<Datum> extends VicXyPrimaryMarks<
   Datum,
-  DotsConfig<Datum>
+  DotsConfig<Datum>,
+  DotsScales<Datum>
 > {
   dotGroups: DotGroupSelection;
-  dots: BehaviorSubject<DotSelection> = new BehaviorSubject(null);
-  dots$ = this.dots.asObservable().pipe(filter((s) => !!s));
-  override scales: {
-    fill: DotsConfig<Datum>['fill']['scale'];
-    radius: DotsConfig<Datum>['radius']['scale'];
-  } & XyMarkScales<DataValue, DataValue> = {
-    fill: undefined,
-    radius: undefined,
-    x: undefined,
-    y: undefined,
-    kinds: undefined,
-    useTransition: undefined,
-  };
+  /** Null until the dots are first drawn. */
+  dots = new BehaviorSubject<DotSelection | null>(null);
+  dots$ = this.dots.asObservable().pipe(filter((s) => s !== null));
   private elRef = inject<ElementRef<SVGGElement>>(ElementRef);
 
   get class(): Record<DotsSvgElement, string> {
@@ -108,14 +108,20 @@ export class DotsComponent<Datum> extends VicXyPrimaryMarks<
   setChartScalesFromRanges(useTransition: boolean): void {
     const x = this.config.x.scaleForRange(this.ranges.x);
     const y = this.config.y.scaleForRange(this.ranges.y);
-    this.scales.fill = this.config.fill.scale;
-    this.scales.radius = this.config.radius.scale;
     this.chartScales.updateScales({
       x,
       y,
       kinds: { x: this.config.x.kind, y: this.config.y.kind },
       useTransition,
     });
+  }
+
+  protected getMarkScales(scales: XyChartScales): DotsScales<Datum> {
+    return {
+      ...scales,
+      fill: this.config.fill.scale,
+      radius: this.config.radius.scale,
+    };
   }
 
   /** Whether the chart's scales could have been made from this config. */
@@ -173,28 +179,18 @@ export class DotsComponent<Datum> extends VicXyPrimaryMarks<
             .attr('fill-opacity', this.config.spec.opacity)
             .attr(
               'stroke',
-              this.config.spec.stroke ? this.config.spec.stroke.color : 'none'
+              this.config.spec.stroke
+                ? (this.config.spec.stroke.color ?? null)
+                : 'none'
             )
             .attr(
               'stroke-dasharray',
-              this.config.spec.stroke ? this.config.spec.stroke.dasharray : null
+              this.config.spec.stroke?.dasharray ?? null
             )
-            .attr(
-              'stroke-linecap',
-              this.config.spec.stroke ? this.config.spec.stroke.linecap : null
-            )
-            .attr(
-              'stroke-linejoin',
-              this.config.spec.stroke ? this.config.spec.stroke.linejoin : null
-            )
-            .attr(
-              'stroke-opacity',
-              this.config.spec.stroke ? this.config.spec.stroke.opacity : null
-            )
-            .attr(
-              'stroke-width',
-              this.config.spec.stroke ? this.config.spec.stroke.width : null
-            ),
+            .attr('stroke-linecap', this.config.spec.stroke?.linecap ?? null)
+            .attr('stroke-linejoin', this.config.spec.stroke?.linejoin ?? null)
+            .attr('stroke-opacity', this.config.spec.stroke?.opacity ?? null)
+            .attr('stroke-width', this.config.spec.stroke?.width ?? null),
         (update) =>
           update
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -203,28 +199,18 @@ export class DotsComponent<Datum> extends VicXyPrimaryMarks<
             .attr('fill', (d) => this.getDotFill(d))
             .attr(
               'stroke',
-              this.config.spec.stroke ? this.config.spec.stroke.color : 'none'
+              this.config.spec.stroke
+                ? (this.config.spec.stroke.color ?? null)
+                : 'none'
             )
             .attr(
               'stroke-dasharray',
-              this.config.spec.stroke ? this.config.spec.stroke.dasharray : null
+              this.config.spec.stroke?.dasharray ?? null
             )
-            .attr(
-              'stroke-linecap',
-              this.config.spec.stroke ? this.config.spec.stroke.linecap : null
-            )
-            .attr(
-              'stroke-linejoin',
-              this.config.spec.stroke ? this.config.spec.stroke.linejoin : null
-            )
-            .attr(
-              'stroke-opacity',
-              this.config.spec.stroke ? this.config.spec.stroke.opacity : null
-            )
-            .attr(
-              'stroke-width',
-              this.config.spec.stroke ? this.config.spec.stroke.width : null
-            ),
+            .attr('stroke-linecap', this.config.spec.stroke?.linecap ?? null)
+            .attr('stroke-linejoin', this.config.spec.stroke?.linejoin ?? null)
+            .attr('stroke-opacity', this.config.spec.stroke?.opacity ?? null)
+            .attr('stroke-width', this.config.spec.stroke?.width ?? null),
         (exit) => exit.remove()
       );
   }

@@ -1,6 +1,7 @@
 import { Directive, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
+import { requireLayoutValue } from '../../../charts/chart/require-layout-value';
 import {
   XyChartScales,
   XyChartScalesService,
@@ -13,16 +14,37 @@ import { XyMarks } from '../xy-marks';
  * @internal
  */
 @Directive()
-export abstract class VicXyPrimaryMarks<Datum, TPrimaryMarksConfig>
+export abstract class VicXyPrimaryMarks<
+  Datum,
+  TPrimaryMarksConfig,
+  TScales extends XyChartScales = XyChartScales,
+>
   extends PrimaryMarks<Datum, TPrimaryMarksConfig>
   implements OnInit, XyMarks
 {
-  scales: XyChartScales;
+  private currentScales: TScales | null = null;
   requiredScales: (keyof typeof XyContentScale)[] = [
     XyContentScale.x,
     XyContentScale.y,
   ];
   protected readonly chartScales = inject(XyChartScalesService);
+
+  /** The chart's scales, with any that only this mark has. Throws if the chart has no scales yet. */
+  get scales(): TScales {
+    if (!this.currentScales) {
+      throw new Error(
+        'The scales of a mark were read before the chart had any. They exist once the chart has a size and the mark has a config.'
+      );
+    }
+    return this.currentScales;
+  }
+
+  set scales(scales: TScales) {
+    this.currentScales = scales;
+  }
+
+  /** Returns the chart's scales together with any scales that only this mark has. */
+  protected abstract getMarkScales(scales: XyChartScales): TScales;
 
   /**
    * Whether the chart's scales could have been made from this mark's config. If not, the mark
@@ -47,9 +69,10 @@ export abstract class VicXyPrimaryMarks<Datum, TPrimaryMarksConfig>
       )
       .subscribe((ranges) => {
         this.ranges = ranges;
+        const { currentScales } = this;
         if (
-          this.scales &&
-          this.requiredScales.every((scale) => this.scales[scale])
+          currentScales &&
+          this.requiredScales.every((scale) => currentScales[scale])
         ) {
           this.setChartScalesFromRanges(false);
         } else {
@@ -65,10 +88,7 @@ export abstract class VicXyPrimaryMarks<Datum, TPrimaryMarksConfig>
         filter((scales) => !!scales)
       )
       .subscribe((scales): void => {
-        this.scales.x = scales.x;
-        this.scales.y = scales.y;
-        this.scales.kinds = scales.kinds;
-        this.scales.useTransition = scales.useTransition;
+        this.scales = this.getMarkScales(scales);
         if (this.scalesFitConfig()) {
           this.drawMarks();
         }
@@ -77,6 +97,11 @@ export abstract class VicXyPrimaryMarks<Datum, TPrimaryMarksConfig>
   }
 
   getTransitionDuration(): number {
-    return this.scales.useTransition ? this.layout.transitionDuration() : 0;
+    return this.scales.useTransition
+      ? requireLayoutValue(
+          this.layout.transitionDuration(),
+          'transition duration'
+        )
+      : 0;
   }
 }

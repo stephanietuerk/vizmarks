@@ -27,8 +27,6 @@ export class GridBuilder {
    * Default color: '#cccccc'
    * Default width: 1px
    */
-  stroke(stroke: null): this;
-  stroke(stroke: (stroke: StrokeBuilder) => void): this;
   stroke(stroke: ((stroke: StrokeBuilder) => void) | null): this {
     if (stroke === null) {
       this.strokeBuilder = undefined;

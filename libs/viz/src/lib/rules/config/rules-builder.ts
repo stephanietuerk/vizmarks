@@ -7,7 +7,6 @@ import { RulesLabelsBuilder } from './labels/rules-labels-builder';
 import { RulesConfig } from './rules-config';
 import {
   HORIZONTAL_RULE_DIMENSIONS,
-  RulesDimensions,
   VERTICAL_RULE_DIMENSIONS,
 } from './rules-dimensions';
 import { RulesBandPosition } from './rules-options';
@@ -25,11 +24,10 @@ export class VicRulesConfigBuilder<
 > extends VicAuxMarksBuilder<Datum> {
   protected _bandPosition: RulesBandPosition;
   protected _color: (d: Datum) => string;
-  protected _data: Datum[];
-  protected dimensions: RulesDimensions;
-  protected _orientation: 'horizontal' | 'vertical';
-  private labelsBuilder: RulesLabelsBuilder<Datum>;
-  private strokeBuilder: StrokeBuilder;
+  protected _data: Datum[] | undefined;
+  protected _orientation: 'horizontal' | 'vertical' | undefined;
+  private labelsBuilder: RulesLabelsBuilder<Datum> | undefined;
+  private strokeBuilder: StrokeBuilder | undefined;
 
   constructor() {
     super();
@@ -79,9 +77,6 @@ export class VicRulesConfigBuilder<
   /**
    * OPTIONAL. A config for the behavior of the rule labels.
    */
-  labels(): this;
-  labels(labels: null): this;
-  labels(labels: (labels: RulesLabelsBuilder<Datum>) => void): this;
   labels(labels?: ((labels: RulesLabelsBuilder<Datum>) => void) | null): this {
     if (labels === null) {
       this.labelsBuilder = undefined;
@@ -97,59 +92,46 @@ export class VicRulesConfigBuilder<
    */
   orientation(orientation: 'horizontal' | 'vertical'): this {
     this._orientation = orientation;
-    this.dimensions =
-      orientation === 'horizontal'
-        ? HORIZONTAL_RULE_DIMENSIONS
-        : VERTICAL_RULE_DIMENSIONS;
     return this;
   }
 
   /**
    * OPTIONAL. A config for the behavior of the rule stroke.
    */
-  stroke(stroke: null): this;
-  stroke(stroke: (stroke: StrokeBuilder) => void): this;
   stroke(stroke: ((stroke: StrokeBuilder) => void) | null): this {
     if (stroke === null) {
       this.strokeBuilder = undefined;
       return this;
     }
-    this.initStrokeBuilder();
+    this.strokeBuilder = new StrokeBuilder();
     stroke(this.strokeBuilder);
     return this;
-  }
-
-  private initStrokeBuilder(): void {
-    this.strokeBuilder = new StrokeBuilder();
   }
 
   /**
    * REQUIRED. Builds the configuration object for the RuleComponent.
    */
   getConfig(): RulesConfig<Datum> {
-    this.validateBuilder();
+    if (!this._data) {
+      throw new Error('Data is required for the Rules component.');
+    }
+    if (!this._orientation) {
+      throw new Error('Orientation is required for the Rules component.');
+    }
+    const strokeBuilder = this.strokeBuilder ?? new StrokeBuilder();
     return new RulesConfig({
       marksClass: 'vic-rules',
       bandPosition: this._bandPosition,
       color: this._color,
       data: this._data,
       datumClass: this._class,
-      dimensions: this.dimensions,
-      labels: this.labelsBuilder?._build(),
+      dimensions:
+        this._orientation === 'horizontal'
+          ? HORIZONTAL_RULE_DIMENSIONS
+          : VERTICAL_RULE_DIMENSIONS,
+      labels: this.labelsBuilder?._build(this._orientation, this._color),
       mixBlendMode: this._mixBlendMode,
-      stroke: this.strokeBuilder._build(),
+      stroke: strokeBuilder._build(),
     });
-  }
-
-  protected validateBuilder(): void {
-    if (this.data === undefined) {
-      throw new Error('Data is required for the Rules component.');
-    }
-    if (this.strokeBuilder === undefined) {
-      this.initStrokeBuilder();
-    }
-    if (this.labelsBuilder) {
-      this.labelsBuilder.validateBuilder(this._orientation, this._color);
-    }
   }
 }

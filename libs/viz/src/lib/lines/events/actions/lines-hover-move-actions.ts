@@ -43,26 +43,28 @@ export class LinesHoverMoveDefaultMarkersStyles<
   Datum,
 > implements HoverMoveAction<LinesHost<Datum>> {
   onStart(host: LinesHost<Datum>): void {
+    const { pointMarkers } = host.marks.config.spec;
+    if (!pointMarkers) {
+      return;
+    }
     host
       .getClosestMarker()
       .style('display', 'block')
-      .attr('r', () => {
-        let r = host.marks.config.spec.pointMarkers.radius;
-        r =
-          host.marks.config.spec.pointMarkers.radius +
-          host.marks.config.spec.pointMarkers.growByOnHover;
-        return r;
-      })
+      .attr('r', pointMarkers.radius + pointMarkers.growByOnHover)
       .raise();
 
     host.getOtherMarkers().style('display', 'none');
   }
 
   onEnd(host: LinesHost<Datum>): void {
+    const { pointMarkers } = host.marks.config.spec;
+    if (!pointMarkers) {
+      return;
+    }
     host.marks.lineGroups
       .selectAll<SVGCircleElement, LinesMarkerDatum>('circle')
       .style('display', (d) => d.display)
-      .attr('r', () => host.marks.config.spec.pointMarkers.radius);
+      .attr('r', pointMarkers.radius);
   }
 }
 
@@ -104,6 +106,9 @@ export class LinesHoverMoveEmitTooltipData<Datum> implements HoverMoveAction<
 > {
   onStart(host: LinesHost<Datum>): void {
     const tooltipData = host.getInteractionOutput(EventType.HoverMove);
+    if (!tooltipData) {
+      return;
+    }
     host.emitInteractionOutput(tooltipData);
   }
 

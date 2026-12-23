@@ -1,5 +1,6 @@
 import { Component, Input } from '@angular/core';
 import {
+  BinStrategy,
   ChartConfig,
   GeographiesConfig,
   VicChartConfigBuilder,
@@ -7,14 +8,14 @@ import {
   VicGeographiesConfigBuilder,
   VicGeographiesModule,
 } from 'vizmarks';
-import { ascending, max } from 'd3';
+import { ascending, max, ScaleQuantile } from 'd3';
 import {
   FeatureCollection,
   GeoJsonProperties,
   MultiPolygon,
   Polygon,
 } from 'geojson';
-import { beforeEach, cy, describe, expect, it } from 'local-cypress';
+import { cy, describe, expect, it } from 'local-cypress';
 import { uniqBy } from 'lodash-es';
 import * as topojson from 'topojson-client';
 import { GeometryCollection, Objects, Topology } from 'topojson-specification';
@@ -22,6 +23,7 @@ import {
   StateIncomePopulationYearDatum,
   stateIncomePopulationYearData,
 } from '../../../../../../testing/data/state-population-income-year-data';
+import { getDefined } from '../../../../../../testing/get-defined';
 
 const margin = { top: 36, right: 36, bottom: 36, left: 36 };
 const chartHeight = 400;
@@ -30,7 +32,7 @@ const attributeData = stateIncomePopulationYearData
   .filter((x) => x.year === 2020)
   .filter((x) => x.state !== 'Puerto Rico');
 
-interface TestMapGeometryProperties extends GeoJsonProperties {
+interface TestMapGeometryProperties extends NonNullable<GeoJsonProperties> {
   name: string;
   id: string;
 }
@@ -53,8 +55,6 @@ type TestUsMapTopology = Topology<TestMapObjects>;
         vic-primary-marks-geographies
         svg-elements
         [config]="geographiesConfig"
-        [vicGeographiesHoversActions]="hoverActions"
-        (vicGeographiesHoverOutput)="updateTooltipForNewOutput($event)"
       ></svg:g>
     </vic-map-chart>
   `,
@@ -87,6 +87,21 @@ const mountGeographiesComponent = (
   });
 };
 
+const getQuantiles = (
+  geographiesConfig: GeographiesConfig<
+    StateIncomePopulationYearDatum,
+    TestMapGeometryProperties
+  >
+): number[] => {
+  const dimension = getDefined(
+    geographiesConfig.attributeDataLayer
+  ).attributeDimension;
+  if (dimension.binType !== BinStrategy.equalFrequencies) {
+    throw new Error(`Unexpected bin type: ${dimension.binType}`);
+  }
+  return (dimension.scale as ScaleQuantile<string>).quantiles();
+};
+
 // ***********************************************************
 // Test dimension
 // ***********************************************************
@@ -95,9 +110,6 @@ describe('the Equal Frequencies Bins Attribute Data dimension', () => {
     StateIncomePopulationYearDatum,
     TestMapGeometryProperties
   >;
-  beforeEach(() => {
-    geographiesConfig = undefined;
-  });
   it('Uses dimension defaults and creates bins in the data and colors values accordingly with default colors', () => {
     cy.fixture('usMap.json').then((response) => {
       const usMap: TestUsMapTopology = response;
@@ -133,23 +145,23 @@ describe('the Equal Frequencies Bins Attribute Data dimension', () => {
         })
         .sort((a, b) => ascending(Number(a.income), Number(b.income)));
       const binMaxValues = [
-        ...geographiesConfig.attributeDataLayer.attributeDimension.scale[
-          'quantiles'
-        ](),
-        max(sortedAttributeData.map((x) => x.income)),
+        ...getQuantiles(geographiesConfig),
+        getDefined(max(sortedAttributeData.map((x) => x.income))),
       ];
-      const statesByBin = sortedAttributeData.reduce((acc, d) => {
-        const binNumber = binMaxValues.reduce((acc, maxValue, i) => {
-          if (
-            (d.income < maxValue || i === binMaxValues.length - 1) &&
-            acc === null
-          ) {
-            acc = i;
-            return acc;
-          } else {
-            return acc;
-          }
-        }, null);
+      const statesByBin = sortedAttributeData.reduce<string[][]>((acc, d) => {
+        const binNumber = getDefined(
+          binMaxValues.reduce<number | null>((acc, maxValue, i) => {
+            if (
+              (d.income < maxValue || i === binMaxValues.length - 1) &&
+              acc === null
+            ) {
+              acc = i;
+              return acc;
+            } else {
+              return acc;
+            }
+          }, null)
+        );
         if (!acc[binNumber]) {
           acc[binNumber] = [];
         }
@@ -167,7 +179,9 @@ describe('the Equal Frequencies Bins Attribute Data dimension', () => {
                 )
             )
             .map((i, el) => {
-              const rg = el.getAttribute('fill').split('(')[1].split(',');
+              const rg = getDefined(el.getAttribute('fill'))
+                .split('(')[1]
+                .split(',');
               return { r: Number(rg[0]), g: rg[1].trim() };
             }),
           (x) => x.r
@@ -229,23 +243,23 @@ describe('the Equal Frequencies Bins Attribute Data dimension', () => {
         })
         .sort((a, b) => ascending(Number(a.income), Number(b.income)));
       const binMaxValues = [
-        ...geographiesConfig.attributeDataLayer.attributeDimension.scale[
-          'quantiles'
-        ](),
-        max(sortedAttributeData.map((x) => x.income)),
+        ...getQuantiles(geographiesConfig),
+        getDefined(max(sortedAttributeData.map((x) => x.income))),
       ];
-      const statesByBin = sortedAttributeData.reduce((acc, d) => {
-        const binNumber = binMaxValues.reduce((acc, maxValue, i) => {
-          if (
-            (d.income < maxValue || i === binMaxValues.length - 1) &&
-            acc === null
-          ) {
-            acc = i;
-            return acc;
-          } else {
-            return acc;
-          }
-        }, null);
+      const statesByBin = sortedAttributeData.reduce<string[][]>((acc, d) => {
+        const binNumber = getDefined(
+          binMaxValues.reduce<number | null>((acc, maxValue, i) => {
+            if (
+              (d.income < maxValue || i === binMaxValues.length - 1) &&
+              acc === null
+            ) {
+              acc = i;
+              return acc;
+            } else {
+              return acc;
+            }
+          }, null)
+        );
         if (!acc[binNumber]) {
           acc[binNumber] = [];
         }
@@ -307,34 +321,34 @@ describe('the Equal Frequencies Bins Attribute Data dimension', () => {
         })
         .sort((a, b) => ascending(Number(a.income), Number(b.income)));
       const binMaxValues = [
-        ...geographiesConfig.attributeDataLayer.attributeDimension.scale[
-          'quantiles'
-        ](),
-        max(sortedAttributeData.map((x) => x.income)),
+        ...getQuantiles(geographiesConfig),
+        getDefined(max(sortedAttributeData.map((x) => x.income))),
       ];
-      const statesByBin = sortedAttributeData.reduce((acc, d) => {
-        const binNumber = binMaxValues.reduce((acc, maxValue, i) => {
-          if (
-            (d.income < maxValue || i === binMaxValues.length - 1) &&
-            acc === null
-          ) {
-            acc = i;
-            return acc;
-          } else {
-            return acc;
-          }
-        }, null);
+      const statesByBin = sortedAttributeData.reduce<string[][]>((acc, d) => {
+        const binNumber = getDefined(
+          binMaxValues.reduce<number | null>((acc, maxValue, i) => {
+            if (
+              (d.income < maxValue || i === binMaxValues.length - 1) &&
+              acc === null
+            ) {
+              acc = i;
+              return acc;
+            } else {
+              return acc;
+            }
+          }, null)
+        );
         if (!acc[binNumber]) {
           acc[binNumber] = [];
         }
         acc[binNumber].push(d.state);
         return acc;
       }, []);
-      let colors = [];
+      let colors: string[] = [];
       cy.get('.vic-geographies-group path').then((paths) => {
         paths.each((i, el) => {
           const path = el as unknown as SVGPathElement;
-          const fill = path.getAttribute('fill');
+          const fill = getDefined(path.getAttribute('fill'));
           if (!colors.includes(fill)) {
             colors.push(fill);
           }
@@ -346,7 +360,9 @@ describe('the Equal Frequencies Bins Attribute Data dimension', () => {
         );
         paths.each((i, el) => {
           const path = el as unknown as SVGPathElement;
-          const state = path.parentElement.classList[1].split('-').join(' ');
+          const state = getDefined(path.parentElement)
+            .classList[1].split('-')
+            .join(' ');
           const binIndex = statesByBin.findIndex((bin) => bin.includes(state));
           if (binIndex > -1) {
             expect(path.getAttribute('fill')).to.eq(colors[binIndex]);

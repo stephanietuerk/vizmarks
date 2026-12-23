@@ -3,6 +3,7 @@ import { interpolateLab, interpolateRgb, scaleLinear, scaleSqrt } from 'd3';
 import { NoBinsAttributeDataDimensionBuilder } from '../../geographies/config/layers/attribute-data-layer/dimensions/no-bins/no-bins-builder';
 import { resolveNoBins } from '../../geographies/config/layers/attribute-data-layer/dimensions/no-bins/no-bins-spec';
 import { ContinuousLegendComponent } from './continuous-legend.component';
+import { getDefined } from '../../testing/get-defined';
 
 describe('ContinuousLegendComponent', () => {
   let component: ContinuousLegendComponent;
@@ -62,14 +63,12 @@ describe('ContinuousLegendComponent', () => {
       component.height = 200;
       component.ngOnChanges();
       const canvas = component.canvasRef.nativeElement;
-      const { data } = canvas
-        .getContext('2d')
-        .getImageData(
-          Math.floor(canvas.width / 2),
-          Math.floor(canvas.height / 2),
-          1,
-          1
-        );
+      const { data } = getDefined(canvas.getContext('2d')).getImageData(
+        Math.floor(canvas.width / 2),
+        Math.floor(canvas.height / 2),
+        1,
+        1
+      );
       return Array.from(data.slice(0, 3));
     }
     (['horizontal', 'vertical'] as const).forEach((orientation) => {

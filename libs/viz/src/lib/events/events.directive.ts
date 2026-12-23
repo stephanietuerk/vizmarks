@@ -43,14 +43,15 @@ export abstract class EventsDirective<
     hoverMove: false,
     input: false,
   };
-  positionX: number;
-  positionY: number;
+  positionX: number | undefined;
+  positionY: number | undefined;
 
   ngAfterViewInit(): void {
     this.getElements()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((els) => {
         this.unlistenFns.forEach((fn) => fn());
+        this.events = [];
         this.unlistenFns = this.setupListeners(els);
       });
 
@@ -110,30 +111,25 @@ export abstract class EventsDirective<
       click: (event: PointerEvent, el: Element) => void;
     }>
   ): UnlistenFunction[] {
+    const { pointerenter, pointermove, pointerleave, click } = handlers;
     return elements.map((el) => {
       const unlistenFns: UnlistenFunction[] = [];
 
-      if (handlers.pointerenter)
+      if (pointerenter)
         unlistenFns.push(
-          this.renderer.listen(el, 'pointerenter', (e) =>
-            handlers.pointerenter(e, el)
-          )
+          this.renderer.listen(el, 'pointerenter', (e) => pointerenter(e, el))
         );
-      if (handlers.pointermove)
+      if (pointermove)
         unlistenFns.push(
-          this.renderer.listen(el, 'pointermove', (e) =>
-            handlers.pointermove(e, el)
-          )
+          this.renderer.listen(el, 'pointermove', (e) => pointermove(e, el))
         );
-      if (handlers.pointerleave)
+      if (pointerleave)
         unlistenFns.push(
-          this.renderer.listen(el, 'pointerleave', (e) =>
-            handlers.pointerleave(e, el)
-          )
+          this.renderer.listen(el, 'pointerleave', (e) => pointerleave(e, el))
         );
-      if (handlers.click)
+      if (click)
         unlistenFns.push(
-          this.renderer.listen(el, 'click', (e) => handlers.click(e, el))
+          this.renderer.listen(el, 'click', (e) => click(e, el))
         );
 
       return () => unlistenFns.forEach((fn) => fn());

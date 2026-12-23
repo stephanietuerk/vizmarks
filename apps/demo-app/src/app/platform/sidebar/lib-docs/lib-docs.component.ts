@@ -58,8 +58,9 @@ export class LibDocsComponent implements OnInit {
 
   initCustomDocumentation(): void {
     this.customDocs$ = this.configService.config$.pipe(
-      filter((siteConfig) => !!siteConfig && !!siteConfig[this.lib.id].items),
+      filter((siteConfig) => siteConfig !== null),
       map((siteConfig) => siteConfig[this.lib.id]),
+      filter((libConfig) => !!libConfig.items),
       map((libConfig) => {
         return {
           title: libConfig.title,

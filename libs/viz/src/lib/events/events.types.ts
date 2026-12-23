@@ -36,7 +36,8 @@ export interface InputEventAction<
 }
 
 export interface ActionHost<Output> {
-  getInteractionOutput(type: EventType): Output;
+  /** Returns null if no element of the marks is active, or if the active element has no datum. */
+  getInteractionOutput(type: EventType): Output | null;
   setPositionsFromElement(): void;
   setPositionsFromPointer(event: PointerEvent): void;
   disableOtherActions(eventType: EventType): void;
@@ -44,7 +45,7 @@ export interface ActionHost<Output> {
     eventType: EventType,
     cancelCurrentActions?: boolean
   ): void;
-  emitInteractionOutput(output: Output): void;
+  emitInteractionOutput(output: Output | null): void;
 }
 
 export interface MarksHost<

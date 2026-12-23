@@ -10,6 +10,9 @@ export class GeographiesClickEmitTooltipDataPauseOtherActions<
 > {
   onStart(host: GeographiesHost<Datum>): void {
     const output = host.getInteractionOutput(EventType.Click);
+    if (!output) {
+      return;
+    }
     host.disableOtherActions(EventType.Click);
     host.emitInteractionOutput(output);
   }

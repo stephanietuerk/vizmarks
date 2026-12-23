@@ -53,6 +53,9 @@ export class ContinuousLegendComponent
     canvas.style.width = '100%';
     canvas.style.height = '100%';
     const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Map Legend: the browser gave no 2D canvas context.');
+    }
     if (this.orientation === Orientation.horizontal) {
       this.drawHorizontalGradient(canvas, ctx);
     } else {

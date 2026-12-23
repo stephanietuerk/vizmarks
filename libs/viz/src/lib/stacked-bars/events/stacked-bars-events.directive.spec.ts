@@ -5,6 +5,8 @@ import { selectAll } from 'd3';
 import { of } from 'rxjs';
 import { EventType } from '../../events/events.types';
 import { STACKED_BARS } from '../stacked-bars.component';
+import { StackedBarsClickEmitTooltipDataPauseOtherActions } from './actions/stacked-bars-click-actions';
+import { StackedBarsHoverEmitTooltipData } from './actions/stacked-bars-hover-actions';
 import { StackedBarsEventsDirective } from './stacked-bars-events.directive';
 
 describe('StackedBarsEventsDirective', () => {
@@ -158,7 +160,7 @@ describe('StackedBarsEventsDirective', () => {
     spyOn(directive as any, 'setPositionsFromPointer');
     directive.onMove({} as any, barElement);
     expect((directive as any).setPositionsFromPointer).toHaveBeenCalled();
-    expect(directive.hoverMoveActions[0].onStart).toHaveBeenCalled();
+    expect(directive.hoverMoveActions?.[0].onStart).toHaveBeenCalled();
   });
 
   it('should handle onLeave for hover', () => {
@@ -167,7 +169,7 @@ describe('StackedBarsEventsDirective', () => {
     );
     spyOn(directive as any, 'resetDirective');
     directive.onLeave({} as any, barElement);
-    expect(directive.hoverActions[0].onEnd).toHaveBeenCalled();
+    expect(directive.hoverActions?.[0].onEnd).toHaveBeenCalled();
     expect((directive as any).resetDirective).toHaveBeenCalled();
   });
 
@@ -177,7 +179,7 @@ describe('StackedBarsEventsDirective', () => {
     );
     spyOn(directive as any, 'resetDirective');
     directive.onLeave({} as any, barElement);
-    expect(directive.hoverMoveActions[0].onEnd).toHaveBeenCalled();
+    expect(directive.hoverMoveActions?.[0].onEnd).toHaveBeenCalled();
     expect((directive as any).resetDirective).toHaveBeenCalled();
   });
 
@@ -262,5 +264,25 @@ describe('StackedBarsEventsDirective', () => {
       stackedBarsStub.getSourceDatumFromStackedBarDatum
     ).toHaveBeenCalledWith(stackDatum);
     expect(stackedBarsStub.getTooltipData).toHaveBeenCalled();
+  });
+
+  it('has no interaction output if no bar is active', () => {
+    expect(directive.getInteractionOutput(EventType.Hover)).toBeNull();
+  });
+
+  it('does not report a segment that has no row in the data', () => {
+    stackedBarsStub.getSourceDatumFromStackedBarDatum.and.returnValue(
+      undefined
+    );
+    spyOn(directive.interactionOutput, 'emit');
+    directive.initFromElement(barElement);
+    directive.setPositionsFromElement();
+    new StackedBarsHoverEmitTooltipData<any, any>().onStart(directive);
+    new StackedBarsClickEmitTooltipDataPauseOtherActions<any, any>().onStart(
+      directive
+    );
+    expect(stackedBarsStub.getTooltipData).not.toHaveBeenCalled();
+    expect(directive.interactionOutput.emit).not.toHaveBeenCalled();
+    expect(directive.preventAction.hover).toBeFalse();
   });
 });

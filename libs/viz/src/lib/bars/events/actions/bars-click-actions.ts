@@ -12,6 +12,9 @@ export class BarsClickEmitTooltipDataPauseOtherActions<
 > {
   onStart(host: BarsHost<Datum, TOrdinalValue>) {
     const output = host.getInteractionOutput(EventType.Click);
+    if (!output) {
+      return;
+    }
     host.disableOtherActions(EventType.Click);
     host.emitInteractionOutput(output);
   }

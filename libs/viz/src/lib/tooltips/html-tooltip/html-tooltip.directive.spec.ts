@@ -1,15 +1,17 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Overlay, OverlayPositionBuilder } from '@angular/cdk/overlay';
-import { ViewContainerRef } from '@angular/core';
+import { Component, signal, ViewContainerRef } from '@angular/core';
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { NgOnChangesUtilities } from 'vizmarks-app-kit';
 import { Subject } from 'rxjs';
 import { EventType } from '../../events';
 import { MainServiceStub } from '../../testing/stubs/services/main.service.stub';
 import { VicHtmlTooltipConfigBuilder } from './config/html-tooltip-builder';
+import { HtmlTooltipConfig } from './config/html-tooltip-config';
 import { HtmlTooltipCdkManagedPosition } from './config/position/tooltip-position';
 import { TooltipPositionBuilder } from './config/position/tooltip-position-builder';
 import { HtmlTooltipDirective } from './html-tooltip.directive';
+import { getDefined } from '../../testing/get-defined';
 
 const fakeOuput = {
   anchor: { x: 2, y: 4 },
@@ -140,13 +142,13 @@ describe('HtmlTooltipDirective', () => {
       expect(directive.overlayRef).toEqual('test ref' as any);
     }));
     it('calls listenForBackdropClicks once if config hasBackdrop is true', fakeAsync(() => {
-      directive.config.hasBackdrop = true;
+      getDefined(directive.config).hasBackdrop = true;
       directive.createOverlayRef();
       tick();
       expect(directive.subscribeToBackdropClick).toHaveBeenCalledTimes(1);
     }));
     it('does not call listenForBackdropClicks if config hasBackdrop is false', fakeAsync(() => {
-      directive.config.hasBackdrop = false;
+      getDefined(directive.config).hasBackdrop = false;
       directive.createOverlayRef();
       tick();
       expect(directive.subscribeToBackdropClick).not.toHaveBeenCalled();
@@ -158,6 +160,16 @@ describe('HtmlTooltipDirective', () => {
     }));
   });
 
+  it('keeps the origin and position of the builder if the output is null', () => {
+    const builder = new VicHtmlTooltipConfigBuilder().positionFromOutput(
+      fakeOuput
+    );
+    const { origin, position } = builder.getConfig();
+    const config = builder.positionFromOutput(null).getConfig();
+    expect(config.origin).toBe(origin);
+    expect(config.position).toBe(position);
+  });
+
   describe('getPositionStrategy', () => {
     beforeEach(() => {
       (directive as any).overlayPositionBuilder = 'builder' as any;
@@ -167,14 +179,15 @@ describe('HtmlTooltipDirective', () => {
         .applyEventsDisabledClass(true)
         .size((size) => size.width(100))
         .getConfig();
-      spyOn(directive.config.position, 'getPositionStrategy').and.returnValue(
-        'position' as any
-      );
+      spyOn(
+        getDefined(directive.config?.position),
+        'getPositionStrategy'
+      ).and.returnValue('position' as any);
     });
     it('calls getPositionStrategy once with the correct value', () => {
       directive.setPositionStrategy();
       expect(
-        directive.config.position.getPositionStrategy
+        getDefined(directive.config?.position).getPositionStrategy
       ).toHaveBeenCalledOnceWith(fakeOuput.origin, 'builder' as any);
     });
   });
@@ -527,5 +540,66 @@ describe('HtmlTooltipDirective', () => {
       directive.destroyOverlay();
       expect(directive.overlayRef.dispose).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+@Component({
+  selector: 'vic-test-null-config-host',
+  imports: [HtmlTooltipDirective],
+  template: `
+    <vic-html-tooltip
+      [config]="config()"
+      [template]="content"
+    ></vic-html-tooltip>
+    <ng-template #content
+      ><p class="null-config-content">Content</p></ng-template
+    >
+  `,
+})
+class NullConfigHostComponent {
+  config = signal<HtmlTooltipConfig | null>(null);
+}
+
+describe('HtmlTooltipDirective: a config that can be null', () => {
+  const getShownConfig = () =>
+    new VicHtmlTooltipConfigBuilder()
+      .positionFromOutput(fakeOuput)
+      .show(true)
+      .getConfig();
+  const getTooltips = () => document.querySelectorAll('.null-config-content');
+
+  let host: NullConfigHostComponent;
+  let setConfig: (config: HtmlTooltipConfig | null) => void;
+
+  beforeEach(() => {
+    const fixture = TestBed.createComponent(NullConfigHostComponent);
+    host = fixture.componentInstance;
+    setConfig = (config) => {
+      host.config.set(config);
+      fixture.detectChanges();
+    };
+    fixture.detectChanges();
+  });
+
+  // The tooltip updates its position in the next animation frame.
+  afterEach(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+
+  it('shows no tooltip if the first config is null', () => {
+    expect(getTooltips().length).toBe(0);
+  });
+  it('shows the tooltip when a config replaces null', () => {
+    setConfig(getShownConfig());
+    expect(getTooltips().length).toBe(1);
+  });
+  it('closes an open tooltip when the config becomes null', () => {
+    setConfig(getShownConfig());
+    setConfig(null);
+    expect(getTooltips().length).toBe(0);
+  });
+  it('shows one tooltip again when a config follows null', () => {
+    setConfig(getShownConfig());
+    setConfig(null);
+    setConfig(getShownConfig());
+    expect(getTooltips().length).toBe(1);
   });
 });

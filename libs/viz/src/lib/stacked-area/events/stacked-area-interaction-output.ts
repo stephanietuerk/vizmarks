@@ -5,8 +5,10 @@ import { StackedAreaTooltipDatum } from '../stacked-area.component';
 
 export interface StackedAreaInteractionAnchor {
   x: number;
-  yAreaTop: number;
-  yAreaBottom: number;
+  /** Undefined if the pointer is not in an area at the closest x value. */
+  yAreaTop: number | undefined;
+  /** Undefined if the pointer is not in an area at the closest x value. */
+  yAreaBottom: number | undefined;
   yChartTop: number;
   yChartBottom: number;
 }
@@ -16,7 +18,9 @@ export interface StackedAreaInteractionOutput<
   TCategoricalValue extends DataValue,
 > extends InteractionOutput<StackedAreaInteractionAnchor> {
   data: StackedAreaTooltipDatum<Datum, TCategoricalValue>[];
-  hoveredAreaDatum: StackedAreaTooltipDatum<Datum, TCategoricalValue>;
+  /** Undefined if the pointer is not in an area at the closest x value. */
+  hoveredAreaDatum:
+    StackedAreaTooltipDatum<Datum, TCategoricalValue> | undefined;
   defaultPositionFromArea: HtmlTooltipCdkManagedPosition;
   defaultPositionFromChart: HtmlTooltipCdkManagedPosition;
   /**

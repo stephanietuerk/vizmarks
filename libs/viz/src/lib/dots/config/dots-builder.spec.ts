@@ -84,6 +84,32 @@ describe('VicDotsConfigBuilder', () => {
     });
   });
 
+  describe('a builder that has built a config with the default fill and radius', () => {
+    beforeEach(() => {
+      builder
+        .xQuantitative((x) => x.valueAccessor((d) => d.value))
+        .yQuantitative((y) => y.valueAccessor((d) => d.value))
+        .getConfig();
+    });
+    it('can be given a fill and a radius', () => {
+      const { fill, radius } = builder.fill('red').radius(5).getConfig();
+      expect(getVisualValue(fill, 0)).toBe('red');
+      expect(getVisualValue(radius, 0)).toBe(5);
+    });
+    it('can be given a quantitative fill and radius', () => {
+      const { fill, radius } = builder
+        .fillQuantitative((fill) =>
+          fill.valueAccessor((d) => d.value).range(['white', 'red'])
+        )
+        .radiusQuantitative((radius) =>
+          radius.valueAccessor((d) => d.value).range([1, 9])
+        )
+        .getConfig();
+      expect(fill.kind).toBe('quantitative');
+      expect(radius.kind).toBe('quantitative');
+    });
+  });
+
   describe('radiusCategorical', () => {
     beforeEach(() => {
       builder
@@ -131,11 +157,11 @@ describe('VicDotsConfigBuilder', () => {
         .xQuantitative((x) => x.valueAccessor((d) => d.value))
         .yQuantitative((y) => y.valueAccessor((d) => d.value));
     });
-    function getFills(): string[] {
+    function getFills(): (string | undefined)[] {
       const { fill } = builder.getConfig();
       return [0, 1].map((i) => getVisualValue(fill, i));
     }
-    function getRadii(): number[] {
+    function getRadii(): (number | undefined)[] {
       const { radius } = builder.getConfig();
       return [0, 1].map((i) => getVisualValue(radius, i));
     }

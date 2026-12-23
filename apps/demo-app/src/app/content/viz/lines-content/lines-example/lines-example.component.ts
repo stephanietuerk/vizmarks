@@ -89,14 +89,15 @@ export class LinesExampleComponent implements OnInit {
     bottom: 36,
     left: 64,
   };
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig> =
-    new BehaviorSubject<HtmlTooltipConfig>(null);
+  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
+    new BehaviorSubject<HtmlTooltipConfig | null>(null);
   tooltipConfig$ = this.tooltipConfig.asObservable();
-  interactionOutput: BehaviorSubject<
-    LinesInteractionOutput<MetroUnemploymentDatum>
-  > = new BehaviorSubject<LinesInteractionOutput<MetroUnemploymentDatum>>(null);
+  interactionOutput: BehaviorSubject<LinesInteractionOutput<MetroUnemploymentDatum> | null> =
+    new BehaviorSubject<LinesInteractionOutput<MetroUnemploymentDatum> | null>(
+      null
+    );
   interactionOutput$ = this.interactionOutput.asObservable();
-  chartInputEvent: Subject<string> = new Subject<string>();
+  chartInputEvent: Subject<string | null> = new Subject<string | null>();
   chartInputEvent$ = this.chartInputEvent.asObservable();
   removeTooltipEvent: Subject<void> = new Subject<void>();
   removeTooltipEvent$ = this.removeTooltipEvent.asObservable();
@@ -201,7 +202,7 @@ export class LinesExampleComponent implements OnInit {
     this.tooltipConfig.next(config);
   }
 
-  highlightLine(label: string): void {
+  highlightLine(label: string | null): void {
     this.chartInputEvent.next(label);
   }
 
@@ -218,7 +219,7 @@ export class LinesExampleComponent implements OnInit {
     await this.imageService.downloadImage(imageConfig);
   }
 
-  saveCsv(data): void {
+  saveCsv(data: readonly MetroUnemploymentDatum[]): void {
     const lineMetadata = [
       {
         fileType: 'csv',
@@ -233,7 +234,7 @@ export class LinesExampleComponent implements OnInit {
     ];
 
     const dataConfig = new VicDataExportConfig({
-      data: data,
+      data: [...data],
       includeAllKeysAsDefault: true,
     });
     const lineMetadataConfig = new VicDataExportConfig({

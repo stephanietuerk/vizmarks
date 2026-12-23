@@ -28,7 +28,8 @@ import { HtmlTooltipConfig } from './config/html-tooltip-config';
 })
 export class HtmlTooltipDirective implements OnChanges, OnDestroy {
   @Input() template: TemplateRef<HTMLElement>;
-  @Input() config: HtmlTooltipConfig;
+  /** The configuration of the tooltip. If it is `null`, no tooltip is shown. */
+  @Input() config: HtmlTooltipConfig | null;
   @Output() backdropClick = new EventEmitter<void>();
   backdropUnsubscribe: Subject<void> = new Subject<void>();
   overlayRef: OverlayRef;
@@ -56,10 +57,15 @@ export class HtmlTooltipDirective implements OnChanges, OnDestroy {
       this.updateForConfigChanges(changes);
     } else if (this.config) {
       this.init();
+    } else if (this.overlayRef) {
+      this.hide();
     }
   }
 
   createOverlayRef(): void {
+    if (!this.config) {
+      return;
+    }
     this.backdropUnsubscribe = new Subject<void>();
 
     this.setPositionStrategy();
@@ -79,7 +85,7 @@ export class HtmlTooltipDirective implements OnChanges, OnDestroy {
   }
 
   setPositionStrategy(): void {
-    if (!this.config.origin || !this.config.position) {
+    if (!this.config?.origin || !this.config.position) {
       this.positionStrategy = this.overlayPositionBuilder.global();
       return;
     }
@@ -101,7 +107,7 @@ export class HtmlTooltipDirective implements OnChanges, OnDestroy {
 
   updateVisibility(): void {
     if (this.overlayRef) {
-      if (this.config.show) {
+      if (this.config?.show) {
         this.show();
       } else {
         this.hide();
@@ -148,7 +154,7 @@ export class HtmlTooltipDirective implements OnChanges, OnDestroy {
       this.updatePositionStrategy();
     }
     if (this.configChanged(changes, 'panelClass')) {
-      this.updateClasses(changes['config'].previousValue.panelClass);
+      this.updateClasses(changes['config'].previousValue?.panelClass ?? []);
     }
     if (this.configChanged(changes, 'size')) {
       this.updateSize();
@@ -169,11 +175,15 @@ export class HtmlTooltipDirective implements OnChanges, OnDestroy {
 
   updateClasses(prevClass: string[]): void {
     this.overlayRef.removePanelClass(prevClass);
-    this.overlayRef.addPanelClass(this.config.panelClass);
+    if (this.config) {
+      this.overlayRef.addPanelClass(this.config.panelClass);
+    }
   }
 
   updateSize(): void {
-    this.overlayRef.updateSize(this.config.size);
+    if (this.config) {
+      this.overlayRef.updateSize(this.config.size);
+    }
   }
 
   updateBackdrop(): void {

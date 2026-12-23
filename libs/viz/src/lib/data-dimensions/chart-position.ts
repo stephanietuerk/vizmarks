@@ -80,7 +80,7 @@ export function canPosition<Ordinal extends DataValue>(
  *  point scale that has a position for every value of its domain.
  */
 export function scaleFitsPosition<Ordinal extends DataValue>(
-  scale: PositionScale<DataValue>,
+  scale: PositionScale<DataValue | null | undefined>,
   dimension: ResolvedChartPosition<Ordinal>
 ): boolean {
   return dimension.kind === 'ordinal'

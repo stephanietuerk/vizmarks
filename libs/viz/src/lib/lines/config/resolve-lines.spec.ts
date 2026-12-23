@@ -2,6 +2,7 @@ import { curveBasis, curveLinear } from 'd3';
 import { DateValue, NumberValue } from '../../core/types/values';
 import { VicLinesConfigBuilder } from './lines-builder';
 import { getDataFromCategory, getLinesMarkerData } from './resolve-lines';
+import { getDefined } from '../../testing/get-defined';
 
 type Datum = {
   date: DateValue;
@@ -63,7 +64,10 @@ describe('a resolved lines config', () => {
     const { x } = getDateBuilder().getConfig();
     expect(x.kind).toBe('date');
     expect(x.values).toEqual(data.map((d) => d.date));
-    expect(x.domain).toEqual([data[0].date, data[4].date]);
+    expect(x.domain).toEqual([
+      getDefined(data[0].date),
+      getDefined(data[4].date),
+    ]);
   });
 
   it('holds the values and domains of the y and color dimensions', () => {
@@ -154,8 +158,8 @@ describe('a resolved lines config', () => {
     expect(spec.curve).toBe(curveBasis);
     expect(spec.labelLines).toBeTrue();
     expect(spec.pointerDetectionRadius).toBe(12);
-    expect(spec.pointMarkers.radius).toBe(7);
-    expect(spec.areaFills.opacity).toBe(0.4);
+    expect(spec.pointMarkers?.radius).toBe(7);
+    expect(spec.areaFills?.opacity).toBe(0.4);
     expect(spec.stroke.width).toBe(5);
     expect(spec.x.domain).toBeUndefined();
   });
@@ -211,10 +215,10 @@ describe('getDataFromCategory()', () => {
 describe('getLinesMarkerData()', () => {
   it('returns the key, index, category and display of each marker', () => {
     const config = getQuantitativeBuilder()
-      .pointMarkers((markers) => markers.display((d) => d.value > 1))
+      .pointMarkers((markers) => markers.display((d) => Number(d.value) > 1))
       .getConfig();
     expect(
-      getLinesMarkerData(config, config.spec.pointMarkers, [0, 2])
+      getLinesMarkerData(config, getDefined(config.spec.pointMarkers), [0, 2])
     ).toEqual([
       { key: 'a-2020', index: 0, category: 'a', display: 'none' },
       { key: 'a-2021', index: 2, category: 'a', display: 'block' },

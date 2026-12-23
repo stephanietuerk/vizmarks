@@ -8,7 +8,6 @@ import {
   deepMerge,
   ShikiTheme,
 } from 'vizmarks-app-kit';
-import yaml from 'js-yaml';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import rehypeRaw from 'rehype-raw';
 import rehypeSlug from 'rehype-slug';
@@ -18,6 +17,7 @@ import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { forkJoin, from, map, mergeMap, Observable, of, switchMap } from 'rxjs';
 import { unified } from 'unified';
+import { parse as parseYaml } from 'yaml';
 import {
   BuilderMethod,
   BuilderMethods,
@@ -113,9 +113,9 @@ export class ContentParser {
       string | Record<string, unknown>
     >[] = [];
     let currentMarkdown = '';
-    let currentSection = [];
+    let currentSection: string[] = [];
     let type: ContentSection = ContentSection.Markdown;
-    let level: number;
+    let level = 0;
 
     const lines = markdown.split('\n');
 
@@ -162,7 +162,7 @@ export class ContentParser {
           currentSection.push(line.replace('\r', ''));
         } else if (currentSection.length > 1) {
           try {
-            const content = yaml.load(currentSection.join('\n'));
+            const content = parseYaml(currentSection.join('\n'));
             content['type'] = content['overview'] ? 'methods' : 'method';
             sections.push({
               type: ContentSection.BuilderMethod,
@@ -272,20 +272,25 @@ export class ContentParser {
     return from(
       unified()
         .use(remarkParse)
-        .use(options.gfm ? remarkGfm : undefined)
+        .use(options.gfm ? [remarkGfm] : [])
         .use(
           options.highlighter &&
             options.highlighter.type === ContentSection.Markdown
-            ? this.shikiHighlighter.remarkHighlight
-            : undefined,
-          options.highlighter
+            ? [[this.shikiHighlighter.remarkHighlight, options.highlighter]]
+            : []
         )
         .use(remarkRehype, { allowDangerousHtml: true })
         .use(rehypeRaw)
-        .use(options.headingIds ? rehypeSlug : undefined)
+        .use(options.headingIds ? [rehypeSlug] : [])
         .use(
-          options.headingFragmentLinks ? rehypeAutolinkHeadings : undefined,
-          { behavior: options.headingFragmentLinks?.behavior }
+          options.headingFragmentLinks
+            ? [
+                [
+                  rehypeAutolinkHeadings,
+                  { behavior: options.headingFragmentLinks.behavior },
+                ],
+              ]
+            : []
         )
         .use(rehypeStringify)
         .process(content)

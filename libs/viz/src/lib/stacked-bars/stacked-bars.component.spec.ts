@@ -9,6 +9,7 @@ import { VicStackedBarsConfigBuilder } from './config/stacked-bars-builder';
 import { StackedBarsConfig } from './config/stacked-bars-config';
 import { StackedBarsComponent } from './stacked-bars.component';
 import { VicStackedBarsModule } from './stacked-bars.module';
+import { getDefined } from '../testing/get-defined';
 
 describe('StackedBarsComponent', () => {
   let component: StackedBarsComponent<any, string>;
@@ -38,7 +39,9 @@ type Datum = { year: string; fruit: string; value: number };
   template: `
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
-        <svg:g vic-primary-marks-stacked-bars [config]="barsConfig()"></svg:g>
+        @if (barsConfig(); as config) {
+          <svg:g vic-primary-marks-stacked-bars [config]="config"></svg:g>
+        }
       </ng-container>
     </vic-xy-chart>
   `,
@@ -50,7 +53,7 @@ class RenderedStackedBarsComponent {
     .maxWidth(600)
     .maxHeight(400)
     .getConfig();
-  barsConfig = signal<StackedBarsConfig<Datum, string>>(undefined);
+  barsConfig = signal<StackedBarsConfig<Datum, string> | undefined>(undefined);
 }
 
 describe('StackedBarsComponent category colors', () => {
@@ -60,7 +63,7 @@ describe('StackedBarsComponent category colors', () => {
     { year: '2021', fruit: 'banana', value: 3 },
   ];
 
-  function getCategoryFills(domain: string[] | null): string[] {
+  function getCategoryFills(domain: string[] | null): (string | null)[] {
     const fixture = TestBed.createComponent(RenderedStackedBarsComponent);
     fixture.componentInstance.barsConfig.set(
       new VicStackedBarsConfigBuilder<Datum, string>()
@@ -139,7 +142,7 @@ describe('StackedBarsComponent rendered bars', () => {
   }
 
   function getNumber(element: Element, attribute: string): number {
-    return parseFloat(element.getAttribute(attribute));
+    return parseFloat(getDefined(element.getAttribute(attribute)));
   }
 
   (['horizontal', 'vertical'] as const).forEach((orientation) => {
@@ -165,12 +168,14 @@ describe('StackedBarsComponent rendered bars', () => {
     const bars = renderBars('vertical', (builder) =>
       builder.datumClass((d) => d.fruit)
     );
-    expect(bars.map((bar) => bar.parentElement.getAttribute('class'))).toEqual([
-      'vic-stacked-bars-group apple',
-      'vic-stacked-bars-group apple',
-      'vic-stacked-bars-group',
-      'vic-stacked-bars-group banana',
-    ]);
+    expect(bars.map((bar) => bar.parentElement?.getAttribute('class'))).toEqual(
+      [
+        'vic-stacked-bars-group apple',
+        'vic-stacked-bars-group apple',
+        'vic-stacked-bars-group',
+        'vic-stacked-bars-group banana',
+      ]
+    );
   });
 
   it('applies custom fills to the bars they match', () => {

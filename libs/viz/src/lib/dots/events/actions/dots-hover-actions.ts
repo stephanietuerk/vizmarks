@@ -6,7 +6,7 @@ export class DotsHoverDefaultStyles<Datum> implements EventAction<
 > {
   onStart(host: DotsHost<Datum>): void {
     host.marks.dotGroups
-      .filter((d) => d.index !== host.getDotDatum().index)
+      .filter((d) => d.index !== host.getDotDatum()?.index)
       .selectAll<SVGCircleElement, number>('circle')
       .style('fill', '#ccc');
   }

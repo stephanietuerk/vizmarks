@@ -15,7 +15,7 @@ export class VicJpegImageConfig implements ImageDownloadOptions {
   imageType: string;
   quality: number;
 
-  constructor(options?: Partial<ImageDownloadOptions>) {
+  constructor(options: Partial<ImageDownloadOptions> = {}) {
     safeAssign(this, DEFAULT);
     safeAssign(this, options);
     this.imageType = VicImage.jpeg;
@@ -30,7 +30,7 @@ export class VicPngImageConfig implements ImageDownloadOptions {
   imageType: string;
   quality: number;
 
-  constructor(options?: Partial<ImageDownloadOptions>) {
+  constructor(options: Partial<ImageDownloadOptions> = {}) {
     safeAssign(this, DEFAULT);
     safeAssign(this, options);
     this.imageType = VicImage.png;
@@ -45,7 +45,7 @@ export class VicSvgImageConfig implements ImageDownloadOptions {
   imageType: string;
   quality: number;
 
-  constructor(options?: Partial<ImageDownloadOptions>) {
+  constructor(options: Partial<ImageDownloadOptions> = {}) {
     safeAssign(this, DEFAULT);
     safeAssign(this, options);
     this.imageType = VicImage.svg;

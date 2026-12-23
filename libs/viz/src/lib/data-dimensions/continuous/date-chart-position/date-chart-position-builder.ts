@@ -1,5 +1,6 @@
 import { safeAssign } from 'vizmarks-app-kit';
 import { ScaleTime, scaleUtc } from 'd3';
+import { DateValue } from '../../../core/types/values';
 import { DataDimensionBuilder } from '../../dimension-builder';
 import { DateChartPositionSpec } from './date-chart-position-spec';
 
@@ -10,13 +11,10 @@ const DEFAULT = {
 
 export class DateChartPositionDimensionBuilder<
   Datum,
-> extends DataDimensionBuilder<Datum, Date> {
-  private _domain: [Date, Date];
+> extends DataDimensionBuilder<Datum, DateValue> {
+  private _domain: [Date, Date] | undefined;
   private _formatSpecifier: string;
-  private _scaleFn: (
-    domain?: Iterable<Date>,
-    range?: Iterable<number>
-  ) => ScaleTime<number, number>;
+  private _scaleFn: () => ScaleTime<number, number>;
 
   constructor() {
     super();
@@ -28,9 +26,7 @@ export class DateChartPositionDimensionBuilder<
    *
    * If not provided, the domain will be determined by the data.
    */
-  domain(domain: null): this;
-  domain(domain: [Date, Date]): this;
-  domain(domain: [Date, Date]): this {
+  domain(domain: [Date, Date] | null): this {
     if (domain === null) {
       this._domain = undefined;
       return this;
@@ -46,9 +42,7 @@ export class DateChartPositionDimensionBuilder<
    *
    * @default '%Y %m'
    */
-  formatSpecifier(formatSpecifier: null): this;
-  formatSpecifier(formatSpecifier: string): this;
-  formatSpecifier(formatSpecifier: string): this {
+  formatSpecifier(formatSpecifier: string | null): this {
     if (formatSpecifier === null) {
       this._formatSpecifier = DEFAULT._formatSpecifier;
       return this;
@@ -62,19 +56,7 @@ export class DateChartPositionDimensionBuilder<
    *
    * @default d3.scaleUtc
    */
-  scaleFn(scaleFn: null): this;
-  scaleFn(
-    scaleFn: (
-      domain?: Iterable<Date>,
-      range?: Iterable<number>
-    ) => ScaleTime<number, number>
-  ): this;
-  scaleFn(
-    scaleFn: (
-      domain?: Iterable<Date>,
-      range?: Iterable<number>
-    ) => ScaleTime<number, number>
-  ): this {
+  scaleFn(scaleFn: (() => ScaleTime<number, number>) | null): this {
     if (scaleFn === null) {
       this._scaleFn = DEFAULT._scaleFn;
       return this;
@@ -89,18 +71,13 @@ export class DateChartPositionDimensionBuilder<
    * @param dimensionName A user-intelligible name for the dimension being built. Used for error messages. Should be title cased.
    */
   _build(dimensionName: string): DateChartPositionSpec<Datum> {
-    this.validateBuilder(dimensionName);
     return {
       kind: 'date',
       domain: this._domain,
       formatFunction: this._formatFunction,
       formatSpecifier: this._formatSpecifier,
       scaleFn: this._scaleFn,
-      valueAccessor: this._valueAccessor,
+      valueAccessor: this.getRequiredValueAccessor(dimensionName),
     };
-  }
-
-  private validateBuilder(dimensionName: string): void {
-    this.validateValueAccessor(dimensionName);
   }
 }

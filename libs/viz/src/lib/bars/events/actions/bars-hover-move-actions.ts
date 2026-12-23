@@ -12,6 +12,9 @@ export class BarsHoverMoveEmitTooltipData<
 > {
   onStart(host: BarsHost<Datum, TOrdinalValue>): void {
     const output = host.getInteractionOutput(EventType.HoverMove);
+    if (!output) {
+      return;
+    }
     host.emitInteractionOutput(output);
   }
 

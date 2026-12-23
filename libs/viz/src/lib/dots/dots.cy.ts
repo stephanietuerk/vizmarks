@@ -35,6 +35,7 @@ import {
   countryFactsData,
   CountryFactsDatum,
 } from '../testing/data/country-area-continent';
+import { getDefined } from '../testing/get-defined';
 
 // Cypress will get the tick elements before d3 has set the text value of the elements,
 // because d3 creates the elements and sets the text value in a transition).
@@ -118,15 +119,15 @@ const dotCircleSelector = `.vic-dots-dot`;
     CommonModule,
   ],
 })
-class TestDotsQuantQuantComponent<Datum> {
+class TestDotsQuantQuantComponent<Datum extends { country: string }> {
   @Input() dotsConfig: DotsConfig<Datum>;
   @Input() yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>;
   @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<number>;
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig> =
-    new BehaviorSubject<HtmlTooltipConfig>(null);
+  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
+    new BehaviorSubject<HtmlTooltipConfig | null>(null);
   tooltipConfig$ = this.tooltipConfig.asObservable();
-  tooltipData: BehaviorSubject<DotsInteractionOutput<Datum>> =
-    new BehaviorSubject<DotsInteractionOutput<Datum>>(null);
+  tooltipData: BehaviorSubject<DotsInteractionOutput<Datum> | null> =
+    new BehaviorSubject<DotsInteractionOutput<Datum> | null>(null);
   tooltipData$ = this.tooltipData.asObservable();
   hoverMoveActions: HoverMoveAction<DotsHost<Datum>>[] = [
     new DotsHoverMoveEmitTooltipData(),
@@ -138,16 +139,16 @@ class TestDotsQuantQuantComponent<Datum> {
     .scalingStrategy('responsive-width')
     .getConfig();
 
-  updateTooltipForNewOutput(data: DotsInteractionOutput<Datum>): void {
+  updateTooltipForNewOutput(data: DotsInteractionOutput<Datum> | null): void {
     this.updateTooltipData(data);
     this.updateTooltipConfig(data);
   }
 
-  updateTooltipData(data: DotsInteractionOutput<Datum>): void {
+  updateTooltipData(data: DotsInteractionOutput<Datum> | null): void {
     this.tooltipData.next(data);
   }
 
-  updateTooltipConfig(data: DotsInteractionOutput<Datum>): void {
+  updateTooltipConfig(data: DotsInteractionOutput<Datum> | null): void {
     const config = new VicHtmlTooltipConfigBuilder()
       .positionFromOutput(data)
       .show(!!data)
@@ -303,10 +304,10 @@ describe('it creates one dot for each valid value in the data with the expected 
     mountDotsXQuantYQuantComponent(dotsConfig);
   });
   it('should draw one dot for each valid value in the data', () => {
-    const dotKeys = [];
+    const dotKeys: string[] = [];
     cy.get(dotGSelector)
       .each((dotG) => {
-        const country = dotG.attr('class').split(' ');
+        const country = getDefined(dotG.attr('class')).split(' ');
         country.shift();
         dotKeys.push(country.join(' ').trim());
       })
@@ -319,22 +320,27 @@ describe('it creates one dot for each valid value in the data with the expected 
   it('should draw dots with the expected color', () => {
     const continents = [...new Set(data.map((d) => d.continent))];
     cy.get(dotGSelector).each((dotG) => {
-      const classes = dotG.attr('class').split(' ');
+      const classes = getDefined(dotG.attr('class')).split(' ');
       classes.shift();
       const country = classes.join(' ').trim();
-      const continent = data.find((d) => d.country === country).continent;
+      const continent = getDefined(
+        data.find((d) => d.country === country)
+      ).continent;
       const expectedFill = colors[continents.indexOf(continent)];
       expect(dotG.children().first().attr('fill')).to.equal(expectedFill);
     });
   });
   it('should draw dots with the expected radius', () => {
-    const dotRadii = [];
+    const dotRadii: { country: string; r: number }[] = [];
     cy.get(dotGSelector)
       .each((dotG) => {
-        const classes = dotG.attr('class').split(' ');
+        const classes = getDefined(dotG.attr('class')).split(' ');
         classes.shift();
         const country = classes.join(' ');
-        dotRadii.push({ country, r: dotG.children().first().attr('r') });
+        dotRadii.push({
+          country,
+          r: Number(getDefined(dotG.children().first().attr('r'))),
+        });
       })
       .then(() => {
         const countriesByRadius = dotRadii
@@ -373,10 +379,10 @@ describe('it handles negative y-dimension values', () => {
     mountDotsXQuantYQuantComponent(dotsConfig);
   });
   it('should draw one dot for each valid value in the data', () => {
-    const dotKeys = [];
+    const dotKeys: string[] = [];
     cy.get(dotGSelector)
       .each((dotG) => {
-        const country = dotG.attr('class').split(' ');
+        const country = getDefined(dotG.attr('class')).split(' ');
         country.shift();
         dotKeys.push(country.join(' ').trim());
       })
@@ -408,10 +414,10 @@ describe('it handles negative x-dimension values', () => {
     mountDotsXQuantYQuantComponent(dotsConfig);
   });
   it('should draw one dot for each valid value in the data', () => {
-    const dotKeys = [];
+    const dotKeys: string[] = [];
     cy.get(dotGSelector)
       .each((dotG) => {
-        const country = dotG.attr('class').split(' ');
+        const country = getDefined(dotG.attr('class')).split(' ');
         country.shift();
         dotKeys.push(country.join(' ').trim());
       })
@@ -490,10 +496,10 @@ describe('it creates one dot for each valid value in the data with the expected 
     cy.wait(axisTickTextWaitTime);
   });
   it('should draw one dot for each valid value in the data', () => {
-    const dotKeys = [];
+    const dotKeys: string[] = [];
     cy.get(dotGSelector)
       .each((dotG) => {
-        const country = dotG.attr('class').split(' ');
+        const country = getDefined(dotG.attr('class')).split(' ');
         country.shift();
         dotKeys.push(country.join(' ').trim());
       })
@@ -505,19 +511,20 @@ describe('it creates one dot for each valid value in the data with the expected 
   });
   it('should draw dots with the expected cy value based on y value', () => {
     cy.get('.vic-dots-group').each((dotG) => {
-      const country = dotG.attr('class').split(' ');
+      const country = getDefined(dotG.attr('class')).split(' ');
       country.shift();
-      const continent = data.find(
-        (d) => d.country === country.join(' ')
+      const continent = getDefined(
+        data.find((d) => d.country === country.join(' '))
       ).continent;
       cy.get('.vic-axis-y-ordinal .tick').each((tick) => {
         cy.wrap(tick)
           .find('text')
           .then((text) => {
             if (text.text() === continent) {
-              const y = +tick.attr('transform').split(',')[1].split(')')[0];
-              const expectedCy = +dotG
-                .attr('transform')
+              const y = +getDefined(tick.attr('transform'))
+                .split(',')[1]
+                .split(')')[0];
+              const expectedCy = +getDefined(dotG.attr('transform'))
                 .split(',')[1]
                 .split(')')[0];
               expect(expectedCy).to.be.closeTo(y, 1);
@@ -551,10 +558,10 @@ describe('it creates one dot for each valid value in the data with the expected 
     cy.wait(axisTickTextWaitTime);
   });
   it('should draw one dot for each valid value in the data', () => {
-    const dotKeys = [];
+    const dotKeys: string[] = [];
     cy.get(dotGSelector)
       .each((dotG) => {
-        const country = dotG.attr('class').split(' ');
+        const country = getDefined(dotG.attr('class')).split(' ');
         country.shift();
         dotKeys.push(country.join(' ').trim());
       })
@@ -566,19 +573,20 @@ describe('it creates one dot for each valid value in the data with the expected 
   });
   it('should draw dots with the expected cx value based on x value', () => {
     cy.get('.vic-dots-group').each((dotG) => {
-      const country = dotG.attr('class').split(' ');
+      const country = getDefined(dotG.attr('class')).split(' ');
       country.shift();
-      const continent = data.find(
-        (d) => d.country === country.join(' ')
+      const continent = getDefined(
+        data.find((d) => d.country === country.join(' '))
       ).continent;
       cy.get('.vic-axis-x-ordinal .tick').each((tick) => {
         cy.wrap(tick)
           .find('text')
           .then((text) => {
             if (text.text() === continent) {
-              const x = +tick.attr('transform').split(',')[0].split('(')[1];
-              const expectedCx = +dotG
-                .attr('transform')
+              const x = +getDefined(tick.attr('transform'))
+                .split(',')[0]
+                .split('(')[1];
+              const expectedCx = +getDefined(dotG.attr('transform'))
                 .split(',')[0]
                 .split('(')[1];
               expect(expectedCx).to.be.closeTo(x, 1);
