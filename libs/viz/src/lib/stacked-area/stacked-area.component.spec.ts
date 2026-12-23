@@ -7,7 +7,7 @@ import { VicChartModule } from '../charts/chart.module';
 import { ChartLayoutService } from '../charts/chart/chart-layout.service';
 import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { XyChartScalesService } from '../charts/xy-chart/xy-chart-scales.service';
-import { DataValue } from '../core/types/values';
+import { DataValue, DateValue, NumberValue } from '../core/types/values';
 import { EventType } from '../events';
 import { VicStackedAreaConfigBuilder } from './config/stacked-area-builder';
 import { StackedAreaConfig } from './config/stacked-area-config';
@@ -15,8 +15,9 @@ import { StackedAreaEventsDirective } from './events/stacked-area-events.directi
 import { StackedAreaInteractionOutput } from './events/stacked-area-interaction-output';
 import { StackedAreaComponent } from './stacked-area.component';
 import { VicStackedAreaModule } from './stacked-area.module';
+import { getDefined } from '../testing/get-defined';
 
-type Datum = { date: Date; value: number; category: string };
+type Datum = { date: DateValue; value: NumberValue; category: string };
 
 describe('StackedAreaComponent', () => {
   let component: StackedAreaComponent<any, string>;
@@ -54,7 +55,7 @@ describe('StackedAreaComponent', () => {
   it('publishes the kinds of its x and y dimensions with the scales', () => {
     component.ranges = { x: [0, 100], y: [100, 0] } as any;
     component.setChartScalesFromRanges(false);
-    expect(TestBed.inject(XyChartScalesService).scales().kinds).toEqual({
+    expect(TestBed.inject(XyChartScalesService).scales()?.kinds).toEqual({
       x: 'date',
       y: 'quantitative',
     });
@@ -66,7 +67,9 @@ describe('StackedAreaComponent', () => {
   template: `
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
-        <svg:g vic-primary-marks-stacked-area [config]="areaConfig()"></svg:g>
+        @if (areaConfig(); as config) {
+          <svg:g vic-primary-marks-stacked-area [config]="config"></svg:g>
+        }
       </ng-container>
     </vic-xy-chart>
   `,
@@ -79,7 +82,7 @@ class RenderedStackedAreaComponent {
     .maxHeight(400)
     .transitionDuration(0)
     .getConfig();
-  areaConfig = signal<StackedAreaConfig<Datum, string>>(undefined);
+  areaConfig = signal<StackedAreaConfig<Datum, string> | undefined>(undefined);
 }
 
 describe('StackedAreaComponent area colors', () => {
@@ -118,7 +121,7 @@ describe('StackedAreaComponent area colors', () => {
     fixture.detectChanges();
   }
 
-  function getFills(): string[] {
+  function getFills(): (string | null)[] {
     const areas: Element[] = Array.from(
       fixture.nativeElement.querySelectorAll('.vic-stacked-area-area')
     );
@@ -171,7 +174,7 @@ describe('StackedAreaComponent rendered areas', () => {
 
   function getPaths(
     fixture: ComponentFixture<RenderedStackedAreaComponent>
-  ): string[] {
+  ): (string | null)[] {
     const areas: Element[] = Array.from(
       fixture.nativeElement.querySelectorAll('.vic-stacked-area-area')
     );
@@ -279,11 +282,13 @@ describe('StackedAreaComponent rendered areas', () => {
   template: `
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
-        <svg:g
-          vic-primary-marks-stacked-area
-          vicStackedAreaEvents
-          [config]="areaConfig()"
-        ></svg:g>
+        @if (areaConfig(); as config) {
+          <svg:g
+            vic-primary-marks-stacked-area
+            vicStackedAreaEvents
+            [config]="config"
+          ></svg:g>
+        }
       </ng-container>
     </vic-xy-chart>
   `,
@@ -298,7 +303,7 @@ class StackedAreaWithEventsComponent {
     .margin(this.margin)
     .transitionDuration(0)
     .getConfig();
-  areaConfig = signal<StackedAreaConfig<Datum, string>>(undefined);
+  areaConfig = signal<StackedAreaConfig<Datum, string> | undefined>(undefined);
   events = viewChild<StackedAreaEventsDirective<Datum, string>>(
     StackedAreaEventsDirective
   );
@@ -339,17 +344,17 @@ describe('StackedAreaComponent tooltip data', () => {
     category: string,
     date: Date
   ): StackedAreaInteractionOutput<Datum, string> {
-    const events = fixture.componentInstance.events();
+    const events = getDefined(fixture.componentInstance.events());
     const { config, scales } = events.stackedArea;
     const series = config.series[config.seriesCategories.indexOf(category)];
-    const point = series.find(
-      (d) => new Date(d.data[0]).getTime() === date.getTime()
+    const point = getDefined(
+      series.find((d) => new Date(d.data[0]).getTime() === date.getTime())
     );
     events.positionX = scales.x(date);
     events.positionY = scales.y((point[0] + point[1]) / 2);
     events.setClosestXIndicies();
     events.setClosestDatumPosition();
-    return events.getInteractionOutput(EventType.HoverMove);
+    return getDefined(events.getInteractionOutput(EventType.HoverMove));
   }
 
   function expectEachCategoryToBeFound(date: Date, categories: string[]): void {
@@ -390,7 +395,7 @@ describe('StackedAreaComponent tooltip data', () => {
 
   it('finds the hovered datum if the x value accessor creates a new date', () => {
     render((builder) =>
-      builder.xDate((x) => x.valueAccessor((d) => new Date(d.date)))
+      builder.xDate((x) => x.valueAccessor((d) => new Date(getDefined(d.date))))
     );
     expectEachCategoryToBeFound(day(1), ['a', 'b', 'c']);
   });

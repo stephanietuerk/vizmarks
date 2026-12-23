@@ -2,6 +2,7 @@ import { geoMercator } from 'd3';
 import { FeatureCollection, Polygon, Position } from 'geojson';
 import { VicGeographiesConfigBuilder } from './geographies-builder';
 import { GeographiesConfig } from './geographies-config';
+import { getDefined } from '../../testing/get-defined';
 
 type Datum = { value: number; state: string };
 type Properties = { name: string };
@@ -63,7 +64,7 @@ describe('VicGeographiesConfigBuilder', () => {
         'geojsonProperties',
       ]);
       expect(config.layers.map((layer) => layer.id)).toEqual([0, 1, 2]);
-      expect(config.layers[0]).toBe(config.attributeDataLayer);
+      expect(config.layers[0]).toBe(getDefined(config.attributeDataLayer));
       expect(getFills(config)).toEqual(['rgb(255, 0, 0)', 'gray', 'lime']);
     });
     it('have ids from 0 if there is no attribute data layer', () => {

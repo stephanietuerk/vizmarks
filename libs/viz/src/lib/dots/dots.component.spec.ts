@@ -2,7 +2,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { ScaleLinear, scaleLinear, scalePoint } from 'd3';
+import { ScaleContinuousNumeric, scaleLinear, scalePoint } from 'd3';
 import {
   ChartLayoutService,
   VicChartConfigBuilder,
@@ -10,6 +10,7 @@ import {
   XyChartScalesService,
   XyChartScales,
 } from '../charts';
+import { NumberValue } from '../core/types/values';
 import { VicDotsConfigBuilder } from './config/dots-builder';
 import { DotsConfig } from './config/dots-config';
 import { DotsComponent } from './dots.component';
@@ -218,7 +219,12 @@ describe('DotsComponent in a chart', () => {
   });
 
   describe('with data that has missing values', () => {
-    type Row = { x: number; y: number; state: string; value: number };
+    type Row = {
+      x: NumberValue;
+      y: NumberValue;
+      state: string;
+      value: NumberValue;
+    };
     const rows: Row[] = [
       { x: 1, y: 1, state: 'AL', value: 0 },
       { x: 2, y: 2, state: 'AK', value: null },
@@ -239,7 +245,7 @@ describe('DotsComponent in a chart', () => {
       fixture.detectChanges();
     }
 
-    function getAttributes(selector: string, name: string): string[] {
+    function getAttributes(selector: string, name: string): (string | null)[] {
       const elements: Element[] = Array.from(
         fixture.nativeElement.querySelectorAll(selector)
       );
@@ -290,7 +296,7 @@ describe('DotsComponent in a chart', () => {
 
     it('draws a dot without a numeric radius value with a radius of 0, or the unknown radius of the scale', () => {
       const getConfig = (
-        scaleFn: () => ScaleLinear<number, number, number | undefined>
+        scaleFn: () => ScaleContinuousNumeric<number, number>
       ) =>
         getBuilder()
           .radiusQuantitative((radius) =>

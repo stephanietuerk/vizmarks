@@ -57,7 +57,7 @@ describe('LinesEventsDirective', () => {
       document.createElement('div'),
       svg
     );
-    let elements: Element[];
+    let elements: Element[] = [];
     directive.getElements().subscribe((els) => (elements = els));
     expect(elements).toEqual([svg]);
   });

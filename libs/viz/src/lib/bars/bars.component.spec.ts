@@ -10,6 +10,7 @@ import {
   XyChartScales,
   XyChartScalesService,
 } from '../charts/xy-chart/xy-chart-scales.service';
+import { NumberValue } from '../core/types/values';
 import { ColorUtilities } from '../core/utilities/colors';
 import { FillUtilities } from '../core/utilities/fill-utilities';
 import { ValueUtilities } from '../core/utilities/values';
@@ -20,6 +21,7 @@ import { VicBarsModule } from './bars.module';
 import { VicStackedBarsConfigBuilder } from '../stacked-bars/config/stacked-bars-builder';
 import { StackedBarsConfig } from '../stacked-bars/config/stacked-bars-config';
 import { VicStackedBarsModule } from '../stacked-bars/stacked-bars.module';
+import { getDefined } from '../testing/get-defined';
 
 type Datum = { value: number; state: string; fruit: string };
 
@@ -95,7 +97,9 @@ function withLabelOffset(
   config: BarsConfig<Datum, string>,
   offset: number
 ): BarsConfig<Datum, string> {
-  return withSpec(config, { labels: { ...config.spec.labels, offset } });
+  return withSpec(config, {
+    labels: { ...getDefined(config.spec.labels), offset },
+  });
 }
 
 describe('BarsComponent', () => {
@@ -218,7 +222,7 @@ describe('BarsComponent', () => {
       expect(component.drawLabels).not.toHaveBeenCalled();
     });
     it('sets bandSlots from the ordinal scale before it draws', () => {
-      let size: number;
+      let size = NaN;
       (component.drawBars as jasmine.Spy).and.callFake(
         () => (size = component.bandSlots.size)
       );
@@ -819,7 +823,7 @@ describe('BarsComponent', () => {
       component.getLabelText(datum);
       expect(ValueUtilities.customFormat).toHaveBeenCalledOnceWith(
         data[2],
-        component.config.spec.quantitative.formatFunction
+        getDefined(component.config.spec.quantitative.formatFunction)
       );
     });
     it('calls formatValue once with the correct value if formatFunction does not exist', () => {
@@ -1010,13 +1014,13 @@ describe('BarsComponent', () => {
     it('returns the default color if quant value is non-numeric', () => {
       datum.quantitative = 'not a number' as any;
       expect(component.getLabelColor(datum, bbox)).toEqual(
-        component.config.spec.labels.color.default
+        getDefined(component.config.spec.labels).color.default
       );
     });
     it('returns the default color if quant value is 0', () => {
       datum.quantitative = 0;
       expect(component.getLabelColor(datum, bbox)).toEqual(
-        component.config.spec.labels.color.default
+        getDefined(component.config.spec.labels).color.default
       );
     });
     describe('quant value is not 0 or non-numeric', () => {
@@ -1027,7 +1031,7 @@ describe('BarsComponent', () => {
       it('returns the default color if barLabelFitsOutsideBar returns true', () => {
         fitsOutsideSpy.and.returnValue(true);
         expect(component.getLabelColor(datum, bbox)).toEqual(
-          component.config.spec.labels.color.default
+          getDefined(component.config.spec.labels).color.default
         );
       });
       describe('barLabelFitsOutsideBar returns false', () => {
@@ -1044,8 +1048,8 @@ describe('BarsComponent', () => {
             ColorUtilities.getHigherContrastColorForBackground
           ).toHaveBeenCalledOnceWith(
             'blue',
-            component.config.spec.labels.color.default,
-            component.config.spec.labels.color.withinBarAlternative
+            getDefined(component.config.spec.labels).color.default,
+            getDefined(component.config.spec.labels).color.withinBarAlternative
           );
         });
         it('returns the result of getHigherContrastColorForBackground', () => {
@@ -1571,14 +1575,16 @@ describe('BarsComponent', () => {
   });
 });
 
-type BarValue = { state: string; value: number };
+type BarValue = { state: string; value: NumberValue };
 
 @Component({
   selector: 'vic-test-rendered-bars',
   template: `
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
-        <svg:g vic-primary-marks-bars [config]="barsConfig()"></svg:g>
+        @if (barsConfig(); as config) {
+          <svg:g vic-primary-marks-bars [config]="config"></svg:g>
+        }
       </ng-container>
     </vic-xy-chart>
   `,
@@ -1591,7 +1597,7 @@ class RenderedBarsComponent {
     .maxHeight(400)
     .margin({ top: 10, right: 20, bottom: 30, left: 40 })
     .getConfig();
-  barsConfig = signal<BarsConfig<BarValue, string>>(undefined);
+  barsConfig = signal<BarsConfig<BarValue, string> | undefined>(undefined);
 }
 
 describe('BarsComponent in a chart', () => {
@@ -1599,7 +1605,7 @@ describe('BarsComponent in a chart', () => {
 
   function renderBars(
     orientation: 'horizontal' | 'vertical',
-    values: number[],
+    values: NumberValue[],
     includeZeroInDomain = true
   ): ComponentFixture<RenderedBarsComponent> {
     const builder = new VicBarsConfigBuilder<BarValue, string>()
@@ -1634,9 +1640,8 @@ describe('BarsComponent in a chart', () => {
   }
 
   function getTranslate(element: Element): { x: number; y: number } {
-    const [x, y] = element
-      .getAttribute('transform')
-      .match(/translate\((.*),(.*)\)/)
+    const transform = getDefined(element.getAttribute('transform'));
+    const [x, y] = getDefined(transform.match(/translate\((.*),(.*)\)/))
       .slice(1)
       .map(Number);
     return { x, y };
@@ -1651,7 +1656,7 @@ describe('BarsComponent in a chart', () => {
     );
     return backgrounds.map((background) =>
       Math.round(
-        getTranslate(background.parentElement)[dimension] +
+        getTranslate(getDefined(background.parentElement))[dimension] +
           getTranslate(background)[dimension]
       )
     );
@@ -1702,7 +1707,7 @@ describe('BarsComponent in a chart', () => {
       const bars: BarsComponent<BarValue, string> = fixture.debugElement.query(
         By.directive(BarsComponent)
       ).componentInstance;
-      let labels: Element[];
+      let labels: Element[] = [];
       bars.labels$.subscribe((selection) => (labels = selection.nodes()));
       expect(labels).toEqual(
         Array.from(fixture.nativeElement.querySelectorAll('.vic-bars-label'))
@@ -1716,7 +1721,7 @@ describe('BarsComponent in a chart', () => {
       fixture.nativeElement.querySelectorAll('.vic-bars-bar')
     );
     const extents = bars.map((bar) => {
-      const left = getTranslate(bar.parentElement).x;
+      const left = getTranslate(getDefined(bar.parentElement)).x;
       return { left, right: left + Number(bar.getAttribute('width')) };
     });
     expect(extents).toEqual([
@@ -1759,12 +1764,15 @@ describe('BarsComponent in a chart', () => {
   template: `
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
-        <svg:g vic-primary-marks-bars [config]="barsConfig()"></svg:g>
-        <svg:g
-          vic-primary-marks-stacked-bars
-          [config]="stackedBarsConfig()"
-        ></svg:g>
-        <svg:g vic-primary-marks-bars [config]="barsConfig()"></svg:g>
+        @if (barsConfig(); as config) {
+          <svg:g vic-primary-marks-bars [config]="config"></svg:g>
+        }
+        @if (stackedBarsConfig(); as config) {
+          <svg:g vic-primary-marks-stacked-bars [config]="config"></svg:g>
+        }
+        @if (barsConfig(); as config) {
+          <svg:g vic-primary-marks-bars [config]="config"></svg:g>
+        }
       </ng-container>
     </vic-xy-chart>
   `,
@@ -1777,8 +1785,10 @@ class SharedChartComponent {
     .maxHeight(400)
     .transitionDuration(0)
     .getConfig();
-  barsConfig = signal<BarsConfig<BarValue, string>>(undefined);
-  stackedBarsConfig = signal<StackedBarsConfig<BarValue, string>>(undefined);
+  barsConfig = signal<BarsConfig<BarValue, string> | undefined>(undefined);
+  stackedBarsConfig = signal<StackedBarsConfig<BarValue, string> | undefined>(
+    undefined
+  );
 }
 
 describe('bars components that share a chart', () => {
@@ -1827,7 +1837,7 @@ describe('bars components that share a chart', () => {
     return marks.map((mark) =>
       Array.from(mark.querySelectorAll('rect')).map((rect) => {
         const { x, y, width, height } = rect.getBoundingClientRect();
-        const svg = rect.ownerSVGElement.getBoundingClientRect();
+        const svg = getDefined(rect.ownerSVGElement).getBoundingClientRect();
         return {
           x: Math.round(x - svg.x),
           y: Math.round(y - svg.y),

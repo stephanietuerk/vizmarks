@@ -158,7 +158,7 @@ describe('axes given scales whose kinds the marks published', () => {
 
   it('publishes the kinds of the bars dimensions with the scales', async () => {
     await detectChanges();
-    expect(scales.scales().kinds).toEqual({ x: 'quantitative', y: 'ordinal' });
+    expect(scales.scales()?.kinds).toEqual({ x: 'quantitative', y: 'ordinal' });
     expect(errors).toEqual([]);
   });
 

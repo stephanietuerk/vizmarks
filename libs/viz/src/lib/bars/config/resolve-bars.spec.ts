@@ -125,7 +125,7 @@ describe('a resolved simple bars config', () => {
     expect(spec.marksClass).toBe('vic-bars');
     expect(spec.mixBlendMode).toBe('multiply');
     expect(spec.datumClass(data[0], 0)).toBe('my-class');
-    expect(spec.labels.offset).toBe(9);
+    expect(spec.labels?.offset).toBe(9);
     expect(spec.backgrounds).toEqual({ color: 'pink', events: false });
     expect(spec.ordinal.valueAccessor(data[0], 0)).toBe('AL');
   });

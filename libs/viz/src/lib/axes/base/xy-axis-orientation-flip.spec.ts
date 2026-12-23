@@ -22,6 +22,7 @@ import {
 } from 'vizmarks';
 import { By } from '@angular/platform-browser';
 import { config as rxjsConfig } from 'rxjs';
+import { getDefined } from '../../testing/get-defined';
 
 /**
  * Flips a bar chart between horizontal and vertical at runtime, with or without swapping its axes
@@ -160,10 +161,12 @@ describe('flipping the orientation of a bar chart that has axes', () => {
     await new Promise((resolve) => setTimeout(resolve));
   }
 
-  function axisClasses(fixture: ComponentFixture<FlipComponent>): string[] {
+  function axisClasses(
+    fixture: ComponentFixture<FlipComponent>
+  ): (string | undefined)[] {
     const host: HTMLElement = fixture.nativeElement;
     return Array.from(host.querySelectorAll('.vic-axis-group')).map((group) =>
-      Array.from(group.parentElement.attributes)
+      Array.from(getDefined(group.parentElement).attributes)
         .map((attribute) => attribute.name)
         .find((name) => name.endsWith('-axis'))
     );

@@ -1,7 +1,8 @@
-import { scaleLinear } from 'd3';
+import { ScaleContinuousNumeric, scaleLinear } from 'd3';
 import { DateValue, NumberValue } from '../../core/types/values';
 import { getVisualValue } from '../../data-dimensions/visual-value';
 import { VicDotsConfigBuilder } from './dots-builder';
+import { getDefined } from '../../testing/get-defined';
 
 type Datum = {
   rain: NumberValue;
@@ -36,7 +37,10 @@ describe('a resolved dots config', () => {
       )
       .getConfig();
     expect(x.values).toEqual(data.map((d) => d.date));
-    expect(x.domain).toEqual([data[0].date, data[3].date]);
+    expect(x.domain).toEqual([
+      getDefined(data[0].date),
+      getDefined(data[3].date),
+    ]);
     expect(y.values).toEqual([50, 54, 66, 45]);
     expect(y.domain).toEqual([0, 66]);
     expect(fill.values).toEqual(['AL', 'AK', 'AZ', 'AK']);
@@ -135,7 +139,10 @@ describe('a resolved dots config', () => {
   });
 
   it('gives a row without a value what the fill or radius scale returns for a missing value', () => {
-    const getScaled = (unknownFill?: string, unknownRadius?: number) => {
+    const getScaled = (
+      fillScaleFn: () => ScaleContinuousNumeric<string, string>,
+      radiusScaleFn: () => ScaleContinuousNumeric<number, number>
+    ) => {
       const { fill, radius } = getBuilder([{ ...data[0], snow: null }, data[1]])
         .xQuantitative((x) => x.valueAccessor((d) => d.rain))
         .yQuantitative((y) => y.valueAccessor((d) => d.rain))
@@ -143,19 +150,29 @@ describe('a resolved dots config', () => {
           fill
             .valueAccessor((d) => d.snow)
             .range(['white', 'red'])
-            .scaleFn(() => scaleLinear<string>().unknown(unknownFill))
+            .scaleFn(fillScaleFn)
         )
         .radiusQuantitative((radius) =>
           radius
             .valueAccessor((d) => d.snow)
             .range([1, 2])
-            .scaleFn(() => scaleLinear().unknown(unknownRadius))
+            .scaleFn(radiusScaleFn)
         )
         .getConfig();
       return [getVisualValue(fill, 0), getVisualValue(radius, 0)];
     };
-    expect(getScaled()).toEqual([undefined, undefined]);
-    expect(getScaled('pink', 7)).toEqual(['pink', 7]);
+    expect(
+      getScaled(
+        () => scaleLinear<string>(),
+        () => scaleLinear()
+      )
+    ).toEqual([undefined, undefined]);
+    expect(
+      getScaled(
+        () => scaleLinear<string>().unknown('pink'),
+        () => scaleLinear().unknown(7)
+      )
+    ).toEqual(['pink', 7]);
   });
 
   it('holds the spec that the user built', () => {

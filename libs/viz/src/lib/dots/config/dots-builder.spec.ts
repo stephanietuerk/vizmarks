@@ -157,11 +157,11 @@ describe('VicDotsConfigBuilder', () => {
         .xQuantitative((x) => x.valueAccessor((d) => d.value))
         .yQuantitative((y) => y.valueAccessor((d) => d.value));
     });
-    function getFills(): string[] {
+    function getFills(): (string | undefined)[] {
       const { fill } = builder.getConfig();
       return [0, 1].map((i) => getVisualValue(fill, i));
     }
-    function getRadii(): number[] {
+    function getRadii(): (number | undefined)[] {
       const { radius } = builder.getConfig();
       return [0, 1].map((i) => getVisualValue(radius, i));
     }

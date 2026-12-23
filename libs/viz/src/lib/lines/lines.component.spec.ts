@@ -16,6 +16,7 @@ import { LinesHost } from './events/lines-events.directive';
 import { LinesInteractionOutput } from './events/lines-interaction-output';
 import { LinesComponent } from './lines.component';
 import { VicLinesModule } from './lines.module';
+import { getDefined } from '../testing/get-defined';
 
 describe('LinesComponent', () => {
   let component: LinesComponent<any>;
@@ -136,13 +137,15 @@ const chartConfig = new VicChartConfigBuilder()
   template: `
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
-        <svg:g
-          vic-primary-marks-lines
-          [config]="linesConfig()"
-          vicLinesEvents
-          [hoverMoveActions]="hoverMoveActions"
-          (interactionOutput)="output = $event"
-        ></svg:g>
+        @if (linesConfig(); as config) {
+          <svg:g
+            vic-primary-marks-lines
+            [config]="config"
+            vicLinesEvents
+            [hoverMoveActions]="hoverMoveActions"
+            (interactionOutput)="output = $event"
+          ></svg:g>
+        }
       </ng-container>
     </vic-xy-chart>
   `,
@@ -150,11 +153,11 @@ const chartConfig = new VicChartConfigBuilder()
 })
 class RenderedLinesComponent {
   chartConfig = chartConfig;
-  linesConfig = signal<LinesConfig<LineDatum>>(undefined);
+  linesConfig = signal<LinesConfig<LineDatum> | undefined>(undefined);
   hoverMoveActions: HoverMoveAction<LinesHost<LineDatum>>[] = [
     new LinesHoverMoveEmitTooltipData(),
   ];
-  output: LinesInteractionOutput<LineDatum>;
+  output: LinesInteractionOutput<LineDatum> | null = null;
 }
 
 describe('LinesComponent in a chart', () => {
@@ -178,7 +181,7 @@ describe('LinesComponent in a chart', () => {
     fixture: ComponentFixture<RenderedLinesComponent>,
     selector: string,
     name: string
-  ): string[] {
+  ): (string | null)[] {
     const elements: Element[] = Array.from(
       fixture.nativeElement.querySelectorAll(selector)
     );
@@ -257,7 +260,7 @@ describe('LinesComponent in a chart', () => {
       const lines = getLines(
         renderLines(getLinesBuilder([getRow(0, 5), getRow(10, 5)]).getConfig())
       );
-      expect(lines['chartScales'].scales().kinds).toEqual({
+      expect(lines['chartScales'].scales()?.kinds).toEqual({
         x: 'quantitative',
         y: 'quantitative',
       });
@@ -268,12 +271,14 @@ describe('LinesComponent in a chart', () => {
         renderLines(
           getLinesBuilder([getRow(0, 5), getRow(10, 5)])
             .xDate((x) =>
-              x.valueAccessor((d) => new Date(Date.UTC(2000 + d.x, 0, 1)))
+              x.valueAccessor(
+                (d) => new Date(Date.UTC(2000 + getDefined(d.x), 0, 1))
+              )
             )
             .getConfig()
         )
       );
-      expect(lines['chartScales'].scales().kinds).toEqual({
+      expect(lines['chartScales'].scales()?.kinds).toEqual({
         x: 'date',
         y: 'quantitative',
       });
@@ -328,7 +333,9 @@ describe('LinesComponent in a chart', () => {
           getLinesBuilder([getRow(1, 5)])
             .xDate((x) =>
               x
-                .valueAccessor((d) => new Date(Date.UTC(2000 + d.x, 0, 1)))
+                .valueAccessor(
+                  (d) => new Date(Date.UTC(2000 + getDefined(d.x), 0, 1))
+                )
                 .formatSpecifier('%Y')
             )
             .y((y) =>
@@ -366,7 +373,7 @@ describe('LinesComponent in a chart', () => {
       fixture: ComponentFixture<RenderedLinesComponent>,
       x: number,
       y: number
-    ): LinesInteractionOutput<LineDatum> {
+    ): LinesInteractionOutput<LineDatum> | null {
       const svg: SVGSVGElement = fixture.nativeElement.querySelector('svg');
       const { left, top } = svg.getBoundingClientRect();
       svg.dispatchEvent(
@@ -383,8 +390,8 @@ describe('LinesComponent in a chart', () => {
         getLinesBuilder([getRow(1, 5), getRow(9, 5)]).getConfig()
       );
       const output = hover(fixture, 80, 50);
-      expect(output.type).toBe(EventType.HoverMove);
-      expect(output.datum).toEqual(getRow(9, 5));
+      expect(output?.type).toBe(EventType.HoverMove);
+      expect(output?.datum).toEqual(getRow(9, 5));
     });
 
     it('never emits a row with no y value, even if the scale gives a missing value a position', () => {
@@ -400,7 +407,7 @@ describe('LinesComponent in a chart', () => {
           .getConfig()
       );
       const output = hover(fixture, 90, 50);
-      expect(output.datum).toEqual(getRow(1, 5));
+      expect(output?.datum).toEqual(getRow(1, 5));
     });
   });
 });

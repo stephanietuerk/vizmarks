@@ -1,11 +1,12 @@
 import { Polygon } from 'geojson';
+import { NumberValue } from '../../../../core/types/values';
 import { GeographiesFeature } from '../../../geographies-feature';
 import { GeographiesAttributeDataLayerBuilder } from './attribute-data-layer-builder';
 import { resolveAttributeDataLayer } from './attribute-data-layer-spec';
 
 interface Datum {
   state: string;
-  value?: number;
+  value?: NumberValue;
   region?: string;
 }
 type Properties = { name: string };
@@ -178,8 +179,8 @@ describe('resolveAttributeDataLayer()', () => {
     it('win over the attribute fill, the last one that applies first, but are not the tooltip color', () => {
       const layer = resolve(
         getNumberBuilder(data).customFills([
-          { defId: 'dots', shouldApply: (d) => d.value > 0 },
-          { defId: 'stripes', shouldApply: (d) => d.value > 5 },
+          { defId: 'dots', shouldApply: (d) => Number(d?.value) > 0 },
+          { defId: 'stripes', shouldApply: (d) => Number(d?.value) > 5 },
         ])
       );
       expect(layer.fill(getFeature('AL'))).toBe('url(#dots)');

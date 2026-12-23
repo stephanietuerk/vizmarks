@@ -92,7 +92,7 @@ describe('resolveQuantitativeVisualValue()', () => {
     });
     it("is the user's scale if set, even with a range", () => {
       const { scale } = resolveQuantitativeVisualValue(
-        { ...spec, scale: (value) => value * 2 },
+        { ...spec, scale: (value) => Number(value) * 2 },
         [1, 5],
         'Radius'
       );
@@ -145,7 +145,7 @@ describe('QuantitativeVisualValueDimensionBuilder _build()', () => {
 
   it('returns what the user set', () => {
     const formatFunction = () => 'formatted';
-    const scale = (d: number) => d;
+    const scale = (d: NumberValue) => d ?? undefined;
     const scaleFn = () => scaleSqrt();
     expect(
       new QuantitativeVisualValueDimensionBuilder<number, number>()

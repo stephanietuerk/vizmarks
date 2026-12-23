@@ -5,10 +5,12 @@ import { VicChartModule } from '../charts/chart.module';
 import { ChartLayoutService } from '../charts/chart/chart-layout.service';
 import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { XyChartScalesService } from '../charts/xy-chart/xy-chart-scales.service';
+import { NumberValue } from '../core/types/values';
 import { VicGroupedBarsConfigBuilder } from './config/grouped-bars-builder';
 import { GroupedBarsConfig } from './config/grouped-bars-config';
 import { GroupedBarsComponent } from './grouped-bars.component';
 import { VicGroupedBarsModule } from './grouped-bars.module';
+import { getDefined } from '../testing/get-defined';
 
 describe('GroupedBarsComponent', () => {
   let component: GroupedBarsComponent<any, string>;
@@ -31,14 +33,16 @@ describe('GroupedBarsComponent', () => {
   });
 });
 
-type Datum = { year: string; fruit: string; value: number };
+type Datum = { year: string; fruit: string; value: NumberValue };
 
 @Component({
   selector: 'vic-test-rendered-grouped-bars',
   template: `
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
-        <svg:g vic-primary-grouped-bars [config]="barsConfig()"></svg:g>
+        @if (barsConfig(); as config) {
+          <svg:g vic-primary-grouped-bars [config]="config"></svg:g>
+        }
       </ng-container>
     </vic-xy-chart>
   `,
@@ -51,12 +55,12 @@ class RenderedGroupedBarsComponent {
     .maxHeight(400)
     .margin({ top: 10, right: 20, bottom: 30, left: 40 })
     .getConfig();
-  barsConfig = signal<GroupedBarsConfig<Datum, string>>(undefined);
+  barsConfig = signal<GroupedBarsConfig<Datum, string> | undefined>(undefined);
 }
 
 describe('GroupedBarsComponent in a vertical chart', () => {
   function getBarExtents(
-    values: number[],
+    values: NumberValue[],
     includeZeroInDomain = true
   ): { top: number; bottom: number }[] {
     const fixture = TestBed.createComponent(RenderedGroupedBarsComponent);
@@ -86,10 +90,11 @@ describe('GroupedBarsComponent in a vertical chart', () => {
       fixture.nativeElement.querySelectorAll('.vic-grouped-bars-bar')
     );
     return bars.map((bar) => {
+      const transform = getDefined(
+        getDefined(bar.parentElement).getAttribute('transform')
+      );
       const top = Number(
-        bar.parentElement
-          .getAttribute('transform')
-          .match(/translate\(.*,(.*)\)/)[1]
+        getDefined(transform.match(/translate\(.*,(.*)\)/))[1]
       );
       return { top, bottom: top + Number(bar.getAttribute('height')) };
     });
