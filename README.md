@@ -34,13 +34,14 @@ creating a first chart.
 
 ## Development
 
-| Command                         | What it does                    |
-| ------------------------------- | ------------------------------- |
-| `npm run build:viz`             | Build the library to `dist/viz` |
-| `npm run test:viz`              | Run unit tests (Karma, Chrome)  |
-| `npm run cypress:component:viz` | Run Cypress component tests     |
-| `npm run lint:viz`              | Lint the library                |
-| `npm run build:demo-app`        | Build the documentation site    |
+| Command                           | What it does                                               |
+| --------------------------------- | ---------------------------------------------------------- |
+| `npm run build:viz`               | Build the library to `dist/viz`                            |
+| `npm run test:viz`                | Run unit tests (Karma, Chrome)                             |
+| `npm run cypress:component:viz`   | Type-check the Cypress specs, then run the component tests |
+| `npx nx run viz:type-check-specs` | Type-check the Cypress specs only                          |
+| `npm run lint:viz`                | Lint the library                                           |
+| `npm run build:demo-app`          | Build the documentation site                               |
 
 Further developer documentation lives in [`docs/`](docs/):
 

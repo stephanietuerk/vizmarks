@@ -62,7 +62,28 @@
         "{options.outputFile}"
       ]
     },
+    "type-check-specs": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/tsconfig.json"
+      ],
+      "dependsOn": [
+        "^build",
+        "build"
+      ],
+      "options": {
+        "command": "npx tsc --noEmit -p libs/viz/tsconfig.json"
+      }
+    },
     "component-test": {
+      "dependsOn": [
+        "^build",
+        "build",
+        "type-check-specs"
+      ],
       "executor": "@nx/cypress:cypress",
       "options": {
         "cypressConfig": "libs/viz/cypress.config.ts",
