@@ -7,7 +7,7 @@ const DEFAULT = {
 
 export abstract class PrimaryMarksBuilder<Datum> {
   protected _datumClass: (d: Datum) => string;
-  protected _data: Datum[];
+  protected _data: Datum[] | undefined;
   protected _mixBlendMode: string;
 
   constructor() {
@@ -21,9 +21,6 @@ export abstract class PrimaryMarksBuilder<Datum> {
    *
    * Note that if the resultant string has spaces in the name, multiple classes will be applied. For example, if the class is 'North Carolina', the element will have the classes 'North' and 'Carolina'.
    */
-  datumClass(value: null): this;
-  datumClass(value: string): this;
-  datumClass(value: (d: Datum) => string): this;
   datumClass(value: ((d: Datum) => string) | string | null): this {
     if (value === null) {
       this._datumClass = DEFAULT._datumClass;
@@ -54,8 +51,6 @@ export abstract class PrimaryMarksBuilder<Datum> {
    *
    * @default 'normal'
    */
-  mixBlendMode(mixBlendMode: null): this;
-  mixBlendMode(mixBlendMode: string): this;
   mixBlendMode(mixBlendMode: string | null): this {
     if (mixBlendMode === null) {
       this._mixBlendMode = DEFAULT._mixBlendMode;
@@ -65,11 +60,13 @@ export abstract class PrimaryMarksBuilder<Datum> {
     return this;
   }
 
-  protected validateBuilder(componentName: string): void {
+  /** Returns the data the user set, or throws an error that names the component. */
+  protected getRequiredData(componentName: string): Datum[] {
     if (!this._data) {
       throw new Error(
         `${componentName} Builder: data is required. Use the 'data' method to set the data.`
       );
     }
+    return this._data;
   }
 }

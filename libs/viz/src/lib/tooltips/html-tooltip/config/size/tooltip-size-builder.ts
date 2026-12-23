@@ -1,12 +1,12 @@
 import { HtmlTooltipSize } from './tooltip-size';
 
 export class HtmlTooltipSizeBuilder {
-  _width: number | string;
-  _height: number | string;
-  _minWidth: number | string;
-  _minHeight: number | string;
-  _maxWidth: number | string;
-  _maxHeight: number | string;
+  _width: number | string | undefined;
+  _height: number | string | undefined;
+  _minWidth: number | string | undefined;
+  _minHeight: number | string | undefined;
+  _maxWidth: number | string | undefined;
+  _maxHeight: number | string | undefined;
 
   width(width: number | string | null) {
     if (width === null) {

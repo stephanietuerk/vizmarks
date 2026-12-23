@@ -25,9 +25,6 @@ export class PointMarkersBuilder<Datum> {
    *
    * Note that if the resultant string has spaces in the name, multiple classes will be applied. For example, if the class is 'North Carolina', the element will have the classes 'North' and 'Carolina'.
    */
-  class(value: null): this;
-  class(value: string): this;
-  class(value: (d: Datum) => string): this;
   class(value: ((d: Datum) => string) | string | null): this {
     if (value === null) {
       this._class = DEFAULT._class;

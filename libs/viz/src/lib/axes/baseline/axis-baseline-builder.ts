@@ -41,13 +41,6 @@ export class AxisBaselineBuilder {
     value: Partial<{
       dasharray: string;
       display: boolean;
-    }>
-  ): this;
-  zeroBaseline(value: null): this;
-  zeroBaseline(
-    value?: Partial<{
-      dasharray: string;
-      display: boolean;
     }> | null
   ): this {
     this._zeroBaseline = {
@@ -58,11 +51,8 @@ export class AxisBaselineBuilder {
   }
 
   _build(kind: AxisKind): AxisBaseline {
-    if (this._display === undefined) {
-      this._display = kind === 'ordinal' ? false : true;
-    }
     return {
-      display: this._display,
+      display: this._display ?? kind !== 'ordinal',
       zeroBaseline: this._zeroBaseline,
     };
   }

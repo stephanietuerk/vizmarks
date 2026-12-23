@@ -10,7 +10,7 @@ const DEFAULT = {
 };
 
 export class StrokeBuilder {
-  private _color: string;
+  private _color: string | undefined;
   private _dasharray: string;
   private _linecap: string;
   private _linejoin: string;

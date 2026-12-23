@@ -14,7 +14,7 @@ export class OrdinalChartPositionDimensionBuilder<
   Domain extends DataValue,
 > extends DataDimensionBuilder<Datum, Domain> {
   private _align: number;
-  private _domain: Domain[];
+  private _domain: Domain[] | undefined;
   private _paddingInner: number;
   private _paddingOuter: number;
 
@@ -30,9 +30,7 @@ export class OrdinalChartPositionDimensionBuilder<
    *
    * @default 0.5.
    */
-  align(align: null): this;
-  align(align: number): this;
-  align(align: number): this {
+  align(align: number | null): this {
     if (align === null) {
       this._align = DEFAULT._align;
       return this;
@@ -46,9 +44,7 @@ export class OrdinalChartPositionDimensionBuilder<
    *
    * If not provided, the domain will be determined by the data.
    */
-  domain(domain: null): this;
-  domain(domain: Domain[]): this;
-  domain(domain: Domain[]): this {
+  domain(domain: Domain[] | null): this {
     if (domain === null) {
       this._domain = undefined;
       return this;
@@ -66,9 +62,7 @@ export class OrdinalChartPositionDimensionBuilder<
    *
    * @default 0.1.
    */
-  paddingInner(paddingInner: null): this;
-  paddingInner(paddingInner: number): this;
-  paddingInner(paddingInner: number): this {
+  paddingInner(paddingInner: number | null): this {
     if (paddingInner === null) {
       this._paddingInner = DEFAULT._paddingInner;
       return this;
@@ -84,9 +78,7 @@ export class OrdinalChartPositionDimensionBuilder<
    *
    * @default 0.1.
    */
-  paddingOuter(paddingOuter: null): this;
-  paddingOuter(paddingOuter: number): this;
-  paddingOuter(paddingOuter: number): this {
+  paddingOuter(paddingOuter: number | null): this {
     if (paddingOuter === null) {
       this._paddingOuter = DEFAULT._paddingOuter;
       return this;
@@ -104,7 +96,6 @@ export class OrdinalChartPositionDimensionBuilder<
     scaleType: 'band' | 'point',
     dimensionName: string
   ): OrdinalChartPositionSpec<Datum, Domain> {
-    this.validateDimension(dimensionName);
     return {
       kind: 'ordinal',
       align: this._align,
@@ -113,11 +104,7 @@ export class OrdinalChartPositionDimensionBuilder<
       paddingInner: this._paddingInner,
       paddingOuter: this._paddingOuter,
       scaleType,
-      valueAccessor: this._valueAccessor,
+      valueAccessor: this.getRequiredValueAccessor(dimensionName),
     };
-  }
-
-  private validateDimension(dimensionName: string): void {
-    this.validateValueAccessor(dimensionName);
   }
 }

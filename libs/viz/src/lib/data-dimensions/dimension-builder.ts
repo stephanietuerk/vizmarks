@@ -2,18 +2,16 @@ import { DataValue } from '../core/types/values';
 
 export abstract class DataDimensionBuilder<
   Datum,
-  TDataValue extends DataValue,
+  TDataValue extends DataValue | null | undefined,
 > {
-  protected _formatFunction: (d: Datum) => string;
-  protected _valueAccessor: (d: Datum) => TDataValue;
+  protected _formatFunction: ((d: Datum) => string) | undefined;
+  protected _valueAccessor: ((d: Datum) => TDataValue) | undefined;
 
   /**
    * OPTIONAL. Sets a function that will be applied to the value of this dimension for display purposes.
    *
    * If provided, this function will be used instead of the format specifier (available only for quantitative dimensions)
    */
-  formatFunction(formatFunction: null): this;
-  formatFunction(formatFunction: (d: Datum) => string): this;
   formatFunction(formatFunction: ((d: Datum) => string) | null): this {
     if (formatFunction === null) {
       this._formatFunction = undefined;
@@ -35,11 +33,15 @@ export abstract class DataDimensionBuilder<
     return this;
   }
 
-  protected validateValueAccessor(dimensionName: string): void {
+  /** Returns the accessor the user set, or throws an error that names the dimension. */
+  protected getRequiredValueAccessor(
+    dimensionName: string
+  ): (d: Datum) => TDataValue {
     if (!this._valueAccessor) {
       throw new Error(
         `${dimensionName} Dimension: valueAccessor is required. Please use method 'valueAccessor' to set it.`
       );
     }
+    return this._valueAccessor;
   }
 }

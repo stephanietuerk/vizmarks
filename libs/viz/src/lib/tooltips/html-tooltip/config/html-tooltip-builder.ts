@@ -6,23 +6,23 @@ import { HtmlTooltipCdkManagedPosition } from './position/tooltip-position';
 import { HtmlTooltipSizeBuilder } from './size/tooltip-size-builder';
 
 const DEFAULT = {
-  _minWidth: 300,
   _applyEventsDisabledClass: true,
+  _hasBackdrop: false,
+  _show: false,
 };
 
 @Injectable()
 export class VicHtmlTooltipConfigBuilder {
   private _applyEventsDisabledClass: boolean;
-  private sizeBuilder: HtmlTooltipSizeBuilder;
-  private _panelClass: string | string[];
-  private _origin: ElementRef<Element>;
+  private sizeBuilder: HtmlTooltipSizeBuilder | undefined;
+  private _panelClass: string | string[] | undefined;
+  private _origin: ElementRef<Element> | undefined;
   private _hasBackdrop: boolean;
-  private _position: HtmlTooltipCdkManagedPosition;
+  private _position: HtmlTooltipCdkManagedPosition | undefined;
   private _show: boolean;
 
   constructor() {
     safeAssign(this, DEFAULT);
-    this.sizeBuilder = new HtmlTooltipSizeBuilder();
   }
 
   /**
@@ -86,41 +86,29 @@ export class VicHtmlTooltipConfigBuilder {
     return this;
   }
 
-  size(size: null): this;
-  size(size: (size: HtmlTooltipSizeBuilder) => void): this;
   size(size: ((size: HtmlTooltipSizeBuilder) => void) | null): this {
     if (size === null) {
       this.sizeBuilder = undefined;
       return this;
     }
-    this.initSizeBuilder();
+    this.sizeBuilder = new HtmlTooltipSizeBuilder();
     size(this.sizeBuilder);
     return this;
   }
 
-  private initSizeBuilder(): void {
-    this.sizeBuilder = new HtmlTooltipSizeBuilder();
-  }
-
   getConfig(): HtmlTooltipConfig {
-    this.validateBuilder();
+    if (this._show && !this._position) {
+      throw new Error('Position must be set using positionFromOutput');
+    }
+    const sizeBuilder = this.sizeBuilder ?? new HtmlTooltipSizeBuilder();
     return new HtmlTooltipConfig({
       hasBackdrop: this._hasBackdrop,
       panelClass: this.getPanelClasses(),
       origin: this._origin,
       position: this._position,
       show: this._show,
-      size: this.sizeBuilder._build(),
+      size: sizeBuilder._build(),
     });
-  }
-
-  private validateBuilder(): void {
-    if (!this.sizeBuilder) {
-      this.initSizeBuilder();
-    }
-    if (this._show && !this._position) {
-      throw new Error('Position must be set using positionFromOutput');
-    }
   }
 
   private getPanelClasses(): string[] {

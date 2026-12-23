@@ -6,8 +6,22 @@ const DEFAULT = {
   _dominantBaseline: 'middle',
 };
 
+/** The defaults that differ between horizontal and vertical rules. */
+const POSITION_DEFAULTS = {
+  horizontal: {
+    offset: -12,
+    position: (start: number, end: number) => end - 4,
+    textAnchor: 'end',
+  },
+  vertical: {
+    offset: 0,
+    position: (start: number, end: number) => end - 12,
+    textAnchor: 'middle',
+  },
+} as const;
+
 export class RulesLabelsBuilder<Datum> {
-  private _color: (d: Datum) => string;
+  private _color: ((d: Datum) => string) | undefined;
   private _display: (d: Datum) => boolean;
   private _dominantBaseline:
     | 'middle'
@@ -18,14 +32,14 @@ export class RulesLabelsBuilder<Datum> {
     | 'hanging'
     | 'ideographic'
     | 'alphabetic';
-  private _value: (d: Datum) => string;
-  private _offset: number;
-  private _position: (start: number, end: number, d: Datum) => number;
-  private _textAnchor: 'start' | 'middle' | 'end';
+  private _value: (d: Datum) => string = (d) => `${d}`;
+  private _offset: number | undefined;
+  private _position:
+    ((start: number, end: number, d: Datum) => number) | undefined;
+  private _textAnchor: 'start' | 'middle' | 'end' | undefined;
 
   constructor() {
     safeAssign(this, DEFAULT);
-    this._value = (d: Datum) => `${d}`;
   }
 
   /**
@@ -35,12 +49,9 @@ export class RulesLabelsBuilder<Datum> {
    *
    * To unset the color, pass `null`.
    */
-  color(color: null): this;
-  color(color: string): this;
-  color(color: (d: Datum) => string): this;
   color(color: string | ((d: Datum) => string) | null) {
     if (color === null) {
-      this._color = null;
+      this._color = undefined;
       return this;
     }
     this._color = typeof color === 'string' ? () => color : color;
@@ -112,51 +123,34 @@ export class RulesLabelsBuilder<Datum> {
   }
 
   /**
-   * REQUIRED. Set the value of the labels.
+   * OPTIONAL. Set the value of the labels.
+   *
+   * If not provided, the value of the rule will be used.
    */
   value(value: (d: Datum) => string) {
     this._value = value;
     return this;
   }
 
-  _build(): RulesLabels<Datum> {
+  /**
+   * @internal This function is for internal use only and should never be called by the user.
+   *
+   * @param orientation The orientation of the rules, which the default position, offset and text anchor depend on.
+   * @param ruleColor The color of the rules, used if the user has not set a color for the labels.
+   */
+  _build(
+    orientation: 'horizontal' | 'vertical',
+    ruleColor: (d: Datum) => string
+  ): RulesLabels<Datum> {
+    const defaults = POSITION_DEFAULTS[orientation];
     return new RulesLabels<Datum>({
-      color: this._color,
+      color: this._color ?? ruleColor,
       display: this._display,
       dominantBaseline: this._dominantBaseline,
       value: this._value,
-      offset: this._offset,
-      position: this._position,
-      textAnchor: this._textAnchor,
+      offset: this._offset ?? defaults.offset,
+      position: this._position ?? defaults.position,
+      textAnchor: this._textAnchor ?? defaults.textAnchor,
     });
-  }
-
-  validateBuilder(
-    orientation: 'horizontal' | 'vertical',
-    lineColor: (d: Datum) => string
-  ): void {
-    if (!this._color) {
-      this._color = lineColor;
-    }
-    if (!this._offset) {
-      if (orientation === 'horizontal') {
-        this._offset = -12;
-      } else {
-        this._offset = 0;
-      }
-    }
-    if (!this._position) {
-      if (orientation === 'horizontal') {
-        this._position = (start: number, end: number) => end - 4;
-      } else {
-        this._position = (start: number, end: number) => end - 12;
-      }
-    }
-    if (!this._textAnchor) {
-      this._textAnchor = orientation === 'horizontal' ? 'end' : 'middle';
-    }
-    if (!this.value) {
-      throw new Error('RulesLabels: value is required');
-    }
   }
 }

@@ -1,5 +1,6 @@
 import { safeAssign } from 'vizmarks-app-kit';
 import { interpolateLab, InterpolatorFactory, scaleLinear } from 'd3';
+import { NumberValue } from '../../../../../../core/types/values';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import { AttributeDataDimensionBuilder } from '../attribute-data/attribute-data-dimension-builder';
 import { NoBinsScaleFactory, NoBinsSpec } from './no-bins-spec';
@@ -18,9 +19,9 @@ const DEFAULT = {
  */
 export class NoBinsAttributeDataDimensionBuilder<
   Datum,
-> extends AttributeDataDimensionBuilder<Datum, number> {
-  private _domain: [number, number];
-  private _formatSpecifier: string;
+> extends AttributeDataDimensionBuilder<Datum, NumberValue> {
+  private _domain: [number, number] | undefined;
+  private _formatSpecifier: string | undefined;
   private _interpolator: InterpolatorFactory<string, string>;
   private _scale: NoBinsScaleFactory;
 
@@ -71,7 +72,7 @@ export class NoBinsAttributeDataDimensionBuilder<
    * @internal This method is not intended to be used by consumers of this library.
    */
   _build(): NoBinsSpec<Datum> {
-    this.validateValueAccessor('No Bins');
+    const valueAccessor = this.getRequiredValueAccessor('No Bins');
     return {
       binType: BinStrategy.none,
       domain: this._domain,
@@ -81,7 +82,7 @@ export class NoBinsAttributeDataDimensionBuilder<
       nullColor: this._nullColor,
       range: this._range,
       scale: this._scale,
-      valueAccessor: this._valueAccessor,
+      valueAccessor,
     };
   }
 }

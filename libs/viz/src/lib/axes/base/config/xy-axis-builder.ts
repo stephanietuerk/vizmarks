@@ -28,8 +28,6 @@ export abstract class XyAxisBaseBuilder<
    *
    * If called with null, the default values of the baseline will be used.
    */
-  baseline(baseline: (baseline: AxisBaselineBuilder) => void): this;
-  baseline(baseline: null): this;
   baseline(baseline: ((baseline: AxisBaselineBuilder) => void) | null): this {
     this.baselineBuilder = new AxisBaselineBuilder();
     if (baseline === null) {
@@ -46,9 +44,6 @@ export abstract class XyAxisBaseBuilder<
    *
    * If called with no argument, the default values of the grid will be used.
    */
-  grid(grid: (grid: GridBuilder) => void): this;
-  grid(): this;
-  grid(grid: null): this;
   grid(grid?: ((grid: GridBuilder) => void) | null): this {
     if (grid === null) {
       this.gridBuilder = undefined;
@@ -64,8 +59,6 @@ export abstract class XyAxisBaseBuilder<
    *
    * @param label - A function that specifies properties for an axis label, or `null` to unset the label.
    */
-  label(label: (label: AxisLabelBuilder) => void): this;
-  label(label: null): this;
   label(label: ((label: AxisLabelBuilder) => void) | null): this {
     if (label === null) {
       this.labelBuilder = undefined;
@@ -81,8 +74,6 @@ export abstract class XyAxisBaseBuilder<
    *
    * @param ticks - A function that specifies properties for axis ticks, or `null` to restore the defaults.
    */
-  ticks(ticks: (ticks: TTicksBuilder) => void): this;
-  ticks(ticks: null): this;
   ticks(ticks: ((ticks: TTicksBuilder) => void) | null): this {
     this.ticksBuilder = this.createTicksBuilder();
     ticks?.(this.ticksBuilder);

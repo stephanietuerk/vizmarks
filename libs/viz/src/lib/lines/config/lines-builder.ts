@@ -26,16 +26,18 @@ const DEFAULT = {
 @Injectable()
 export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
   private _curve: CurveFactory;
-  private _labelLines: boolean;
+  private _labelLines = false;
   private _lineLabelsFormat: (d: string) => string;
   private _pointerDetectionRadius: number;
-  private pointMarkersBuilder: PointMarkersBuilder<Datum>;
-  private strokeBuilder: LinesStrokeBuilder<Datum>;
+  private pointMarkersBuilder: PointMarkersBuilder<Datum> | undefined;
+  private strokeBuilder: LinesStrokeBuilder<Datum> | undefined;
   private xDimensionBuilder:
     | QuantitativeChartPositionDimensionBuilder<Datum>
-    | DateChartPositionDimensionBuilder<Datum>;
-  private yDimensionBuilder: QuantitativeChartPositionDimensionBuilder<Datum>;
-  private areaFillsBuilder: AreaFillsBuilder<Datum>;
+    | DateChartPositionDimensionBuilder<Datum>
+    | undefined;
+  private yDimensionBuilder:
+    QuantitativeChartPositionDimensionBuilder<Datum> | undefined;
+  private areaFillsBuilder: AreaFillsBuilder<Datum> | undefined;
 
   constructor() {
     super();
@@ -49,9 +51,6 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
    *
    * To unset the area fills, call with `null`.
    */
-  areaFills(): this;
-  areaFills(areaFills: null): this;
-  areaFills(areaFills: (areaFills: AreaFillsBuilder<Datum>) => void): this;
   areaFills(
     areaFills?: ((areaFills: AreaFillsBuilder<Datum>) => void) | null
   ): this {
@@ -59,13 +58,9 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
       this.areaFillsBuilder = undefined;
       return this;
     }
-    this.initBelowLinesAreaFillBuilder();
+    this.areaFillsBuilder = new AreaFillsBuilder();
     areaFills?.(this.areaFillsBuilder);
     return this;
-  }
-
-  private initBelowLinesAreaFillBuilder(): void {
-    this.areaFillsBuilder = new AreaFillsBuilder();
   }
 
   /**
@@ -81,6 +76,8 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
 
   /**
    * OPTIONAL. A boolean to determine if the line will be labeled.
+   *
+   * @default false
    */
   labelLines(labelLines: boolean): this {
     this._labelLines = labelLines;
@@ -115,11 +112,6 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
    *
    * Creating this config will create markers on lines. If no argument is provided, the default markers will be created.
    */
-  pointMarkers(): this;
-  pointMarkers(pointMarkers: null): this;
-  pointMarkers(
-    pointMarkers: ((pointMarkers: PointMarkersBuilder<Datum>) => void) | null
-  ): this;
   pointMarkers(
     pointMarkers?: ((pointMarkers: PointMarkersBuilder<Datum>) => void) | null
   ): this {
@@ -135,29 +127,19 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
   /**
    * OPTIONAL. A config for the behavior of the line stroke.
    */
-  stroke(stroke: null): this;
-  stroke(stroke: (stroke: LinesStrokeBuilder<Datum>) => void): this;
   stroke(stroke: ((stroke: LinesStrokeBuilder<Datum>) => void) | null): this {
     if (stroke === null) {
       this.strokeBuilder = undefined;
       return this;
     }
-    this.initStrokeBuilder();
+    this.strokeBuilder = new LinesStrokeBuilder();
     stroke(this.strokeBuilder);
     return this;
-  }
-
-  private initStrokeBuilder(): void {
-    this.strokeBuilder = new LinesStrokeBuilder();
   }
 
   /**
    * REQUIRED. A config for the behavior of the chart's x dimension when using quantitative data.
    */
-  xQuantitative(xQuantitative: null): this;
-  xQuantitative(
-    xQuantitative: (x: QuantitativeChartPositionDimensionBuilder<Datum>) => void
-  ): this;
   xQuantitative(
     x: ((x: QuantitativeChartPositionDimensionBuilder<Datum>) => void) | null
   ): this {
@@ -174,8 +156,6 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
   /**
    * REQUIRED. A config for the behavior of the chart's x dimension when using Date date.
    */
-  xDate(xDate: null): this;
-  xDate(xDate: (x: DateChartPositionDimensionBuilder<Datum>) => void): this;
   xDate(
     x: ((x: DateChartPositionDimensionBuilder<Datum>) => void) | null
   ): this {
@@ -191,8 +171,6 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
   /**
    * REQUIRED. A config for the behavior of the chart's y dimension.
    */
-  y(y: null): this;
-  y(y: (y: QuantitativeChartPositionDimensionBuilder<Datum>) => void): this;
   y(
     y: ((y: QuantitativeChartPositionDimensionBuilder<Datum>) => void) | null
   ): this {
@@ -210,29 +188,7 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
    * REQUIRED. Builds the configuration object for the LinesComponent.
    */
   getConfig(): LinesConfig<Datum> {
-    this.validateBuilder();
-    return resolveLines({
-      marksClass: 'vic-lines',
-      curve: this._curve,
-      data: this._data,
-      datumClass: this._datumClass,
-      labelLines: this._labelLines,
-      lineLabelsFormat: this._lineLabelsFormat,
-      mixBlendMode: this._mixBlendMode,
-      pointerDetectionRadius: this._pointerDetectionRadius,
-      pointMarkers: this.pointMarkersBuilder?._build(),
-      stroke: this.strokeBuilder._build(),
-      x: this.xDimensionBuilder._build('X'),
-      y: this.yDimensionBuilder._build('Y'),
-      areaFills: this.areaFillsBuilder?._build(),
-    });
-  }
-
-  protected override validateBuilder(): void {
-    super.validateBuilder('Lines');
-    if (this.strokeBuilder === undefined) {
-      this.initStrokeBuilder();
-    }
+    const data = this.getRequiredData('Lines');
     if (!this.xDimensionBuilder) {
       throw new Error(
         'Lines Builder: X dimension is required. Please use method `createXQuantitativeDimension` or `createXDateDimension` to set it.'
@@ -243,5 +199,21 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
         'Lines Builder: Y dimension is required. Please use method `createYDimension` to set it.'
       );
     }
+    const strokeBuilder = this.strokeBuilder ?? new LinesStrokeBuilder<Datum>();
+    return resolveLines({
+      marksClass: 'vic-lines',
+      curve: this._curve,
+      data,
+      datumClass: this._datumClass,
+      labelLines: this._labelLines,
+      lineLabelsFormat: this._lineLabelsFormat,
+      mixBlendMode: this._mixBlendMode,
+      pointerDetectionRadius: this._pointerDetectionRadius,
+      pointMarkers: this.pointMarkersBuilder?._build(),
+      stroke: strokeBuilder._build(),
+      x: this.xDimensionBuilder._build('X'),
+      y: this.yDimensionBuilder._build('Y'),
+      areaFills: this.areaFillsBuilder?._build(),
+    });
   }
 }

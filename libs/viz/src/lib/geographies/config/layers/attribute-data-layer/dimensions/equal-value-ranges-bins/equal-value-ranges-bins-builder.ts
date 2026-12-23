@@ -18,7 +18,7 @@ const DEFAULT = {
 export class EqualValueRangesBinsBuilder<
   Datum,
 > extends CalculatedBinsAttributeDataDimensionBuilder<Datum> {
-  private _domain: [number, number];
+  private _domain: [number, number] | undefined;
   private _numBins: number;
   private _scale: EqualValueRangesScaleFactory;
 
@@ -59,7 +59,9 @@ export class EqualValueRangesBinsBuilder<
    * @internal This method is not intended to be used by consumers of this library.
    */
   _build(): EqualValueRangesBinsSpec<Datum> {
-    this.validateValueAccessor('Equal Value Ranges Bins');
+    const valueAccessor = this.getRequiredValueAccessor(
+      'Equal Value Ranges Bins'
+    );
     return {
       binType: BinStrategy.equalValueRanges,
       domain: this._domain,
@@ -70,7 +72,7 @@ export class EqualValueRangesBinsBuilder<
       numBins: this._numBins,
       range: this._range,
       scale: this._scale,
-      valueAccessor: this._valueAccessor,
+      valueAccessor,
     };
   }
 }

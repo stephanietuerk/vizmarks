@@ -9,13 +9,17 @@ import { OrdinalChartPositionDimensionBuilder } from '../../data-dimensions/ordi
 import { CategoricalVisualValueDimensionBuilder } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-builder';
 import { PrimaryMarksBuilder } from '../../marks/primary-marks/config/primary-marks-builder';
 import { StrokeBuilder } from '../../stroke/stroke-builder';
+import { VisualValueSpec } from '../../data-dimensions/visual-value';
 import { DotsConfig } from './dots-config';
+import { DotsSpec } from './dots-spec';
 import { resolveDots } from './resolve-dots';
 
 const DEFAULT = {
   _pointerDetectionRadius: 12,
   _opacity: 1,
 };
+
+const DEFAULT_RADIUS = 2;
 
 @Injectable()
 export class VicDotsConfigBuilder<
@@ -25,47 +29,29 @@ export class VicDotsConfigBuilder<
 > extends PrimaryMarksBuilder<Datum> {
   private _opacity: number;
   private _pointerDetectionRadius: number;
-  private fillBuilderCategorical: CategoricalVisualValueDimensionBuilder<
-    Datum,
-    string,
-    string
-  >;
-  private fillBuilderQuantitative: QuantitativeVisualValueDimensionBuilder<
-    Datum,
-    string
-  >;
-  private fillBuilderConst: CategoricalVisualValueDimensionBuilder<
-    Datum,
-    string,
-    string
-  >;
-  private radiusBuilderCategorical: CategoricalVisualValueDimensionBuilder<
-    Datum,
-    string,
-    number
-  >;
-  private radiusBuilderQuantitative: QuantitativeVisualValueDimensionBuilder<
-    Datum,
-    number
-  >;
-  private radiusBuilderConst: CategoricalVisualValueDimensionBuilder<
-    Datum,
-    string,
-    number
-  >;
-  private strokeBuilder: StrokeBuilder;
-  private xBuilderQuantitative: QuantitativeChartPositionDimensionBuilder<Datum>;
-  private xBuilderDate: DateChartPositionDimensionBuilder<Datum>;
-  private xBuilderOrdinal: OrdinalChartPositionDimensionBuilder<
-    Datum,
-    XOrdinalDomain
-  >;
-  private yBuilderQuantitative: QuantitativeChartPositionDimensionBuilder<Datum>;
-  private yBuilderDate: DateChartPositionDimensionBuilder<Datum>;
-  private yBuilderOrdinal: OrdinalChartPositionDimensionBuilder<
-    Datum,
-    YOrdinalDomain
-  >;
+  private fillBuilderCategorical:
+    CategoricalVisualValueDimensionBuilder<Datum, string, string> | undefined;
+  private fillBuilderQuantitative:
+    QuantitativeVisualValueDimensionBuilder<Datum, string> | undefined;
+  private fillBuilderConst:
+    CategoricalVisualValueDimensionBuilder<Datum, string, string> | undefined;
+  private radiusBuilderCategorical:
+    CategoricalVisualValueDimensionBuilder<Datum, string, number> | undefined;
+  private radiusBuilderQuantitative:
+    QuantitativeVisualValueDimensionBuilder<Datum, number> | undefined;
+  private radiusBuilderConst:
+    CategoricalVisualValueDimensionBuilder<Datum, string, number> | undefined;
+  private strokeBuilder: StrokeBuilder | undefined;
+  private xBuilderQuantitative:
+    QuantitativeChartPositionDimensionBuilder<Datum> | undefined;
+  private xBuilderDate: DateChartPositionDimensionBuilder<Datum> | undefined;
+  private xBuilderOrdinal:
+    OrdinalChartPositionDimensionBuilder<Datum, XOrdinalDomain> | undefined;
+  private yBuilderQuantitative:
+    QuantitativeChartPositionDimensionBuilder<Datum> | undefined;
+  private yBuilderDate: DateChartPositionDimensionBuilder<Datum> | undefined;
+  private yBuilderOrdinal:
+    OrdinalChartPositionDimensionBuilder<Datum, YOrdinalDomain> | undefined;
 
   constructor() {
     super();
@@ -79,8 +65,6 @@ export class VicDotsConfigBuilder<
    *
    * @default 'schemeTableau10[0]'
    */
-  fill(fill: null): this;
-  fill(fill: string): this;
   fill(fill: string | null): this {
     if (fill === null) {
       this.fillBuilderConst = undefined;
@@ -95,12 +79,6 @@ export class VicDotsConfigBuilder<
    * OPTIONAL. Sets the appearance of the fill for the dots using a categorical dimension.
    *
    */
-  fillCategorical(fill: null): this;
-  fillCategorical(
-    fill: (
-      fill: CategoricalVisualValueDimensionBuilder<Datum, string, string>
-    ) => void
-  ): this;
   fillCategorical(
     fill:
       | ((
@@ -124,10 +102,6 @@ export class VicDotsConfigBuilder<
    *
    * @param fill - A callback that specifies how quantitative values are transformed into colors, or `null` to unset the quantitative fill.
    */
-  fillQuantitative(fill: null): this;
-  fillQuantitative(
-    fill: (fill: QuantitativeVisualValueDimensionBuilder<Datum, string>) => void
-  ): this;
   fillQuantitative(
     fill:
       | ((fill: QuantitativeVisualValueDimensionBuilder<Datum, string>) => void)
@@ -137,14 +111,10 @@ export class VicDotsConfigBuilder<
       this.fillBuilderQuantitative = undefined;
       return this;
     }
-    this.initFillBuilderQuantitative();
-    fill(this.fillBuilderQuantitative);
-    return this;
-  }
-
-  private initFillBuilderQuantitative(): void {
     this.fillBuilderQuantitative =
       new QuantitativeVisualValueDimensionBuilder();
+    fill(this.fillBuilderQuantitative);
+    return this;
   }
 
   /**
@@ -164,8 +134,6 @@ export class VicDotsConfigBuilder<
    *
    * @default 2
    */
-  radius(radius: null): this;
-  radius(radius: number): this;
   radius(radius: number | null): this {
     if (radius === null) {
       this.radiusBuilderConst = undefined;
@@ -181,12 +149,6 @@ export class VicDotsConfigBuilder<
    *
    * The dimension must be given either a `range` or a `scale`.
    */
-  radiusCategorical(radius: null): this;
-  radiusCategorical(
-    radius: (
-      radius: CategoricalVisualValueDimensionBuilder<Datum, string, number>
-    ) => void
-  ): this;
   radiusCategorical(
     radius:
       | ((
@@ -211,12 +173,6 @@ export class VicDotsConfigBuilder<
    *
    * @param radius - A callback that specifies how quantitative values are transformed into radii, or `null` to unset the quantitative radius.
    */
-  radiusQuantitative(radius: null): this;
-  radiusQuantitative(
-    radius: (
-      radius: QuantitativeVisualValueDimensionBuilder<Datum, number>
-    ) => void
-  ): this;
   radiusQuantitative(
     radius:
       | ((
@@ -237,27 +193,19 @@ export class VicDotsConfigBuilder<
   /**
    * OPTIONAL. Sets the appearance of the stroke for the dots.
    */
-  stroke(stroke: null): this;
-  stroke(stroke: (stroke: StrokeBuilder) => void): this;
   stroke(stroke: ((stroke: StrokeBuilder) => void) | null): this {
     if (stroke === null) {
       this.strokeBuilder = undefined;
       return this;
     }
-    this.initStrokeBuilder();
+    this.strokeBuilder = new StrokeBuilder();
     stroke(this.strokeBuilder);
     return this;
-  }
-
-  private initStrokeBuilder(): void {
-    this.strokeBuilder = new StrokeBuilder();
   }
 
   /**
    * REQUIRED. A config for the behavior of the chart's x dimension when using quantitative data.
    */
-  xDate(x: null): this;
-  xDate(x: (x: DateChartPositionDimensionBuilder<Datum>) => void): this;
   xDate(
     x: ((x: DateChartPositionDimensionBuilder<Datum>) => void) | null
   ): this {
@@ -273,10 +221,6 @@ export class VicDotsConfigBuilder<
   /**
    * REQUIRED. A config for the behavior of the chart's x dimension when using quantitative data.
    */
-  xQuantitative(x: null): this;
-  xQuantitative(
-    x: (x: QuantitativeChartPositionDimensionBuilder<Datum>) => void
-  ): this;
   xQuantitative(
     x: ((x: QuantitativeChartPositionDimensionBuilder<Datum>) => void) | null
   ): this {
@@ -293,10 +237,6 @@ export class VicDotsConfigBuilder<
   /**
    * REQUIRED. A config for the behavior of the chart's x dimension when using quantitative data.
    */
-  xOrdinal(x: null): this;
-  xOrdinal(
-    x: (x: OrdinalChartPositionDimensionBuilder<Datum, XOrdinalDomain>) => void
-  ): this;
   xOrdinal(
     x:
       | ((
@@ -319,8 +259,6 @@ export class VicDotsConfigBuilder<
   /**
    * REQUIRED. A config for the behavior of the chart's x dimension when using quantitative data.
    */
-  yDate(y: null): this;
-  yDate(y: (y: DateChartPositionDimensionBuilder<Datum>) => void): this;
   yDate(
     y: ((y: DateChartPositionDimensionBuilder<Datum>) => void) | null
   ): this {
@@ -336,10 +274,6 @@ export class VicDotsConfigBuilder<
   /**
    * REQUIRED. A config for the behavior of the chart's x dimension when using quantitative data.
    */
-  yQuantitative(y: null): this;
-  yQuantitative(
-    y: (y: QuantitativeChartPositionDimensionBuilder<Datum>) => void
-  ): this;
   yQuantitative(
     y: ((y: QuantitativeChartPositionDimensionBuilder<Datum>) => void) | null
   ): this {
@@ -356,10 +290,6 @@ export class VicDotsConfigBuilder<
   /**
    * REQUIRED. A config for the behavior of the chart's x dimension when using quantitative data.
    */
-  yOrdinal(y: null): this;
-  yOrdinal(
-    y: (y: OrdinalChartPositionDimensionBuilder<Datum, YOrdinalDomain>) => void
-  ): this;
   yOrdinal(
     y:
       | ((
@@ -385,103 +315,102 @@ export class VicDotsConfigBuilder<
    * The user must call this at the end of the chain of methods to build the configuration object.
    */
   getConfig(): DotsConfig<Datum, XOrdinalDomain, YOrdinalDomain> {
-    this.validateBuilder();
-    const fillName = 'Dots Fill';
-    const radiusName = 'Dots Radius';
-    const xName = 'Dots X';
-    const yName = 'Dots Y';
-    const categoricalFillBuilder =
-      this.fillBuilderCategorical ?? this.fillBuilderConst;
-    const categoricalRadiusBuilder =
-      this.radiusBuilderCategorical ?? this.radiusBuilderConst;
     return resolveDots({
       marksClass: 'vic-dots',
-      data: this._data,
+      data: this.getRequiredData('Dots'),
       datumClass: this._datumClass,
-      fill: categoricalFillBuilder
-        ? categoricalFillBuilder._build(fillName, {
-            range: schemeTableau10,
-            valueAccessor: () => '',
-          })
-        : this.fillBuilderQuantitative._build(fillName),
+      fill: this.buildFill(),
       mixBlendMode: this._mixBlendMode,
       opacity: this._opacity,
       pointerDetectionRadius: this._pointerDetectionRadius,
-      radius: categoricalRadiusBuilder
-        ? categoricalRadiusBuilder._build(radiusName, {
-            valueAccessor: () => '',
-          })
-        : this.radiusBuilderQuantitative._build(radiusName),
+      radius: this.buildRadius(),
       stroke: this.strokeBuilder?._build(),
-      x: this.xBuilderDate
-        ? this.xBuilderDate._build(xName)
-        : this.xBuilderQuantitative
-          ? this.xBuilderQuantitative._build(xName)
-          : this.xBuilderOrdinal._build('point', xName),
-      y: this.yBuilderDate
-        ? this.yBuilderDate._build(yName)
-        : this.yBuilderQuantitative
-          ? this.yBuilderQuantitative._build(yName)
-          : this.yBuilderOrdinal._build('point', yName),
+      x: this.buildX(),
+      y: this.buildY(),
     });
   }
 
-  protected override validateBuilder(): void {
-    super.validateBuilder('Dots');
-    const fillBuilders = [
+  private buildFill(): VisualValueSpec<Datum, string> {
+    this.validateAtMostOne('fill', [
       this.fillBuilderCategorical,
       this.fillBuilderQuantitative,
       this.fillBuilderConst,
-    ];
-    const numFillBuilders = fillBuilders.filter(
-      (builder) => builder !== undefined
-    ).length;
-    if (numFillBuilders === 0) {
-      this.fillBuilderCategorical =
-        new CategoricalVisualValueDimensionBuilder();
-      this.fillBuilderCategorical.range([schemeTableau10[0]]);
+    ]);
+    const name = 'Dots Fill';
+    if (this.fillBuilderQuantitative) {
+      return this.fillBuilderQuantitative._build(name);
     }
-    if (numFillBuilders > 1) {
-      throw new Error(
-        `Dots Builder: Only one fill method can be called with a truthy value. Currently ${numFillBuilders} are called.`
+    const builder =
+      this.fillBuilderCategorical ??
+      this.fillBuilderConst ??
+      new CategoricalVisualValueDimensionBuilder<Datum, string, string>().range(
+        [schemeTableau10[0]]
       );
-    }
-    const radiusBuilders = [
+    return builder._build(name, {
+      range: schemeTableau10,
+      valueAccessor: () => '',
+    });
+  }
+
+  private buildRadius(): VisualValueSpec<Datum, number> {
+    this.validateAtMostOne('radius', [
       this.radiusBuilderCategorical,
       this.radiusBuilderQuantitative,
       this.radiusBuilderConst,
-    ];
-    const numRadiusBuilders = radiusBuilders.filter(
-      (builder) => builder !== undefined
-    ).length;
-    if (numRadiusBuilders === 0) {
-      this.radiusBuilderCategorical =
-        new CategoricalVisualValueDimensionBuilder();
-      this.radiusBuilderCategorical.range([2]);
+    ]);
+    const name = 'Dots Radius';
+    if (this.radiusBuilderQuantitative) {
+      return this.radiusBuilderQuantitative._build(name);
     }
-    if (numRadiusBuilders > 1) {
-      throw new Error(
-        `Dots Builder: Only one radius method can be called with a truthy value. Currently ${numRadiusBuilders} are called.`
+    const builder =
+      this.radiusBuilderCategorical ??
+      this.radiusBuilderConst ??
+      new CategoricalVisualValueDimensionBuilder<Datum, string, number>().range(
+        [DEFAULT_RADIUS]
       );
-    }
-    if (
-      +!!this.xBuilderQuantitative +
-        +!!this.xBuilderDate +
-        +!!this.xBuilderOrdinal !==
-      1
-    ) {
+    return builder._build(name, { valueAccessor: () => '' });
+  }
+
+  private buildX(): DotsSpec<Datum, XOrdinalDomain, YOrdinalDomain>['x'] {
+    const name = 'Dots X';
+    const specs = [
+      this.xBuilderDate?._build(name),
+      this.xBuilderQuantitative?._build(name),
+      this.xBuilderOrdinal?._build('point', name),
+    ].filter((spec) => spec !== undefined);
+    if (specs.length !== 1) {
       throw new Error(
         'Dots Builder: Exactly one X dimension is required. Please use one of `xDate`, `xQuantitative`, or `xOrdinal` to set it.'
       );
     }
-    if (
-      +!!this.yBuilderQuantitative +
-        +!!this.yBuilderDate +
-        +!!this.yBuilderOrdinal !==
-      1
-    ) {
+    return specs[0];
+  }
+
+  private buildY(): DotsSpec<Datum, XOrdinalDomain, YOrdinalDomain>['y'] {
+    const name = 'Dots Y';
+    const specs = [
+      this.yBuilderDate?._build(name),
+      this.yBuilderQuantitative?._build(name),
+      this.yBuilderOrdinal?._build('point', name),
+    ].filter((spec) => spec !== undefined);
+    if (specs.length !== 1) {
       throw new Error(
         'Dots Builder: Exactly one Y dimension is required. Please use one of `yDate`, `yQuantitative`, or `yOrdinal` to set it.'
+      );
+    }
+    return specs[0];
+  }
+
+  private validateAtMostOne(
+    property: 'fill' | 'radius',
+    builders: readonly unknown[]
+  ): void {
+    const numBuilders = builders.filter(
+      (builder) => builder !== undefined
+    ).length;
+    if (numBuilders > 1) {
+      throw new Error(
+        `Dots Builder: Only one ${property} method can be called with a truthy value. Currently ${numBuilders} are called.`
       );
     }
   }

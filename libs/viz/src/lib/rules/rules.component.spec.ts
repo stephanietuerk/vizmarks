@@ -3,6 +3,7 @@ import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ChartLayoutService } from '../charts/chart/chart-layout.service';
 import { XyChartScalesService } from '../charts/xy-chart/xy-chart-scales.service';
+import { RulesLabelsBuilder } from './config/labels/rules-labels-builder';
 import { RulesComponent } from './rules.component';
 
 describe('RulesComponent', () => {
@@ -23,6 +24,10 @@ describe('RulesComponent', () => {
   });
 
   describe('drawMarks()', () => {
+    const labels = new RulesLabelsBuilder<number>()._build(
+      'horizontal',
+      () => 'red'
+    );
     beforeEach(() => {
       spyOn(component, 'getTransitionDuration').and.returnValue(50);
       spyOn(component, 'drawRules');
@@ -32,7 +37,7 @@ describe('RulesComponent', () => {
       );
       component.config = {
         data: [1, 2, 3],
-        labels: true,
+        labels,
       } as any;
     });
     it('calls getTransitionDuration once', () => {
@@ -43,9 +48,9 @@ describe('RulesComponent', () => {
       component.drawMarks();
       expect(component.drawRules).toHaveBeenCalledOnceWith(50);
     });
-    it('calls drawLabels once with transitionDuration if config.labels is truthy', () => {
+    it('calls drawLabels once with the labels and transitionDuration if there are labels', () => {
       component.drawMarks();
-      expect(component.drawLabels).toHaveBeenCalledOnceWith(50);
+      expect(component.drawLabels).toHaveBeenCalledOnceWith(labels, 50);
     });
   });
 });

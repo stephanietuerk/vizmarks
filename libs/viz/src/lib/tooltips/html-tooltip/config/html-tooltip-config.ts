@@ -9,9 +9,9 @@ export class HtmlTooltipConfig extends Tooltip implements HtmlTooltipOptions {
   override type: 'html';
   applyEventsDisabledClass: boolean;
   hasBackdrop: boolean;
-  origin: ElementRef<Element>;
+  origin: ElementRef<Element> | undefined;
   panelClass: string[];
-  position: HtmlTooltipCdkManagedPosition;
+  position: HtmlTooltipCdkManagedPosition | undefined;
   size: HtmlTooltipSize;
 
   constructor(options: HtmlTooltipOptions) {

@@ -38,12 +38,10 @@ export class VicStackedAreaConfigBuilder<
   Datum,
   CategoricalDomain extends DataValue,
 > extends PrimaryMarksBuilder<Datum> {
-  private colorDimensionBuilder: CategoricalVisualValueDimensionBuilder<
-    Datum,
-    CategoricalDomain,
-    string
-  >;
-  private _categoricalOrder: CategoricalDomain[];
+  private colorDimensionBuilder:
+    | CategoricalVisualValueDimensionBuilder<Datum, CategoricalDomain, string>
+    | undefined;
+  private _categoricalOrder: CategoricalDomain[] | undefined;
   private _curve: CurveFactory;
   private _stackOrder: StackedAreaSpec<Datum, CategoricalDomain>['stackOrder'];
   private _stackOffset: StackedAreaSpec<
@@ -52,8 +50,10 @@ export class VicStackedAreaConfigBuilder<
   >['stackOffset'];
   private xDimensionBuilder:
     | QuantitativeChartPositionDimensionBuilder<Datum>
-    | DateChartPositionDimensionBuilder<Datum>;
-  private yDimensionBuilder: QuantitativeChartPositionDimensionBuilder<Datum>;
+    | DateChartPositionDimensionBuilder<Datum>
+    | undefined;
+  private yDimensionBuilder:
+    QuantitativeChartPositionDimensionBuilder<Datum> | undefined;
 
   constructor() {
     super();
@@ -86,9 +86,9 @@ export class VicStackedAreaConfigBuilder<
   /**
    * OPTIONAL. Allows user to provide a custom order for the categories of data / the stack.
    *
-   * If not provided, the order will be determined by d3.
+   * If not provided or if called with `null`, the order will be determined by d3.
    */
-  categoricalOrder(value: CategoricalDomain[]): this {
+  categoricalOrder(value: CategoricalDomain[] | null): this {
     if (value === null) {
       this._categoricalOrder = undefined;
       return this;
@@ -102,8 +102,6 @@ export class VicStackedAreaConfigBuilder<
    *
    * @default curveLinear
    */
-  curve(value: null): this;
-  curve(value: CurveFactory): this;
   curve(value: CurveFactory | null): this {
     if (value === null) {
       this._curve = DEFAULT._curve;
@@ -118,15 +116,6 @@ export class VicStackedAreaConfigBuilder<
    *
    * @default stackOrderNone
    */
-  stackOrder(stackOrder: null): this;
-  stackOrder(
-    stackOrder: (
-      series: Series<
-        [ContinuousValue, InternMap<CategoricalDomain, number>],
-        CategoricalDomain
-      >
-    ) => Iterable<number>
-  ): this;
   stackOrder(
     stackOrder:
       | ((
@@ -150,16 +139,6 @@ export class VicStackedAreaConfigBuilder<
    *
    * @default stackOffsetNone
    */
-  stackOffset(stackOffset: null): this;
-  stackOffset(
-    stackOffset: (
-      series: Series<
-        [ContinuousValue, InternMap<CategoricalDomain, number>],
-        CategoricalDomain
-      >[],
-      order: number[]
-    ) => void
-  ): this;
   stackOffset(
     stackOffset:
       | ((
@@ -184,8 +163,6 @@ export class VicStackedAreaConfigBuilder<
    *
    * Data with no x value are left out of the stack.
    */
-  xDate(x: null): this;
-  xDate(x: (x: DateChartPositionDimensionBuilder<Datum>) => void): this;
   xDate(
     x: ((x: DateChartPositionDimensionBuilder<Datum>) => void) | null
   ): this {
@@ -200,10 +177,6 @@ export class VicStackedAreaConfigBuilder<
    *
    * Data with no x value are left out of the stack.
    */
-  xQuantitative(x: null): this;
-  xQuantitative(
-    x: (x: QuantitativeChartPositionDimensionBuilder<Datum>) => void
-  ): this;
   xQuantitative(
     x: ((x: QuantitativeChartPositionDimensionBuilder<Datum>) => void) | null
   ): this {
@@ -232,26 +205,7 @@ export class VicStackedAreaConfigBuilder<
    * REQUIRED. Builds the configuration object for the stacked area chart.
    */
   getConfig(): StackedAreaConfig<Datum, CategoricalDomain> {
-    this.validateBuilder();
-    return resolveStackedArea({
-      marksClass: 'vic-stacked-area',
-      color: this.colorDimensionBuilder._build('Stacked Area Color', {
-        range: schemeTableau10,
-      }),
-      categoricalOrder: this._categoricalOrder,
-      curve: this._curve,
-      data: this._data,
-      datumClass: this._datumClass,
-      mixBlendMode: this._mixBlendMode,
-      stackOrder: this._stackOrder,
-      stackOffset: this._stackOffset,
-      x: this.xDimensionBuilder._build('X'),
-      y: this.yDimensionBuilder._build('Y'),
-    });
-  }
-
-  protected override validateBuilder(): void {
-    super.validateBuilder('Stacked Area');
+    const data = this.getRequiredData('Stacked Area');
     if (!this.colorDimensionBuilder) {
       throw new Error(
         'Stacked Area Builder: Color dimension must be created. Please use method `color` to set the categorical dimension.'
@@ -267,5 +221,20 @@ export class VicStackedAreaConfigBuilder<
         'Stacked Area Builder: Y dimension must be created. Please use method `y` to set the y dimension.'
       );
     }
+    return resolveStackedArea({
+      marksClass: 'vic-stacked-area',
+      color: this.colorDimensionBuilder._build('Stacked Area Color', {
+        range: schemeTableau10,
+      }),
+      categoricalOrder: this._categoricalOrder,
+      curve: this._curve,
+      data,
+      datumClass: this._datumClass,
+      mixBlendMode: this._mixBlendMode,
+      stackOrder: this._stackOrder,
+      stackOffset: this._stackOffset,
+      x: this.xDimensionBuilder._build('X'),
+      y: this.yDimensionBuilder._build('Y'),
+    });
   }
 }
