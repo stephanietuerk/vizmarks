@@ -9,6 +9,8 @@ import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { XyChartScalesService } from '../charts/xy-chart/xy-chart-scales.service';
 import { DataValue, DateValue, NumberValue } from '../core/types/values';
 import { EventType } from '../events';
+import { ChartInteractionService } from '../interaction/chart-interaction.service';
+import { chartPointerListenerProvider } from '../interaction/chart-pointer-listener';
 import { VicStackedAreaConfigBuilder } from './config/stacked-area-builder';
 import { StackedAreaConfig } from './config/stacked-area-config';
 import { StackedAreaEventsDirective } from './events/stacked-area-events.directive';
@@ -26,7 +28,12 @@ describe('StackedAreaComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [StackedAreaComponent],
-      providers: [ChartLayoutService, XyChartScalesService],
+      providers: [
+        ChartInteractionService,
+        ChartLayoutService,
+        XyChartScalesService,
+        chartPointerListenerProvider,
+      ],
     }).compileComponents();
   });
 

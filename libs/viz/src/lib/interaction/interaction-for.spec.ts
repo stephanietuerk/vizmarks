@@ -1,0 +1,98 @@
+import { BarsInteraction } from '../bars/bars-interaction';
+import { BarsConfig } from '../bars/config/bars-config';
+import { DotsConfig } from '../dots/config/dots-config';
+import { DotsInteraction } from '../dots/dots-interaction';
+import { GroupedBarsConfig } from '../grouped-bars/config/grouped-bars-config';
+import { LinesConfig } from '../lines/config/lines-config';
+import { LinesInteraction } from '../lines/lines-interaction';
+import { StackedAreaConfig } from '../stacked-area/config/stacked-area-config';
+import { StackedAreaInteraction } from '../stacked-area/stacked-area-interaction';
+import { StackedBarsConfig } from '../stacked-bars/config/stacked-bars-config';
+import {
+  HtmlTooltipTemplateConfig,
+  HtmlTooltipTemplateConfigFunction,
+} from '../tooltips/html-tooltip/template/html-tooltip-template-config';
+import { InteractionFor } from './interaction-for';
+
+interface Row {
+  state: string;
+  value: number;
+}
+
+type IsSame<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
+    ? true
+    : false;
+
+// Each line fails the test build if its types are not as stated.
+const isTyped: [
+  IsSame<InteractionFor<BarsConfig<Row, string>>, BarsInteraction<Row, string>>,
+  IsSame<InteractionFor<BarsConfig<Row, Date>>, BarsInteraction<Row, Date>>,
+  IsSame<
+    InteractionFor<GroupedBarsConfig<Row, string>>,
+    BarsInteraction<Row, string>
+  >,
+  IsSame<
+    InteractionFor<StackedBarsConfig<Row, string>>,
+    BarsInteraction<Row, string>
+  >,
+  IsSame<
+    InteractionFor<BarsConfig<Row, string> | null | undefined>,
+    BarsInteraction<Row, string>
+  >,
+  IsSame<InteractionFor<DotsConfig<Row>>, DotsInteraction<Row>>,
+  IsSame<
+    InteractionFor<DotsConfig<Row, Date, number> | null | undefined>,
+    DotsInteraction<Row>
+  >,
+  IsSame<
+    InteractionFor<LinesConfig<Row> | null | undefined>,
+    LinesInteraction<Row>
+  >,
+  IsSame<
+    InteractionFor<StackedAreaConfig<Row, string>>,
+    StackedAreaInteraction<Row, string>
+  >,
+  IsSame<
+    InteractionFor<StackedAreaConfig<Row, Date> | null | undefined>,
+    StackedAreaInteraction<Row, Date>
+  >,
+  IsSame<InteractionFor<{ data: Row[] }>, never>,
+] = [true, true, true, true, true, true, true, true, true, true, true];
+
+// The mistakes below must not compile. If one starts to compile, its @ts-expect-error fails the
+//  test build. They are in a function that is never called, so none of them runs.
+function refusedUses(
+  bar: InteractionFor<BarsConfig<Row, string>>,
+  config: HtmlTooltipTemplateConfig
+): void {
+  type Options<TConfig> = HtmlTooltipTemplateConfigFunction<
+    InteractionFor<TConfig>
+  >;
+  const forBars: Options<BarsConfig<Row, string>> = (interaction) =>
+    interaction.values.y ? config : null;
+
+  // @ts-expect-error: the row has no such property
+  const population = bar.datum.population;
+  // @ts-expect-error: bars have no such dimension
+  const radius = bar.values.radius;
+  // @ts-expect-error: the options are for the bars of another type of row
+  const forOtherRows: Options<BarsConfig<{ year: number }, string>> = forBars;
+  // @ts-expect-error: the options are for bars
+  const forDots: Options<DotsConfig<Row>> = forBars;
+
+  // @ts-expect-error: the options are for bars
+  const forLines: Options<LinesConfig<Row>> = forBars;
+
+  // @ts-expect-error: the options are for bars
+  const forAreas: Options<StackedAreaConfig<Row, string>> = forBars;
+
+  void [population, radius, forOtherRows, forDots, forLines, forAreas];
+}
+
+describe('InteractionFor', () => {
+  it('gives the interaction type of a config type', () => {
+    expect(isTyped.every((typed) => typed)).toBeTrue();
+    expect(refusedUses).toBeDefined();
+  });
+});

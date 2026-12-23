@@ -15,23 +15,15 @@ import {
 import {
   ChartConfig,
   ElementSpacing,
-  EventAction,
-  EventType,
-  HoverMoveAction,
-  HtmlTooltipConfig,
-  LinesClickEmitTooltipDataPauseHoverMoveActions,
   LinesConfig,
-  LinesHost,
-  LinesHoverMoveDefaultStyles,
-  LinesHoverMoveEmitTooltipData,
-  LinesInteractionOutput,
+  LinesDefaultStyles,
   VicChartConfigBuilder,
   VicChartModule,
   VicColumnConfig,
   VicDataExport,
   VicDataExportConfig,
-  VicHtmlTooltipConfigBuilder,
   VicHtmlTooltipModule,
+  VicHtmlTooltipTemplateConfigBuilder,
   VicImageDownloadService,
   VicJpegImageConfig,
   VicLinesConfigBuilder,
@@ -75,7 +67,7 @@ const includeFiles = ['line-input-actions.ts'];
     VicLinesConfigBuilder,
     VicYQuantitativeAxisConfigBuilder,
     VicXDateAxisConfigBuilder,
-    VicHtmlTooltipConfigBuilder,
+    VicHtmlTooltipTemplateConfigBuilder,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
@@ -89,27 +81,11 @@ export class LinesExampleComponent implements OnInit {
     bottom: 36,
     left: 64,
   };
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
-    new BehaviorSubject<HtmlTooltipConfig | null>(null);
-  tooltipConfig$ = this.tooltipConfig.asObservable();
-  interactionOutput: BehaviorSubject<LinesInteractionOutput<MetroUnemploymentDatum> | null> =
-    new BehaviorSubject<LinesInteractionOutput<MetroUnemploymentDatum> | null>(
-      null
-    );
-  interactionOutput$ = this.interactionOutput.asObservable();
   chartInputEvent: Subject<string | null> = new Subject<string | null>();
   chartInputEvent$ = this.chartInputEvent.asObservable();
-  removeTooltipEvent: Subject<void> = new Subject<void>();
-  removeTooltipEvent$ = this.removeTooltipEvent.asObservable();
   highlightLineForLabelAction =
     new HighlightLineForLabel<MetroUnemploymentDatum>();
-  hoverMoveActions: HoverMoveAction<LinesHost<MetroUnemploymentDatum>>[] = [
-    new LinesHoverMoveDefaultStyles(),
-    new LinesHoverMoveEmitTooltipData(),
-  ];
-  clickActions: EventAction<LinesHost<MetroUnemploymentDatum>>[] = [
-    new LinesClickEmitTooltipDataPauseHoverMoveActions(),
-  ];
+  actions = [new LinesDefaultStyles<MetroUnemploymentDatum>()];
   includeFiles = includeFiles;
   folderName = 'lines-example';
   tooltipEvent: BehaviorSubject<'hover' | 'click'> = new BehaviorSubject<
@@ -123,7 +99,13 @@ export class LinesExampleComponent implements OnInit {
   private lines = inject(VicLinesConfigBuilder<MetroUnemploymentDatum>);
   private xAxisDate = inject(VicXDateAxisConfigBuilder);
   private yAxisQuantitative = inject(VicYQuantitativeAxisConfigBuilder<number>);
-  private tooltip = inject(VicHtmlTooltipConfigBuilder);
+  private tooltip = inject(VicHtmlTooltipTemplateConfigBuilder).size((size) =>
+    size.minWidth(340)
+  );
+  tooltipOptions = {
+    hover: this.tooltip.pinOnClick(false).getConfig(),
+    click: this.tooltip.pinOnClick(true).getConfig(),
+  };
 
   ngOnInit(): void {
     this.vm$ = this.dataService.metroUnemploymentData$.pipe(
@@ -184,31 +166,8 @@ export class LinesExampleComponent implements OnInit {
     };
   }
 
-  updateTooltipForNewOutput(
-    output: LinesInteractionOutput<MetroUnemploymentDatum> | null
-  ): void {
-    this.interactionOutput.next(output);
-    this.updateTooltipConfig(output?.type);
-  }
-
-  updateTooltipConfig(eventType: EventType | undefined): void {
-    const output = this.interactionOutput.getValue();
-    const config = this.tooltip
-      .size((size) => size.minWidth(340))
-      .positionFromOutput(output)
-      .hasBackdrop(eventType === EventType.Click)
-      .show(!!output)
-      .getConfig();
-    this.tooltipConfig.next(config);
-  }
-
   highlightLine(label: string | null): void {
     this.chartInputEvent.next(label);
-  }
-
-  onBackdropClick(): void {
-    this.removeTooltipEvent.next();
-    this.updateTooltipConfig(EventType.Hover);
   }
 
   async downloadImage(): Promise<void> {

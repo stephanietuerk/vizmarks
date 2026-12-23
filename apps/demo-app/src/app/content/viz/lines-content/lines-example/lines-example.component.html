@@ -35,76 +35,51 @@
           }
         </div>
       </div>
-      <vic-xy-chart [config]="vm.chartConfig" #tooltipOrigin>
+      <vic-xy-chart [config]="vm.chartConfig">
         <ng-container svg-elements>
           <svg:g vic-xy-background></svg:g>
 
-          @if ((tooltipEvent$ | async) === 'hover') {
-            <svg:g
-              vic-primary-marks-lines
-              [config]="vm.dataConfig"
-              vicLinesEvents
-              [hoverMoveActions]="hoverMoveActions"
-              [inputEventActions]="[highlightLineForLabelAction]"
-              [inputEvent$]="chartInputEvent$"
-              (interactionOutput)="updateTooltipForNewOutput($event)"
-            >
-              <vic-html-tooltip
-                [config]="tooltipConfig$ | async"
-                [template]="htmlTooltip"
-              ></vic-html-tooltip>
-            </svg:g>
-          } @else {
-            <svg:g
-              vic-primary-marks-lines
-              [config]="vm.dataConfig"
-              vicLinesEvents
-              [hoverMoveActions]="hoverMoveActions"
-              [clickActions]="clickActions"
-              [clickRemoveEvent$]="removeTooltipEvent$"
-              [inputEventActions]="[highlightLineForLabelAction]"
-              [inputEvent$]="chartInputEvent$"
-              (interactionOutput)="updateTooltipForNewOutput($event)"
-            >
-              <vic-html-tooltip
-                [config]="tooltipConfig$ | async"
-                [template]="htmlTooltip"
-                (backdropClick)="onBackdropClick()"
-              ></vic-html-tooltip>
-            </svg:g>
-          }
+          <svg:g
+            vic-primary-marks-lines
+            [config]="vm.dataConfig"
+            [actions]="actions"
+            vicLinesEvents
+            [inputEventActions]="[highlightLineForLabelAction]"
+            [inputEvent$]="chartInputEvent$"
+          />
           <svg:g vic-x-date-axis [config]="vm.xAxisConfig"></svg:g>
           <svg:g vic-y-quantitative-axis [config]="vm.yAxisConfig"></svg:g>
         </ng-container>
+        <ng-template
+          [vicHtmlTooltip]="vm.dataConfig"
+          [vicHtmlTooltipOptions]="
+            tooltipOptions[(tooltipEvent$ | async) ?? 'click']
+          "
+          let-point
+        >
+          <div
+            [style.--color]="point.color"
+            class="lines-example-tooltip-container"
+          >
+            <div class="tooltip-body">
+              <p class="tooltip-label category">{{ point.formatted.color }}</p>
+              <div class="values-container">
+                <p class="tooltip-label x">
+                  <span class="value-label">Date</span>
+                  {{ point.formatted.x }}
+                </p>
+                <p class="tooltip-label y">
+                  <span class="value-label">Value</span>
+                  {{ point.formatted.y }}
+                </p>
+              </div>
+            </div>
+            <vic-tooltip-triangle></vic-tooltip-triangle>
+          </div>
+        </ng-template>
       </vic-xy-chart>
     </div>
   </div>
 } @else {
   <ng-template #loading>Loading...</ng-template>
 }
-
-<ng-template #htmlTooltip>
-  @if (interactionOutput$ | async; as interactionOutput) {
-    <div
-      [style.--color]="interactionOutput.color"
-      class="lines-example-tooltip-container"
-    >
-      <div class="tooltip-body">
-        <p class="tooltip-label category">
-          {{ interactionOutput.values.strokeColor }}
-        </p>
-        <div class="values-container">
-          <p class="tooltip-label x">
-            <span class="value-label">Date</span>
-            {{ interactionOutput.values.x }}
-          </p>
-          <p class="tooltip-label y">
-            <span class="value-label">Value</span>
-            {{ interactionOutput.values.y }}
-          </p>
-        </div>
-      </div>
-      <vic-tooltip-triangle></vic-tooltip-triangle>
-    </div>
-  }
-</ng-template>

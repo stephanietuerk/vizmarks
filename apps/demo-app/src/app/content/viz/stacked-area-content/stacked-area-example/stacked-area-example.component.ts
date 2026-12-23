@@ -8,16 +8,12 @@ import {
 import {
   ChartConfig,
   ElementSpacing,
-  HoverMoveAction,
-  HtmlTooltipConfig,
+  InteractionTemplateDirective,
   StackedAreaConfig,
-  StackedAreaHost,
-  StackedAreaHoverMoveEmitTooltipData,
-  StackedAreaInteractionOutput,
   VicChartConfigBuilder,
   VicChartModule,
-  VicHtmlTooltipConfigBuilder,
   VicHtmlTooltipModule,
+  VicHtmlTooltipTemplateConfigBuilder,
   VicStackedAreaConfigBuilder,
   VicStackedAreaModule,
   VicXDateAxisConfig,
@@ -29,7 +25,7 @@ import {
 } from 'vizmarks';
 import { IndustryUnemploymentDatum } from 'apps/demo-app/src/app/core/models/data';
 import { DataService } from 'apps/demo-app/src/app/core/services/data.service';
-import { BehaviorSubject, filter, map, Observable } from 'rxjs';
+import { filter, map, Observable } from 'rxjs';
 
 interface ViewModel {
   chartConfig: ChartConfig;
@@ -42,6 +38,7 @@ interface ViewModel {
   selector: 'app-stacked-area-example',
   imports: [
     CommonModule,
+    InteractionTemplateDirective,
     VicChartModule,
     VicStackedAreaModule,
     VicXyBackgroundModule,
@@ -56,7 +53,7 @@ interface ViewModel {
     VicStackedAreaConfigBuilder,
     VicXDateAxisConfigBuilder,
     VicYQuantitativeAxisConfigBuilder,
-    VicHtmlTooltipConfigBuilder,
+    VicHtmlTooltipTemplateConfigBuilder,
   ],
 })
 export class StackedAreaExampleComponent implements OnInit {
@@ -68,20 +65,6 @@ export class StackedAreaExampleComponent implements OnInit {
     left: 64,
   };
   folderName = 'stacked-area-example';
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
-    new BehaviorSubject<HtmlTooltipConfig | null>(null);
-  tooltipConfig$ = this.tooltipConfig.asObservable();
-  interactionOutput: BehaviorSubject<StackedAreaInteractionOutput<
-    IndustryUnemploymentDatum,
-    string
-  > | null> = new BehaviorSubject<StackedAreaInteractionOutput<
-    IndustryUnemploymentDatum,
-    string
-  > | null>(null);
-  interactionOutput$ = this.interactionOutput.asObservable();
-  hoverMoveActions: HoverMoveAction<
-    StackedAreaHost<IndustryUnemploymentDatum, string>
-  >[] = [new StackedAreaHoverMoveEmitTooltipData()];
   private dataService = inject(DataService);
   private chart = inject(VicChartConfigBuilder);
   private stackedArea = inject(
@@ -89,7 +72,10 @@ export class StackedAreaExampleComponent implements OnInit {
   );
   private xAxisDate = inject(VicXDateAxisConfigBuilder);
   private yAxisQuantitative = inject(VicYQuantitativeAxisConfigBuilder<number>);
-  private tooltip = inject(VicHtmlTooltipConfigBuilder);
+  tooltipOptions = inject(VicHtmlTooltipTemplateConfigBuilder)
+    .size((size) => size.minWidth(130))
+    .offset({ y: 8 })
+    .getConfig();
 
   ngOnInit(): void {
     this.vm$ = this.dataService.industryUnemploymentData$.pipe(
@@ -118,29 +104,5 @@ export class StackedAreaExampleComponent implements OnInit {
       xAxisConfig,
       yAxisConfig,
     };
-  }
-
-  updateTooltipForNewOutput(
-    output: StackedAreaInteractionOutput<
-      IndustryUnemploymentDatum,
-      string
-    > | null
-  ): void {
-    this.interactionOutput.next(output);
-    this.updateTooltipConfig(output);
-  }
-
-  updateTooltipConfig(
-    output: StackedAreaInteractionOutput<
-      IndustryUnemploymentDatum,
-      string
-    > | null
-  ): void {
-    const config = this.tooltip
-      .size((size) => size.minWidth(130))
-      .positionFromOutput(output, output?.fromAnchor('area', { y: 8 }))
-      .show(!!output?.hoveredAreaDatum)
-      .getConfig();
-    this.tooltipConfig.next(config);
   }
 }

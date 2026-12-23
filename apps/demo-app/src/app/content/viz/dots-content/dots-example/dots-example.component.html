@@ -8,46 +8,35 @@
         <svg:g
           vic-primary-marks-dots
           [config]="vm.dataConfig"
-          vicDotsEvents
-          [hoverMoveActions]="hoverActions"
-          (interactionOutput)="updateTooltipForNewOutput($event)"
-        >
-          <vic-html-tooltip
-            [config]="tooltipConfig$ | async"
-            [template]="htmlTooltip"
-          ></vic-html-tooltip>
-        </svg:g>
+          [actions]="actions"
+        />
       </ng-container>
+      <ng-template
+        [vicHtmlTooltip]="vm.dataConfig"
+        [vicHtmlTooltipOptions]="tooltipOptions"
+        let-dot
+      >
+        <div [style.--color]="dot.color" class="dots-example-tooltip-container">
+          <div class="tooltip-body">
+            <p class="tooltip-label category">{{ dot.formatted.fill }}</p>
+            <div class="values-container">
+              <p class="tooltip-label x">
+                <span class="value-label">Max Temperature</span>
+                {{ dot.formatted.x }}
+              </p>
+              <p class="tooltip-label y">
+                <span class="value-label">Precipitation</span>
+                {{ dot.formatted.y }}
+              </p>
+              <p class="tooltip-label radius">
+                <span class="value-label">Wind</span>
+                {{ dot.formatted.radius }}
+              </p>
+            </div>
+          </div>
+          <vic-tooltip-triangle></vic-tooltip-triangle>
+        </div>
+      </ng-template>
     </vic-xy-chart>
   </div>
 }
-
-<ng-template #htmlTooltip>
-  @if (interactionOutput$ | async; as interactionOutput) {
-    <div
-      [style.--color]="interactionOutput.color"
-      class="dots-example-tooltip-container"
-    >
-      <div class="tooltip-body">
-        <p class="tooltip-label category">
-          {{ interactionOutput.values.fill }}
-        </p>
-        <div class="values-container">
-          <p class="tooltip-label x">
-            <span class="value-label">Max Temperature</span>
-            {{ interactionOutput.values.x }}
-          </p>
-          <p class="tooltip-label y">
-            <span class="value-label">Precipitation</span>
-            {{ interactionOutput.values.y }}
-          </p>
-          <p class="tooltip-label radius">
-            <span class="value-label">Wind</span>
-            {{ interactionOutput.values.radius }}
-          </p>
-        </div></div
-      >
-      <vic-tooltip-triangle></vic-tooltip-triangle>
-    </div>
-  }
-</ng-template>
