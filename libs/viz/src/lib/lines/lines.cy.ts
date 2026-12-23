@@ -417,11 +417,19 @@ describe('if the user specifies a y domain that is smaller than max value', () =
           ...new Set(dateData.map((d) => d.continent)),
         ]);
       });
-    cy.get('.vic-axis-y-quantitative .tick text').each(($tick) => {
-      const tickValue = parseInt($tick.text());
-      expect(tickValue).to.be.gte(0);
-      expect(tickValue).to.be.lte(4900000000);
-    });
+    const tickValues: number[] = [];
+    cy.get('.vic-axis-y-quantitative .tick text')
+      .each(($tick) => {
+        // the default tick format has thousands separators
+        const tickValue = parseInt($tick.text().replace(/,/g, ''));
+        tickValues.push(tickValue);
+        expect(tickValue).to.be.gte(0);
+        expect(tickValue).to.be.lte(4900000000);
+      })
+      .then(() => {
+        // guard against truncated tick values, which are always in the domain
+        expect(Math.max(...tickValues)).to.be.gt(4900000000 / 2);
+      });
   });
 });
 
