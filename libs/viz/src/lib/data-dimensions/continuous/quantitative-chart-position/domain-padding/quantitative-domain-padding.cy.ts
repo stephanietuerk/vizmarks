@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, Component, Input, ViewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  DestroyRef,
+  inject,
+  Input,
+  ViewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   BarsComponent,
   BarsConfig,
@@ -53,41 +61,43 @@ class TestXQuantitativeDomainComponent implements AfterViewInit {
     .scalingStrategy('responsive-width')
     .getConfig();
 
-  ngAfterViewInit(): void {
-    const waitForDomain = () => {
-      const domain = this.barsComponent?.scales?.x?.domain?.();
-      if (
-        domain &&
-        domain.length === 2 &&
-        typeof domain[0] === 'number' &&
-        typeof domain[1] === 'number' &&
-        domain[0] !== domain[1]
-      ) {
-        this.domain.next(domain as [number, number]);
-      } else {
-        setTimeout(waitForDomain, 20); // wait and try again
-      }
-    };
+  private destroyRef = inject(DestroyRef);
 
-    waitForDomain();
+  /** Shows the domain of the x scale after each draw of the bars. */
+  ngAfterViewInit(): void {
+    this.barsComponent.bars$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        const [min, max] = this.barsComponent.scales.x.domain();
+        this.domain.next([Number(min), Number(max)]);
+      });
   }
 }
 
-function getDomainValues(): Promise<[number, number]> {
-  return new Promise((resolve) => {
-    cy.get('.domain-value').then((els) => {
-      resolve([+els[0].textContent, +els[1].textContent]);
-    });
-  });
+/**
+ * Yields the domain that the test component shows. Fails if the component shows no domain.
+ *
+ * Returns the Cypress chain, so that an assertion in a `then` on it can fail the test.
+ */
+function getDomainValues(): Cypress.Chainable<[number, number]> {
+  return cy
+    .get('.domain-value')
+    .should((els) => {
+      expect(els, 'domain values').to.have.length(2);
+      expect(els[0].textContent, 'domain min').not.to.equal('');
+      expect(els[1].textContent, 'domain max').not.to.equal('');
+    })
+    .then((els): [number, number] => [
+      Number(els[0].textContent),
+      Number(els[1].textContent),
+    ]);
 }
 
-function getD3DomainRect(): Promise<DOMRect> {
-  return new Promise((resolve) => {
-    cy.get('.vic-axis-x-quantitative .domain').then((domain) => {
-      const domainRect = (domain[0] as unknown as SVGPathElement).getBBox();
-      resolve(domainRect);
-    });
-  });
+/** Yields the box of the domain line of the x axis, as a Cypress chain. */
+function getD3DomainRect(): Cypress.Chainable<DOMRect> {
+  return cy
+    .get('.vic-axis-x-quantitative .domain')
+    .then((domain) => (domain[0] as unknown as SVGPathElement).getBBox());
 }
 
 function distanceBetweenBarAndDomainMaxIs(

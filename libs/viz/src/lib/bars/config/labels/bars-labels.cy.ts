@@ -17,6 +17,7 @@ import {
   VicYQuantitativeAxisConfigBuilder,
 } from 'vizmarks';
 import { beforeEach, cy, describe, expect, it } from 'local-cypress';
+import { getDefined } from '../../../testing/get-defined';
 
 type Datum = { state: string; value: number | null };
 
@@ -63,24 +64,50 @@ const alternativeTextColorRgb = 'rgb(255, 255, 255)';
 const barSelector = '.vic-bars-bar';
 const labelSelector = '.vic-bars-label';
 
+/** Reads elements of the chart at the moment of the call. */
+type ChartReader = {
+  /** Every element in the chart that matches the selector. The chart's SVG can match. */
+  all: (selector: string) => Element[];
+  /** The box of the element at the index among those that match the selector. */
+  rect: (selector: string, index?: number) => DOMRect;
+};
+
+/**
+ * Runs assertions on the chart, and retries them until they pass or the command times out.
+ *
+ * Assertions read every position through `chart`, so that one attempt compares positions that
+ *  were read at the same moment, and a chart that is not drawn completely gets another attempt.
+ */
+const assertOnChart = (assertions: (chart: ChartReader) => void): void => {
+  cy.get('.vic-chart-svg').should(($svg) => {
+    const all = (selector: string): Element[] =>
+      $svg.is(selector) ? [$svg[0]] : $svg.find(selector).toArray();
+    const rect = (selector: string, index = 0): DOMRect => {
+      const element = all(selector)[index];
+      expect(element, `${selector} at index ${index}`).not.to.equal(undefined);
+      return element.getBoundingClientRect();
+    };
+    assertions({ all, rect });
+  });
+};
+
 const assertPositionOfBarAndDataLabel = (
   index: number,
-  assertions: (barPosition: DOMRect, labelPosition: DOMRect) => void
+  assertions: (
+    barPosition: DOMRect,
+    labelPosition: DOMRect,
+    chart: ChartReader
+  ) => void
 ): void => {
-  const assertionFn = () => {
-    cy.get(barSelector)
-      .eq(index)
-      .then(($bar) => {
-        cy.get(labelSelector)
-          .eq(index)
-          .then(($label) => {
-            const barPosition = $bar[0].getBoundingClientRect();
-            const labelPosition = $label[0].getBoundingClientRect();
-            assertions(barPosition, labelPosition);
-          });
-      });
-  };
-  checkPositionBeforeAndAfterWindowResize(assertionFn);
+  checkPositionBeforeAndAfterWindowResize(() =>
+    assertOnChart((chart) =>
+      assertions(
+        chart.rect(barSelector, index),
+        chart.rect(labelSelector, index),
+        chart
+      )
+    )
+  );
 };
 
 const assertPositionOfTickForZeroAndDataLabel = (
@@ -88,21 +115,23 @@ const assertPositionOfTickForZeroAndDataLabel = (
   assertions: (tickPosition: DOMRect, labelPosition: DOMRect) => void,
   indices?: number[]
 ): void => {
-  const assertionFn = () => {
-    cy.get(`.vic-axis-${axis}-quantitative .tick text`)
-      .contains(/^0$/)
-      .siblings()
-      .then(($tick) => {
-        cy.get(labelSelector).each(($label, i) => {
-          if (indices === undefined || indices.includes(i)) {
-            const tickPosition = $tick[0].getBoundingClientRect();
-            const labelPosition = $label[0].getBoundingClientRect();
-            assertions(tickPosition, labelPosition);
-          }
-        });
+  checkPositionBeforeAndAfterWindowResize(() =>
+    assertOnChart((chart) => {
+      const zeroTick = chart
+        .all(`.vic-axis-${axis}-quantitative .tick`)
+        .find((tick) => tick.querySelector('text')?.textContent === '0');
+      const zeroTickLine = zeroTick?.querySelector('line');
+      expect(zeroTickLine, 'line of the tick for 0').to.be.instanceOf(
+        SVGLineElement
+      );
+      const tickPosition = getDefined(zeroTickLine).getBoundingClientRect();
+      chart.all(labelSelector).forEach((label, i) => {
+        if (indices === undefined || indices.includes(i)) {
+          assertions(tickPosition, label.getBoundingClientRect());
+        }
       });
-  };
-  checkPositionBeforeAndAfterWindowResize(assertionFn);
+    })
+  );
 };
 
 const checkPositionBeforeAndAfterWindowResize = (assertions: () => void) => {
@@ -201,20 +230,16 @@ describe('it correctly positions the vertical bar chart data labels', () => {
     });
     it('centers all data labels with respect to their x-axis tick', () => {
       checkPositionBeforeAndAfterWindowResize(() =>
-        cy.get('.vic-axis-x-ordinal .tick line').then((ticks) => {
-          ticks.each((i, $tick) => {
-            cy.get(labelSelector)
-              .eq(i)
-              .then(($label) => {
-                const labelPosition = $label[0].getBoundingClientRect();
-                const tickPosition = $tick.getBoundingClientRect();
-                expect(
-                  labelPosition.width / 2 + labelPosition.left
-                ).to.be.closeTo(
-                  tickPosition.width / 2 + tickPosition.left,
-                  elementPositionDelta
-                );
-              });
+        assertOnChart((chart) => {
+          const ticks = chart.all('.vic-axis-x-ordinal .tick line');
+          expect(ticks).to.have.length(dataWithAllValueTypes.length);
+          ticks.forEach((tick, i) => {
+            const labelPosition = chart.rect(labelSelector, i);
+            const tickPosition = tick.getBoundingClientRect();
+            expect(labelPosition.width / 2 + labelPosition.left).to.be.closeTo(
+              tickPosition.width / 2 + tickPosition.left,
+              elementPositionDelta
+            );
           });
         })
       );
@@ -253,12 +278,11 @@ describe('it correctly positions the vertical bar chart data labels', () => {
       it('places data label for negative value in between bar and the bottom chart edge', () => {
         assertPositionOfBarAndDataLabel(
           1,
-          (barPosition: DOMRect, labelPosition: DOMRect) => {
+          (barPosition: DOMRect, labelPosition: DOMRect, chart) => {
             expect(labelPosition.top).to.be.greaterThan(barPosition.bottom);
-            cy.get('.vic-axis-y-quantitative').then(($axis) => {
-              const axisPosition = $axis[0].getBoundingClientRect();
-              expect(labelPosition.bottom).to.be.lessThan(axisPosition.bottom);
-            });
+            expect(labelPosition.bottom).to.be.lessThan(
+              chart.rect('.vic-axis-y-quantitative').bottom
+            );
             distanceBetweenElementAndDataLabelIsOffset(
               labelPosition.top - barPosition.bottom
             );
@@ -268,12 +292,11 @@ describe('it correctly positions the vertical bar chart data labels', () => {
       it('places data label for positive value in between bar and the upper chart edge', () => {
         assertPositionOfBarAndDataLabel(
           3,
-          (barPosition: DOMRect, labelPosition: DOMRect) => {
+          (barPosition: DOMRect, labelPosition: DOMRect, chart) => {
             expect(labelPosition.bottom).to.be.lessThan(barPosition.top);
-            cy.get('.vic-chart-svg').then(($svg) => {
-              const svgPosition = $svg[0].getBoundingClientRect();
-              expect(labelPosition.top).to.be.greaterThan(svgPosition.top);
-            });
+            expect(labelPosition.top).to.be.greaterThan(
+              chart.rect('.vic-chart-svg').top
+            );
             distanceBetweenElementAndDataLabelIsOffset(
               barPosition.top - labelPosition.bottom
             );
@@ -522,21 +545,16 @@ describe('it correctly positions the horizontal bar chart data labels', () => {
     });
     it('centers all data labels with respect to their y-axis tick', () => {
       checkPositionBeforeAndAfterWindowResize(() =>
-        cy.get('.vic-axis-y-ordinal .tick line').then((ticks) => {
-          const reversedTicks = Array.from(ticks).reverse();
-          reversedTicks.forEach((tick, i) => {
-            cy.get(labelSelector)
-              .eq(i)
-              .then(($label) => {
-                const labelPosition = $label[0].getBoundingClientRect();
-                const tickPosition = tick.getBoundingClientRect();
-                expect(
-                  labelPosition.height / 2 + labelPosition.top
-                ).to.be.closeTo(
-                  tickPosition.height / 2 + tickPosition.top,
-                  elementPositionDelta
-                );
-              });
+        assertOnChart((chart) => {
+          const ticks = chart.all('.vic-axis-y-ordinal .tick line').reverse();
+          expect(ticks).to.have.length(dataWithAllValueTypes.length);
+          ticks.forEach((tick, i) => {
+            const labelPosition = chart.rect(labelSelector, i);
+            const tickPosition = tick.getBoundingClientRect();
+            expect(labelPosition.height / 2 + labelPosition.top).to.be.closeTo(
+              tickPosition.height / 2 + tickPosition.top,
+              elementPositionDelta
+            );
           });
         })
       );
@@ -575,12 +593,11 @@ describe('it correctly positions the horizontal bar chart data labels', () => {
       it('places data label for negative value in between bar and the left chart edge', () => {
         assertPositionOfBarAndDataLabel(
           1,
-          (barPosition: DOMRect, labelPosition: DOMRect) => {
+          (barPosition: DOMRect, labelPosition: DOMRect, chart) => {
             expect(labelPosition.right).to.be.lessThan(barPosition.left);
-            cy.get('.vic-axis-x-quantitative').then(($axis) => {
-              const axisPosition = $axis[0].getBoundingClientRect();
-              expect(labelPosition.left).to.be.greaterThan(axisPosition.left);
-            });
+            expect(labelPosition.left).to.be.greaterThan(
+              chart.rect('.vic-axis-x-quantitative').left
+            );
             distanceBetweenElementAndDataLabelIsOffset(
               barPosition.left - labelPosition.right
             );
@@ -590,12 +607,11 @@ describe('it correctly positions the horizontal bar chart data labels', () => {
       it('places data label for positive value in between bar and the right chart edge', () => {
         assertPositionOfBarAndDataLabel(
           3,
-          (barPosition: DOMRect, labelPosition: DOMRect) => {
+          (barPosition: DOMRect, labelPosition: DOMRect, chart) => {
             expect(labelPosition.left).to.be.greaterThan(barPosition.right);
-            cy.get('.vic-axis-x-quantitative').then(($axis) => {
-              const axisPosition = $axis[0].getBoundingClientRect();
-              expect(labelPosition.right).to.be.lessThan(axisPosition.right);
-            });
+            expect(labelPosition.right).to.be.lessThan(
+              chart.rect('.vic-axis-x-quantitative').right
+            );
             distanceBetweenElementAndDataLabelIsOffset(
               labelPosition.left - barPosition.right
             );
