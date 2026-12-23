@@ -128,7 +128,7 @@ export class GeographiesComponent<
     this.updateGeographyElements();
   }
 
-  drawMap(transitionDuration): void {
+  drawMap(transitionDuration: number): void {
     const t = select(this.layout.svgElement())
       .transition()
       .duration(transitionDuration);

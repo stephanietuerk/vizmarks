@@ -8,7 +8,7 @@ import {
 export class HighlightLineForLabel<Datum> implements InputEventAction<
   LinesHost<Datum>
 > {
-  onStart(host: LinesHost<Datum>, label: string): void {
+  onStart(host: LinesHost<Datum>, label: unknown): void {
     host.marks.lineGroups
       .filter(([category]): boolean => label === category)
       .raise()

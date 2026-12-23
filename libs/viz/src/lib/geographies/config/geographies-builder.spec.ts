@@ -1,5 +1,5 @@
 import { geoMercator } from 'd3';
-import { FeatureCollection, Polygon } from 'geojson';
+import { FeatureCollection, Polygon, Position } from 'geojson';
 import { VicGeographiesConfigBuilder } from './geographies-builder';
 import { GeographiesConfig } from './geographies-config';
 
@@ -11,7 +11,7 @@ const boundary: FeatureCollection<Polygon, Properties> = {
   features: ['AL', 'AK'].map((name) => ({
     type: 'Feature',
     properties: { name },
-    geometry: { type: 'Polygon', coordinates: [] },
+    geometry: { type: 'Polygon', coordinates: new Array<Position[]>() },
   })),
 };
 
@@ -102,6 +102,18 @@ describe('VicGeographiesConfigBuilder', () => {
       builder.projection(projection);
       expect(builder.getConfig().spec.projection).toBe(projection);
     });
+  });
+
+  it('throws if labels have no valueAccessor', () => {
+    builder.geojsonPropertiesLayer((layer) =>
+      layer
+        .geographies(boundary.features)
+        .fill('gray')
+        .labels((labels) => labels.color('black'))
+    );
+    expect(() => builder.getConfig()).toThrowError(
+      'Geographies Labels: a valueAccessor is required.'
+    );
   });
 
   it('throws if the attribute dimension has no valueAccessor', () => {

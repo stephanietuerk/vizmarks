@@ -100,7 +100,7 @@ export class DateChartPositionDimensionBuilder<
     };
   }
 
-  private validateBuilder(dimensionName): void {
+  private validateBuilder(dimensionName: string): void {
     this.validateValueAccessor(dimensionName);
   }
 }

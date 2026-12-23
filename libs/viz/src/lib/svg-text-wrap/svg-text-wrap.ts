@@ -24,7 +24,7 @@ export class SvgTextWrap implements SvgTextWrapOptions {
         this.spaceAroundBreakChars ?? false
       ).reverse();
       let word;
-      let line = [];
+      let line: string[] = [];
       let lineNumber = 0;
       const y = parseFloat(text.attr('y')) || 0;
       const x = this.maintainXPosition ? parseFloat(text.attr('x')) : 0;

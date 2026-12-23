@@ -129,7 +129,7 @@ describe('StackedBarsEventsDirective', () => {
 
   it('should handle onEnter for hover', () => {
     spyOn(directive as any, 'isEventAllowed').and.callFake(
-      (type) => type === EventType.Hover
+      (type: EventType) => type === EventType.Hover
     );
     spyOn(directive as any, 'setPositionsFromElement');
     spyOn(directive as any, 'runActions');
@@ -143,7 +143,7 @@ describe('StackedBarsEventsDirective', () => {
 
   it('should handle onEnter for hoverMove', () => {
     spyOn(directive as any, 'isEventAllowed').and.callFake(
-      (type) => type === EventType.HoverMove
+      (type: EventType) => type === EventType.HoverMove
     );
     spyOn(directive as any, 'runActions');
     directive.onEnter({} as any, barElement);
@@ -163,7 +163,7 @@ describe('StackedBarsEventsDirective', () => {
 
   it('should handle onLeave for hover', () => {
     spyOn(directive as any, 'isEventAllowed').and.callFake(
-      (type) => type === EventType.Hover
+      (type: EventType) => type === EventType.Hover
     );
     spyOn(directive as any, 'resetDirective');
     directive.onLeave({} as any, barElement);
@@ -173,7 +173,7 @@ describe('StackedBarsEventsDirective', () => {
 
   it('should handle onLeave for hoverMove', () => {
     spyOn(directive as any, 'isEventAllowed').and.callFake(
-      (type) => type === EventType.HoverMove
+      (type: EventType) => type === EventType.HoverMove
     );
     spyOn(directive as any, 'resetDirective');
     directive.onLeave({} as any, barElement);

@@ -29,8 +29,10 @@ export interface InputEventAction<
   Host extends ActionHost<Output>,
   Output = unknown,
 > {
-  onStart: (host: Host, ...args) => void;
-  onEnd: (host: Host, ...args) => void;
+  /** Runs when `inputEvent$` emits a value. The type of the value is not known, so check it before using it. */
+  onStart: (host: Host, inputValue: unknown) => void;
+  /** Runs when `inputEvent$` emits `null` or `undefined`, which it receives as `inputValue`. */
+  onEnd: (host: Host, inputValue: unknown) => void;
 }
 
 export interface ActionHost<Output> {
