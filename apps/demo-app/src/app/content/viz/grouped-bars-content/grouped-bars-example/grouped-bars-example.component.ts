@@ -15,7 +15,7 @@ import {
   VicGroupedBarsConfigBuilder,
   VicGroupedBarsModule,
   VicHtmlTooltipModule,
-  VicHtmlTooltipTemplateConfigBuilder,
+  VicHtmlTooltipConfigBuilder,
   VicXOrdinalAxisConfig,
   VicXOrdinalAxisConfigBuilder,
   VicXyAxisModule,
@@ -49,7 +49,7 @@ interface ViewModel {
     VicGroupedBarsConfigBuilder,
     VicXOrdinalAxisConfigBuilder,
     VicYQuantitativeAxisConfigBuilder,
-    VicHtmlTooltipTemplateConfigBuilder,
+    VicHtmlTooltipConfigBuilder,
   ],
   templateUrl: './grouped-bars-example.component.html',
   styleUrl: './grouped-bars-example.component.scss',
@@ -59,7 +59,7 @@ interface ViewModel {
 export class GroupedBarsExampleComponent implements OnInit {
   vm$: Observable<ViewModel>;
   folderName = 'stacked-bars-example';
-  tooltipOptions = inject(VicHtmlTooltipTemplateConfigBuilder)
+  tooltipOptions = inject(VicHtmlTooltipConfigBuilder)
     .anchor('pointer')
     .getConfig();
   margin: ElementSpacing = {

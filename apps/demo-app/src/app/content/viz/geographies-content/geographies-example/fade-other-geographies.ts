@@ -8,11 +8,11 @@ import { MapGeometryProperties } from 'apps/demo-app/src/app/core/services/basem
 
 /** Fades the fill of every geography except the one that is hovered or pinned. */
 export class FadeOtherGeographies<Datum> implements InteractionAction<
-  GeographiesInteraction<Datum>,
+  GeographiesInteraction<Datum, MapGeometryProperties>,
   GeographiesComponent<Datum, MapGeometryProperties>
 > {
   apply(
-    geography: GeographiesInteraction<Datum>,
+    geography: GeographiesInteraction<Datum, MapGeometryProperties>,
     geographies: GeographiesComponent<Datum, MapGeometryProperties>
   ): void {
     this.selectPaths(geographies).style('fill-opacity', function () {

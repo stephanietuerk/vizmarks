@@ -319,6 +319,10 @@ Each primary marks component defines its interaction in `[component-name]-intera
 example `BarsInteraction` in `bars-interaction.ts`. The function in that file that describes a datum
 takes the config and an index, so it can be tested without drawing a chart.
 
+A marks component can add properties of its own to its interaction. `GeographiesInteraction` has a
+`feature`, the geojson feature that the geography is drawn from, because a geography can be drawn
+without a row of data and `datum` then says nothing about it.
+
 #### What a primary marks component must do
 
 Every primary marks component implements `InteractiveMarks`, which has two methods:
@@ -373,11 +377,18 @@ component and show their template for that component's interaction: the tooltip 
 and `vicInteraction` for the hovered one. They compare the config by identity, so the user must pass
 the same object to the template and to the marks component.
 
-The tooltip is a CDK overlay whose origin is a point. The point is the interaction's `anchor`, or
-the pointer if the tooltip's config has an `anchor` of `'pointer'`, and it is converted to screen
-coordinates with the matrix of the `<svg>` each time that the overlay is positioned. The tooltip is
-also what pins a datum on a click, if its config has `pinOnClick`, and what unpins it when a user
-clicks the backdrop or presses Escape.
+The tooltip is a CDK overlay whose origin is a point. The `anchor` of the tooltip's config decides
+which point: the interaction's `anchor`, the pointer, or what a function returns for the
+interaction. All of these are in chart coordinates, and are converted to screen coordinates with the
+matrix of the `<svg>` each time that the overlay is positioned. The tooltip is also what pins a
+datum on a click, if its config has `pinOnClick`, and what unpins it when a user clicks the backdrop
+or presses Escape.
+
+Escape hides the tooltip of a datum that is hovered and not pinned. This is state of the tooltip and
+not of the service, so `hovered` does not change and actions continue to apply. The tooltip is shown
+again when the pointer moves to another datum, or leaves the datum and returns. It listens for
+Escape through the CDK, which gives a key only to the topmost overlay that listens. If the chart is
+in a dialog, the first Escape therefore closes the tooltip, and the next one reaches the dialog.
 
 #### Replacing the listener
 

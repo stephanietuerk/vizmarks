@@ -74,11 +74,15 @@ export class GeographiesComponent<
     Datum,
     GeographiesConfig<Datum, TProperties, TGeometry>
   >
-  implements InteractiveMarks<GeographiesInteraction<Datum>>
+  implements
+    InteractiveMarks<GeographiesInteraction<Datum, TProperties, TGeometry>>
 {
   /** What happens to the geographies while one of them is hovered or pinned. */
   readonly actions = input<
-    readonly InteractionAction<GeographiesInteraction<Datum>, NoInfer<this>>[]
+    readonly InteractionAction<
+      GeographiesInteraction<Datum, TProperties, TGeometry>,
+      NoInfer<this>
+    >[]
   >([]);
   /**
    * A piece of state from outside the chart that changes how the geographies look, for example, which
@@ -90,7 +94,7 @@ export class GeographiesComponent<
     readonly ExternalActionFor<TExternal, this>[]
   >([]);
   private readonly interactions = connectInteractiveMarks<
-    GeographiesInteraction<Datum>,
+    GeographiesInteraction<Datum, TProperties, TGeometry>,
     this,
     TExternal
   >(this, {
@@ -103,15 +107,21 @@ export class GeographiesComponent<
    *  Emits again for the same geography if the geographies are drawn while it is hovered. Only
    *  geographies of layers with `enableEventActions` are reported.
    */
-  readonly hoveredChange: OutputRef<GeographiesInteraction<Datum> | null> =
-    outputFromObservable(this.interactions.hoveredChange$);
+  readonly hoveredChange: OutputRef<GeographiesInteraction<
+    Datum,
+    TProperties,
+    TGeometry
+  > | null> = outputFromObservable(this.interactions.hoveredChange$);
   /**
    * Emits the interaction of the geography that is pinned, or null when none of these
    *  geographies is. Emits again for the same geography if the geographies are drawn while it
    *  is pinned.
    */
-  readonly pinnedChange: OutputRef<GeographiesInteraction<Datum> | null> =
-    outputFromObservable(this.interactions.pinnedChange$);
+  readonly pinnedChange: OutputRef<GeographiesInteraction<
+    Datum,
+    TProperties,
+    TGeometry
+  > | null> = outputFromObservable(this.interactions.pinnedChange$);
   projection: GeoProjection;
   path: GeoPath;
   /** Null until the geographies are first drawn. */
@@ -364,7 +374,7 @@ export class GeographiesComponent<
   interactionAt(
     _pointer: ChartPoint,
     target: Element | null
-  ): GeographiesInteraction<Datum> | null {
+  ): GeographiesInteraction<Datum, TProperties, TGeometry> | null {
     if (!target || !this.isDrawn()) return null;
     for (const layer of this.config.layers) {
       const path = this.getInteractivePaths(layer).find(
@@ -379,7 +389,9 @@ export class GeographiesComponent<
    * @param index The index of a row in the data of the attribute data layer, or the negative
    *  index that this component reported for a geography without a row.
    */
-  interactionFor(index: number): GeographiesInteraction<Datum> | null {
+  interactionFor(
+    index: number
+  ): GeographiesInteraction<Datum, TProperties, TGeometry> | null {
     if (!this.isDrawn()) return null;
     const layer =
       index < 0
@@ -396,7 +408,7 @@ export class GeographiesComponent<
   private getInteraction(
     layer: ResolvedGeographiesLayer<Datum, TProperties, TGeometry>,
     path: SVGPathElement
-  ): GeographiesInteraction<Datum> | null {
+  ): GeographiesInteraction<Datum, TProperties, TGeometry> | null {
     const feature: GeographiesFeature<TProperties, TGeometry> =
       getFeature(path);
     const [[x0, y0], [x1, y1]] = this.path.bounds(feature);
@@ -423,6 +435,7 @@ export class GeographiesComponent<
       bounds,
       config: this.config,
       element: path,
+      feature,
       group: [datum],
     };
   }

@@ -15,7 +15,7 @@ import {
   VicDotsConfigBuilder,
   VicDotsModule,
   VicHtmlTooltipModule,
-  VicHtmlTooltipTemplateConfigBuilder,
+  VicHtmlTooltipConfigBuilder,
   VicXQuantitativeAxisConfig,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
@@ -49,7 +49,7 @@ interface ViewModel {
     VicDotsConfigBuilder,
     VicXQuantitativeAxisConfigBuilder,
     VicYQuantitativeAxisConfigBuilder,
-    VicHtmlTooltipTemplateConfigBuilder,
+    VicHtmlTooltipConfigBuilder,
   ],
   templateUrl: './dots-example.component.html',
   styleUrl: './dots-example.component.scss',
@@ -59,7 +59,7 @@ interface ViewModel {
 export class DotsExampleComponent implements OnInit {
   vm$: Observable<ViewModel>;
   actions = [new DotsDefaultStyles<WeatherDatum>()];
-  tooltipOptions = inject(VicHtmlTooltipTemplateConfigBuilder)
+  tooltipOptions = inject(VicHtmlTooltipConfigBuilder)
     .anchor('pointer')
     .pinOnClick(true)
     .getConfig();

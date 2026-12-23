@@ -10,7 +10,7 @@ import { VicChartModule } from '../charts/chart.module';
 import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { NumberValue } from '../core/types/values';
 import { VicHtmlTooltipModule } from '../tooltips/html-tooltip/html-tooltip.module';
-import { VicHtmlTooltipTemplateConfigBuilder } from '../tooltips/html-tooltip/template/html-tooltip-template-builder';
+import { VicHtmlTooltipConfigBuilder } from '../tooltips/html-tooltip/config/html-tooltip-builder';
 import { ExternalAction } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
 import { InteractionTemplateDirective } from '../interaction/interaction-template.directive';
@@ -128,7 +128,7 @@ class UnlistenedAreasComponent extends ListenedAreasComponent {}
       </ng-container>
       <ng-template
         [vicHtmlTooltip]="areas()"
-        [vicHtmlTooltipOptions]="options"
+        [vicHtmlTooltipOptions]="options()"
         let-area
       >
         <b>{{ area.formatted.color }}</b>
@@ -147,9 +147,9 @@ class UnlistenedAreasComponent extends ListenedAreasComponent {}
   ],
 })
 class AreasTemplatesComponent extends ListenedAreasComponent {
-  readonly options = new VicHtmlTooltipTemplateConfigBuilder()
-    .pinOnClick(true)
-    .getConfig();
+  readonly options = signal(
+    new VicHtmlTooltipConfigBuilder<Interaction>().pinOnClick(true).getConfig()
+  );
 }
 
 type Builder = VicStackedAreaConfigBuilder<Row, string>;
@@ -493,5 +493,42 @@ describe('interactions of a stacked area', () => {
     await fixture.whenStable();
     expect(getInteractionService(fixture).pinned()?.index).toBe(3);
     expect(getText()).toBe('akAL 3.00;AK 5.00;');
+  });
+
+  it('can have a tooltip at the top or the bottom of the chart, at the hovered x value', async () => {
+    const fixture = render(undefined, AreasTemplatesComponent);
+    // Room for a tooltip above the chart.
+    fixture.nativeElement.style.padding = '100px';
+    const host = fixture.componentInstance as AreasTemplatesComponent;
+    /** Returns the bottom center of the tooltip, in chart coordinates. */
+    const getTip = () => {
+      const svg = getChartSvg(fixture).getBoundingClientRect();
+      const panel = getDefined(
+        document.querySelector('.vic-html-tooltip-overlay')
+      ).getBoundingClientRect();
+      return {
+        x: panel.x + panel.width / 2 - svg.x,
+        y: panel.bottom - svg.y,
+      };
+    };
+    // The chart area is from 10 to 110.
+    for (const y of [10, 110]) {
+      host.options.set(
+        new VicHtmlTooltipConfigBuilder<Interaction>()
+          .anchor(({ anchor }) => ({ x: anchor.x, y }))
+          .offset({ y: 0 })
+          .getConfig()
+      );
+      for (const area of [0, 1]) {
+        dispatchAt(
+          'pointermove',
+          getArea(fixture, area),
+          getPoint(6, area ? 5 : 1)
+        );
+        await fixture.whenStable();
+        expect(getTip().x).toBeCloseTo(80, 0);
+        expect(getTip().y).toBeCloseTo(y, 0);
+      }
+    }
   });
 });

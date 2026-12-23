@@ -1,22 +1,24 @@
+import { Overlay } from '@angular/cdk/overlay';
+import { ComponentPortal } from '@angular/cdk/portal';
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { BarsInteraction } from '../../../bars/bars-interaction';
-import { VicBarsModule } from '../../../bars/bars.module';
-import { VicBarsConfigBuilder } from '../../../bars/config/bars-builder';
-import { BarsConfig } from '../../../bars/config/bars-config';
-import { VicChartModule } from '../../../charts/chart.module';
-import { VicChartConfigBuilder } from '../../../charts/chart/config/chart-builder';
-import { XyChartComponent } from '../../../charts/xy-chart/xy-chart.component';
-import { ChartInteractionService } from '../../../interaction/chart-interaction.service';
-import { getDefined } from '../../../testing/get-defined';
-import { TooltipPositionBuilder } from '../config/position/tooltip-position-builder';
-import { VicHtmlTooltipModule } from '../html-tooltip.module';
-import { VicHtmlTooltipTemplateConfigBuilder } from './html-tooltip-template-builder';
+import { BarsInteraction } from '../../bars/bars-interaction';
+import { VicBarsModule } from '../../bars/bars.module';
+import { VicBarsConfigBuilder } from '../../bars/config/bars-builder';
+import { BarsConfig } from '../../bars/config/bars-config';
+import { VicChartModule } from '../../charts/chart.module';
+import { VicChartConfigBuilder } from '../../charts/chart/config/chart-builder';
+import { XyChartComponent } from '../../charts/xy-chart/xy-chart.component';
+import { ChartInteractionService } from '../../interaction/chart-interaction.service';
+import { getDefined } from '../../testing/get-defined';
+import { VicHtmlTooltipConfigBuilder } from './config/html-tooltip-builder';
 import {
-  HtmlTooltipTemplateConfig,
-  HtmlTooltipTemplateConfigFunction,
-} from './html-tooltip-template-config';
+  HtmlTooltipConfig,
+  HtmlTooltipConfigFunction,
+} from './config/html-tooltip-config';
+import { TooltipPositionBuilder } from './config/position/tooltip-position-builder';
+import { VicHtmlTooltipModule } from './html-tooltip.module';
 
 interface Row {
   state: string;
@@ -55,7 +57,7 @@ function getChartConfig(scalingStrategy: 'fixed' | 'viewbox') {
 }
 
 @Component({
-  selector: 'vic-test-html-tooltip-template',
+  selector: 'vic-test-html-tooltip',
   template: `
     <div style="padding: 150px 0 2000px 100px">
       <div class="scroller" [style.width.px]="width()" [style.height.px]="450">
@@ -105,20 +107,24 @@ class TooltipComponent {
   readonly hasTooltip = signal(true);
   readonly isScrollable = signal(false);
   readonly options = signal<
-    | HtmlTooltipTemplateConfig
-    | HtmlTooltipTemplateConfigFunction<BarsInteraction<Row, string>>
+    | HtmlTooltipConfig<BarsInteraction<Row, string>>
+    | HtmlTooltipConfigFunction<BarsInteraction<Row, string>>
     | undefined
   >(undefined);
   readonly second = signal<BarsConfig<Row, string> | null>(null);
   readonly width = signal(600);
 }
 
+/** The content of an overlay that is opened before the tooltip, such as a dialog. */
+@Component({ selector: 'vic-test-below', template: 'below' })
+class BelowComponent {}
+
 describe('ng-template[vicHtmlTooltip]', () => {
   let fixture: ComponentFixture<TooltipComponent>;
   let host: TooltipComponent;
   let service: ChartInteractionService;
 
-  const build = () => new VicHtmlTooltipTemplateConfigBuilder();
+  const build = () => new VicHtmlTooltipConfigBuilder();
   const getBar = (i: number, datumClass = 'first'): SVGRectElement =>
     getDefined(
       fixture.nativeElement.querySelectorAll(`.${datumClass} .vic-bars-bar`)[i]
@@ -240,12 +246,11 @@ describe('ng-template[vicHtmlTooltip]', () => {
       expectAbove(getPlace(getBar(1)));
     });
 
-    it('does nothing on a click or Escape', async () => {
+    it('does nothing on a click', async () => {
       await dispatch('pointermove', getBar(1));
       const panel = getPanel();
       await dispatch('click', getBar(1));
       expect(service.pinned()).toBeNull();
-      await press('Escape');
       expect(getPanels()).toEqual([panel]);
     });
 
@@ -258,6 +263,113 @@ describe('ng-template[vicHtmlTooltip]', () => {
       await dispatch('pointermove', getBar(0));
       expect(getPanels().length).toBe(1);
       expect(getPanel().querySelector('.first-content')).not.toBeNull();
+    });
+  });
+
+  describe('Escape while hovered', () => {
+    const getSvg = (): Element =>
+      fixture.nativeElement.querySelector('svg.vic-chart-svg');
+
+    beforeEach(async () => {
+      await dispatch('pointermove', getBar(1), getPlace(getBar(1), 0.2, 0.2));
+    });
+
+    it('hides the tooltip and leaves the datum hovered', async () => {
+      const hovered = service.hovered();
+      await press('Enter');
+      expect(getText()).toBe('AK 5.0');
+      await press('Escape');
+      expect(getPanels()).toEqual([]);
+      expect(hovered).not.toBeNull();
+      expect(service.hovered()).toBe(hovered);
+    });
+
+    it('keeps it hidden while the pointer moves on the same datum', async () => {
+      await press('Escape');
+      await dispatch('pointermove', getBar(1), getPlace(getBar(1), 0.8, 0.8));
+      await dispatch('pointermove', getBar(1), getPlace(getBar(1), 0.5, 0.5));
+      expect(service.hovered()?.index).toBe(1);
+      expect(getPanels()).toEqual([]);
+    });
+
+    it('shows the tooltip of another datum, and then that of the first one again', async () => {
+      await press('Escape');
+      await dispatch('pointermove', getBar(0));
+      expect(getText()).toBe('AL 10.0');
+      await dispatch('pointermove', getBar(1));
+      expect(getText()).toBe('AK 5.0');
+    });
+
+    it('shows the tooltip again when the pointer leaves the datum and returns', async () => {
+      await press('Escape');
+      await dispatch('pointermove', getSvg());
+      await dispatch('pointermove', getBar(1));
+      expect(getText()).toBe('AK 5.0');
+    });
+
+    it('shows the tooltip again when the pointer leaves the chart and returns to the same place', async () => {
+      await press('Escape');
+      service.pointerLeft();
+      await fixture.whenStable();
+      await dispatch('pointermove', getBar(1), getPlace(getBar(1), 0.2, 0.2));
+      expect(getText()).toBe('AK 5.0');
+    });
+
+    it('keeps it hidden when the marks draw other rows and the pointer does not move', async () => {
+      await press('Escape');
+      const place = getPlace(getBar(1), 0.2, 0.2);
+      host.first.set(getBarsConfig(rows.map((d) => ({ ...d }))));
+      await settle();
+      expect(service.hovered()?.config).toBe(host.first());
+      expect(getPanels()).toEqual([]);
+      await dispatch('pointermove', getBar(1), { ...place, x: place.x + 3 });
+      expect(getPanels()).toEqual([]);
+      await dispatch('pointermove', getBar(0));
+      expect(getText()).toBe('AL 10.0');
+    });
+
+    it('shows the tooltip when a click pins the datum', async () => {
+      host.options.set(build().pinOnClick(true).getConfig());
+      await fixture.whenStable();
+      await press('Escape');
+      expect(getPanels()).toEqual([]);
+      await dispatch('click', getBar(1));
+      expect(service.pinned()?.index).toBe(1);
+      expect(getText()).toBe('AK 5.0');
+      await press('Escape');
+      expect(service.pinned()).toBeNull();
+      // The datum is under the pointer, and the click has ended the hiding.
+      expect(getText()).toBe('AK 5.0');
+      await press('Escape');
+      expect(getPanels()).toEqual([]);
+    });
+
+    it('takes the key from an overlay below only while a tooltip is open', async () => {
+      const below = TestBed.inject(Overlay).create();
+      below.attach(new ComponentPortal(BelowComponent));
+      const keys: string[] = [];
+      below.keydownEvents().subscribe(({ key }) => keys.push(key));
+      // The overlay is below a tooltip that opens after it.
+      await dispatch('pointermove', getSvg());
+      await dispatch('pointermove', getBar(1));
+      expect(getText()).toBe('AK 5.0');
+      await press('Escape');
+      expect(getPanels()).toEqual([]);
+      expect(keys).toEqual([]);
+      await press('Escape');
+      expect(keys).toEqual(['Escape']);
+      below.dispose();
+    });
+
+    it('does not keep the key from the listeners of the page', async () => {
+      const events: KeyboardEvent[] = [];
+      const listener = (event: KeyboardEvent) => events.push(event);
+      document.addEventListener('keydown', listener);
+      await press('Escape');
+      await press('Escape');
+      document.removeEventListener('keydown', listener);
+      expect(events.length).toBe(2);
+      expect(events.some((event) => event.defaultPrevented)).toBeFalse();
     });
   });
 
@@ -282,6 +394,79 @@ describe('ng-template[vicHtmlTooltip]', () => {
         expect(svg.viewBox.baseVal.width).toBe(800);
         await dispatch('pointermove', getBar(2));
         expectAbove(getPlace(getBar(2)));
+      });
+    });
+
+    describe('with an anchor function', () => {
+      const getSvgPlace = (x: number, y: number) => {
+        const { left, top } = fixture.nativeElement
+          .querySelector('svg.vic-chart-svg')
+          .getBoundingClientRect();
+        return { x: left + x, y: top + y };
+      };
+
+      it('is at the point that it returns, in chart coordinates', async () => {
+        host.options.set(
+          build()
+            .anchor(({ bounds }) => ({ x: bounds.x, y: bounds.y }))
+            .getConfig()
+        );
+        await dispatch('pointermove', getBar(1));
+        expectAbove(getPlace(getBar(1), 0, 0));
+        await dispatch('pointermove', getBar(0));
+        expectAbove(getPlace(getBar(0), 0, 0));
+      });
+
+      it('is given the interaction, with the type of the row', async () => {
+        host.options.set(
+          new VicHtmlTooltipConfigBuilder<BarsInteraction<Row, string>>()
+            .anchor((bar) => ({ x: 100, y: bar.datum.value * 20 }))
+            .getConfig()
+        );
+        await dispatch('pointermove', getBar(1));
+        expectAbove(getSvgPlace(100, 100));
+        await dispatch('pointermove', getBar(2));
+        expectAbove(getSvgPlace(100, 160));
+      });
+
+      it('is at the point in a chart that is scaled by its viewBox', async () => {
+        host.options.set(
+          build()
+            .anchor(({ anchor }) => anchor)
+            .getConfig()
+        );
+        host.chartConfig.set(getChartConfig('viewbox'));
+        host.width.set(300);
+        await settle();
+        await dispatch('pointermove', getBar(2));
+        expectAbove(getPlace(getBar(2)));
+      });
+
+      it('moves the tooltip when a signal that it reads changes', async () => {
+        const y = signal(100);
+        host.options.set(
+          build()
+            .anchor(() => ({ x: 200, y: y() }))
+            .getConfig()
+        );
+        await dispatch('pointermove', getBar(0));
+        expectAbove(getSvgPlace(200, 100));
+        y.set(150);
+        await fixture.whenStable();
+        expectAbove(getSvgPlace(200, 150));
+      });
+
+      it('is at the point while pinned, and not where the click was', async () => {
+        host.options.set(
+          build()
+            .pinOnClick(true)
+            .anchor(({ bounds }) => ({ x: bounds.x, y: bounds.y }))
+            .getConfig()
+        );
+        await dispatch('pointermove', getBar(1));
+        await dispatch('click', getBar(1));
+        expect(service.pinned()?.index).toBe(1);
+        expectAbove(getPlace(getBar(1), 0, 0));
       });
     });
 

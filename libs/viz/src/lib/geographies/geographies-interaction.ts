@@ -1,4 +1,4 @@
-import { GeoJsonProperties, Geometry } from 'geojson';
+import { GeoJsonProperties, Geometry, MultiPolygon, Polygon } from 'geojson';
 import { NumberValue } from '../core/types/values';
 import {
   InteractionDatum,
@@ -25,10 +25,14 @@ export interface GeographiesInteractionValues {
  *  holds the geography alone. A geography that has no row in the data, or is in a geojson
  *  properties layer, has an undefined `datum` and a negative `index`.
  */
-export type GeographiesInteraction<Datum> = MarksInteraction<
-  Datum | undefined,
-  GeographiesInteractionValues
->;
+export interface GeographiesInteraction<
+  Datum,
+  TProperties extends GeoJsonProperties = GeoJsonProperties,
+  TGeometry extends Geometry = MultiPolygon | Polygon,
+> extends MarksInteraction<Datum | undefined, GeographiesInteractionValues> {
+  /** The geojson feature that the geography is drawn from, whether or not it has a row. */
+  readonly feature: GeographiesFeature<TProperties, TGeometry>;
+}
 
 /** Describes a geography of a layer. */
 export function getGeographiesInteractionDatum<

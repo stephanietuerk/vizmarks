@@ -24,7 +24,7 @@ import {
   VicGeographiesConfigBuilder,
   VicGeographiesModule,
   VicHtmlTooltipModule,
-  VicHtmlTooltipTemplateConfigBuilder,
+  VicHtmlTooltipConfigBuilder,
   VicMapLegendModule,
   valueFormat,
 } from 'vizmarks';
@@ -77,7 +77,7 @@ interface ViewModel {
   providers: [
     VicChartConfigBuilder,
     VicGeographiesConfigBuilder,
-    VicHtmlTooltipTemplateConfigBuilder,
+    VicHtmlTooltipConfigBuilder,
   ],
   templateUrl: './geographies-example.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -113,7 +113,7 @@ export class GeographiesExampleComponent implements OnInit {
   private geographies = inject(
     VicGeographiesConfigBuilder<StateIncomeDatum, MapGeometryProperties>
   );
-  tooltipOptions = inject(VicHtmlTooltipTemplateConfigBuilder)
+  tooltipOptions = inject(VicHtmlTooltipConfigBuilder)
     .size((size) => size.minWidth(130))
     .offset({ y: 12 })
     .pinOnClick(true)

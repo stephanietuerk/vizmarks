@@ -22,8 +22,8 @@ import {
 } from '../testing/describe-interactive-marks';
 import { getDefined } from '../testing/get-defined';
 import { VicHtmlTooltipModule } from '../tooltips/html-tooltip/html-tooltip.module';
-import { VicHtmlTooltipTemplateConfigBuilder } from '../tooltips/html-tooltip/template/html-tooltip-template-builder';
-import { HtmlTooltipTemplateConfig } from '../tooltips/html-tooltip/template/html-tooltip-template-config';
+import { VicHtmlTooltipConfigBuilder } from '../tooltips/html-tooltip/config/html-tooltip-builder';
+import { HtmlTooltipConfig } from '../tooltips/html-tooltip/config/html-tooltip-config';
 import { VicGeographiesConfigBuilder } from './config/geographies-builder';
 import { GeographiesConfig } from './config/geographies-config';
 import { GeographiesInteraction } from './geographies-interaction';
@@ -40,7 +40,7 @@ interface Properties {
 }
 
 type Config = GeographiesConfig<Row, Properties, Polygon>;
-type Interaction = GeographiesInteraction<Row>;
+type Interaction = GeographiesInteraction<Row, Properties, Polygon>;
 type Marks = GeographiesComponent<Row, Properties, Polygon>;
 type Action = InteractionAction<Interaction, Marks>;
 
@@ -155,7 +155,7 @@ class ListenedGeographiesComponent {
   readonly geographies = signal<Config | null>(null);
   readonly hovered: (Interaction | null)[] = [];
   readonly pinned: (Interaction | null)[] = [];
-  readonly options = signal<HtmlTooltipTemplateConfig | undefined>(undefined);
+  readonly options = signal<HtmlTooltipConfig | undefined>(undefined);
 }
 
 /** Two marks that share a config, with no output that is listened to. */
@@ -201,6 +201,7 @@ class UnlistenedGeographiesComponent extends ListenedGeographiesComponent {}
           <span>{{
             geography.datum ? geography.formatted.attribute : 'no data'
           }}</span>
+          <i>{{ geography.feature.properties.name }}</i>
         </ng-template>
       </vic-map-chart>
     </div>
@@ -295,6 +296,19 @@ describe('interactions of geographies', () => {
         getAt(render(), 0, 0)
       );
       expect(group).toEqual([{ color, datum, formatted, index, values }]);
+    });
+
+    it('has the feature of the geography, with or without a row, in both kinds of layers', () => {
+      const fixture = render();
+      expect(getAt(fixture, 0, 0)?.feature).toBe(al);
+      const withoutRow = getDefined(getAt(fixture, 0, 2));
+      expect(withoutRow.datum).toBeUndefined();
+      expect(withoutRow.feature).toBe(ca);
+      expect(getAt(fixture, 1, 0)?.feature).toBe(co);
+      expect(getMarks(fixture).interactionFor(2)?.feature).toBe(ak);
+      // Not compiled if the type of the properties is lost.
+      const name: string = withoutRow.feature.properties.name;
+      expect(name).toBe('CA');
     });
 
     it('has the category as its attribute with categorical bins', () => {
@@ -472,7 +486,7 @@ describe('interactions of geographies', () => {
 
   describe('with a tooltip', () => {
     let fixture: ComponentFixture<ListenedGeographiesComponent>;
-    const build = () => new VicHtmlTooltipTemplateConfigBuilder();
+    const build = () => new VicHtmlTooltipConfigBuilder();
     const getPanel = () =>
       document.querySelector<HTMLElement>('.vic-html-tooltip-overlay');
     const getText = () => getPanel()?.textContent?.replace(/\s+/g, ' ').trim();
@@ -503,14 +517,14 @@ describe('interactions of geographies', () => {
         x: 46,
         y: 50,
       });
-      expect(getText()).toBe('AK5.0');
+      expect(getText()).toBe('AK5.0AK');
       expectAbove({ x: 57.5, y: 60 });
       await dispatch(
         'pointermove',
         getPath(fixture.nativeElement, 1, 0),
         MIDDLE
       );
-      expect(getText()).toBe('COno data');
+      expect(getText()).toBe('COno dataCO');
       expectAbove({ x: 107.5, y: 60 });
     });
 
@@ -534,7 +548,7 @@ describe('interactions of geographies', () => {
       await fixture.whenStable();
       const path = getPath(fixture.nativeElement, 0, 2);
       await dispatch('click', path, { x: 75, y: 65 });
-      expect(getText()).toBe('CAno data');
+      expect(getText()).toBe('CAno dataCA');
       expectAbove({ x: 75, y: 65 });
     });
 
@@ -546,7 +560,7 @@ describe('interactions of geographies', () => {
       await fixture.whenStable();
       const path = getPath(fixture.nativeElement, 0, 1);
       await dispatch('click', path, { x: 48, y: 50 });
-      expect(getText()).toBe('AK5.0');
+      expect(getText()).toBe('AK5.0AK');
       expectAbove({ x: 57.5, y: 60 });
     });
   });

@@ -84,7 +84,7 @@ correctly construct configs for the components. The library provides the followi
 
 #### Other
 
-- `VicHtmlTooltipTemplateConfigBuilder`
+- `VicHtmlTooltipConfigBuilder`
 
 The builders provide a set of chainable methods that allow the user to specify the properties of the
 config. Methods may be called in any order, but the user must call the `build` method at the end of

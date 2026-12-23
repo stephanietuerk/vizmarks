@@ -1,16 +1,16 @@
 import { OverlayModule } from '@angular/cdk/overlay';
 import { CommonModule } from '@angular/common';
 import { NgModule } from '@angular/core';
-import { HtmlTooltipTemplateDirective } from './template/html-tooltip-template.directive';
+import { HtmlTooltipDirective } from './html-tooltip.directive';
 import { TooltipTriangleComponent } from './tooltip-triangle/tooltip-triangle.component';
 
 @NgModule({
   imports: [
     CommonModule,
     OverlayModule,
-    HtmlTooltipTemplateDirective,
+    HtmlTooltipDirective,
     TooltipTriangleComponent,
   ],
-  exports: [HtmlTooltipTemplateDirective, TooltipTriangleComponent],
+  exports: [HtmlTooltipDirective, TooltipTriangleComponent],
 })
 export class VicHtmlTooltipModule {}

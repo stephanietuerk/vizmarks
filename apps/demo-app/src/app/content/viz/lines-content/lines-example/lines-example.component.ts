@@ -24,7 +24,7 @@ import {
   VicDataExport,
   VicDataExportConfig,
   VicHtmlTooltipModule,
-  VicHtmlTooltipTemplateConfigBuilder,
+  VicHtmlTooltipConfigBuilder,
   VicImageDownloadService,
   VicJpegImageConfig,
   VicLinesConfigBuilder,
@@ -68,7 +68,7 @@ const includeFiles = ['highlight-line-for-label.ts'];
     VicLinesConfigBuilder,
     VicYQuantitativeAxisConfigBuilder,
     VicXDateAxisConfigBuilder,
-    VicHtmlTooltipTemplateConfigBuilder,
+    VicHtmlTooltipConfigBuilder,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   encapsulation: ViewEncapsulation.None,
@@ -98,7 +98,7 @@ export class LinesExampleComponent implements OnInit {
   private lines = inject(VicLinesConfigBuilder<MetroUnemploymentDatum>);
   private xAxisDate = inject(VicXDateAxisConfigBuilder);
   private yAxisQuantitative = inject(VicYQuantitativeAxisConfigBuilder<number>);
-  private tooltip = inject(VicHtmlTooltipTemplateConfigBuilder).size((size) =>
+  private tooltip = inject(VicHtmlTooltipConfigBuilder).size((size) =>
     size.minWidth(340)
   );
   tooltipOptions = {

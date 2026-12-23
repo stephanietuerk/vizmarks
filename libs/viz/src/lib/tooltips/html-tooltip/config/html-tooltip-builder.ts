@@ -1,11 +1,9 @@
 import { Injectable } from '@angular/core';
-import { TooltipPosition } from '../config/position/tooltip-position';
-import { TooltipPositionBuilder } from '../config/position/tooltip-position-builder';
-import { HtmlTooltipSizeBuilder } from '../config/size/tooltip-size-builder';
-import {
-  HtmlTooltipAnchor,
-  HtmlTooltipTemplateConfig,
-} from './html-tooltip-template-config';
+import { MarksInteraction } from '../../../interaction/marks-interaction';
+import { HtmlTooltipAnchor, HtmlTooltipConfig } from './html-tooltip-config';
+import { TooltipPosition } from './position/tooltip-position';
+import { TooltipPositionBuilder } from './position/tooltip-position-builder';
+import { HtmlTooltipSizeBuilder } from './size/tooltip-size-builder';
 
 /** How far above its anchor a tooltip is, in screen pixels. */
 const DEFAULT_Y_OFFSET = 2;
@@ -21,10 +19,17 @@ const DEFAULT_POSITIONS: readonly TooltipPosition[] = [
  *
  * Must be added to a providers array in or above the component that consumes it if it is
  *  injected via the inject function.
+ *
+ * `TInteraction` is the type that a function given to `anchor` receives, for example,
+ *  `BarsInteraction<Datum, string>`. It is only needed if the function reads the datum or the
+ *  values.
  */
 @Injectable()
-export class VicHtmlTooltipTemplateConfigBuilder {
-  private _anchor: HtmlTooltipAnchor = 'mark';
+export class VicHtmlTooltipConfigBuilder<
+  // `inject` infers the constraint, and not the default, if no type is given.
+  TInteraction extends MarksInteraction = MarksInteraction,
+> {
+  private _anchor: HtmlTooltipAnchor<TInteraction> = 'mark';
   private _hasBackdrop = true;
   private _offset: { x?: number; y?: number } | null = null;
   private _panelClass: string | string[] | null = null;
@@ -36,10 +41,11 @@ export class VicHtmlTooltipTemplateConfigBuilder {
    * OPTIONAL. What the tooltip is attached to.
    *
    * @param anchor - 'mark' for the `anchor` of the interaction, for example, the center of a bar.
-   *  'pointer' to follow the pointer; a pinned tooltip stays where the click was.
+   *  'pointer' to follow the pointer; a pinned tooltip stays where the click was. A function to
+   *  return a point for each interaction, in chart coordinates.
    * @default 'mark'
    */
-  anchor(anchor: HtmlTooltipAnchor): this {
+  anchor(anchor: HtmlTooltipAnchor<TInteraction>): this {
     this._anchor = anchor;
     return this;
   }
@@ -117,7 +123,7 @@ export class VicHtmlTooltipTemplateConfigBuilder {
   }
 
   /** Builds the configuration object. */
-  getConfig(): HtmlTooltipTemplateConfig {
+  getConfig(): HtmlTooltipConfig<TInteraction> {
     return {
       anchor: this._anchor,
       hasBackdrop: this._hasBackdrop,
