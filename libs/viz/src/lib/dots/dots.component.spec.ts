@@ -11,6 +11,8 @@ import {
   XyChartScales,
 } from '../charts';
 import { NumberValue } from '../core/types/values';
+import { ChartInteractionService } from '../interaction/chart-interaction.service';
+import { chartPointerListenerProvider } from '../interaction/chart-pointer-listener';
 import { VicDotsConfigBuilder } from './config/dots-builder';
 import { DotsConfig } from './config/dots-config';
 import { DotsComponent } from './dots.component';
@@ -61,7 +63,12 @@ describe('DotsComponent', () => {
     await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [DotsComponent],
-      providers: [ChartLayoutService, XyChartScalesService],
+      providers: [
+        ChartInteractionService,
+        ChartLayoutService,
+        XyChartScalesService,
+        chartPointerListenerProvider,
+      ],
     }).compileComponents();
   });
 
@@ -125,6 +132,7 @@ describe('DotsComponent', () => {
 
   describe('drawMarks', () => {
     beforeEach(() => {
+      component.scales = {} as any;
       spyOn(component, 'getTransitionDuration').and.returnValue(100);
       spyOn(component, 'drawDots');
       spyOn(component, 'updateDotElements');

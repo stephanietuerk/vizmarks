@@ -1,4 +1,5 @@
 import { VisualValue } from '../core/types/values';
+import { formatNumber } from './chart-position';
 import {
   QuantitativeVisualValueSpec,
   resolveQuantitativeVisualValue,
@@ -45,4 +46,21 @@ export function getVisualValue<Range extends VisualValue>(
   return dimension.kind === 'categorical'
     ? dimension.scale(dimension.values[i])
     : dimension.scale(dimension.values[i]);
+}
+
+/**
+ * Returns the text of a datum's value for display, for example, in a tooltip. Uses the
+ *  `formatFunction` of the spec if set, then the `formatSpecifier` of a quantitative dimension.
+ *  Returns an empty string for a missing value if there is no `formatFunction`.
+ */
+export function formatVisualValue<Datum, Range extends VisualValue>(
+  spec: VisualValueSpec<Datum, Range>,
+  datum: Datum
+): string {
+  if (spec.formatFunction) {
+    return spec.formatFunction(datum);
+  }
+  return spec.kind === 'quantitative'
+    ? formatNumber(spec.valueAccessor(datum), spec.formatSpecifier)
+    : (spec.valueAccessor(datum)?.toString() ?? '');
 }

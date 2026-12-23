@@ -1,7 +1,10 @@
 import { BarsInteraction } from '../bars/bars-interaction';
 import { BarsConfig } from '../bars/config/bars-config';
 import { DataValue } from '../core/types/values';
+import { DotsConfig } from '../dots/config/dots-config';
+import { DotsInteraction } from '../dots/dots-interaction';
 
+/* eslint-disable @typescript-eslint/no-unused-vars -- An unused `infer` matches every type of ordinal domain, which `DataValue` does not. */
 /**
  * The type of the interactions that a mark reports, found from the type of the mark's config.
  *  Null and undefined are ignored, so the type of a config that may be missing can be used.
@@ -12,4 +15,11 @@ import { DataValue } from '../core/types/values';
 export type InteractionFor<TConfig> =
   TConfig extends BarsConfig<infer Datum, infer TOrdinalValue extends DataValue>
     ? BarsInteraction<Datum, TOrdinalValue>
-    : never;
+    : TConfig extends DotsConfig<
+          infer Datum,
+          infer _XOrdinalDomain extends DataValue,
+          infer _YOrdinalDomain extends DataValue
+        >
+      ? DotsInteraction<Datum>
+      : never;
+/* eslint-enable @typescript-eslint/no-unused-vars */
