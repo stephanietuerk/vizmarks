@@ -87,8 +87,8 @@ always be a readonly interface and never a class. The reasons for this design ar
 [DataMarks](./data-marks-design.md).
 
 Components that derive nothing from data have no spec and no resolve function. An axis config is a
-single readonly interface that the builder returns as an object literal. The configs of quantitative
-rules, tooltips and charts are classes, which _implement_ an interface of options
+single readonly interface that the builder returns as an object literal, and so is a tooltip config.
+The configs of quantitative rules and charts are classes, which _implement_ an interface of options
 (`[component-name]-options.ts`) that plays the part of the spec.
 
 We allow the user to provide values for the spec in the builder class (`config/my-viz-builder.ts` /
@@ -124,3 +124,34 @@ The validation method should new any sub-configs that it can in the case that a 
 manually configure (for example, if all properties on the sub-config have default values, we should
 make user configuration of that sub-config optional, and create it ourselves during validation), and
 should throw errors if required properties have not been set by the user.
+
+### Responding to the pointer
+
+A user should not have to work with pointer events to respond to them. Instead, every primary marks
+component reports an _interaction_, which describes the datum at the pointer in the same terms that
+the user configured the chart in: `values` and `formatted` have one key for each dimension. Whatever
+a user learns from a tooltip on bars therefore holds for one on lines or on a map.
+
+There are four ways to use an interaction, and each one fits a different task:
+
+- `ng-template[vicHtmlTooltip]` shows html at the datum.
+- `ng-template[vicInteraction]` draws svg elements at the datum.
+- The `actions` input of the marks restyles the marks that are drawn. Its counterpart,
+  `externalActions`, restyles them in response to state from outside the chart, which the user
+  provides in the `external` input.
+- The `hoveredChange` and `pinnedChange` outputs pass the interaction to the user's own component.
+
+We follow three principles when we add to this part of the library.
+
+1. The template is where the user says what is shown. A tooltip's content is a template that
+   receives the interaction, so the user does not need to keep the hovered datum in their component.
+   The config of a tooltip, which `VicHtmlTooltipTemplateConfigBuilder` creates, covers only what a
+   template cannot express, such as size, position and whether a click pins the tooltip.
+2. A tooltip or an `ng-template[vicInteraction]` finds its marks by their config, which the user
+   passes to both. The type of the template's variable follows from the type of that config, so
+   TypeScript can check the user's template with no annotation.
+3. Nothing happens unless the user asks for it. Marks have no hover styles by default, and a click
+   does nothing unless the tooltip's config has `pinOnClick`.
+
+How the marks and the chart work together to provide interactions is described in
+[DataMarks](./data-marks-design.md#interaction).

@@ -1,8 +1,4 @@
-import {
-  ConnectedPosition,
-  FlexibleConnectedPositionStrategy,
-  OverlayPositionBuilder,
-} from '@angular/cdk/overlay';
+import { ConnectedPosition } from '@angular/cdk/overlay';
 
 export type TooltipPositionConfig = {
   originX: 'start' | 'center' | 'end';
@@ -23,20 +19,5 @@ export class TooltipPosition implements ConnectedPosition {
 
   constructor(config: TooltipPositionConfig & Partial<ConnectedPosition>) {
     Object.assign(this, config); // Merge any additional overrides
-  }
-}
-
-export class HtmlTooltipCdkManagedPosition {
-  constructor(public positions: ConnectedPosition[]) {}
-
-  getPositionStrategy(
-    origin: Element,
-    overlayPositionBuilder: OverlayPositionBuilder
-  ): FlexibleConnectedPositionStrategy {
-    return overlayPositionBuilder
-      .flexibleConnectedTo(origin)
-      .withPositions(this.positions)
-      .withFlexibleDimensions(false)
-      .withPush(false);
   }
 }

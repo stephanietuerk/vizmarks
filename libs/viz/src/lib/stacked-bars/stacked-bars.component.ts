@@ -184,9 +184,4 @@ export class StackedBarsComponent<
       y: this.getStackElementY(datum),
     };
   }
-
-  /** Returns undefined for a segment that stands in for a missing row. */
-  getSourceDatumFromStackedBarDatum(datum: StackDatum): Datum | undefined {
-    return datum.i === undefined ? undefined : this.config.spec.data[datum.i];
-  }
 }

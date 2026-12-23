@@ -13,7 +13,8 @@ use `ng generate directive|pipe|service|class|guard|interface|enum|module --proj
 
 ## Build
 
-Run `./build.sh` to build the project. The build artifacts will be stored in the `dist/` directory.
+Run `npm run build:viz` to build the library. The build artifacts will be stored in the `dist/viz`
+directory.
 
 ## Publishing
 
@@ -23,27 +24,51 @@ Run `./build.sh` to build the project. The build artifacts will be stored in the
 
 ## Extending a component
 
-After installing the library, run `ng g viz:extend` and follow the instructions from there.
+To add to a component of the library, extend its class and declare a selector of your own. Inputs,
+outputs and host bindings are inherited, but providers are not, so the new component must provide
+the `VIC_PRIMARY_MARKS` token again.
 
-If you need to extend a component and then also extend an event directive, see the code snippet
-below:
+```ts
+import { Component } from '@angular/core';
+import { LinesComponent, VIC_PRIMARY_MARKS } from 'vizmarks';
 
-```
-export class MyProjectLinesComponent extends LinesComponent {
-  myLines = true;
+@Component({
+  selector: '[app-my-project-lines]',
+  template: '',
+  providers: [{ provide: VIC_PRIMARY_MARKS, useExisting: MyProjectLinesComponent }],
+})
+export class MyProjectLinesComponent<Datum> extends LinesComponent<Datum> {
+  hoveredWidth = 4;
 }
+```
 
-@Directive()
-export class MyProjectLinesHoverMoveDirective extends LinesHoverMoveDirective<MyProjectLinesComponent> {
-  @Input('vicLinesHoverMoveActions')
-  override actions: HoverMoveAction<
-    LinesHoverMoveDirective<MyProjectLinesComponent>
-  >[];
+An extended component reports interactions in the same way as the component it extends, so tooltips
+and actions work with it without further configuration. An action that uses a property of the
+extended component should name that component in its type.
 
-  constructor(@Inject(LINES) public override lines: MyProjectLinesComponent) {
-    super(lines);
+```ts
+import { InteractionAction, LinesInteraction } from 'vizmarks';
+
+export class WidenLine<Datum> implements InteractionAction<
+  LinesInteraction<Datum>,
+  MyProjectLinesComponent<Datum>
+> {
+  apply(point: LinesInteraction<Datum>, lines: MyProjectLinesComponent<Datum>): void {
+    lines.lineGroups
+      .filter(([category]) => category === point.values.color)
+      .style('stroke-width', lines.hoveredWidth);
+  }
+
+  remove(lines: MyProjectLinesComponent<Datum>): void {
+    lines.lineGroups.style('stroke-width', null);
   }
 }
+```
+
+Pass the action to the component's `actions` input.
+
+```html
+<svg:g app-my-project-lines [config]="linesConfig" [actions]="actions" />
 ```
 
 ## Running unit tests

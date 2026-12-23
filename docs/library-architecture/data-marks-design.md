@@ -51,15 +51,17 @@ In the diagram, the top olive box represents the component initialization phase.
 represents the update and draw from a config/data change cycle, and the green box (lowest)
 represents the update and draw from a chart size change cycle.
 
-Shared state lives in two services that each chart component provides, so each chart has its own
+Shared state lives in services that each chart component provides, so each chart has its own
 instances. Components projected into a chart inject these services, not the chart component:
 
 - `ChartLayoutService` holds the ranges, margin, configured width and height, transition duration,
   and the chart's SVG element.
 - `XyChartScalesService` holds the x and y scales of an XY chart and the `kind` of each. In a map
   chart, `MapChartScalesService` holds the attribute data scale and config in the same way.
+- `ChartInteractionService` holds what the pointer is on. It is described in
+  [Interaction](#interaction).
 
-Both services expose their state as signals, and there are two ways to consume it.
+The layout and scales services expose their state as signals, and there are two ways to consume it.
 
 A component whose rendering depends only on the current state reads the signal in its template.
 
@@ -142,8 +144,9 @@ Vic.barsHorizontal({
 The set of properties that a user specifies for a Data Marks component, or for one of its data
 dimensions or layers, is referred to as a `spec`. Axes, rules, tooltips and charts derive nothing
 from data, so they do not have a spec. An axis config is a single readonly interface that its
-builder returns as an object literal. The configs of rules, tooltips and charts are classes that
-_implement_ an interface of `options`, whose properties should be `readonly` on the class.
+builder returns as an object literal, and so is a tooltip config. The configs of rules and charts
+are classes that _implement_ an interface of `options`, whose properties should be `readonly` on the
+class.
 
 For a config that is input to a Data Marks component, the user will provide, minimally, an array of
 data, and then a set of specifications for each data dimension of the visualization, each of which
@@ -219,8 +222,8 @@ ordinal value are arranged. `config.layout` describes that arrangement, and its 
 The config of `Geographies` holds a list of resolved `layers`, in the order in which they are drawn.
 The `kind` of a layer is `'attributeData'` or `'geojsonProperties'`. Every layer has its own `spec`,
 an `id`, which is its position in the list, and two functions that take a geojson feature: `fill`
-returns the color of the feature, and `tooltipData` returns what a tooltip can show for it. The
-component and its events directive can therefore treat all layers alike.
+returns the color of the feature, and `tooltipData` returns the values that its interaction reports.
+The component can therefore treat all layers alike.
 
 An attribute data layer also has an `attributeDimension`, which is the resolved dimension that maps
 attribute data to colors. There are five of these, one for each way of binning data, and we tell
@@ -271,3 +274,112 @@ calls it each time that the scales update, and skips the draw if it returns `fal
 draws once its own new config has set the scales. Note that if the two configs never agree, the mark
 will not be redrawn, and no error is thrown. Note also that the check cannot tell two continuous
 scales apart, so it does not make two marks in one chart a supported use.
+
+### Interaction
+
+The library responds to the pointer in three steps. A listener on the chart's `<svg>` reports where
+the pointer is, a service asks the marks what they draw there, and tooltips, templates, actions and
+outputs read the answer from the service. The code is in `lib/interaction`, except for the tooltip,
+which is in `lib/tooltips`.
+
+We keep the listening in one place, instead of on the elements of each mark, for two reasons. First,
+a mark can then answer for a position where it has no element, as lines do for the closest point.
+Second, a mark does not need to know what its answer is used for, so a new consumer requires no
+change to the marks.
+
+```mermaid
+sequenceDiagram
+    participant Listener as ChartPointerListener
+    participant Service as ChartInteractionService
+    participant Marks as Primary marks component
+    participant Consumers as Tooltip, template, actions, outputs
+    Marks->>Service: register
+    Listener->>Service: pointerMoved(point, target)
+    Note over Consumers: Read hovered, pinned or active
+    Service->>Marks: interactionAt(point, target)
+    Marks-->>Service: Interaction or null
+    Service-->>Consumers: Interaction or null
+    Note over Marks: Draws
+    Marks->>Service: markDrawn
+    Note over Service: Finds hovered and pinned again
+```
+
+#### The interaction object
+
+A `MarkInteraction` describes a datum and where it is drawn. It is not an event, and it does not say
+what caused it. Its type is the same for every mark, except for the type of the datum and the keys
+of `values` and `formatted`, which are the names of the mark's dimensions.
+
+Every position in it is in chart coordinates, which are the units of the chart's `<svg>`. Code that
+needs a position on the screen, such as the tooltip, must convert it, because the two differ when a
+chart is scaled by its `viewBox`.
+
+Each mark defines its interaction in `[component-name]-interaction.ts`, for example
+`BarsInteraction` in `bars-interaction.ts`. The function in that file that describes a datum takes
+the config and an index, so it can be tested without drawing a chart.
+
+#### What a primary marks component must do
+
+Every primary marks component implements `InteractiveMark`, which has two methods:
+
+- `interactionAt` returns the interaction at a position, or `null` if the mark draws nothing there.
+- `interactionFor` returns the interaction for the index of a datum, or `null` if that datum is not
+  drawn. The service uses it to find a pinned datum again after a draw.
+
+Both methods should return `null` if the marks in the DOM were not drawn from the component's
+current config, since the positions would then not match what the user sees.
+
+The component calls `connectInteractiveMark` when it is constructed. This registers it with the
+service until it is destroyed, runs its actions, and returns the sources of its `hoveredChange` and
+`pinnedChange` outputs. The component must also call `markDrawn` at the end of `drawMarks`. A mark
+draws again when its config or size changes, and this can move the datum at the pointer or remove
+it.
+
+#### ChartInteractionService
+
+The service exposes its state as signals: `pointer`, `hovered`, `pinned`, and `active`, which is the
+pinned interaction if there is one and the hovered one otherwise. If several marks draw at the same
+position, the service uses the one that is painted on top.
+
+The service has no policy. It does not know about tooltips or actions, and a click does not pin
+anything unless a consumer calls `pin`. Marks are asked for the hovered interaction only when
+something reads it, so a chart that does not use interactions does no work to find them.
+
+`hovered` keeps the same object while the pointer moves within one datum. A consumer that reads it
+therefore runs once per datum, and not once per pointer event.
+
+#### Actions
+
+An `InteractionAction` has two methods: `apply` changes the marks for the active interaction, and
+`remove` undoes this. The library decides when to call them. It applies actions again after each
+draw, and calls `remove` first whenever an action has already been applied, so an action does not
+need to keep state of its own.
+
+An `ExternalAction` has the same two methods, but `apply` receives the value of the mark's
+`external` input. Both kinds run in one effect, because either can undo a style that the other set.
+External actions are applied first, so that where both set the same style of an element, `actions`
+decide.
+
+Actions should set styles instead of attributes, and `remove` should set those styles to `null`. The
+attributes belong to the draw, and an action that changes them has to know what the draw would have
+set.
+
+#### Templates
+
+`ng-template[vicHtmlTooltip]` and `ng-template[vicInteraction]` both take the config of a mark and
+show their template for that mark's interaction: the tooltip for the active one, and
+`vicInteraction` for the hovered one. They compare the config by identity, so the user must pass the
+same object to the template and to the mark.
+
+The tooltip is a CDK overlay whose origin is a point. The point is the interaction's `anchor`, or
+the pointer if the tooltip's config has an `anchor` of `'pointer'`, and it is converted to screen
+coordinates with the matrix of the `<svg>` each time that the overlay is positioned. The tooltip is
+also what pins a datum on a click, if its config has `pinOnClick`, and what unpins it when a user
+clicks the backdrop or presses Escape.
+
+#### Replacing the listener
+
+The chart gets its listener from the `VIC_CHART_POINTER_LISTENER` token. A user can provide their
+own `ChartPointerListener` above the chart, for example, to respond only when the pointer rests.
+Everything after the listener stays the same, because the listener has access only to the three
+methods of `ChartPointerReceiver`.

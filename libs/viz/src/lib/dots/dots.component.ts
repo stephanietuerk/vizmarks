@@ -10,14 +10,11 @@ import {
 import { outputFromObservable } from '@angular/core/rxjs-interop';
 import { select } from 'd3';
 import { Selection } from 'd3-selection';
-import { BehaviorSubject, filter } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 import { XyChartScales } from '../charts/xy-chart/xy-chart-scales.service';
 import { requirePosition } from '../core/types/scale';
 import { DataValue, NumberValue } from '../core/types/values';
-import {
-  formatPositionValue,
-  scaleFitsPosition,
-} from '../data-dimensions/chart-position';
+import { scaleFitsPosition } from '../data-dimensions/chart-position';
 import { getVisualValue } from '../data-dimensions/visual-value';
 import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
 import { ExternalActionFor } from '../interaction/external-action';
@@ -61,17 +58,6 @@ export type DotDatum = {
   fill: string | NumberValue;
   radius: string | NumberValue;
 };
-
-export interface DotsTooltipDatum<Datum> {
-  datum: Datum;
-  values: {
-    x: string;
-    y: string;
-    fill: string | NumberValue;
-    radius: string | NumberValue;
-  };
-  color: string;
-}
 
 type DotsSvgElement = 'g' | 'dot';
 
@@ -142,7 +128,6 @@ export class DotsComponent<
   dotGroups: DotGroupSelection;
   /** Null until the dots are first drawn. */
   dots = new BehaviorSubject<DotSelection | null>(null);
-  dots$ = this.dots.asObservable().pipe(filter((s) => s !== null));
   /** The config and scales of the last draw, which the dots in the DOM were made from. */
   private drawnFrom: Pick<this, 'config' | 'scales'> | undefined;
   private elRef = inject<ElementRef<SVGGElement>>(ElementRef);
@@ -364,21 +349,5 @@ export class DotsComponent<
       DotDatum
     >(`.${this.class.dot}`);
     this.dots.next(dots);
-  }
-
-  getTooltipData(dotDatum: DotDatum): DotsTooltipDatum<Datum> {
-    const { index } = dotDatum;
-    const { spec } = this.config;
-    const datum = spec.data[index];
-    return {
-      datum,
-      values: {
-        fill: this.config.fill.values[index],
-        radius: this.config.radius.values[index],
-        x: formatPositionValue(spec.x, datum, index),
-        y: formatPositionValue(spec.y, datum, index),
-      },
-      color: this.getDotFill(dotDatum),
-    };
   }
 }

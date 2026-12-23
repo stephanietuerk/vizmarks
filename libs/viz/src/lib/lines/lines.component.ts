@@ -11,15 +11,10 @@ import {
 import { outputFromObservable } from '@angular/core/rxjs-interop';
 import { Area, area, least, Line, line, select, sort, Transition } from 'd3';
 import { Selection } from 'd3-selection';
-import { BehaviorSubject, filter } from 'rxjs';
-import { requireLayoutValue } from '../charts/chart/require-layout-value';
 import { XyChartScales } from '../charts/xy-chart/xy-chart-scales.service';
 import { requirePosition } from '../core/types/scale';
 import { DataValue } from '../core/types/values';
-import {
-  formatPositionValue,
-  scaleFitsPosition,
-} from '../data-dimensions/chart-position';
+import { scaleFitsPosition } from '../data-dimensions/chart-position';
 import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
 import { ExternalActionFor } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
@@ -56,24 +51,7 @@ export const LINES = new InjectionToken<LinesComponent<unknown>>(
   'LinesComponent'
 );
 
-export interface LinesTooltipDatum<Datum> {
-  datum: Datum;
-  color: string;
-  values: {
-    x: string;
-    y: string;
-    strokeColor: string;
-  };
-}
-
 type LinesSvgElements = 'g' | 'line' | 'area' | 'marker' | 'label';
-
-export type MarkerSelection = Selection<
-  SVGCircleElement,
-  LinesMarkerDatum,
-  SVGGElement,
-  LinesGroupSelectionDatum
->;
 
 interface LinesScales<Datum> extends XyMarkScales<
   DataValue | null | undefined,
@@ -150,9 +128,6 @@ export class LinesComponent<
   lineGroups: LinesGroupSelection;
   lineLabelsRef: ElementRef<SVGSVGElement>;
   markerIndexAttr = 'index';
-  /** Null until the markers are first drawn. */
-  markers = new BehaviorSubject<MarkerSelection | null>(null);
-  markers$ = this.markers.asObservable().pipe(filter((d) => d !== null));
   /** The config and scales of the last draw, which the lines in the DOM were made from. */
   private drawnFrom: Pick<this, 'config' | 'scales'> | undefined;
   protected elRef = inject<ElementRef<SVGGElement>>(ElementRef);
@@ -199,7 +174,6 @@ export class LinesComponent<
     }
     if (this.config.spec.pointMarkers) {
       this.drawPointMarkers(transitionDuration);
-      this.updateMarkerElements();
     }
     if (this.config.spec.labelLines) {
       this.drawLineLabels();
@@ -518,36 +492,5 @@ export class LinesComponent<
       .selectAll<SVGCircleElement, LinesMarkerDatum>(`.${this.class.marker}`)
       .filter((d) => d.index === index)
       .node();
-  }
-
-  updateMarkerElements(): void {
-    const markers = select(this.elRef.nativeElement).selectAll<
-      SVGCircleElement,
-      LinesMarkerDatum
-    >(`.${this.class.marker}`);
-    this.markers.next(markers);
-  }
-
-  getTooltipData(datumIndex: number): LinesTooltipDatum<Datum> & {
-    anchor: ChartPoint;
-    origin: SVGSVGElement;
-  } {
-    const datum = this.config.spec.data[datumIndex];
-    const category = this.config.color.values[datumIndex];
-    return {
-      datum,
-      color: this.scales.color(category),
-      values: {
-        strokeColor: category,
-        x: formatPositionValue(this.config.spec.x, datum, datumIndex),
-        y: formatPositionValue(this.config.spec.y, datum, datumIndex),
-      },
-      // Not `requirePosition`, because a custom action can ask for a datum that is not drawn. Its position is NaN.
-      anchor: {
-        x: this.scales.x(this.config.x.values[datumIndex]) ?? NaN,
-        y: this.scales.y(this.config.y.values[datumIndex]) ?? NaN,
-      },
-      origin: requireLayoutValue(this.layout.svgElement(), 'SVG element'),
-    };
   }
 }
