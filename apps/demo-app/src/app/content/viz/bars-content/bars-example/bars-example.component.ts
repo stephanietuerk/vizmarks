@@ -10,19 +10,14 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import {
   BarsConfig,
-  BarsHost,
-  BarsHoverMoveEmitTooltipData,
-  BarsInteractionOutput,
   ChartConfig,
   ElementSpacing,
-  HoverMoveAction,
-  HtmlTooltipConfig,
   VicBarsConfigBuilder,
   VicBarsModule,
   VicChartConfigBuilder,
   VicChartModule,
-  VicHtmlTooltipConfigBuilder,
   VicHtmlTooltipModule,
+  VicHtmlTooltipTemplateConfigBuilder,
   VicXOrdinalAxisConfig,
   VicXOrdinalAxisConfigBuilder,
   VicXQuantitativeAxisConfig,
@@ -38,6 +33,7 @@ import { MetroUnemploymentDatum } from 'apps/demo-app/src/app/core/models/data';
 import { DataService } from 'apps/demo-app/src/app/core/services/data.service';
 import { format } from 'd3';
 import { BehaviorSubject, combineLatest, filter, map, Observable } from 'rxjs';
+import { FadeOtherBars } from './fade-other-bars';
 
 /** The axes that match the orientation of the bars. */
 type BarsAxes =
@@ -86,7 +82,7 @@ interface LayoutProperties {
     VicXQuantitativeAxisConfigBuilder,
     VicYOrdinalAxisConfigBuilder,
     VicYQuantitativeAxisConfigBuilder,
-    VicHtmlTooltipConfigBuilder,
+    VicHtmlTooltipTemplateConfigBuilder,
   ],
   templateUrl: './bars-example.component.html',
   styleUrls: ['./bars-example.component.scss'],
@@ -96,18 +92,11 @@ interface LayoutProperties {
 export class BarsExampleComponent implements OnInit {
   vm$: Observable<ViewModel>;
   folderName = 'bars-example';
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
-    new BehaviorSubject<HtmlTooltipConfig | null>(null);
-  tooltipConfig$ = this.tooltipConfig.asObservable();
-  interactionOutput: BehaviorSubject<BarsInteractionOutput<MetroUnemploymentDatum> | null> =
-    new BehaviorSubject<BarsInteractionOutput<MetroUnemploymentDatum> | null>(
-      null
-    );
-  interactionOutput$ = this.interactionOutput.asObservable();
-  hoverMoveActions: HoverMoveAction<
-    BarsHost<MetroUnemploymentDatum, string>,
-    BarsInteractionOutput<MetroUnemploymentDatum>
-  >[] = [new BarsHoverMoveEmitTooltipData()];
+  actions = [new FadeOtherBars<MetroUnemploymentDatum, string>()];
+  tooltipOptions = inject(VicHtmlTooltipTemplateConfigBuilder)
+    .anchor('pointer')
+    .pinOnClick(true)
+    .getConfig();
   layoutProperties: BehaviorSubject<LayoutProperties> =
     new BehaviorSubject<LayoutProperties>({
       orientation: Orientation.horizontal,
@@ -126,7 +115,6 @@ export class BarsExampleComponent implements OnInit {
   private xQuantitativeAxis = inject(VicXQuantitativeAxisConfigBuilder<number>);
   private yOrdinalAxis = inject(VicYOrdinalAxisConfigBuilder<string>);
   private yQuantitativeAxis = inject(VicYQuantitativeAxisConfigBuilder<number>);
-  private tooltip = inject(VicHtmlTooltipConfigBuilder);
 
   ngOnInit(): void {
     const data$ = this.dataService.metroUnemploymentData$.pipe(
@@ -223,23 +211,6 @@ export class BarsExampleComponent implements OnInit {
         ? 'N/A'
         : format('.1f')(d.value);
     return d.value > 8 ? `${label}*` : label;
-  }
-
-  updateTooltipForNewOutput(
-    output: BarsInteractionOutput<MetroUnemploymentDatum> | null
-  ): void {
-    this.interactionOutput.next(output);
-    this.updateTooltipConfig(output);
-  }
-
-  updateTooltipConfig(
-    output: BarsInteractionOutput<MetroUnemploymentDatum> | null
-  ): void {
-    const config = this.tooltip
-      .positionFromOutput(output)
-      .show(!!output)
-      .getConfig();
-    this.tooltipConfig.next(config);
   }
 
   updateOrientation(value: Orientation): void {
