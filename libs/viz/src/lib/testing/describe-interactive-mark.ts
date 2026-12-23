@@ -1,7 +1,6 @@
 import { OutputRef, Type } from '@angular/core';
 import { ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { XyChartComponent } from '../charts/xy-chart/xy-chart.component';
 import { ChartInteractionService } from '../interaction/chart-interaction.service';
 import {
   InteractionAction,
@@ -108,7 +107,7 @@ export function getInteractionService(
   fixture: ComponentFixture<unknown>
 ): ChartInteractionService {
   return fixture.debugElement
-    .query(By.directive(XyChartComponent))
+    .query(By.css('vic-xy-chart, vic-map-chart'))
     .injector.get(ChartInteractionService);
 }
 

@@ -1,14 +1,17 @@
+import { GeoJsonProperties, Geometry } from 'geojson';
 import { BarsInteraction } from '../bars/bars-interaction';
 import { BarsConfig } from '../bars/config/bars-config';
 import { DataValue } from '../core/types/values';
 import { DotsConfig } from '../dots/config/dots-config';
 import { DotsInteraction } from '../dots/dots-interaction';
+import { GeographiesConfig } from '../geographies/config/geographies-config';
+import { GeographiesInteraction } from '../geographies/geographies-interaction';
 import { LinesConfig } from '../lines/config/lines-config';
 import { LinesInteraction } from '../lines/lines-interaction';
 import { StackedAreaConfig } from '../stacked-area/config/stacked-area-config';
 import { StackedAreaInteraction } from '../stacked-area/stacked-area-interaction';
 
-/* eslint-disable @typescript-eslint/no-unused-vars -- An unused `infer` matches every type of ordinal domain, which `DataValue` does not. */
+/* eslint-disable @typescript-eslint/no-unused-vars -- An unused `infer` matches every type argument, which the constraint of the type parameter does not. */
 /**
  * The type of the interactions that a mark reports, found from the type of the mark's config.
  *  Null and undefined are ignored, so the type of a config that may be missing can be used.
@@ -32,5 +35,11 @@ export type InteractionFor<TConfig> =
               infer TCategoricalValue extends DataValue
             >
           ? StackedAreaInteraction<Datum, TCategoricalValue>
-          : never;
+          : TConfig extends GeographiesConfig<
+                infer Datum,
+                infer _TProperties extends GeoJsonProperties,
+                infer _TGeometry extends Geometry
+              >
+            ? GeographiesInteraction<Datum>
+            : never;
 /* eslint-enable @typescript-eslint/no-unused-vars */

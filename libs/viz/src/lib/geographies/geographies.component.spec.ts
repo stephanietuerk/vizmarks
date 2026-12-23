@@ -4,6 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ChartLayoutService } from '../charts/chart/chart-layout.service';
 import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { MapChartScalesService } from '../charts/map-chart/map-chart-scales.service';
+import { ChartInteractionService } from '../interaction/chart-interaction.service';
+import { chartPointerListenerProvider } from '../interaction/chart-pointer-listener';
 import { VicGeographiesConfigBuilder } from './config/geographies-builder';
 import { GeographiesComponent } from './geographies.component';
 import { getDefined } from '../testing/get-defined';
@@ -18,7 +20,12 @@ describe('GeographiesComponent', () => {
     await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
       imports: [GeographiesComponent],
-      providers: [ChartLayoutService, MapChartScalesService],
+      providers: [
+        ChartInteractionService,
+        ChartLayoutService,
+        MapChartScalesService,
+        chartPointerListenerProvider,
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(GeographiesComponent);

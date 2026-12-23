@@ -1,7 +1,10 @@
+import { Polygon } from 'geojson';
 import { BarsInteraction } from '../bars/bars-interaction';
 import { BarsConfig } from '../bars/config/bars-config';
 import { DotsConfig } from '../dots/config/dots-config';
 import { DotsInteraction } from '../dots/dots-interaction';
+import { GeographiesConfig } from '../geographies/config/geographies-config';
+import { GeographiesInteraction } from '../geographies/geographies-interaction';
 import { GroupedBarsConfig } from '../grouped-bars/config/grouped-bars-config';
 import { LinesConfig } from '../lines/config/lines-config';
 import { LinesInteraction } from '../lines/lines-interaction';
@@ -57,8 +60,32 @@ const isTyped: [
     InteractionFor<StackedAreaConfig<Row, Date> | null | undefined>,
     StackedAreaInteraction<Row, Date>
   >,
+  IsSame<
+    InteractionFor<GeographiesConfig<Row, { name: string }>>,
+    GeographiesInteraction<Row>
+  >,
+  IsSame<
+    InteractionFor<
+      GeographiesConfig<Row, { name: string }, Polygon> | null | undefined
+    >,
+    GeographiesInteraction<Row>
+  >,
   IsSame<InteractionFor<{ data: Row[] }>, never>,
-] = [true, true, true, true, true, true, true, true, true, true, true];
+] = [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+];
 
 // The mistakes below must not compile. If one starts to compile, its @ts-expect-error fails the
 //  test build. They are in a function that is never called, so none of them runs.
@@ -87,7 +114,12 @@ function refusedUses(
   // @ts-expect-error: the options are for bars
   const forAreas: Options<StackedAreaConfig<Row, string>> = forBars;
 
+  // @ts-expect-error: the options are for bars
+  const forGeographies: Options<GeographiesConfig<Row, { name: string }>> =
+    forBars;
+
   void [population, radius, forOtherRows, forDots, forLines, forAreas];
+  void forGeographies;
 }
 
 describe('InteractionFor', () => {
