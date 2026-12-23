@@ -2,7 +2,8 @@ import { Directive } from '@angular/core';
 import { Axis } from 'd3';
 import { PositionScale } from '../../core/types/scale';
 import { XyAxis } from '../base/xy-axis-base';
-import { AxisSide, getAxisLength } from '../side/axis-side';
+import { AxisSide } from '../side/axis-side';
+import { getAxisLength } from '../ticks/count-for-length';
 import { formatTick, TickFormat } from '../ticks/format-tick';
 import { VicQuantitativeAxisConfig } from './quantitative-axis-config';
 import { getTickCount } from './tick-count';
@@ -20,15 +21,13 @@ export abstract class QuantitativeAxis<
     scale: PositionScale<Tick>
   ): void {
     if (!format) return;
-    const { side, ticks } = this.config;
+    const { ticks } = this.config;
     const domain = scale.domain();
     if (ticks.values) {
       const [start, end] = domain;
       axis.tickValues(ticks.values.filter((v) => start <= v && v <= end));
     } else {
-      axis.ticks(
-        getTickCount(ticks, getAxisLength(side, this.layout), format, domain)
-      );
+      axis.ticks(getTickCount(ticks, getAxisLength(scale), format, domain));
     }
     axis.tickFormat((d) => formatTick(d, format));
   }

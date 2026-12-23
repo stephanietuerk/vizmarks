@@ -289,7 +289,7 @@ export class QuantitativeTicksBuilder<
    *
    * @param value - The number of ticks to pass to D3's axis.ticks(), or null to unset the number of ticks.
    *
-   * If not called, a reasonable and valid default will be used based on the size of the chart.
+   * If not called, the number of ticks is about the length that the axis is drawn at, divided by `spacing`. The length excludes the chart's margins and follows the size that the chart is drawn at, which can differ from its configured size. With `viewbox` scaling, the length is in the units of the viewBox.
    *
    * Note that this number will be passed to D3's `ticks()` method and therefore it can be an approximate number of ticks.
    *
@@ -305,9 +305,11 @@ export class QuantitativeTicksBuilder<
   }
 
   /**
-   * OPTIONAL. Specifies the an approximate spacing between ticks, in pixels.
+   * OPTIONAL. Specifies an approximate spacing between ticks, in pixels.
    *
    * @param value - The spacing between ticks in pixels, or null to restore the default.
+   *
+   * The number of ticks is about the length that the axis is drawn at, divided by this value.
    *
    * If not called, the default value is 40. If `count` is set, this value will be ignored.
    */
@@ -367,7 +369,7 @@ export class DateTicksBuilder extends TicksBuilder<Date> {
    *
    * @param value - The approximate number of ticks, or a D3 time interval such as `utcYear.every(10)`, to pass to D3's axis.ticks(), or null to unset the number of ticks.
    *
-   * If not called, a reasonable and valid default will be used based on the size of the chart.
+   * If not called, the number of ticks is about the length that the axis is drawn at, divided by `spacing`. The length excludes the chart's margins and follows the size that the chart is drawn at, which can differ from its configured size. With `viewbox` scaling, the length is in the units of the viewBox.
    *
    * If this method is called with a number and the format is a date format string, the number will be validated against the data domain. If the number of ticks is not valid—for example, if the ticks are formatted with %Y, there are three years of values in the data, and this method is called with 10—a valid number will be used instead.
    */
@@ -384,6 +386,8 @@ export class DateTicksBuilder extends TicksBuilder<Date> {
    * OPTIONAL. Specifies an approximate spacing between ticks, in pixels.
    *
    * @param value - The spacing between ticks in pixels, or null to restore the default.
+   *
+   * The number of ticks is about the length that the axis is drawn at, divided by this value.
    *
    * If not called, the default value is 40. If `count` is set, this value will be ignored.
    */

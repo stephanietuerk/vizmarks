@@ -2,7 +2,8 @@ import { Directive } from '@angular/core';
 import { Axis } from 'd3';
 import { PositionScale } from '../../core/types/scale';
 import { XyAxis } from '../base/xy-axis-base';
-import { AxisSide, getAxisLength } from '../side/axis-side';
+import { AxisSide } from '../side/axis-side';
+import { getAxisLength } from '../ticks/count-for-length';
 import { formatTick, TickFormat } from '../ticks/format-tick';
 import { VicDateAxisConfig } from './date-axis-config';
 import { getDateTickCount } from './date-tick-count';
@@ -22,20 +23,13 @@ export abstract class DateAxis<Side extends AxisSide> extends XyAxis<
     format: TickFormat<Date> | undefined,
     scale: PositionScale<Date>
   ): void {
-    const { side, ticks } = this.config;
+    const { ticks } = this.config;
     const domain = scale.domain();
     if (ticks.values) {
       const [start, end] = domain;
       axis.tickValues(ticks.values.filter((v) => start <= v && v <= end));
     } else {
-      axis.ticks(
-        getDateTickCount(
-          ticks,
-          getAxisLength(side, this.layout),
-          format,
-          domain
-        )
-      );
+      axis.ticks(getDateTickCount(ticks, getAxisLength(scale), format, domain));
     }
     if (format) axis.tickFormat((d) => formatTick(d, format));
   }
