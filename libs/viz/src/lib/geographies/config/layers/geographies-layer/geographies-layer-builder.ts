@@ -50,9 +50,9 @@ export abstract class GeographiesLayerBuilder<
   }
 
   /**
-   * OPTIONAL. Determines whether the layer can use viz event actions.
+   * OPTIONAL. Determines whether the layer's geographies and labels report interactions.
    *
-   * If true, the event listener that corresponds to the provided directive will be placed on that layer's paths.
+   * If true, a geography of the layer can be hovered and pinned, so it can show a tooltip and use the `actions` of the component. If false, the pointer finds nothing on the layer.
    *
    * @default true for Attribute Data layer
    * @default false for Geojson Properties layers

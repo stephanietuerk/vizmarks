@@ -1,21 +1,14 @@
 // ***********************************************************
 // Set up Lines component -- can use with Date or numeric values for x axis
 
-import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import {
   ChartConfig,
   DotsConfig,
-  DotsHost,
-  DotsHoverMoveEmitTooltipData,
-  DotsInteractionOutput,
-  HoverMoveAction,
-  HtmlTooltipConfig,
   VicChartConfigBuilder,
   VicChartModule,
   VicDotsConfigBuilder,
   VicDotsModule,
-  VicHtmlTooltipConfigBuilder,
   VicHtmlTooltipModule,
   VicXOrdinalAxisConfig,
   VicXOrdinalAxisConfigBuilder,
@@ -30,7 +23,6 @@ import {
 import 'cypress-real-events';
 import { beforeEach, cy, describe, expect, it } from 'local-cypress';
 import { cloneDeep } from 'lodash-es';
-import { BehaviorSubject } from 'rxjs';
 import {
   countryFactsData,
   CountryFactsDatum,
@@ -66,49 +58,32 @@ const dotCircleSelector = `.vic-dots-dot`;
           vic-y-quantitative-axis
           [config]="yQuantitativeAxisConfig"
         ></svg:g>
-        <svg:g
-          vic-primary-marks-dots
-          [config]="dotsConfig"
-          vicDotsEvents
-          [hoverMoveActions]="hoverMoveActions"
-          (interactionOutput)="updateTooltipForNewOutput($event)"
-        >
-          <vic-html-tooltip
-            [config]="tooltipConfig$ | async"
-            [template]="htmlTooltip"
-          ></vic-html-tooltip>
-        </svg:g>
+        <svg:g vic-primary-marks-dots [config]="dotsConfig"></svg:g>
       </ng-container>
-    </vic-xy-chart>
-
-    <ng-template #htmlTooltip>
-      @if (tooltipData$ | async; as tooltipData) {
-        <div
-          [style.--color]="tooltipData.color"
-          class="dots-example-tooltip-container"
-        >
+      <ng-template [vicHtmlTooltip]="dotsConfig" let-dot>
+        <div [style.--color]="dot.color" class="dots-example-tooltip-container">
           <p class="tooltip-label country">
-            {{ tooltipData.datum.country }}
+            {{ dot.datum.country }}
           </p>
           <p class="tooltip-label fill">
             <span class="value-label">Fill Value</span>
-            {{ tooltipData.values.fill }}
+            {{ dot.values.fill }}
           </p>
           <p class="tooltip-label x">
             <span class="value-label">X Value</span>
-            {{ tooltipData.values.x }}
+            {{ dot.formatted.x }}
           </p>
           <p class="tooltip-label y">
             <span class="value-label">Y Value</span>
-            {{ tooltipData.values.y }}
+            {{ dot.formatted.y }}
           </p>
           <p class="tooltip-label radius">
             <span class="value-label">Radius Value</span>
-            {{ tooltipData.values.radius }}
+            {{ dot.values.radius }}
           </p>
         </div>
-      }
-    </ng-template>
+      </ng-template>
+    </vic-xy-chart>
   `,
   styles: ['.tooltip-label { font-size: 12px; }'],
   imports: [
@@ -116,45 +91,18 @@ const dotCircleSelector = `.vic-dots-dot`;
     VicDotsModule,
     VicXyAxisModule,
     VicHtmlTooltipModule,
-    CommonModule,
   ],
 })
 class TestDotsQuantQuantComponent<Datum extends { country: string }> {
   @Input() dotsConfig: DotsConfig<Datum>;
   @Input() yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>;
   @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<number>;
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
-    new BehaviorSubject<HtmlTooltipConfig | null>(null);
-  tooltipConfig$ = this.tooltipConfig.asObservable();
-  tooltipData: BehaviorSubject<DotsInteractionOutput<Datum> | null> =
-    new BehaviorSubject<DotsInteractionOutput<Datum> | null>(null);
-  tooltipData$ = this.tooltipData.asObservable();
-  hoverMoveActions: HoverMoveAction<DotsHost<Datum>>[] = [
-    new DotsHoverMoveEmitTooltipData(),
-  ];
   chartConfig: ChartConfig = new VicChartConfigBuilder()
     .maxHeight(chartHeight)
     .maxWidth(chartWidth)
     .margin(margin)
     .scalingStrategy('responsive-width')
     .getConfig();
-
-  updateTooltipForNewOutput(data: DotsInteractionOutput<Datum> | null): void {
-    this.updateTooltipData(data);
-    this.updateTooltipConfig(data);
-  }
-
-  updateTooltipData(data: DotsInteractionOutput<Datum> | null): void {
-    this.tooltipData.next(data);
-  }
-
-  updateTooltipConfig(data: DotsInteractionOutput<Datum> | null): void {
-    const config = new VicHtmlTooltipConfigBuilder()
-      .positionFromOutput(data)
-      .show(!!data)
-      .getConfig();
-    this.tooltipConfig.next(config);
-  }
 }
 
 function mountDotsXQuantYQuantComponent(
@@ -465,8 +413,8 @@ describe('displays a tooltips with correct data on each dot', () => {
         cy.get('.tooltip-label.y').should('contain', datum.gdpPerCapita);
         cy.get('.tooltip-label.radius').should('contain', datum.popGrowth);
       });
-      it('hides the tooltip on Esc button press', () => {
-        cy.get('body').focus().type('{esc}');
+      it('hides the tooltip when the pointer moves off the dot', () => {
+        cy.get('.vic-chart-svg').realHoverAndWait({ position: { x: 5, y: 5 } });
         cy.get('.vic-html-tooltip-overlay').should('not.exist');
       });
     });

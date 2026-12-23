@@ -1,21 +1,11 @@
-import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import {
   BarsConfig,
-  BarsHost,
-  BarsHoverEmitTooltipData,
-  BarsHoverMoveEmitTooltipData,
-  BarsInteractionOutput,
   ChartConfig,
-  DEFAULT_TOOLTIP_Y_OFFSET,
-  EventAction,
-  HoverMoveAction,
-  HtmlTooltipConfig,
   VicBarsConfigBuilder,
   VicBarsModule,
   VicChartConfigBuilder,
   VicChartModule,
-  VicHtmlTooltipConfigBuilder,
   VicHtmlTooltipModule,
   VicXOrdinalAxisConfig,
   VicXOrdinalAxisConfigBuilder,
@@ -31,7 +21,6 @@ import 'cypress-real-events';
 import { format, max } from 'd3';
 import { beforeEach, cy, describe, expect, it } from 'local-cypress';
 import { cloneDeep } from 'lodash-es';
-import { BehaviorSubject } from 'rxjs';
 import {
   countryFactsData,
   CountryFactsDatum,
@@ -45,6 +34,7 @@ const axisTickTextWaitTime = 1000;
 
 const horizontalMargin = { top: 36, right: 20, bottom: 4, left: 120 };
 const verticalMargin = { top: 20, right: 20, bottom: 4, left: 40 };
+const tooltipYOffset = 2;
 const chartHeight = 400;
 const chartWidth = 600;
 type ElementAttributes = { attr: (name: string) => string | undefined };
@@ -92,50 +82,25 @@ const labelSelector = '.vic-bars-label';
           [config]="xQuantitativeAxisConfig"
         ></svg:g>
         <svg:g vic-y-ordinal-axis [config]="yOrdinalAxisConfig"></svg:g>
-        <svg:g
-          vic-primary-marks-bars
-          [config]="barsConfig"
-          vicBarsEvents
-          [hoverMoveActions]="hoverMoveActions"
-          (interactionOutput)="updateTooltipForNewOutput($event)"
-        >
-          <vic-html-tooltip
-            [config]="tooltipConfig$ | async"
-            [template]="htmlTooltip"
-          ></vic-html-tooltip>
-        </svg:g>
+        <svg:g vic-primary-marks-bars [config]="barsConfig"></svg:g>
       </ng-container>
+      <ng-template [vicHtmlTooltip]="barsConfig" let-bar>
+        <p class="x-value">{{ bar.formatted.x }}</p>
+        <p class="y-value">{{ bar.formatted.y }}</p>
+      </ng-template>
     </vic-xy-chart>
-
-    <ng-template #htmlTooltip>
-      @if ((tooltipData$ | async)?.values; as values) {
-        <p class="x-value">{{ values.x }}</p>
-        <p class="y-value">{{ values.y }}</p>
-      }
-    </ng-template>
   `,
   imports: [
     VicChartModule,
     VicBarsModule,
     VicXyAxisModule,
     VicHtmlTooltipModule,
-    CommonModule,
   ],
 })
 class TestHorizontalBarsComponent {
   @Input() barsConfig: BarsConfig<CountryFactsDatum, string>;
   @Input() yOrdinalAxisConfig: VicYOrdinalAxisConfig<string>;
   @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<number>;
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
-    new BehaviorSubject<HtmlTooltipConfig | null>(null);
-  tooltipConfig$ = this.tooltipConfig.asObservable();
-  tooltipData: BehaviorSubject<BarsInteractionOutput<CountryFactsDatum> | null> =
-    new BehaviorSubject<BarsInteractionOutput<CountryFactsDatum> | null>(null);
-  tooltipData$ = this.tooltipData.asObservable();
-  hoverMoveActions: HoverMoveAction<
-    BarsHost<CountryFactsDatum, string>,
-    BarsInteractionOutput<CountryFactsDatum>
-  >[] = [new BarsHoverMoveEmitTooltipData()];
   chartConfig: ChartConfig = new VicChartConfigBuilder()
     .margin(horizontalMargin)
     .maxHeight(chartHeight)
@@ -143,29 +108,6 @@ class TestHorizontalBarsComponent {
     .transitionDuration(0)
     .scalingStrategy('responsive-width')
     .getConfig();
-
-  updateTooltipForNewOutput(
-    data: BarsInteractionOutput<CountryFactsDatum> | null
-  ): void {
-    this.updateTooltipData(data);
-    this.updateTooltipConfig(data);
-  }
-
-  updateTooltipData(
-    data: BarsInteractionOutput<CountryFactsDatum> | null
-  ): void {
-    this.tooltipData.next(data);
-  }
-
-  updateTooltipConfig(
-    data: BarsInteractionOutput<CountryFactsDatum> | null
-  ): void {
-    const config = new VicHtmlTooltipConfigBuilder()
-      .positionFromOutput(data, data?.defaultPosition)
-      .show(!!data)
-      .getConfig();
-    this.tooltipConfig.next(config);
-  }
 }
 
 const mountHorizontalBarsComponent = (
@@ -198,21 +140,10 @@ const mountHorizontalBarsComponent = (
           vic-y-quantitative-axis
           [config]="yQuantitativeAxisConfig"
         ></svg:g>
-        <svg:g
-          vic-primary-marks-bars
-          [config]="barsConfig"
-          vicBarsEvents
-          [hoverActions]="hoverActions"
-          (interactionOutput)="updateTooltipForNewOutput($event)"
-        >
-          <vic-html-tooltip
-            [config]="tooltipConfig$ | async"
-            [template]="htmlTooltip"
-          ></vic-html-tooltip>
-        </svg:g>
+        <svg:g vic-primary-marks-bars [config]="barsConfig"></svg:g>
       </ng-container>
-      <ng-template #htmlTooltip>
-        <p>{{ (tooltipData$ | async)?.values.y }}</p>
+      <ng-template [vicHtmlTooltip]="barsConfig" let-bar>
+        <p>{{ bar.formatted.y }}</p>
       </ng-template>
     </vic-xy-chart>
   `,
@@ -222,22 +153,12 @@ const mountHorizontalBarsComponent = (
     VicBarsModule,
     VicXyAxisModule,
     VicHtmlTooltipModule,
-    CommonModule,
   ],
 })
 class TestVerticalBarsComponent {
   @Input() barsConfig: BarsConfig<CountryFactsDatum, string>;
   @Input() xOrdinalAxisConfig: VicXOrdinalAxisConfig<string>;
   @Input() yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>;
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
-    new BehaviorSubject<HtmlTooltipConfig | null>(null);
-  tooltipConfig$ = this.tooltipConfig.asObservable();
-  tooltipData: BehaviorSubject<BarsInteractionOutput<CountryFactsDatum> | null> =
-    new BehaviorSubject<BarsInteractionOutput<CountryFactsDatum> | null>(null);
-  tooltipData$ = this.tooltipData.asObservable();
-  hoverActions: EventAction<BarsHost<CountryFactsDatum, string>>[] = [
-    new BarsHoverEmitTooltipData(),
-  ];
   chartConfig: ChartConfig = new VicChartConfigBuilder()
     .margin(verticalMargin)
     .maxHeight(chartHeight)
@@ -245,29 +166,6 @@ class TestVerticalBarsComponent {
     .transitionDuration(0)
     .scalingStrategy('responsive-width')
     .getConfig();
-
-  updateTooltipForNewOutput(
-    data: BarsInteractionOutput<CountryFactsDatum> | null
-  ): void {
-    this.updateTooltipData(data);
-    this.updateTooltipConfig(data);
-  }
-
-  updateTooltipData(
-    data: BarsInteractionOutput<CountryFactsDatum> | null
-  ): void {
-    this.tooltipData.next(data);
-  }
-
-  updateTooltipConfig(
-    data: BarsInteractionOutput<CountryFactsDatum> | null
-  ): void {
-    const config = new VicHtmlTooltipConfigBuilder()
-      .positionFromOutput(data)
-      .show(!!data)
-      .getConfig();
-    this.tooltipConfig.next(config);
-  }
 }
 
 const mountVerticalBarsComponent = (
@@ -801,8 +699,8 @@ describe('displays tooltips for correct data per hover position', () => {
       it('displays a tooltip', () => {
         cy.get('.vic-html-tooltip-overlay').should('exist');
       });
-      it('hides the tooltip on Esc button press', () => {
-        cy.get('body').focus().type('{esc}');
+      it('hides the tooltip when the pointer moves off the bar', () => {
+        cy.get('.vic-chart-svg').realHoverAndWait({ position: { x: 5, y: 5 } });
         cy.get('.vic-html-tooltip-overlay').should('not.exist');
       });
       it('tooltip displays correctly formatted data', () => {
@@ -827,7 +725,7 @@ describe('displays tooltips for correct data per hover position', () => {
                 5
               );
               expect(tooltipBox.bottom).to.be.closeTo(
-                (barBox.top + barBox.bottom) / 2 - DEFAULT_TOOLTIP_Y_OFFSET,
+                (barBox.top + barBox.bottom) / 2 - tooltipYOffset,
                 10
               );
             });

@@ -262,7 +262,7 @@ export class GeographiesComponent<
               .append('path')
               .attr('d', (feature) => this.path(feature))
               .attr('class', this.class.feature)
-              // layer-index is used on event directives
+              // The layer that the element belongs to
               .attr('data-layer-index', layer.id)
               .attr('stroke', layer.spec.stroke.color ?? null)
               .attr('stroke-dasharray', layer.spec.stroke.dasharray)
@@ -306,7 +306,7 @@ export class GeographiesComponent<
               enter
                 .append('text')
                 .attr('class', this.class.label)
-                // layer-index is used on event directives
+                // The layer that the element belongs to
                 .attr('data-layer-index', layer.id)
                 .attr('text-anchor', labels.textAnchor)
                 .attr('alignment-baseline', labels.alignmentBaseline)

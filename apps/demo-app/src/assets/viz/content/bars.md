@@ -116,8 +116,8 @@ params:
   - name: backgrounds
     type: '(backgrounds: BarsBackgroundsBuilder) => void | null'
     description:
-      - 'A function that specifies the color of background bars and whether they respond to events, or null to unset the background bars.'
-      - 'If called with no arguments, the default background will be `whitesmoke` and events will be `false`.'
+      - 'A function that specifies the color of background bars and whether they are interactive, or null to unset the background bars.'
+      - 'If called with no arguments, the default background will be `whitesmoke` and the backgrounds will not be interactive.'
       - If not called, no background bars will be created.
 ```
 

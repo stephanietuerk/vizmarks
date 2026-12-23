@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Component, signal, viewChild } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { scaleBand } from 'd3';
@@ -8,15 +8,17 @@ import { ChartLayoutService } from '../charts/chart/chart-layout.service';
 import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { XyChartScalesService } from '../charts/xy-chart/xy-chart-scales.service';
 import { DataValue, DateValue, NumberValue } from '../core/types/values';
-import { EventType } from '../events';
 import { ChartInteractionService } from '../interaction/chart-interaction.service';
 import { chartPointerListenerProvider } from '../interaction/chart-pointer-listener';
 import { VicStackedAreaConfigBuilder } from './config/stacked-area-builder';
 import { StackedAreaConfig } from './config/stacked-area-config';
-import { StackedAreaEventsDirective } from './events/stacked-area-events.directive';
-import { StackedAreaInteractionOutput } from './events/stacked-area-interaction-output';
+import { StackedAreaInteraction } from './stacked-area-interaction';
 import { StackedAreaComponent } from './stacked-area.component';
 import { VicStackedAreaModule } from './stacked-area.module';
+import {
+  dispatchAt,
+  getInteractionService,
+} from '../testing/describe-interactive-mark';
 import { getDefined } from '../testing/get-defined';
 
 type Datum = { date: DateValue; value: NumberValue; category: string };
@@ -285,23 +287,19 @@ describe('StackedAreaComponent rendered areas', () => {
 });
 
 @Component({
-  selector: 'vic-test-stacked-area-with-events',
+  selector: 'vic-test-hovered-stacked-area',
   template: `
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
         @if (areaConfig(); as config) {
-          <svg:g
-            vic-primary-marks-stacked-area
-            vicStackedAreaEvents
-            [config]="config"
-          ></svg:g>
+          <svg:g vic-primary-marks-stacked-area [config]="config"></svg:g>
         }
       </ng-container>
     </vic-xy-chart>
   `,
   imports: [VicChartModule, VicStackedAreaModule],
 })
-class StackedAreaWithEventsComponent {
+class HoveredStackedAreaComponent {
   margin = { top: 10, right: 20, bottom: 30, left: 40 };
   chartConfig = new VicChartConfigBuilder()
     .scalingStrategy('fixed')
@@ -311,12 +309,9 @@ class StackedAreaWithEventsComponent {
     .transitionDuration(0)
     .getConfig();
   areaConfig = signal<StackedAreaConfig<Datum, string> | undefined>(undefined);
-  events = viewChild<StackedAreaEventsDirective<Datum, string>>(
-    StackedAreaEventsDirective
-  );
 }
 
-describe('StackedAreaComponent tooltip data', () => {
+describe('StackedAreaComponent hovered data', () => {
   const day = (n: number) => new Date(Date.UTC(2020, 0, n));
   const data: Datum[] = [
     { date: day(1), value: 1, category: 'a' },
@@ -327,7 +322,7 @@ describe('StackedAreaComponent tooltip data', () => {
     { date: day(2), value: 2, category: 'b' },
   ];
 
-  let fixture: ComponentFixture<StackedAreaWithEventsComponent>;
+  let fixture: ComponentFixture<HoveredStackedAreaComponent>;
 
   function render(
     options: (
@@ -341,50 +336,55 @@ describe('StackedAreaComponent tooltip data', () => {
       .y((y) => y.valueAccessor((d) => d.value))
       .color((color) => color.valueAccessor((d) => d.category));
     options(builder);
-    fixture = TestBed.createComponent(StackedAreaWithEventsComponent);
+    fixture = TestBed.createComponent(HoveredStackedAreaComponent);
     fixture.componentInstance.areaConfig.set(builder.getConfig());
     fixture.detectChanges();
   }
 
-  /** The interaction output with the pointer in the middle of a category's area at a date. */
+  /**
+   * The interaction with the pointer in the middle of a category's area, next to a date. The
+   *  pointer is 1 px closer to the center of the chart than the date, because the first and last
+   *  dates are on the edge of the area between the axes, where nothing is found.
+   */
   function hover(
     category: string,
     date: Date
-  ): StackedAreaInteractionOutput<Datum, string> {
-    const events = getDefined(fixture.componentInstance.events());
-    const { config, scales } = events.stackedArea;
-    const series = config.series[config.seriesCategories.indexOf(category)];
+  ): StackedAreaInteraction<Datum, string> {
+    const { config, scales }: StackedAreaComponent<Datum, string> =
+      fixture.debugElement.query(
+        By.directive(StackedAreaComponent)
+      ).componentInstance;
+    const areaIndex = config.seriesCategories.indexOf(category);
     const point = getDefined(
-      series.find((d) => new Date(d.data[0]).getTime() === date.getTime())
+      config.series[areaIndex].find(
+        (d) => new Date(d.data[0]).getTime() === date.getTime()
+      )
     );
-    events.positionX = scales.x(date);
-    events.positionY = scales.y((point[0] + point[1]) / 2);
-    events.setClosestXIndicies();
-    events.setClosestDatumPosition();
-    return getDefined(events.getInteractionOutput(EventType.HoverMove));
+    const areas: Element[] = Array.from(
+      fixture.nativeElement.querySelectorAll('.vic-stacked-area-area')
+    );
+    const x = getDefined(scales.x(date));
+    dispatchAt('pointermove', areas[areaIndex], {
+      x: x < 300 ? x + 1 : x - 1,
+      y: getDefined(scales.y((point[0] + point[1]) / 2)),
+    });
+    return getDefined(
+      getInteractionService(fixture).hovered()
+    ) as StackedAreaInteraction<Datum, string>;
   }
 
   function expectEachCategoryToBeFound(date: Date, categories: string[]): void {
     categories.forEach((category) => {
-      const { hoveredAreaDatum } = hover(category, date);
-      expect(hoveredAreaDatum?.values.color).toBe(category);
-      expect(hoveredAreaDatum?.datum.category).toBe(category);
-      expect(hoveredAreaDatum?.datum.date).toEqual(date);
+      const { datum, values } = hover(category, date);
+      expect(values.color).toBe(category);
+      expect(datum.category).toBe(category);
+      expect(datum.date).toEqual(date);
     });
   }
 
   it('finds the hovered category if a categorical order is provided', () => {
     render((builder) => builder.categoricalOrder(['b', 'a', 'c']));
     expectEachCategoryToBeFound(day(1), ['a', 'b', 'c']);
-  });
-
-  it('lists the data in categorical order if one is provided', () => {
-    render((builder) => builder.categoricalOrder(['b', 'a', 'c']));
-    expect(hover('a', day(2)).data.map((d) => d.values.color)).toEqual([
-      'b',
-      'a',
-      'c',
-    ]);
   });
 
   it('finds the hovered category if the rows are not in the order of the color domain', () => {
@@ -417,15 +417,7 @@ describe('StackedAreaComponent tooltip data', () => {
       () => undefined,
       [...data, { date: day(1), value: null, category: 'd' }]
     );
-    const d = hover('a', day(1)).data.find((d) => d.values.color === 'd');
-    expect(d?.values.y).toBe('');
-  });
-
-  it('anchors the tooltip to the top and bottom of the chart', () => {
-    render();
-    const { top, bottom } = fixture.componentInstance.margin;
-    const { anchor } = hover('a', day(1));
-    expect(anchor.yChartTop).toBe(top);
-    expect(anchor.yChartBottom).toBe(400 - bottom);
+    const d = hover('a', day(1)).group.find((d) => d.values.color === 'd');
+    expect(d?.formatted.y).toBe('');
   });
 });

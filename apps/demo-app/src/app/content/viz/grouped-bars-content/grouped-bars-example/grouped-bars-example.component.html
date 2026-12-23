@@ -5,43 +5,32 @@
         <svg:g vic-xy-background></svg:g>
         <svg:g vic-x-ordinal-axis [config]="vm.xAxisConfig"></svg:g>
         <svg:g vic-y-quantitative-axis [config]="vm.yAxisConfig"></svg:g>
-        <svg:g
-          vic-primary-grouped-bars
-          [config]="vm.dataConfig"
-          vicGroupedBarsEvents
-          [hoverMoveActions]="hoverMoveActions"
-          (interactionOutput)="updateTooltipForNewOutput($event)"
-        >
-          <vic-html-tooltip
-            [config]="tooltipConfig$ | async"
-            [template]="htmlTooltip"
-          ></vic-html-tooltip>
-        </svg:g>
+        <svg:g vic-primary-grouped-bars [config]="vm.dataConfig" />
       </ng-container>
+      <ng-template
+        [vicHtmlTooltip]="vm.dataConfig"
+        [vicHtmlTooltipOptions]="tooltipOptions"
+        let-bar
+      >
+        <div
+          [style.--color]="bar.color"
+          class="grouped-bars-example-tooltip-container"
+        >
+          <div class="tooltip-body">
+            <p class="tooltip-label category">{{ bar.formatted.color }}</p>
+            <p class="tooltip-label x">Year: {{ bar.formatted.x }}</p>
+            <div class="values-container">
+              <p class="tooltip-label y">
+                <span class="value-label">Value</span>
+                {{ bar.formatted.y }}
+              </p>
+            </div>
+          </div>
+          <vic-tooltip-triangle></vic-tooltip-triangle>
+        </div>
+      </ng-template>
     </vic-xy-chart>
   </div>
 } @else {
   Loading...
 }
-<ng-template #htmlTooltip>
-  @if (tooltipData$ | async; as tooltipData) {
-    <div
-      [style.--color]="tooltipData.color"
-      class="grouped-bars-example-tooltip-container"
-    >
-      <div class="tooltip-body">
-        <p class="tooltip-label category">
-          {{ tooltipData.values.category }}
-        </p>
-        <p class="tooltip-label x"> Year: {{ tooltipData.values.x }} </p>
-        <div class="values-container">
-          <p class="tooltip-label y">
-            <span class="value-label">Value</span>
-            {{ tooltipData.values.y }}
-          </p>
-        </div></div
-      >
-      <vic-tooltip-triangle></vic-tooltip-triangle>
-    </div>
-  }
-</ng-template>

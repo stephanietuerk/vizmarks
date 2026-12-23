@@ -96,9 +96,9 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
   }
 
   /**
-   * OPTIONAL. The distance from a line in which a hover event will trigger a tooltip, in px.
+   * OPTIONAL. The distance from a point of a line within which the pointer finds the point, in px.
    *
-   * This is used to ensure that a tooltip is triggered only when a user's pointer is close to lines.
+   * This is used to ensure that a point is hovered, and shows a tooltip, only when a user's pointer is close to it. If 0, the closest point is found from anywhere between the axes.
    *
    * @default 80
    */

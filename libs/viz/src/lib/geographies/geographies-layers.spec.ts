@@ -5,8 +5,7 @@ import { VicChartConfigBuilder, VicChartModule } from '../charts';
 import { VicMapLegendModule } from '../map-legend';
 import { VicGeographiesConfigBuilder } from './config/geographies-builder';
 import { GeographiesConfig } from './config/geographies-config';
-import { GeographiesHoverEmitTooltipData } from './events/actions/geographies-hover-actions';
-import { GeographiesInteractionOutput } from './events/geographies-interaction-output';
+import { GeographiesInteraction } from './geographies-interaction';
 import { VicGeographiesModule } from './geographies.module';
 
 type Datum = { name: string; region: string | null };
@@ -89,9 +88,7 @@ function getMissingCategoryConfig() {
           vic-primary-marks-geographies
           svg-elements
           [config]="config"
-          vicGeographiesEvents
-          [hoverActions]="hoverActions"
-          (interactionOutput)="output = $event"
+          (hoveredChange)="hovered = $event"
         ></svg:g>
       }
     </vic-map-chart>
@@ -106,8 +103,7 @@ class GeographiesLayersComponent {
   geographiesConfig = signal<
     GeographiesConfig<Datum, Properties, Polygon> | undefined
   >(undefined);
-  hoverActions = [new GeographiesHoverEmitTooltipData<Datum>()];
-  output: GeographiesInteractionOutput<Datum> | null = null;
+  hovered: GeographiesInteraction<Datum> | null = null;
 }
 
 describe('GeographiesComponent layers in a chart', () => {
@@ -127,6 +123,11 @@ describe('GeographiesComponent layers in a chart', () => {
     );
   }
 
+  function hover(path: SVGPathElement): void {
+    path.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+    fixture.detectChanges();
+  }
+
   it('fills and hovers the right layer if there is no attribute data layer', () => {
     draw(getGeojsonOnlyConfig());
     expect(getPaths(0).map((path) => path.getAttribute('fill'))).toEqual([
@@ -134,12 +135,12 @@ describe('GeographiesComponent layers in a chart', () => {
       'gray',
       'gray',
     ]);
-    getPaths(0)[1].dispatchEvent(new PointerEvent('pointerenter'));
-    expect(fixture.componentInstance.output?.geography).toBe('b');
-    expect(fixture.componentInstance.output?.color).toBe('gray');
-    getPaths(1)[0].dispatchEvent(new PointerEvent('pointerenter'));
-    expect(fixture.componentInstance.output?.geography).toBe('c');
-    expect(fixture.componentInstance.output?.color).toBe('lime');
+    hover(getPaths(0)[1]);
+    expect(fixture.componentInstance.hovered?.values.geography).toBe('b');
+    expect(fixture.componentInstance.hovered?.color).toBe('gray');
+    hover(getPaths(1)[0]);
+    expect(fixture.componentInstance.hovered?.values.geography).toBe('c');
+    expect(fixture.componentInstance.hovered?.color).toBe('lime');
   });
 
   it('fills a geography with no category with nullColor and leaves the category out of the legend', () => {

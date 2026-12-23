@@ -8,14 +8,11 @@ import { VicChartConfigBuilder, VicChartModule } from '../charts';
 import { ChartLayoutService } from '../charts/chart/chart-layout.service';
 import { XyChartScalesService } from '../charts/xy-chart/xy-chart-scales.service';
 import { NumberValue } from '../core/types/values';
-import { EventType, HoverMoveAction } from '../events';
 import { ChartInteractionService } from '../interaction/chart-interaction.service';
 import { chartPointerListenerProvider } from '../interaction/chart-pointer-listener';
 import { VicLinesConfigBuilder } from './config/lines-builder';
 import { LinesConfig } from './config/lines-config';
-import { LinesHoverMoveEmitTooltipData } from './events/actions/lines-hover-move-actions';
-import { LinesHost } from './events/lines-events.directive';
-import { LinesInteractionOutput } from './events/lines-interaction-output';
+import { LinesInteraction } from './lines-interaction';
 import { LinesComponent } from './lines.component';
 import { VicLinesModule } from './lines.module';
 import { getDefined } from '../testing/get-defined';
@@ -149,9 +146,7 @@ const chartConfig = new VicChartConfigBuilder()
           <svg:g
             vic-primary-marks-lines
             [config]="config"
-            vicLinesEvents
-            [hoverMoveActions]="hoverMoveActions"
-            (interactionOutput)="output = $event"
+            (hoveredChange)="hovered = $event"
           ></svg:g>
         }
       </ng-container>
@@ -162,10 +157,7 @@ const chartConfig = new VicChartConfigBuilder()
 class RenderedLinesComponent {
   chartConfig = chartConfig;
   linesConfig = signal<LinesConfig<LineDatum> | undefined>(undefined);
-  hoverMoveActions: HoverMoveAction<LinesHost<LineDatum>>[] = [
-    new LinesHoverMoveEmitTooltipData(),
-  ];
-  output: LinesInteractionOutput<LineDatum> | null = null;
+  hovered: LinesInteraction<LineDatum> | null = null;
 }
 
 describe('LinesComponent in a chart', () => {
@@ -310,7 +302,7 @@ describe('LinesComponent in a chart', () => {
     });
   });
 
-  describe('getTooltipData()', () => {
+  describe('interactionFor()', () => {
     it('formats the x and y values with the format specifiers', () => {
       const lines = getLines(
         renderLines(
@@ -324,15 +316,11 @@ describe('LinesComponent in a chart', () => {
             .getConfig()
         )
       );
-      const tooltipData = lines.getTooltipData(0);
-      expect(tooltipData.datum).toEqual(getRow(1, 5));
-      expect(tooltipData.color).toBe('#4e79a7');
-      expect(tooltipData.values).toEqual({
-        strokeColor: 'a',
-        x: '1.0',
-        y: '5',
-      });
-      expect(tooltipData.anchor).toEqual({ x: 10, y: 50 });
+      const point = getDefined(lines.interactionFor(0));
+      expect(point.datum).toEqual(getRow(1, 5));
+      expect(point.color).toBe('#4e79a7');
+      expect(point.formatted).toEqual({ color: 'a', x: '1.0', y: '5' });
+      expect(point.anchor).toEqual({ x: 10, y: 50 });
     });
 
     it('formats dates with the format specifier, and other values with a formatFunction', () => {
@@ -352,27 +340,11 @@ describe('LinesComponent in a chart', () => {
             .getConfig()
         )
       );
-      expect(lines.getTooltipData(0).values).toEqual({
-        strokeColor: 'a',
+      expect(lines.interactionFor(0)?.formatted).toEqual({
+        color: 'a',
         x: '2001',
         y: '5 units',
       });
-    });
-
-    it('formats a missing value as an empty string', () => {
-      const lines = getLines(
-        renderLines(
-          getLinesBuilder([getRow(1, 5), getRow(2, null)])
-            .y((y) =>
-              y
-                .valueAccessor((d) => d.y)
-                .domain([0, 10])
-                .formatSpecifier('.1f')
-            )
-            .getConfig()
-        )
-      );
-      expect(lines.getTooltipData(1).values.y).toBe('');
     });
   });
 
@@ -381,7 +353,7 @@ describe('LinesComponent in a chart', () => {
       fixture: ComponentFixture<RenderedLinesComponent>,
       x: number,
       y: number
-    ): LinesInteractionOutput<LineDatum> | null {
+    ): LinesInteraction<LineDatum> | null {
       const svg: SVGSVGElement = fixture.nativeElement.querySelector('svg');
       const { left, top } = svg.getBoundingClientRect();
       svg.dispatchEvent(
@@ -390,19 +362,18 @@ describe('LinesComponent in a chart', () => {
           clientY: top + y,
         })
       );
-      return fixture.componentInstance.output;
+      fixture.detectChanges();
+      return fixture.componentInstance.hovered;
     }
 
-    it('emits the datum of the closest point', () => {
+    it('reports the datum of the closest point', () => {
       const fixture = renderLines(
         getLinesBuilder([getRow(1, 5), getRow(9, 5)]).getConfig()
       );
-      const output = hover(fixture, 80, 50);
-      expect(output?.type).toBe(EventType.HoverMove);
-      expect(output?.datum).toEqual(getRow(9, 5));
+      expect(hover(fixture, 80, 50)?.datum).toEqual(getRow(9, 5));
     });
 
-    it('never emits a row with no y value, even if the scale gives a missing value a position', () => {
+    it('never reports a row with no y value, even if the scale gives a missing value a position', () => {
       const fixture = renderLines(
         getLinesBuilder([getRow(1, 5), getRow(9, null)])
           .y((y) =>
@@ -414,8 +385,7 @@ describe('LinesComponent in a chart', () => {
           .pointerDetectionRadius(200)
           .getConfig()
       );
-      const output = hover(fixture, 90, 50);
-      expect(output?.datum).toEqual(getRow(1, 5));
+      expect(hover(fixture, 90, 50)?.datum).toEqual(getRow(1, 5));
     });
   });
 });

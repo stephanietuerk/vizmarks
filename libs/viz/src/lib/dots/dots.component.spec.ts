@@ -13,6 +13,7 @@ import {
 import { NumberValue } from '../core/types/values';
 import { ChartInteractionService } from '../interaction/chart-interaction.service';
 import { chartPointerListenerProvider } from '../interaction/chart-pointer-listener';
+import { getDefined } from '../testing/get-defined';
 import { VicDotsConfigBuilder } from './config/dots-builder';
 import { DotsConfig } from './config/dots-config';
 import { DotsComponent } from './dots.component';
@@ -355,7 +356,7 @@ describe('DotsComponent in a chart', () => {
       ]);
     });
 
-    it('gives the formatted positions, raw fill and radius values and drawn color of a dot for a tooltip', () => {
+    it('gives the formatted positions, raw fill and radius values and drawn color of a dot in its interaction', () => {
       draw(
         new VicDotsConfigBuilder<Row>()
           .data(rows)
@@ -371,11 +372,13 @@ describe('DotsComponent in a chart', () => {
       const dots: DotsComponent<Row> = fixture.debugElement.query(
         By.directive(DotsComponent)
       ).componentInstance;
-      expect(dots.getTooltipData(dots.getDotDatumFromIndex(1))).toEqual({
-        datum: rows[1],
-        values: { x: '2.0', y: 'AK', fill: null, radius: '' },
-        color: 'gray',
-      });
+      const dot = getDefined(dots.interactionFor(1));
+      expect(dot.datum).toBe(rows[1]);
+      expect(dot.formatted.x).toBe('2.0');
+      expect(dot.formatted.y).toBe('AK');
+      expect(dot.values.fill).toBeNull();
+      expect(dot.values.radius).toBe('');
+      expect(dot.color).toBe('gray');
     });
   });
 });

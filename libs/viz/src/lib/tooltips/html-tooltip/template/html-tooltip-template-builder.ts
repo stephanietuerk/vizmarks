@@ -1,5 +1,4 @@
 import { Injectable } from '@angular/core';
-import { DEFAULT_TOOLTIP_Y_OFFSET } from '../../../events/tooltip-positioner';
 import { TooltipPosition } from '../config/position/tooltip-position';
 import { TooltipPositionBuilder } from '../config/position/tooltip-position-builder';
 import { HtmlTooltipSizeBuilder } from '../config/size/tooltip-size-builder';
@@ -7,6 +6,9 @@ import {
   HtmlTooltipAnchor,
   HtmlTooltipTemplateConfig,
 } from './html-tooltip-template-config';
+
+/** How far above its anchor a tooltip is, in screen pixels. */
+const DEFAULT_Y_OFFSET = 2;
 
 const DEFAULT_POSITIONS: readonly TooltipPosition[] = [
   new TooltipPositionBuilder().fromCenter().attachBottomCenter().getPosition(),
@@ -130,7 +132,7 @@ export class VicHtmlTooltipTemplateConfigBuilder {
   }
 
   private getPositions(): TooltipPosition[] {
-    const defaultY = this._position ? 0 : DEFAULT_TOOLTIP_Y_OFFSET;
+    const defaultY = this._position ? 0 : DEFAULT_Y_OFFSET;
     return new TooltipPositionBuilder().applyOffsets(
       this._position ? [this._position] : [...DEFAULT_POSITIONS],
       this._offset?.x ?? 0,

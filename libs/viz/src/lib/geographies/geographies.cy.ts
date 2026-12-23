@@ -1,20 +1,13 @@
-import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import {
   ChartConfig,
-  DEFAULT_TOOLTIP_Y_OFFSET,
-  EventAction,
   GeographiesConfig,
-  GeographiesHost,
-  GeographiesHoverEmitTooltipData,
-  GeographiesInteractionOutput,
-  HtmlTooltipConfig,
   VicChartConfigBuilder,
   VicChartModule,
   VicGeographiesConfigBuilder,
   VicGeographiesModule,
-  VicHtmlTooltipConfigBuilder,
   VicHtmlTooltipModule,
+  VicHtmlTooltipTemplateConfigBuilder,
 } from 'vizmarks';
 import 'cypress-real-events';
 import { ascending, extent, mean, scaleLinear } from 'd3';
@@ -25,7 +18,6 @@ import {
   Polygon,
 } from 'geojson';
 import { beforeEach, cy, describe, expect, it } from 'local-cypress';
-import { BehaviorSubject } from 'rxjs';
 import * as topojson from 'topojson-client';
 import { GeometryCollection, Objects, Topology } from 'topojson-specification';
 import {
@@ -33,20 +25,13 @@ import {
   stateIncomePopulationYearData,
 } from '../testing/data/state-population-income-year-data';
 import { getDefined } from '../testing/get-defined';
-interface StateIncomeDatum {
-  state: string;
-  population: number;
-  income: number;
-  year: number;
-}
-
 const margin = { top: 40, right: 40, bottom: 0, left: 40 };
 const chartHeight = 400;
 const chartWidth = 600;
 const attributeData = stateIncomePopulationYearData
   .filter((x) => x.year === 2020)
   .filter((x) => x.state !== 'Puerto Rico');
-const tooltipYOffset = DEFAULT_TOOLTIP_Y_OFFSET;
+const tooltipYOffset = 2;
 
 interface TestMapGeometryProperties extends NonNullable<GeoJsonProperties> {
   name: string;
@@ -71,86 +56,43 @@ type TestUsMapTopology = Topology<TestMapObjects>;
         vic-primary-marks-geographies
         svg-elements
         [config]="geographiesConfig"
-        vicGeographiesEvents
-        [hoverActions]="hoverActions"
-        (interactionOutput)="updateTooltipForNewOutput($event)"
+      ></svg:g>
+      <ng-template
+        [vicHtmlTooltip]="geographiesConfig"
+        [vicHtmlTooltipOptions]="tooltipOptions"
+        let-geography
       >
-        <vic-html-tooltip
-          [config]="tooltipConfig$ | async"
-          [template]="htmlTooltip"
-        ></vic-html-tooltip>
-      </svg:g>
-    </vic-map-chart>
-    <ng-template #htmlTooltip>
-      @if (tooltipData$ | async; as tooltipData) {
-        <div [style.--color]="tooltipData.color" class="tooltip-container">
+        <div [style.--color]="geography.color" class="tooltip-container">
           <p class="tooltip-label geography">
-            {{ tooltipData.geography }}
+            {{ geography.formatted.geography }}
           </p>
           <div class="values-container">
             <p class="tooltip-label x">
               <span class="value-label">Income</span>
-              {{ tooltipData.attributeValue }}
+              {{ geography.formatted.attribute }}
             </p>
           </div>
         </div>
-      }
-    </ng-template>
+      </ng-template>
+    </vic-map-chart>
   `,
   styles: ['.tooltip-container { font-size: 12px; }'],
-  imports: [
-    VicChartModule,
-    VicGeographiesModule,
-    VicHtmlTooltipModule,
-    CommonModule,
-  ],
+  imports: [VicChartModule, VicGeographiesModule, VicHtmlTooltipModule],
 })
 class TestGeographiesComponent {
   @Input() geographiesConfig: GeographiesConfig<
     StateIncomePopulationYearDatum,
     TestMapGeometryProperties
   >;
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
-    new BehaviorSubject<HtmlTooltipConfig | null>(null);
-  tooltipConfig$ = this.tooltipConfig.asObservable();
-  tooltipData: BehaviorSubject<GeographiesInteractionOutput<StateIncomeDatum> | null> =
-    new BehaviorSubject<GeographiesInteractionOutput<StateIncomeDatum> | null>(
-      null
-    );
-  tooltipData$ = this.tooltipData.asObservable();
-  hoverActions: EventAction<GeographiesHost<StateIncomeDatum>>[] = [
-    new GeographiesHoverEmitTooltipData<StateIncomeDatum>(),
-  ];
+  tooltipOptions = new VicHtmlTooltipTemplateConfigBuilder()
+    .size((size) => size.minWidth(80))
+    .getConfig();
   chartConfig: ChartConfig = new VicChartConfigBuilder()
     .margin(margin)
     .maxWidth(chartWidth)
     .maxHeight(chartHeight)
     .scalingStrategy('responsive-width')
     .getConfig();
-
-  updateTooltipForNewOutput(
-    data: GeographiesInteractionOutput<StateIncomeDatum> | null
-  ): void {
-    this.updateTooltipData(data);
-    this.updateTooltipConfig(data);
-  }
-
-  updateTooltipData(
-    data: GeographiesInteractionOutput<StateIncomeDatum> | null
-  ): void {
-    this.tooltipData.next(data);
-  }
-
-  updateTooltipConfig(
-    data: GeographiesInteractionOutput<StateIncomeDatum> | null
-  ): void {
-    const config = new VicHtmlTooltipConfigBuilder()
-      .size((size) => size.minWidth(80))
-      .positionFromOutput(data)
-      .show(!!data)
-      .getConfig();
-    this.tooltipConfig.next(config);
-  }
 }
 
 const mountGeographiesComponent = (
@@ -629,7 +571,7 @@ describe('displays tooltips for correct data per hover position', () => {
             );
           });
         });
-        cy.get('body').focus().type('{esc}');
+        cy.get('.vic-chart-svg').realHoverAndWait({ position: { x: 5, y: 5 } });
         cy.get('.vic-html-tooltip-overlay').should('not.exist');
       });
     });
