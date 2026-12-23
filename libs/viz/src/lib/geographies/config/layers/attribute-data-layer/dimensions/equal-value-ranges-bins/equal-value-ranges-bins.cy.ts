@@ -141,12 +141,16 @@ describe('the Equal Value Ranges Bins Attribute Data dimension', () => {
       expect(whiteRange).to.be.closeTo(pinkRange, 1);
       expect(pinkRange).to.be.closeTo(redRange, 1);
       cy.get('.vic-geographies-group path').then((states) => {
+        let numStatesMatched = 0;
         states.each((_, state) => {
           const fill = state.getAttribute('fill');
           const datum = attributeData.find(
-            (d) => d.state === state.classList[0].split('-').join(' ')
+            (d) =>
+              d.state.split(' ').join('-') ===
+              getDefined(state.parentElement).classList[1]
           );
           if (datum) {
+            numStatesMatched += 1;
             if (datum.income < getDefined(ranges.white[1])) {
               expect(fill).to.equal('white');
             } else if (datum.income < getDefined(ranges.pink[1])) {
@@ -156,6 +160,8 @@ describe('the Equal Value Ranges Bins Attribute Data dimension', () => {
             }
           }
         });
+        // guard against a lookup that matches no state and skips the assertions
+        expect(numStatesMatched).to.equal(attributeData.length);
       });
     });
   });
@@ -190,12 +196,16 @@ describe('the Equal Value Ranges Bins Attribute Data dimension', () => {
         .getConfig();
       mountGeographiesComponent(geographiesConfig);
       cy.get('.vic-geographies-group path').then((states) => {
+        let numStatesMatched = 0;
         states.each((_, state) => {
           const fill = state.getAttribute('fill');
           const datum = attributeData.find(
-            (d) => d.state === state.classList[0].split('-').join(' ')
+            (d) =>
+              d.state.split(' ').join('-') ===
+              getDefined(state.parentElement).classList[1]
           );
           if (datum) {
+            numStatesMatched += 1;
             if (datum.income < 50000) {
               expect(fill).to.equal('white');
             }
@@ -204,6 +214,8 @@ describe('the Equal Value Ranges Bins Attribute Data dimension', () => {
             }
           }
         });
+        // guard against a lookup that matches no state and skips the assertions
+        expect(numStatesMatched).to.equal(attributeData.length);
       });
     });
   });
