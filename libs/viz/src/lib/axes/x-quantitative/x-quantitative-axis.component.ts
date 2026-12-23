@@ -3,7 +3,6 @@ import {
   Component,
   ViewEncapsulation,
 } from '@angular/core';
-import { ContinuousValue } from '../../core/types/values';
 import { QuantitativeAxis } from '../quantitative/quantitative-axis';
 import { XAxisSide } from '../side/axis-side';
 
@@ -21,5 +20,5 @@ import { XAxisSide } from '../side/axis-side';
   changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class XQuantitativeAxisComponent<
-  Tick extends ContinuousValue = ContinuousValue,
+  Tick extends number = number,
 > extends QuantitativeAxis<Tick, XAxisSide> {}

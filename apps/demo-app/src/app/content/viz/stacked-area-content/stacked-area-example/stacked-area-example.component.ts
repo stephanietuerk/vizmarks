@@ -19,8 +19,8 @@ import {
   VicHtmlTooltipModule,
   VicStackedAreaConfigBuilder,
   VicStackedAreaModule,
-  VicXQuantitativeAxisConfig,
-  VicXQuantitativeAxisConfigBuilder,
+  VicXDateAxisConfig,
+  VicXDateAxisConfigBuilder,
   VicXyAxisModule,
   VicXyBackgroundModule,
   VicYQuantitativeAxisConfig,
@@ -34,7 +34,7 @@ import { BehaviorSubject, filter, map, Observable } from 'rxjs';
 interface ViewModel {
   chartConfig: ChartConfig;
   dataConfig: StackedAreaConfig<IndustryUnemploymentDatum, string>;
-  xAxisConfig: VicXQuantitativeAxisConfig<Date>;
+  xAxisConfig: VicXDateAxisConfig;
   yAxisConfig: VicYQuantitativeAxisConfig<number>;
 }
 
@@ -54,7 +54,7 @@ interface ViewModel {
   providers: [
     VicChartConfigBuilder,
     VicStackedAreaConfigBuilder,
-    VicXQuantitativeAxisConfigBuilder,
+    VicXDateAxisConfigBuilder,
     VicYQuantitativeAxisConfigBuilder,
     VicHtmlTooltipConfigBuilder,
   ],
@@ -85,7 +85,7 @@ export class StackedAreaExampleComponent implements OnInit {
   private stackedArea = inject(
     VicStackedAreaConfigBuilder<IndustryUnemploymentDatum, string>
   );
-  private xAxisQuantitative = inject(VicXQuantitativeAxisConfigBuilder<Date>);
+  private xAxisDate = inject(VicXDateAxisConfigBuilder);
   private yAxisQuantitative = inject(VicYQuantitativeAxisConfigBuilder<number>);
   private tooltip = inject(VicHtmlTooltipConfigBuilder);
 
@@ -98,7 +98,7 @@ export class StackedAreaExampleComponent implements OnInit {
 
   getViewModel(data: IndustryUnemploymentDatum[]): ViewModel {
     const chartConfig = this.chart.margin(this.margin).getConfig();
-    const xAxisConfig = this.xAxisQuantitative
+    const xAxisConfig = this.xAxisDate
       .ticks((ticks) => ticks.format('%Y'))
       .getConfig();
     const yAxisConfig = this.yAxisQuantitative

@@ -36,8 +36,8 @@ import {
   VicJpegImageConfig,
   VicLinesConfigBuilder,
   VicLinesModule,
-  VicXQuantitativeAxisConfig,
-  VicXQuantitativeAxisConfigBuilder,
+  VicXDateAxisConfig,
+  VicXDateAxisConfigBuilder,
   VicXyAxisModule,
   VicXyBackgroundModule,
   VicYQuantitativeAxisConfig,
@@ -51,7 +51,7 @@ import { HighlightLineForLabel } from './line-input-actions';
 interface ViewModel {
   chartConfig: ChartConfig;
   dataConfig: LinesConfig<MetroUnemploymentDatum>;
-  xAxisConfig: VicXQuantitativeAxisConfig<Date>;
+  xAxisConfig: VicXDateAxisConfig;
   yAxisConfig: VicYQuantitativeAxisConfig<number>;
   labels: string[];
 }
@@ -74,7 +74,7 @@ const includeFiles = ['line-input-actions.ts'];
     VicChartConfigBuilder,
     VicLinesConfigBuilder,
     VicYQuantitativeAxisConfigBuilder,
-    VicXQuantitativeAxisConfigBuilder,
+    VicXDateAxisConfigBuilder,
     VicHtmlTooltipConfigBuilder,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -120,7 +120,7 @@ export class LinesExampleComponent implements OnInit {
   public downloadService = inject(VicDataExport);
   private chart = inject(VicChartConfigBuilder);
   private lines = inject(VicLinesConfigBuilder<MetroUnemploymentDatum>);
-  private xAxisQuantitative = inject(VicXQuantitativeAxisConfigBuilder<Date>);
+  private xAxisDate = inject(VicXDateAxisConfigBuilder);
   private yAxisQuantitative = inject(VicYQuantitativeAxisConfigBuilder<number>);
   private tooltip = inject(VicHtmlTooltipConfigBuilder);
 
@@ -137,7 +137,7 @@ export class LinesExampleComponent implements OnInit {
 
   getViewModel(data: MetroUnemploymentDatum[]): ViewModel {
     const chartConfig = this.chart.margin(this.margin).getConfig();
-    const xAxisConfig = this.xAxisQuantitative
+    const xAxisConfig = this.xAxisDate
       .ticks((ticks) => ticks.format('%Y'))
       .label((label) => label.position('middle').text('Year'))
       .getConfig();

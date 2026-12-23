@@ -1,5 +1,4 @@
 import { Injectable } from '@angular/core';
-import { ContinuousValue } from '../../core/types/values';
 import { XyAxisBaseBuilder } from '../base/config/xy-axis-builder';
 import { VicYQuantitativeAxisConfig } from '../quantitative/quantitative-axis-config';
 import { YAxisSide } from '../side/axis-side';
@@ -11,7 +10,7 @@ const TICKS_DEFAULT = {
 
 @Injectable()
 export class VicYQuantitativeAxisConfigBuilder<
-  Tick extends ContinuousValue,
+  Tick extends number = number,
 > extends XyAxisBaseBuilder<QuantitativeTicksBuilder<Tick>> {
   private _side: YAxisSide = 'left';
 

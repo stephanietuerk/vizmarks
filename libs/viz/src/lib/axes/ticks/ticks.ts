@@ -18,8 +18,16 @@ export interface Ticks<Tick> {
   readonly wrap: TickWrap | undefined;
 }
 
-export interface QuantitativeTicks<Tick> extends Ticks<Tick> {
-  readonly count: number | AxisTimeInterval | undefined;
+export interface QuantitativeTicks<
+  Tick extends number = number,
+> extends Ticks<Tick> {
+  readonly count: number | undefined;
   readonly spacing: number;
   readonly values: readonly Tick[] | undefined;
+}
+
+export interface DateTicks extends Ticks<Date> {
+  readonly count: number | AxisTimeInterval | undefined;
+  readonly spacing: number;
+  readonly values: readonly Date[] | undefined;
 }

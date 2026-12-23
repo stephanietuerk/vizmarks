@@ -62,10 +62,10 @@ export abstract class XyAxis<
   /** Reports a scale of the wrong kind. Set from when one is received until a matching one is. */
   private scaleMismatchReport: AfterRenderRef | undefined;
 
-  /** Sets which ticks D3 draws, and their labels. Called only if the config has a tick format. */
+  /** Sets which ticks D3 draws, and their labels. The format is undefined if the config has none. */
   protected abstract setTicks(
     axis: Axis<Tick>,
-    format: TickFormat<Tick>,
+    format: TickFormat<Tick> | undefined,
     scale: PositionScale<Tick>
   ): void;
 
@@ -131,7 +131,7 @@ export abstract class XyAxis<
       if (ticks.sizeOuter !== undefined) axis.tickSizeOuter(ticks.sizeOuter);
     }
     if (hasZeroBaseline) axis.tickSizeOuter(0);
-    if (ticks.format) this.setTicks(axis, ticks.format, scale);
+    this.setTicks(axis, ticks.format, scale);
     return axis;
   }
 

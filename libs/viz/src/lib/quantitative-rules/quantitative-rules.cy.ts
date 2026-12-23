@@ -12,6 +12,8 @@ import {
   VicLinesModule,
   VicQuantitativeRulesConfigBuilder,
   VicQuantitativeRulesModule,
+  VicXDateAxisConfig,
+  VicXDateAxisConfigBuilder,
   VicXOrdinalAxisConfig,
   VicXOrdinalAxisConfigBuilder,
   VicXQuantitativeAxisConfig,
@@ -215,10 +217,11 @@ const linesNumericData = ContinentPopulationNumYearData;
   template: `
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
-        <svg:g
-          vic-x-quantitative-axis
-          [config]="xQuantitativeAxisConfig"
-        ></svg:g>
+        @if (xAxisConfig.kind === 'date') {
+          <svg:g vic-x-date-axis [config]="xAxisConfig"></svg:g>
+        } @else {
+          <svg:g vic-x-quantitative-axis [config]="xAxisConfig"></svg:g>
+        }
         <svg:g
           vic-y-quantitative-axis
           [config]="yQuantitativeAxisConfig"
@@ -241,15 +244,11 @@ const linesNumericData = ContinentPopulationNumYearData;
     VicQuantitativeRulesModule,
   ],
 })
-class TestLinesComponent<
-  Datum,
-  QuantAxisType extends number | Date,
-  RuleDatum extends number | Date,
-> {
+class TestLinesComponent<Datum, RuleDatum extends number | Date> {
   @Input() linesConfig: LinesConfig<Datum>;
   @Input() rulesConfig: QuantitativeRulesConfig<RuleDatum>;
   @Input() yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>;
-  @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<QuantAxisType>;
+  @Input() xAxisConfig: VicXDateAxisConfig | VicXQuantitativeAxisConfig;
   chartConfig: ChartConfig = new VicChartConfigBuilder()
     .maxHeight(linesChartHeight)
     .maxWidth(linesChartWidth)
@@ -261,7 +260,7 @@ class TestLinesComponent<
 function mountDateLinesComponent<RuleDatum extends number | Date>(
   rulesConfig: QuantitativeRulesConfig<RuleDatum>
 ): void {
-  const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<Date>()
+  const xAxisConfig = new VicXDateAxisConfigBuilder()
     .ticks((ticks) => ticks.format('%Y'))
     .getConfig();
   const yAxisConfig =
@@ -275,17 +274,14 @@ function mountDateLinesComponent<RuleDatum extends number | Date>(
         stroke.color((color) => color.valueAccessor((d) => d.continent))
       )
       .getConfig();
-  cy.mount(
-    TestLinesComponent<ContinentPopulationDateYearDatum, Date, RuleDatum>,
-    {
-      componentProperties: {
-        linesConfig: linesConfig,
-        rulesConfig: rulesConfig,
-        xQuantitativeAxisConfig: xAxisConfig,
-        yQuantitativeAxisConfig: yAxisConfig,
-      },
-    }
-  );
+  cy.mount(TestLinesComponent<ContinentPopulationDateYearDatum, RuleDatum>, {
+    componentProperties: {
+      linesConfig: linesConfig,
+      rulesConfig: rulesConfig,
+      xAxisConfig: xAxisConfig,
+      yQuantitativeAxisConfig: yAxisConfig,
+    },
+  });
   cy.wait(axisTickTextWaitTime); // have to wait for axes to render
 }
 
@@ -308,17 +304,14 @@ function mountNumberLinesComponent(
         stroke.color((color) => color.valueAccessor((d) => d.continent))
       )
       .getConfig();
-  cy.mount(
-    TestLinesComponent<ContinentPopulationNumYearDatum, number, number>,
-    {
-      componentProperties: {
-        linesConfig: linesConfig,
-        rulesConfig: rulesConfig,
-        xQuantitativeAxisConfig: xAxisConfig,
-        yQuantitativeAxisConfig: yAxisConfig,
-      },
-    }
-  );
+  cy.mount(TestLinesComponent<ContinentPopulationNumYearDatum, number>, {
+    componentProperties: {
+      linesConfig: linesConfig,
+      rulesConfig: rulesConfig,
+      xAxisConfig: xAxisConfig,
+      yQuantitativeAxisConfig: yAxisConfig,
+    },
+  });
   cy.wait(axisTickTextWaitTime); // have to wait for axes to render
 }
 

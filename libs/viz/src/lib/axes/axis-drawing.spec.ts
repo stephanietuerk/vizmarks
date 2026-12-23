@@ -2,16 +2,20 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { select, utcYear } from 'd3';
 import {
-  QuantitativeTicksBuilder,
+  DateTicksBuilder,
   VicBarsConfigBuilder,
   VicBarsModule,
   VicChartConfigBuilder,
   VicChartModule,
+  VicDotsConfigBuilder,
+  VicDotsModule,
   VicLinesConfigBuilder,
   VicLinesModule,
+  VicXDateAxisConfigBuilder,
   VicXOrdinalAxisConfigBuilder,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
+  VicYDateAxisConfigBuilder,
   VicYOrdinalAxisConfigBuilder,
   VicYQuantitativeAxisConfigBuilder,
 } from 'vizmarks';
@@ -166,7 +170,7 @@ const dates: DateDatum[] = [1960, 1975, 1990].map((year, i) => ({
     <vic-xy-chart [config]="chart">
       <ng-container svg-elements>
         <svg:g vic-primary-marks-lines [config]="lines"></svg:g>
-        <svg:g vic-x-quantitative-axis [config]="x()"></svg:g>
+        <svg:g vic-x-date-axis [config]="x()"></svg:g>
         <svg:g vic-y-quantitative-axis [config]="y"></svg:g>
       </ng-container>
     </vic-xy-chart>
@@ -181,8 +185,34 @@ class DatesComponent {
     .xDate((x) => x.valueAccessor((d) => d.date))
     .y((y) => y.valueAccessor((d) => d.value))
     .getConfig();
-  x = signal(new VicXQuantitativeAxisConfigBuilder<Date>().getConfig());
+  x = signal(new VicXDateAxisConfigBuilder().getConfig());
   y = new VicYQuantitativeAxisConfigBuilder<number>().getConfig();
+}
+
+/** Dates on the y axis, which dots can have and lines cannot. */
+@Component({
+  selector: 'vic-test-axis-drawing-y-dates',
+  template: `
+    <vic-xy-chart [config]="chart">
+      <ng-container svg-elements>
+        <svg:g vic-primary-marks-dots [config]="dots"></svg:g>
+        <svg:g vic-x-quantitative-axis [config]="x"></svg:g>
+        <svg:g vic-y-date-axis [config]="y()"></svg:g>
+      </ng-container>
+    </vic-xy-chart>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [VicChartModule, VicDotsModule, VicXyAxisModule],
+})
+class YDatesComponent {
+  chart = chartConfig(700);
+  dots = new VicDotsConfigBuilder<DateDatum>()
+    .data(dates)
+    .xNumeric((x) => x.valueAccessor((d) => d.value))
+    .yDate((y) => y.valueAccessor((d) => d.date))
+    .getConfig();
+  x = new VicXQuantitativeAxisConfigBuilder<number>().getConfig();
+  y = signal(new VicYDateAxisConfigBuilder().getConfig());
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -198,7 +228,13 @@ async function render<T>(fixture: ComponentFixture<T>): Promise<void> {
   await wait(100);
 }
 
-type AxisName = 'x-quantitative' | 'y-quantitative' | 'x-ordinal' | 'y-ordinal';
+type AxisName =
+  | 'x-quantitative'
+  | 'y-quantitative'
+  | 'x-ordinal'
+  | 'y-ordinal'
+  | 'x-date'
+  | 'y-date';
 
 function axisHost<T>(fixture: ComponentFixture<T>, axis: AxisName): Element {
   const host: HTMLElement = fixture.nativeElement;
@@ -473,12 +509,12 @@ describe('drawing axes', () => {
           .y((y) => y.valueAccessor((d) => d.value))
           .getConfig();
       dateFixture.componentInstance.x.set(
-        new VicXQuantitativeAxisConfigBuilder<Date>()
+        new VicXDateAxisConfigBuilder()
           .ticks((ticks) => ticks.format('%Y'))
           .getConfig()
       );
       await render(dateFixture);
-      const line = axisLine(dateFixture, 'x-quantitative');
+      const line = axisLine(dateFixture, 'x-date');
       expect(line?.getAttribute('class')).toBe(
         'domain baseline zero-axis-baseline'
       );
@@ -783,15 +819,91 @@ describe('drawing axes', () => {
     let dateFixture: ComponentFixture<DatesComponent>;
 
     async function drawDates(
-      ticks: (ticks: QuantitativeTicksBuilder<Date>) => void
+      ticks: (ticks: DateTicksBuilder) => void
     ): Promise<string[]> {
       dateFixture = TestBed.createComponent(DatesComponent);
       dateFixture.componentInstance.x.set(
-        new VicXQuantitativeAxisConfigBuilder<Date>().ticks(ticks).getConfig()
+        new VicXDateAxisConfigBuilder().ticks(ticks).getConfig()
       );
       await render(dateFixture);
-      return tickLabels(dateFixture, 'x-quantitative');
+      return tickLabels(dateFixture, 'x-date');
     }
+
+    (['bottom', 'top'] as const).forEach((side) => {
+      it(`draws an x date axis on the ${side}`, async () => {
+        dateFixture = TestBed.createComponent(DatesComponent);
+        dateFixture.componentInstance.x.set(
+          new VicXDateAxisConfigBuilder().side(side).getConfig()
+        );
+        await render(dateFixture);
+        const host = axisHost(dateFixture, 'x-date');
+        expect(host.getAttribute('class')).toBe('vic-axis vic-axis-x-date');
+        expectTranslation(
+          host.getAttribute('transform'),
+          sideTranslation[side]
+        );
+        expect(tickLabels(dateFixture, 'x-date').length).toBeGreaterThan(1);
+      });
+    });
+
+    (['left', 'right'] as const).forEach((side) => {
+      it(`draws a y date axis on the ${side}`, async () => {
+        const yFixture = TestBed.createComponent(YDatesComponent);
+        yFixture.componentInstance.y.set(
+          new VicYDateAxisConfigBuilder()
+            .side(side)
+            .ticks((ticks) => ticks.count(utcYear.every(10)))
+            .getConfig()
+        );
+        await render(yFixture);
+        const host = axisHost(yFixture, 'y-date');
+        expect(host.getAttribute('class')).toBe('vic-axis vic-axis-y-date');
+        // The chart is 700 px wide, so the right side is 100 px further right than in a bars chart.
+        const x = { left: plot.left, right: plot.right + 100 }[side];
+        expectTranslation(host.getAttribute('transform'), [x, 0]);
+        expect(tickLabels(yFixture, 'y-date')).toEqual([
+          '1970',
+          '1980',
+          '1990',
+        ]);
+      });
+    });
+
+    it('labels the ticks in the format that D3 chooses from the interval between them, if no format is set', async () => {
+      // The plot is 634 px wide, so the default spacing of 40 px asks D3 for 15 ticks: every two years.
+      const labels = await drawDates((ticks) => ticks);
+      expect(labels).toEqual([
+        '1962',
+        '1964',
+        '1966',
+        '1968',
+        '1970',
+        '1972',
+        '1974',
+        '1976',
+        '1978',
+        '1980',
+        '1982',
+        '1984',
+        '1986',
+        '1988',
+        '1990',
+      ]);
+    });
+
+    it('labels the ticks in the format that D3 chooses for a numeric count, if no format is set', async () => {
+      const labels = await drawDates((ticks) => ticks.count(5));
+      expect(labels).toEqual(['1965', '1970', '1975', '1980', '1985', '1990']);
+    });
+
+    it('formats the ticks with a function of each date', async () => {
+      const labels = await drawDates((ticks) =>
+        ticks
+          .format((date) => `'${String(date.getUTCFullYear()).slice(2)}`)
+          .count(utcYear.every(10))
+      );
+      expect(labels).toEqual(["'70", "'80", "'90"]);
+    });
 
     it('formats the ticks', async () => {
       const labels = await drawDates((ticks) => ticks.format('%Y'));

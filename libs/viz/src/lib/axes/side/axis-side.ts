@@ -109,3 +109,19 @@ function hasNumbersOnBothSidesOfZero(scale: PositionScale<DataValue>): boolean {
   if (domain.length > 2) return false;
   return Number(domain[0]) < 0 && Number(domain[1]) > 0;
 }
+
+/** The chart's configured size, which sets the length of an axis. */
+interface ConfiguredSize {
+  readonly configuredWidth: () => number | null | undefined;
+  readonly configuredHeight: () => number | null | undefined;
+}
+
+/**
+ * Returns the length of an axis on this side, from the chart's configured width or height. Zero if
+ *  the chart has no configured size.
+ */
+export function getAxisLength(side: AxisSide, size: ConfiguredSize): number {
+  return PLACEMENTS[side].dimension === 'x'
+    ? (size.configuredWidth() ?? 0)
+    : (size.configuredHeight() ?? 0);
+}

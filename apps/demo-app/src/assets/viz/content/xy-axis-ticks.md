@@ -59,7 +59,8 @@ params:
     type: 'string | ((value: Tick) => string) | null'
     description:
       - 'Either a D3 format string, a function that takes a value and returns a string, or `null` to unset the format.'
-      - "If not called, the default value for quantitative axes is ',.1f'. If not called for an ordinal axis, tick labels will be the unformatted ordinal value."
+      - 'On a date axis, the string is a D3 time format string, such as `%Y`, and dates are formatted in UTC.'
+      - "If not called, the default value for quantitative axes is ',.1f'. If not called for a date axis, D3 chooses the format of each label from the interval between ticks, for example years, months or days. If not called for an ordinal axis, tick labels will be the unformatted ordinal value."
 ```
 
 ```builder-method
@@ -161,7 +162,7 @@ params:
     description:
       - The length of the square ends of the domain path in pixels, or `null` to unset the value.
       - 'If not called on ordinal axes, the default value is 0.'
-      - "If not called on quantitative axes, no modification is made to D3's default value."
+      - "If not called on quantitative or date axes, no modification is made to D3's default value."
 ```
 
 ```builder-method
@@ -180,11 +181,11 @@ name: count
 description: Approximately specifies the number of ticks for the axis.
 params:
   - name: value
-    type: 'number | AxisTimeInterval | null'
+    type: 'number | null'
     description:
-      - "The number of ticks to pass to D3's axis.ticks(), or a time-based frequency of ticks for axes with `Date` values, or null to unset the number of ticks."
+      - "The number of ticks to pass to D3's axis.ticks(), or null to unset the number of ticks."
       - "Note that this number will be passed to D3's `ticks()` method and therefore it can be an approximate number of ticks."
-      - "If this method is called, the passed in number of ticks will be validated against the data domain and the value formatter for the axis. If the number of ticks is not valid—for example, if the ticks are formatted with %Y and there are three years of values in the data, and this method is called with 10, a valid number will be used instead."
+      - "If this method is called, the passed in number of ticks will be validated against the data domain and the value formatter for the axis. If the number of ticks is not valid—for example, if the ticks are formatted with ',.0f', the values run from 0 to 3, and this method is called with 10, a valid number will be used instead."
 ```
 
 ```builder-method
@@ -205,4 +206,52 @@ params:
   - name: values
     type: 'Tick[] | null'
     description: "An array of quantitative values to pass to D3's axis.tickValues(), or null to unset the tick values."
+```
+
+#### Date axes
+
+Date axes have the same `count`, `spacing` and `values` methods as quantitative axes, for `Date`
+values. A date axis also takes a D3 time interval as its count, and formats its ticks differently:
+
+- A format string is a D3 time format string, such as `'%Y'`, and dates are formatted in UTC.
+- If `format` is not called, D3 chooses the format of each label from the interval between the
+  ticks, for example `1970` for ticks a year apart and `February` for ticks a month apart.
+
+```ts
+// example: to label a tick every ten years with the year.
+this.xDateAxis.ticks((ticks) => ticks.format('%Y').count(utcYear.every(10))).getConfig();
+```
+
+```builder-method
+name: count
+description: Specifies the number of ticks for the axis, or the time interval between them.
+params:
+  - name: value
+    type: 'number | AxisTimeInterval | null'
+    description:
+      - "The approximate number of ticks, or a D3 time interval such as `utcYear.every(10)`, to pass to D3's axis.ticks(), or null to unset the number of ticks."
+      - 'If not called, a reasonable and valid default will be used based on the size of the chart.'
+      - "If this method is called with a number and the format is a date format string, the number will be validated against the data domain. If the number of ticks is not valid—for example, if the ticks are formatted with %Y, there are three years of values in the data, and this method is called with 10—a valid number will be used instead."
+```
+
+```builder-method
+name: spacing
+description: Specifies the approximate spacing between ticks, in pixels.
+params:
+  - name: value
+    type: 'number | null'
+    description:
+      - The spacing between ticks in pixels, or null to unset the spacing.
+      - "If not called, the default value is 40. If `count` is set, this value will be ignored."
+```
+
+```builder-method
+name: values
+description: Determines the dates that will show up as ticks on the axis.
+params:
+  - name: values
+    type: 'Date[] | null'
+    description:
+      - "An array of dates to pass to D3's axis.tickValues(), or null to unset the tick values."
+      - 'Dates outside the domain of the axis are not drawn.'
 ```
