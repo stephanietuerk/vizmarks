@@ -66,12 +66,12 @@ export class VicHtmlTooltipConfigBuilder {
    */
   positionFromOutput(
     // intentionally using InteractionOutput<unknown> to allow flexibility in the type of output
-    output: InteractionOutput<unknown>,
+    output: InteractionOutput<unknown> | null | undefined,
     position?: HtmlTooltipCdkManagedPosition
   ): this {
     if (output) {
       this._origin = new ElementRef(output.origin);
-      this._position = position || output?.defaultPosition;
+      this._position = position || output.defaultPosition;
     }
     return this;
   }

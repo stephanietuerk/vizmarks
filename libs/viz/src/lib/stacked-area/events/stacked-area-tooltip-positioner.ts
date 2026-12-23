@@ -1,6 +1,7 @@
 import { TooltipPositioner } from '../../events/tooltip-positioner';
 import { HtmlTooltipCdkManagedPosition } from '../../tooltips';
 import { TooltipPositionBuilder } from '../../tooltips/html-tooltip/config/position/tooltip-position-builder';
+import { StackedAreaInteractionAnchor } from './stacked-area-interaction-output';
 
 const DEFAULT_POSITIONS = [
   new TooltipPositionBuilder().fromTopLeft().attachBottomCenter().getPosition(),
@@ -9,15 +10,7 @@ const DEFAULT_POSITIONS = [
 ];
 
 export class StackedAreaTooltipPositioner extends TooltipPositioner {
-  constructor(
-    private anchor: {
-      x: number;
-      yAreaTop: number;
-      yAreaBottom: number;
-      yChartTop: number;
-      yChartBottom: number;
-    }
-  ) {
+  constructor(private anchor: StackedAreaInteractionAnchor) {
     super();
   }
 
@@ -29,7 +22,7 @@ export class StackedAreaTooltipPositioner extends TooltipPositioner {
       DEFAULT_POSITIONS,
       this.anchor.x + offset.x,
       relativeTo === 'area'
-        ? this.anchor.yAreaTop - offset.y
+        ? (this.anchor.yAreaTop ?? NaN) - offset.y
         : this.anchor.yChartTop - offset.y
     );
     return new HtmlTooltipCdkManagedPosition(positionsWithOffsets);

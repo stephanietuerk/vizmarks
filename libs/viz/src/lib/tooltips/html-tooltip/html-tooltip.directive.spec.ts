@@ -158,6 +158,16 @@ describe('HtmlTooltipDirective', () => {
     }));
   });
 
+  it('keeps the origin and position of the builder if the output is null', () => {
+    const builder = new VicHtmlTooltipConfigBuilder().positionFromOutput(
+      fakeOuput
+    );
+    const { origin, position } = builder.getConfig();
+    const config = builder.positionFromOutput(null).getConfig();
+    expect(config.origin).toBe(origin);
+    expect(config.position).toBe(position);
+  });
+
   describe('getPositionStrategy', () => {
     beforeEach(() => {
       (directive as any).overlayPositionBuilder = 'builder' as any;

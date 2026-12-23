@@ -180,13 +180,14 @@ export class StackedAreaComponent<
 
   getTooltipData(
     closestXIndicies: number[],
-    categoryYMin: number,
-    categoryYMax: number,
-    categoryIndex: number
+    categoryYMin: number | undefined,
+    categoryYMax: number | undefined,
+    categoryIndex: number | undefined
   ): {
     anchor: StackedAreaInteractionAnchor;
     data: StackedAreaTooltipDatum<Datum, TCategoricalValue>[];
-    hoveredAreaDatum: StackedAreaTooltipDatum<Datum, TCategoricalValue>;
+    hoveredAreaDatum:
+      StackedAreaTooltipDatum<Datum, TCategoricalValue> | undefined;
     origin: SVGGraphicsElement;
   } {
     const data: StackedAreaTooltipDatum<Datum, TCategoricalValue>[] =
@@ -204,10 +205,19 @@ export class StackedAreaComponent<
         };
       });
     // categoryIndex counts the areas at the closest x value in series order, not in data order.
-    const hoveredDatumIndex = this.config.series
-      .flat()
-      .filter(({ i }) => closestXIndicies.includes(i))[categoryIndex]?.i;
-    const hoveredAreaDatum = data[closestXIndicies.indexOf(hoveredDatumIndex)];
+    const hoveredDatumIndex =
+      categoryIndex === undefined
+        ? undefined
+        : this.config.series
+            .flat()
+            .map(({ i }) => i)
+            .filter((i) => i !== undefined && closestXIndicies.includes(i))[
+            categoryIndex
+          ];
+    const hoveredAreaDatum =
+      hoveredDatumIndex === undefined
+        ? undefined
+        : data[closestXIndicies.indexOf(hoveredDatumIndex)];
     this.sortTooltipDataByCategoricalSortOrder(data);
 
     return {

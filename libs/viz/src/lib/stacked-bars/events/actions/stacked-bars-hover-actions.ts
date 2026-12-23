@@ -13,6 +13,9 @@ export class StackedBarsHoverEmitTooltipData<
 > {
   onStart(host: StackedBarsHost<Datum, TOrdinalValue>): void {
     const tooltipData = host.getInteractionOutput(EventType.Hover);
+    if (!tooltipData) {
+      return;
+    }
     host.emitInteractionOutput(tooltipData);
   }
 

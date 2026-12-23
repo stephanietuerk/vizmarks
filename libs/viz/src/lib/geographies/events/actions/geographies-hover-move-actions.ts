@@ -10,6 +10,9 @@ export class GeographiesHoverMoveEmitTooltipData<
 > {
   onStart(host: GeographiesHost<Datum>): void {
     const outputData = host.getInteractionOutput(EventType.HoverMove);
+    if (!outputData) {
+      return;
+    }
     host.emitInteractionOutput(outputData);
   }
 

@@ -12,14 +12,14 @@ export class BarsHoverShowLabels<
 > {
   onStart(host: BarsHost<Datum, TOrdinalValue>): void {
     host.marks.barGroups
-      .filter((d) => d === host.getBarDatum().index)
+      .filter((d) => d === host.getBarDatum()?.index)
       .select('text')
       .style('display', null);
   }
 
   onEnd(host: BarsHost<Datum, TOrdinalValue>): void {
     host.marks.barGroups
-      .filter((d) => d === host.getBarDatum().index)
+      .filter((d) => d === host.getBarDatum()?.index)
       .select('text')
       .style('display', 'none');
   }
@@ -34,6 +34,9 @@ export class BarsHoverEmitTooltipData<
 > {
   onStart(host: BarsHost<Datum, TOrdinalValue>): void {
     const output = host.getInteractionOutput(EventType.Hover);
+    if (!output) {
+      return;
+    }
     host.emitInteractionOutput(output);
   }
 

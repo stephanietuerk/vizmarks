@@ -66,7 +66,7 @@ export class StackedBarsEventsDirective<
     new EventEmitter<BarsInteractionOutput<Datum> | null>();
 
   stackDatum: StackDatum | null = null;
-  origin: SVGRectElement;
+  origin: SVGRectElement | undefined;
 
   public stackedBars = inject<TStackedBarsComponent>(STACKED_BARS);
 
@@ -79,7 +79,7 @@ export class StackedBarsEventsDirective<
   }
 
   getStackDatum(): StackDatum | null {
-    return this.stackDatum ?? null;
+    return this.stackDatum;
   }
 
   setupListeners(elements: Element[]): UnlistenFunction[] {
@@ -90,18 +90,24 @@ export class StackedBarsEventsDirective<
     return this.bindEventListeners(
       elements,
       this.buildInteractionListeners({
-        hover: this.hoverActions?.length && {
-          pointerenter: (e, el) => this.onEnter(e, el),
-          pointerleave: (e, el) => this.onLeave(e, el),
-        },
-        hoverMove: this.hoverMoveActions?.length && {
-          pointerenter: (e, el) => this.onEnter(e, el),
-          pointermove: (e, el) => this.onMove(e, el),
-          pointerleave: (e, el) => this.onLeave(e, el),
-        },
-        click: this.clickActions?.length && {
-          click: (e, el) => this.onClick(e, el),
-        },
+        hover: this.hoverActions?.length
+          ? {
+              pointerenter: (e, el) => this.onEnter(e, el),
+              pointerleave: (e, el) => this.onLeave(e, el),
+            }
+          : undefined,
+        hoverMove: this.hoverMoveActions?.length
+          ? {
+              pointerenter: (e, el) => this.onEnter(e, el),
+              pointermove: (e, el) => this.onMove(e, el),
+              pointerleave: (e, el) => this.onLeave(e, el),
+            }
+          : undefined,
+        click: this.clickActions?.length
+          ? {
+              click: (e, el) => this.onClick(e, el),
+            }
+          : undefined,
       })
     );
   }
@@ -124,16 +130,16 @@ export class StackedBarsEventsDirective<
   onMove(event: PointerEvent, _: Element): void {
     if (this.isEventAllowed(EventType.HoverMove)) {
       this.setPositionsFromPointer(event);
-      this.hoverMoveActions.forEach((action) => action.onStart(this.asHost()));
+      this.runActions(this.hoverMoveActions, (a) => a.onStart(this.asHost()));
     }
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onLeave(_: PointerEvent, __: Element): void {
     if (this.isEventAllowed(EventType.Hover)) {
-      this.hoverActions.forEach((action) => action.onEnd(this.asHost()));
+      this.runActions(this.hoverActions, (a) => a.onEnd(this.asHost()));
     } else if (this.isEventAllowed(EventType.HoverMove)) {
-      this.hoverMoveActions.forEach((action) => action.onEnd(this.asHost()));
+      this.runActions(this.hoverMoveActions, (a) => a.onEnd(this.asHost()));
     }
     this.resetDirective();
   }
@@ -177,12 +183,18 @@ export class StackedBarsEventsDirective<
   }
 
   setPositionsFromElement(): void {
+    if (!this.origin) {
+      return;
+    }
     const barRect = this.origin.getBoundingClientRect();
     this.positionX = barRect.width / 2;
     this.positionY = barRect.height / 2;
   }
 
   override setPositionsFromPointer(event: PointerEvent): void {
+    if (!this.origin) {
+      return;
+    }
     const [positionX, positionY] = pointer(event);
     this.positionX =
       positionX - parseFloat(this.origin.getAttribute('x') || '0');
@@ -190,23 +202,29 @@ export class StackedBarsEventsDirective<
       positionY - parseFloat(this.origin.getAttribute('y') || '0');
   }
 
-  getInteractionOutput(type: EventType): BarsInteractionOutput<Datum> {
-    const datum = this.stackedBars.getSourceDatumFromStackedBarDatum(
-      this.stackDatum
-    );
+  getInteractionOutput(type: EventType): BarsInteractionOutput<Datum> | null {
+    const { stackDatum, origin, positionX, positionY } = this;
+    if (
+      !stackDatum ||
+      !origin ||
+      positionX === undefined ||
+      positionY === undefined
+    ) {
+      return null;
+    }
+    const datum =
+      this.stackedBars.getSourceDatumFromStackedBarDatum(stackDatum);
+    if (datum === undefined) {
+      return null;
+    }
     const tooltipData = this.stackedBars.getTooltipData(datum);
-    const position = new BarsTooltipPositioner({
-      x: this.positionX,
-      y: this.positionY,
-    });
+    const anchor = { x: positionX, y: positionY };
+    const position = new BarsTooltipPositioner(anchor);
 
     return {
       ...tooltipData,
-      origin: this.origin,
-      anchor: {
-        x: this.positionX,
-        y: this.positionY,
-      },
+      origin,
+      anchor,
       defaultPosition: position.fromAnchor({
         x: 0,
         y: DEFAULT_TOOLTIP_Y_OFFSET,
@@ -229,7 +247,7 @@ export class StackedBarsEventsDirective<
   }
 
   private resetDirective(): void {
-    this.stackDatum = undefined;
+    this.stackDatum = null;
     this.origin = undefined;
     this.positionX = undefined;
     this.positionY = undefined;

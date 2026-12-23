@@ -86,7 +86,10 @@ describe('LinesEventsDirective', () => {
 
   describe('the closest point', () => {
     const getClosestPointIndex = () =>
-      (directive as any)._getClosestPointIndex();
+      (directive as any)._getClosestPointIndex(
+        directive.positionX,
+        directive.positionY
+      );
 
     beforeEach(() => {
       directive.positionX = 1;
@@ -201,5 +204,22 @@ describe('LinesEventsDirective', () => {
     expect(onStart).toHaveBeenCalledWith(directive, 'value');
     directive.onInputEvent(null);
     expect(onEnd).toHaveBeenCalledWith(directive, null);
+  });
+
+  it('has no interaction output if no point is active', () => {
+    expect(directive.getInteractionOutput(EventType.HoverMove)).toBeNull();
+  });
+
+  it('does not run actions if there are no lines', () => {
+    const action = jasmine.createSpyObj('action', ['onStart', 'onEnd']);
+    linesStub.config.lines = [];
+    linesStub.config.spec.pointerDetectionRadius = null;
+    directive.hoverMoveActions = [action];
+    (directive as any).isEventAllowed = () => true;
+    spyOn(directive, 'setPositionsFromPointer');
+    directive.positionX = 1;
+    directive.positionY = 3;
+    directive.onMove({} as PointerEvent, {} as Element);
+    expect(action.onStart).not.toHaveBeenCalled();
   });
 });

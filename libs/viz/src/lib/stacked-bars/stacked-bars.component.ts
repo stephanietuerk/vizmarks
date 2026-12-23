@@ -166,7 +166,8 @@ export class StackedBarsComponent<
     return this.getBarPattern(this.getBarDatumFromIndex(datum.i));
   }
 
-  getSourceDatumFromStackedBarDatum(datum: StackDatum): Datum {
-    return this.config.spec.data[datum.i];
+  /** Returns undefined for a segment that stands in for a missing row. */
+  getSourceDatumFromStackedBarDatum(datum: StackDatum): Datum | undefined {
+    return datum.i === undefined ? undefined : this.config.spec.data[datum.i];
   }
 }

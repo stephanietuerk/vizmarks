@@ -1,7 +1,7 @@
 import { Directive, EventEmitter, Input, Output, inject } from '@angular/core';
 import { InternSet, least } from 'd3';
 import { Observable, map } from 'rxjs';
-import { ContinuousValue, DataValue } from '../../core/types/values';
+import { DataValue } from '../../core/types/values';
 import { isDate } from '../../core/utilities/type-guards';
 import {
   DEFAULT_TOOLTIP_Y_OFFSET,
@@ -64,10 +64,10 @@ export class StackedAreaEventsDirective<
     TCategoricalValue
   > | null>();
 
-  closestXIndicies: number[];
-  categoryYMin: number;
-  categoryYMax: number;
-  categoryIndex: number;
+  closestXIndicies: number[] = [];
+  categoryYMin: number | undefined;
+  categoryYMax: number | undefined;
+  categoryIndex: number | undefined;
 
   public stackedArea = inject<TStackedAreaComponent>(STACKED_AREA);
 
@@ -87,14 +87,18 @@ export class StackedAreaEventsDirective<
     return this.bindEventListeners(
       elements,
       this.buildInteractionListeners({
-        hoverMove: this.hoverMoveActions?.length && {
-          pointerenter: (e, el) => this.onEnter(e, el),
-          pointermove: (e, el) => this.onMove(e, el),
-          pointerleave: (e, el) => this.onLeave(e, el),
-        },
-        click: this.clickActions?.length && {
-          click: (e, el) => this.onClick(e, el),
-        },
+        hoverMove: this.hoverMoveActions?.length
+          ? {
+              pointerenter: (e, el) => this.onEnter(e, el),
+              pointermove: (e, el) => this.onMove(e, el),
+              pointerleave: (e, el) => this.onLeave(e, el),
+            }
+          : undefined,
+        click: this.clickActions?.length
+          ? {
+              click: (e, el) => this.onClick(e, el),
+            }
+          : undefined,
       })
     );
   }
@@ -117,9 +121,7 @@ export class StackedAreaEventsDirective<
       if (this.pointerIsInChartArea()) {
         this.setClosestXIndicies();
         this.setClosestDatumPosition();
-        this.hoverMoveActions.forEach((action) =>
-          action.onStart(this.asHost())
-        );
+        this.runActions(this.hoverMoveActions, (a) => a.onStart(this.asHost()));
       }
     }
   }
@@ -127,7 +129,7 @@ export class StackedAreaEventsDirective<
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onLeave(_: PointerEvent, __: Element): void {
     if (this.isEventAllowed(EventType.HoverMove)) {
-      this.hoverMoveActions.forEach((action) => action.onEnd(this.asHost()));
+      this.runActions(this.hoverMoveActions, (a) => a.onEnd(this.asHost()));
     }
     this.resetDirective();
   }
@@ -166,26 +168,40 @@ export class StackedAreaEventsDirective<
   }
 
   pointerIsInChartArea(): boolean {
+    const { positionX, positionY } = this;
+    if (positionX === undefined || positionY === undefined) {
+      return false;
+    }
     return (
-      this.positionX > this.stackedArea.ranges.x[0] &&
-      this.positionX < this.stackedArea.ranges.x[1] &&
-      this.positionY > this.stackedArea.ranges.y[1] &&
-      this.positionY < this.stackedArea.ranges.y[0]
+      positionX > this.stackedArea.ranges.x[0] &&
+      positionX < this.stackedArea.ranges.x[1] &&
+      positionY > this.stackedArea.ranges.y[1] &&
+      positionY < this.stackedArea.ranges.y[0]
     );
   }
 
   setClosestXIndicies(): void {
+    const { positionX } = this;
+    if (positionX === undefined) {
+      this.closestXIndicies = [];
+      return;
+    }
     const uniqueXValues = [
-      ...new InternSet<ContinuousValue>(this.stackedArea.config.x.values),
+      ...new InternSet(
+        this.stackedArea.config.x.values.filter(
+          (x) => x !== null && x !== undefined
+        )
+      ),
     ];
     const closestXValue = least(uniqueXValues, (x) =>
-      Math.abs(this.stackedArea.scales.x(x) - this.positionX)
+      Math.abs((this.stackedArea.scales.x(x) ?? NaN) - positionX)
     );
     if (isDate(closestXValue)) {
       this.closestXIndicies = this.stackedArea.config.valueIndices.filter(
-        (i) =>
-          (this.stackedArea.config.x.values[i] as Date).getTime() ===
-          closestXValue.getTime()
+        (i) => {
+          const x = this.stackedArea.config.x.values[i];
+          return isDate(x) && x.getTime() === closestXValue.getTime();
+        }
       );
     } else {
       this.closestXIndicies = this.stackedArea.config.valueIndices.filter(
@@ -197,20 +213,23 @@ export class StackedAreaEventsDirective<
   setClosestDatumPosition(): void {
     const dataAtXValue = this.stackedArea.config.series
       .flatMap((strat) => strat)
-      .filter((d) => this.closestXIndicies.includes(d.i));
+      .filter(({ i }) => i !== undefined && this.closestXIndicies.includes(i));
     const coordinateData = dataAtXValue.map((d) => ({
       categoryYMin: this.stackedArea.scales.y(d[1]),
       categoryYMax: this.stackedArea.scales.y(d[0]),
       i: d.i,
     }));
+    const { positionY } = this;
     const closestDatumIndex = coordinateData.findIndex(
-      (d) =>
-        this.positionY >= d.categoryYMin && this.positionY <= d.categoryYMax
+      ({ categoryYMin, categoryYMax }) =>
+        positionY !== undefined &&
+        categoryYMin !== undefined &&
+        categoryYMax !== undefined &&
+        positionY >= categoryYMin &&
+        positionY <= categoryYMax
     );
-    let closestDatum;
-    if (closestDatumIndex !== -1) {
-      closestDatum = coordinateData[closestDatumIndex];
-    }
+    const closestDatum =
+      closestDatumIndex === -1 ? undefined : coordinateData[closestDatumIndex];
     this.categoryYMin = closestDatum?.categoryYMin;
     this.categoryYMax = closestDatum?.categoryYMax;
     this.categoryIndex = closestDatum ? closestDatumIndex : undefined;
@@ -218,7 +237,10 @@ export class StackedAreaEventsDirective<
 
   getInteractionOutput(
     type: EventType
-  ): StackedAreaInteractionOutput<Datum, TCategoricalValue> {
+  ): StackedAreaInteractionOutput<Datum, TCategoricalValue> | null {
+    if (!this.closestXIndicies.length) {
+      return null;
+    }
     const tooltipData = this.stackedArea.getTooltipData(
       this.closestXIndicies,
       this.categoryYMin,
@@ -258,7 +280,7 @@ export class StackedAreaEventsDirective<
   }
 
   emitInteractionOutput(
-    output: StackedAreaInteractionOutput<Datum, TCategoricalValue>
+    output: StackedAreaInteractionOutput<Datum, TCategoricalValue> | null
   ): void {
     this.interactionOutput.emit(output);
   }
