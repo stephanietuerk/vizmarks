@@ -5,6 +5,8 @@ import { DotsInteraction } from '../dots/dots-interaction';
 import { GroupedBarsConfig } from '../grouped-bars/config/grouped-bars-config';
 import { LinesConfig } from '../lines/config/lines-config';
 import { LinesInteraction } from '../lines/lines-interaction';
+import { StackedAreaConfig } from '../stacked-area/config/stacked-area-config';
+import { StackedAreaInteraction } from '../stacked-area/stacked-area-interaction';
 import { StackedBarsConfig } from '../stacked-bars/config/stacked-bars-config';
 import {
   HtmlTooltipTemplateConfig,
@@ -47,8 +49,16 @@ const isTyped: [
     InteractionFor<LinesConfig<Row> | null | undefined>,
     LinesInteraction<Row>
   >,
+  IsSame<
+    InteractionFor<StackedAreaConfig<Row, string>>,
+    StackedAreaInteraction<Row, string>
+  >,
+  IsSame<
+    InteractionFor<StackedAreaConfig<Row, Date> | null | undefined>,
+    StackedAreaInteraction<Row, Date>
+  >,
   IsSame<InteractionFor<{ data: Row[] }>, never>,
-] = [true, true, true, true, true, true, true, true, true];
+] = [true, true, true, true, true, true, true, true, true, true, true];
 
 // The mistakes below must not compile. If one starts to compile, its @ts-expect-error fails the
 //  test build. They are in a function that is never called, so none of them runs.
@@ -74,7 +84,10 @@ function refusedUses(
   // @ts-expect-error: the options are for bars
   const forLines: Options<LinesConfig<Row>> = forBars;
 
-  void [population, radius, forOtherRows, forDots, forLines];
+  // @ts-expect-error: the options are for bars
+  const forAreas: Options<StackedAreaConfig<Row, string>> = forBars;
+
+  void [population, radius, forOtherRows, forDots, forLines, forAreas];
 }
 
 describe('InteractionFor', () => {

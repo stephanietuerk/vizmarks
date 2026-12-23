@@ -4,8 +4,11 @@ import {
   ElementRef,
   inject,
   InjectionToken,
+  input,
+  OutputRef,
 } from '@angular/core';
-import { Area, area, select, Selection, Transition } from 'd3';
+import { outputFromObservable } from '@angular/core/rxjs-interop';
+import { Area, area, least, select, Selection, sort, Transition } from 'd3';
 import { BehaviorSubject, filter } from 'rxjs';
 import { requireLayoutValue } from '../charts/chart/require-layout-value';
 import { XyChartScales } from '../charts/xy-chart/xy-chart-scales.service';
@@ -15,6 +18,10 @@ import {
   formatPositionValue,
   scaleFitsPosition,
 } from '../data-dimensions/chart-position';
+import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
+import { InteractionAction } from '../interaction/interaction-action';
+import { InteractiveMark } from '../interaction/interactive-mark';
+import { ChartPoint } from '../interaction/mark-interaction';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import { XyMarkScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
@@ -24,6 +31,13 @@ import {
   StackedAreaPoint,
 } from './config/stacked-area-config';
 import { StackedAreaInteractionAnchor } from './events/stacked-area-interaction-output';
+import {
+  getPointsAtSameX,
+  getRowPoints,
+  getStackedAreaInteractionDatum,
+  StackedAreaInteraction,
+  StackedAreaRowPoint,
+} from './stacked-area-interaction';
 
 // Ideally we would be able to use generic T with the component, but Angular doesn't yet support this, so we use unknown instead
 // https://github.com/angular/angular/issues/46815, https://github.com/angular/angular/pull/47461
@@ -68,14 +82,42 @@ export type StackedAreaSelection<CategoricalDomain extends DataValue> =
     '[style.mix-blend-mode]': 'config.spec.mixBlendMode',
   },
 })
-export class StackedAreaComponent<
-  Datum,
-  TCategoricalValue extends DataValue,
-> extends VicXyPrimaryMarks<
-  Datum,
-  StackedAreaConfig<Datum, TCategoricalValue>,
-  XyMarkScales<DataValue | null | undefined, DataValue | null | undefined>
-> {
+export class StackedAreaComponent<Datum, TCategoricalValue extends DataValue>
+  extends VicXyPrimaryMarks<
+    Datum,
+    StackedAreaConfig<Datum, TCategoricalValue>,
+    XyMarkScales<DataValue | null | undefined, DataValue | null | undefined>
+  >
+  implements InteractiveMark<StackedAreaInteraction<Datum, TCategoricalValue>>
+{
+  /** What happens to the areas while a datum of one of them is hovered or pinned. */
+  readonly actions = input<
+    readonly InteractionAction<
+      StackedAreaInteraction<Datum, TCategoricalValue>,
+      this
+    >[]
+  >([]);
+  private readonly interactions = connectInteractiveMark<
+    StackedAreaInteraction<Datum, TCategoricalValue>,
+    this
+  >(this, this.actions);
+  /**
+   * Emits the interaction of the hovered area at the x value that is closest to the pointer, or
+   *  null when no area is hovered. Emits again for the same datum if the areas are drawn while
+   *  it is hovered.
+   */
+  readonly hoveredChange: OutputRef<StackedAreaInteraction<
+    Datum,
+    TCategoricalValue
+  > | null> = outputFromObservable(this.interactions.hoveredChange$);
+  /**
+   * Emits the interaction of the datum that is pinned, or null when no datum of these areas is.
+   *  Emits again for the same datum if the areas are drawn while it is pinned.
+   */
+  readonly pinnedChange: OutputRef<StackedAreaInteraction<
+    Datum,
+    TCategoricalValue
+  > | null> = outputFromObservable(this.interactions.pinnedChange$);
   area: Area<StackedAreaPoint<TCategoricalValue>>;
   areas: StackedAreaSelection<TCategoricalValue>;
   /** Null until the areas are first drawn. */
@@ -84,6 +126,8 @@ export class StackedAreaComponent<
   stackedAreas$ = this.stackedAreas
     .asObservable()
     .pipe(filter((s) => s !== null));
+  /** The config and scales of the last draw, which the areas in the DOM were made from. */
+  private drawnFrom: Pick<this, 'config' | 'scales'> | undefined;
   protected elRef = inject<ElementRef<SVGGElement>>(ElementRef);
 
   get class(): Record<StackedAreaSvgElements, string> {
@@ -127,13 +171,13 @@ export class StackedAreaComponent<
     this.setArea();
     this.drawAreas(transitionDuration);
     this.updateStackedAreaElements();
+    this.drawnFrom = { config: this.config, scales: this.scales };
+    this.interactions.markDrawn();
   }
 
   setArea(): void {
     this.area = area<StackedAreaPoint<TCategoricalValue>>()
-      .x((point) =>
-        requirePosition(this.scales.x, point.data[0], 'Stacked Area')
-      )
+      .x((point) => this.getX(point))
       .y0((point) => requirePosition(this.scales.y, point[0], 'Stacked Area'))
       .y1((point) => requirePosition(this.scales.y, point[1], 'Stacked Area'))
       .curve(this.config.spec.curve);
@@ -182,6 +226,99 @@ export class StackedAreaComponent<
     return i === undefined
       ? ''
       : this.config.spec.datumClass(this.config.spec.data[i], i);
+  }
+
+  /**
+   * Returns the interaction for the datum at the x value that is closest to the pointer, in the
+   *  area that has the pointer's y position at that x value. Returns null if there is none, or
+   *  if the pointer is not on an area and inside the axes.
+   */
+  interactionAt(
+    pointer: ChartPoint,
+    target: Element | null
+  ): StackedAreaInteraction<Datum, TCategoricalValue> | null {
+    if (
+      !target ||
+      !this.isDrawn() ||
+      !this.areas.nodes().some((area) => area === target) ||
+      !this.isInChartArea(pointer)
+    ) {
+      return null;
+    }
+    const points = getRowPoints(this.config);
+    // In data order, so that if two x values are equally close, the first in the data is chosen.
+    const closest = least(
+      sort(points, ({ index }) => index),
+      ({ point }) => Math.abs(this.getX(point) - pointer.x)
+    );
+    if (!closest) return null;
+    const hovered = getPointsAtSameX(points, closest).find(({ point }) => {
+      const { bottom, top } = this.getSegment(point);
+      return pointer.y >= top && pointer.y <= bottom;
+    });
+    return hovered ? this.getInteraction(hovered, points) : null;
+  }
+
+  interactionFor(
+    index: number
+  ): StackedAreaInteraction<Datum, TCategoricalValue> | null {
+    if (!this.isDrawn()) return null;
+    const points = getRowPoints(this.config);
+    const point = points.find((other) => other.index === index);
+    return point ? this.getInteraction(point, points) : null;
+  }
+
+  private getInteraction(
+    rowPoint: StackedAreaRowPoint<TCategoricalValue>,
+    points: readonly StackedAreaRowPoint<TCategoricalValue>[]
+  ): StackedAreaInteraction<Datum, TCategoricalValue> {
+    const { index, point, seriesIndex } = rowPoint;
+    const { bottom, top } = this.getSegment(point);
+    const anchor: ChartPoint = { x: this.getX(point), y: top };
+    return {
+      ...getStackedAreaInteractionDatum(this.config, index),
+      anchor,
+      bounds: { ...anchor, height: bottom - top, width: 0 },
+      config: this.config,
+      element: this.areas.nodes()[seriesIndex],
+      group: getPointsAtSameX(points, rowPoint).map((other) =>
+        getStackedAreaInteractionDatum(this.config, other.index)
+      ),
+    };
+  }
+
+  /**
+   * Whether the areas in the DOM were drawn from the current config and scales. They are not
+   *  before the first draw, or if the chart's scales do not fit the config.
+   */
+  private isDrawn(): boolean {
+    return (
+      this.drawnFrom !== undefined &&
+      this.drawnFrom.config === this.config &&
+      this.drawnFrom.scales === this.scales
+    );
+  }
+
+  private isInChartArea({ x, y }: ChartPoint): boolean {
+    const { ranges } = this;
+    return (
+      x > ranges.x[0] && x < ranges.x[1] && y > ranges.y[1] && y < ranges.y[0]
+    );
+  }
+
+  private getX(point: StackedAreaPoint<TCategoricalValue>): number {
+    return requirePosition(this.scales.x, point.data[0], 'Stacked Area');
+  }
+
+  /** Returns the y positions between which an area is drawn at a point. */
+  private getSegment(point: StackedAreaPoint<TCategoricalValue>): {
+    bottom: number;
+    top: number;
+  } {
+    const start = requirePosition(this.scales.y, point[0], 'Stacked Area');
+    const end = requirePosition(this.scales.y, point[1], 'Stacked Area');
+    // A negative value is stacked downward, from its start to an end below it.
+    return { bottom: Math.max(start, end), top: Math.min(start, end) };
   }
 
   getTooltipData(

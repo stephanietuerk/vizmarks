@@ -4,6 +4,8 @@
 
 .tooltip-line {
   stroke: white;
+  // Otherwise the pointer can be on the line and not on the area.
+  pointer-events: none;
 }
 
 .stacked-area-example-tooltip-container {

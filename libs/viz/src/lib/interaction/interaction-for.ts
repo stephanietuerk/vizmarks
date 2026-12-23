@@ -5,6 +5,8 @@ import { DotsConfig } from '../dots/config/dots-config';
 import { DotsInteraction } from '../dots/dots-interaction';
 import { LinesConfig } from '../lines/config/lines-config';
 import { LinesInteraction } from '../lines/lines-interaction';
+import { StackedAreaConfig } from '../stacked-area/config/stacked-area-config';
+import { StackedAreaInteraction } from '../stacked-area/stacked-area-interaction';
 
 /* eslint-disable @typescript-eslint/no-unused-vars -- An unused `infer` matches every type of ordinal domain, which `DataValue` does not. */
 /**
@@ -25,5 +27,10 @@ export type InteractionFor<TConfig> =
       ? DotsInteraction<Datum>
       : TConfig extends LinesConfig<infer Datum>
         ? LinesInteraction<Datum>
-        : never;
+        : TConfig extends StackedAreaConfig<
+              infer Datum,
+              infer TCategoricalValue extends DataValue
+            >
+          ? StackedAreaInteraction<Datum, TCategoricalValue>
+          : never;
 /* eslint-enable @typescript-eslint/no-unused-vars */
