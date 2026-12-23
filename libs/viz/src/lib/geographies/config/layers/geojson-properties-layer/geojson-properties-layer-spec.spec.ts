@@ -1,5 +1,5 @@
 import { schemeTableau10 } from 'd3';
-import { Polygon } from 'geojson';
+import { Polygon, Position } from 'geojson';
 import { GeographiesFeature } from '../../../geographies-feature';
 import { GeographiesGeojsonPropertiesLayerBuilder } from './geojson-properties-layer-builder';
 import { resolveGeojsonPropertiesLayer } from './geojson-properties-layer-spec';
@@ -13,7 +13,7 @@ const [alabama, alaska]: Feature[] = [
 ].map((properties) => ({
   type: 'Feature',
   properties,
-  geometry: { type: 'Polygon', coordinates: [] },
+  geometry: { type: 'Polygon', coordinates: new Array<Position[]>() },
 }));
 
 function getBuilder() {

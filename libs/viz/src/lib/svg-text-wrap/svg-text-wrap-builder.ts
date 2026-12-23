@@ -1,25 +1,12 @@
-import { safeAssign } from 'vizmarks-app-kit';
 import { SvgTextWrap } from './svg-text-wrap';
 
-const DEFAULT = {
-  _maintainXPosition: false,
-  _maintainYPosition: false,
-  _lineHeight: 1.1,
-  _width: 100,
-  _breakOnChars: [],
-  _spaceAroundBreakChars: false,
-};
 export class SvgTextWrapBuilder {
-  protected _width: number;
-  protected _maintainXPosition: boolean;
-  protected _maintainYPosition: boolean;
-  protected _lineHeight: number;
-  protected _breakOnChars: string[];
-  protected _spaceAroundBreakChars: boolean;
-
-  constructor() {
-    safeAssign(this, DEFAULT);
-  }
+  protected _width = 100;
+  protected _maintainXPosition = false;
+  protected _maintainYPosition = false;
+  protected _lineHeight = 1.1;
+  protected _breakOnChars: string[] = [];
+  protected _spaceAroundBreakChars = false;
 
   /**
    * OPTIONAL. Sets the width to wrap the text to.

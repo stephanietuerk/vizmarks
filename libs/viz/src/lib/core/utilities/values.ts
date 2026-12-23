@@ -81,7 +81,7 @@ export class ValueUtilities {
     valueExtent: keyof typeof ValueExtent
   ): number {
     const valueStr = Math.abs(value).toString();
-    let newValue = [];
+    let newValue: string[] = [];
     let sigDigitsFound = 0;
     for (let i = 0; i < valueStr.length; i++) {
       const char = valueStr[i];

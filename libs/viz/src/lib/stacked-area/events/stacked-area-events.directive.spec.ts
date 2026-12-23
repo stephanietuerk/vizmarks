@@ -150,7 +150,7 @@ describe('StackedAreaEventsDirective', () => {
   it('should emit interaction output', () => {
     spyOn(directive.interactionOutput, 'emit');
     const output = {
-      data: [],
+      data: new Array<unknown>(),
       positionX: 1,
       hoveredAreaTop: 10,
       hoveredAreaBottom: 0,

@@ -5,8 +5,6 @@ import { AreaFills } from './area-fills';
 const DEFAULT = {
   _display: () => true,
   _opacity: 0.2,
-  _gradient: undefined,
-  _color: undefined,
 };
 
 export class AreaFillsBuilder<Datum> {
