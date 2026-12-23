@@ -16,13 +16,14 @@ import {
   MultiPolygon,
   Polygon,
 } from 'geojson';
-import { beforeEach, cy, describe, expect, it } from 'local-cypress';
+import { cy, describe, expect, it } from 'local-cypress';
 import * as topojson from 'topojson-client';
 import { GeometryCollection, Objects, Topology } from 'topojson-specification';
 import {
   StateIncomePopulationYearDatum,
   stateIncomePopulationYearData,
 } from '../../../../../../testing/data/state-population-income-year-data';
+import { getDefined } from '../../../../../../testing/get-defined';
 
 const margin = { top: 36, right: 36, bottom: 36, left: 36 };
 const chartHeight = 400;
@@ -31,7 +32,7 @@ const attributeData = stateIncomePopulationYearData
   .filter((x) => x.year === 2020)
   .filter((x) => x.state !== 'Puerto Rico');
 
-interface TestMapGeometryProperties extends GeoJsonProperties {
+interface TestMapGeometryProperties extends NonNullable<GeoJsonProperties> {
   name: string;
   id: string;
 }
@@ -54,8 +55,6 @@ type TestUsMapTopology = Topology<TestMapObjects>;
         vic-primary-marks-geographies
         svg-elements
         [config]="geographiesConfig"
-        [vicGeographiesHoverActions]="hoverActions"
-        (vicGeographiesHoverOutput)="updateTooltipForNewOutput($event)"
       ></svg:g>
     </vic-map-chart>
   `,
@@ -96,9 +95,6 @@ describe('the Equal Value Ranges Bins Attribute Data dimension', () => {
     StateIncomePopulationYearDatum,
     TestMapGeometryProperties
   >;
-  beforeEach(() => {
-    geographiesConfig = undefined;
-  });
   it('Uses dimension defaults and creates bins in the data and colors values accordingly with default colors', () => {
     cy.fixture('usMap.json').then((response) => {
       const usMap: TestUsMapTopology = response;
@@ -126,7 +122,9 @@ describe('the Equal Value Ranges Bins Attribute Data dimension', () => {
         )
         .getConfig();
       mountGeographiesComponent(geographiesConfig);
-      const dimension = geographiesConfig.attributeDataLayer.attributeDimension;
+      const dimension = getDefined(
+        geographiesConfig.attributeDataLayer
+      ).attributeDimension;
       if (dimension.binType !== BinStrategy.equalValueRanges) {
         throw new Error(`Unexpected bin type: ${dimension.binType}`);
       }
@@ -136,9 +134,10 @@ describe('the Equal Value Ranges Bins Attribute Data dimension', () => {
         pink: getInvertExtent(scale, 'pink'),
         red: getInvertExtent(scale, 'red'),
       };
-      const whiteRange = ranges.white[1] - ranges.white[0];
-      const pinkRange = ranges.pink[1] - ranges.pink[0];
-      const redRange = ranges.red[1] - ranges.red[0];
+      const whiteRange =
+        getDefined(ranges.white[1]) - getDefined(ranges.white[0]);
+      const pinkRange = getDefined(ranges.pink[1]) - getDefined(ranges.pink[0]);
+      const redRange = getDefined(ranges.red[1]) - getDefined(ranges.red[0]);
       expect(whiteRange).to.be.closeTo(pinkRange, 1);
       expect(pinkRange).to.be.closeTo(redRange, 1);
       cy.get('.vic-geographies-group path').then((states) => {
@@ -148,9 +147,9 @@ describe('the Equal Value Ranges Bins Attribute Data dimension', () => {
             (d) => d.state === state.classList[0].split('-').join(' ')
           );
           if (datum) {
-            if (datum.income < ranges.white[1]) {
+            if (datum.income < getDefined(ranges.white[1])) {
               expect(fill).to.equal('white');
-            } else if (datum.income < ranges.pink[1]) {
+            } else if (datum.income < getDefined(ranges.pink[1])) {
               expect(fill).to.equal('pink');
             } else {
               expect(fill).to.equal('red');
@@ -243,7 +242,7 @@ describe('the Equal Value Ranges Bins Attribute Data dimension', () => {
         )
         .getConfig();
       mountGeographiesComponent(geographiesConfig);
-      const colors = [];
+      const colors: (string | null)[] = [];
       cy.get('.vic-geographies-group path').then((states) => {
         states.each((_, state) => {
           const fill = state.getAttribute('fill');
@@ -291,7 +290,7 @@ describe('the Equal Value Ranges Bins Attribute Data dimension', () => {
         )
         .getConfig();
       mountGeographiesComponent(geographiesConfig);
-      const colors = [];
+      const colors: (string | null)[] = [];
       cy.get('.vic-geographies-group path').then((states) => {
         states.each((_, state) => {
           const fill = state.getAttribute('fill');
@@ -301,8 +300,8 @@ describe('the Equal Value Ranges Bins Attribute Data dimension', () => {
         });
         expect(colors.length).to.equal(numBins + 1);
         expect(colors).to.include(nullColor);
-        expect(colors).to.include(color('white').formatRgb());
-        expect(colors).to.include(color('pink').formatRgb());
+        expect(colors).to.include(getDefined(color('white')).formatRgb());
+        expect(colors).to.include(getDefined(color('pink')).formatRgb());
       });
     });
   });

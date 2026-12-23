@@ -18,9 +18,10 @@ import {
   stateIncomePopulationYearData,
   StateIncomePopulationYearDatum,
 } from 'libs/viz/src/lib/testing/data/state-population-income-year-data';
-import { beforeEach, cy, describe, expect, it } from 'local-cypress';
+import { cy, describe, expect, it } from 'local-cypress';
 import * as topojson from 'topojson-client';
 import { GeometryCollection, Objects, Topology } from 'topojson-specification';
+import { getDefined } from '../../../../../../testing/get-defined';
 
 const margin = { top: 36, right: 36, bottom: 36, left: 36 };
 const chartHeight = 400;
@@ -29,7 +30,7 @@ const attributeData = stateIncomePopulationYearData
   .filter((x) => x.year === 2020)
   .filter((x) => x.state !== 'Puerto Rico');
 
-interface TestMapGeometryProperties extends GeoJsonProperties {
+interface TestMapGeometryProperties extends NonNullable<GeoJsonProperties> {
   name: string;
   id: string;
 }
@@ -52,8 +53,6 @@ type TestUsMapTopology = Topology<TestMapObjects>;
         vic-primary-marks-geographies
         svg-elements
         [config]="geographiesConfig"
-        [vicGeographiesHoverActions]="hoverActions"
-        (vicGeographiesHoverOutput)="updateTooltipForNewOutput($event)"
       ></svg:g>
     </vic-map-chart>
   `,
@@ -94,9 +93,6 @@ describe('the No Bins Attribute Data dimension', () => {
     StateIncomePopulationYearDatum,
     TestMapGeometryProperties
   >;
-  beforeEach(() => {
-    geographiesConfig = undefined;
-  });
   it('it colors the paths according to the data and the users/the default range', () => {
     // Note: use colors where only one rbg color channel varies so that it's possible to test data values.
     cy.fixture('usMap.json').then((response) => {
@@ -147,7 +143,9 @@ describe('the No Bins Attribute Data dimension', () => {
       sortedData.forEach((d, i) => {
         const state = d.state.replace(/\s/g, '-');
         cy.get(`.vic-geographies-group.${state} path`).then((path) => {
-          const color = parseInt(path.attr('fill').split('(')[1].split(',')[1]);
+          const color = parseInt(
+            getDefined(path.attr('fill')).split('(')[1].split(',')[1]
+          );
           expect(color).to.be.lte(colors[i]);
           colors.push(color);
         });
@@ -168,9 +166,9 @@ describe('the No Bins Attribute Data dimension', () => {
       ) as FeatureCollection<MultiPolygon | Polygon, TestMapGeometryProperties>;
       const dataWithFalsyValues = attributeData.map((d) => {
         if (d.state === 'Texas') {
-          return { ...d, income: null };
+          return { ...d, income: null as unknown as number };
         } else if (d.state === 'California') {
-          return { ...d, income: undefined };
+          return { ...d, income: undefined as unknown as number };
         } else if (d.state === 'Florida') {
           return { ...d, income: 'Not a number' as unknown as number };
         } else {

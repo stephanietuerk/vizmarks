@@ -33,6 +33,7 @@ import {
   ContinentPopulationNumYearData,
   ContinentPopulationNumYearDatum,
 } from '../testing/data/continent-population-year-data';
+import { getDefined } from '../testing/get-defined';
 
 // Cypress will get the tick elements before d3 has set the text value of the elements,
 // because d3 creates the elements and sets the text value in a transition).
@@ -47,6 +48,8 @@ const quantitativeData = ContinentPopulationNumYearData;
 
 const lineSelector = '.vic-lines-line';
 const markerSelector = '.vic-lines-marker';
+
+type MarkerCounts = Record<string, { expect: number; actual: number }>;
 
 // ***********************************************************
 // Set up Lines component -- can use with a date or a quantitative x axis
@@ -72,10 +75,12 @@ const markerSelector = '.vic-lines-marker';
           [hoverMoveActions]="hoverMoveActions"
           (interactionOutput)="updateTooltipForNewOutput($event)"
         >
-          <vic-html-tooltip
-            [config]="tooltipConfig$ | async"
-            [template]="htmlTooltip"
-          ></vic-html-tooltip>
+          @if (tooltipConfig$ | async; as tooltipConfig) {
+            <vic-html-tooltip
+              [config]="tooltipConfig"
+              [template]="htmlTooltip"
+            ></vic-html-tooltip>
+          }
         </svg:g>
       </ng-container>
     </vic-xy-chart>
@@ -105,11 +110,11 @@ class TestLinesComponent<Datum> {
   @Input() linesConfig: LinesConfig<Datum>;
   @Input() yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>;
   @Input() xAxisConfig: VicXDateAxisConfig | VicXQuantitativeAxisConfig;
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig> =
-    new BehaviorSubject<HtmlTooltipConfig>(null);
+  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
+    new BehaviorSubject<HtmlTooltipConfig | null>(null);
   tooltipConfig$ = this.tooltipConfig.asObservable();
-  tooltipData: BehaviorSubject<LinesInteractionOutput<Datum>> =
-    new BehaviorSubject<LinesInteractionOutput<Datum>>(null);
+  tooltipData: BehaviorSubject<LinesInteractionOutput<Datum> | null> =
+    new BehaviorSubject<LinesInteractionOutput<Datum> | null>(null);
   tooltipData$ = this.tooltipData.asObservable();
   hoverMoveActions: HoverMoveAction<LinesHost<Datum>>[] = [
     new LinesHoverMoveEmitTooltipData(),
@@ -121,16 +126,16 @@ class TestLinesComponent<Datum> {
     .scalingStrategy('responsive-width')
     .getConfig();
 
-  updateTooltipForNewOutput(data: LinesInteractionOutput<Datum>): void {
+  updateTooltipForNewOutput(data: LinesInteractionOutput<Datum> | null): void {
     this.updateTooltipData(data);
     this.updateTooltipConfig(data);
   }
 
-  updateTooltipData(data: LinesInteractionOutput<Datum>): void {
+  updateTooltipData(data: LinesInteractionOutput<Datum> | null): void {
     this.tooltipData.next(data);
   }
 
-  updateTooltipConfig(data: LinesInteractionOutput<Datum>): void {
+  updateTooltipConfig(data: LinesInteractionOutput<Datum> | null): void {
     const config = new VicHtmlTooltipConfigBuilder()
       .size((size) => size.minWidth(100))
       .positionFromOutput(data)
@@ -194,10 +199,12 @@ describe('it creates the correct marks - x axis values are Dates', () => {
         )
         .getConfig();
     mountDateLinesComponent(linesConfig);
-    const categories = [];
+    const categories: string[] = [];
     cy.get(lineSelector)
       .each((line) => {
-        categories.push(line.attr('class').split(' ')[1].split('-').join(' '));
+        categories.push(
+          getDefined(line.attr('class')).split(' ')[1].split('-').join(' ')
+        );
       })
       .then(() => {
         expect(categories).to.have.members([
@@ -207,8 +214,8 @@ describe('it creates the correct marks - x axis values are Dates', () => {
   });
   it('draws line but omits value when a user inputs data with a null value for y axis', () => {
     const testData = cloneDeep(dateData);
-    testData[2].population = null;
-    const markersCounts = testData.reduce((acc, d) => {
+    Object.assign(testData[2], { population: null });
+    const markersCounts = testData.reduce<MarkerCounts>((acc, d) => {
       if (!acc[d.continent]) {
         acc[d.continent] = { expect: 0, actual: 0 };
       }
@@ -233,8 +240,7 @@ describe('it creates the correct marks - x axis values are Dates', () => {
     mountDateLinesComponent(linesConfig);
     cy.get('.vic-lines-marker')
       .each((marker) => {
-        const category = marker
-          .attr('class')
+        const category = getDefined(marker.attr('class'))
           .split(' ')[1]
           .split('-')
           .join(' ');
@@ -250,7 +256,7 @@ describe('it creates the correct marks - x axis values are Dates', () => {
   it('draws line but omits value when a user inputs data with y axis value of the wrong type', () => {
     const testData = cloneDeep(dateData);
     Object.assign(testData[2], { population: 'hello' });
-    const markersCounts = testData.reduce((acc, d) => {
+    const markersCounts = testData.reduce<MarkerCounts>((acc, d) => {
       if (!acc[d.continent]) {
         acc[d.continent] = { expect: 0, actual: 0 };
       }
@@ -275,8 +281,7 @@ describe('it creates the correct marks - x axis values are Dates', () => {
     mountDateLinesComponent(linesConfig);
     cy.get('.vic-lines-marker')
       .each((marker) => {
-        const category = marker
-          .attr('class')
+        const category = getDefined(marker.attr('class'))
           .split(' ')[1]
           .split('-')
           .join(' ');
@@ -292,7 +297,7 @@ describe('it creates the correct marks - x axis values are Dates', () => {
   it('draws line but omits value when a user inputs data with x axis value of the wrong type', () => {
     const testData = cloneDeep(dateData);
     Object.assign(testData[6], { year: 'hello' });
-    const markersCounts = testData.reduce((acc, d) => {
+    const markersCounts = testData.reduce<MarkerCounts>((acc, d) => {
       if (!acc[d.continent]) {
         acc[d.continent] = { expect: 0, actual: 0 };
       }
@@ -317,8 +322,7 @@ describe('it creates the correct marks - x axis values are Dates', () => {
     mountDateLinesComponent(linesConfig);
     cy.get('.vic-lines-marker')
       .each((marker) => {
-        const category = marker
-          .attr('class')
+        const category = getDefined(marker.attr('class'))
           .split(' ')[1]
           .split('-')
           .join(' ');
@@ -346,10 +350,12 @@ describe('it creates the correct lines - x axis values are Numbers', () => {
         )
         .getConfig();
     mountQuantitativeLinesComponent(linesConfig);
-    const categories = [];
+    const categories: string[] = [];
     cy.get(lineSelector)
       .each((line) => {
-        categories.push(line.attr('class').split(' ')[1].split('-').join(' '));
+        categories.push(
+          getDefined(line.attr('class')).split(' ')[1].split('-').join(' ')
+        );
       })
       .then(() => {
         expect(categories).to.have.members([
@@ -401,11 +407,11 @@ describe('if the user specifies a y domain that is smaller than max value', () =
         .getConfig();
     mountDateLinesComponent(linesConfig);
     cy.wait(axisTickTextWaitTime);
-    const categories = [];
+    const categories: string[] = [];
     cy.get(lineSelector)
       .each(($lines) => {
         categories.push(
-          $lines.attr('class').split(' ')[1].split('-').join(' ')
+          getDefined($lines.attr('class')).split(' ')[1].split('-').join(' ')
         );
       })
       .then(() => {
@@ -440,10 +446,12 @@ describe('if the user specifies an x domain that is smaller than max value', () 
         .getConfig();
     mountQuantitativeLinesComponent(linesConfig);
     cy.wait(axisTickTextWaitTime);
-    const categories = [];
+    const categories: string[] = [];
     cy.get(lineSelector)
       .each((line) => {
-        categories.push(line.attr('class').split(' ')[1].split('-').join(' '));
+        categories.push(
+          getDefined(line.attr('class')).split(' ')[1].split('-').join(' ')
+        );
       })
       .then(() => {
         expect(categories).to.have.members([
@@ -645,7 +653,7 @@ describe('it creates lines with the correct properties per config', () => {
           .labelLines(true)
           .getConfig();
       mountDateLinesComponent(linesConfig);
-      const labels = [];
+      const labels: string[] = [];
       cy.get('.vic-lines-label')
         .each(($label) => {
           labels.push($label.text());

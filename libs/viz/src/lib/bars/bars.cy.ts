@@ -36,6 +36,7 @@ import {
   countryFactsData,
   CountryFactsDatum,
 } from '../testing/data/country-area-continent';
+import { getDefined } from '../testing/get-defined';
 
 // Cypress will get the tick elements before d3 has set the text value of the elements,
 // because d3 creates the elements and sets the text value in a transition).
@@ -46,17 +47,17 @@ const horizontalMargin = { top: 36, right: 20, bottom: 4, left: 120 };
 const verticalMargin = { top: 20, right: 20, bottom: 4, left: 40 };
 const chartHeight = 400;
 const chartWidth = 600;
-const getXTransform = ($barGroup) => {
-  const [x] = $barGroup
-    .attr('transform')
+type ElementAttributes = { attr: (name: string) => string | undefined };
+
+const getXTransform = ($barGroup: ElementAttributes) => {
+  const [x] = getDefined($barGroup.attr('transform'))
     .split('(')[1]
     .split(')')[0]
     .split(',');
   return parseFloat(x);
 };
-const getYTransform = ($barGroup) => {
-  const [, y] = $barGroup
-    .attr('transform')
+const getYTransform = ($barGroup: ElementAttributes) => {
+  const [, y] = getDefined($barGroup.attr('transform'))
     .split('(')[1]
     .split(')')[0]
     .split(',');
@@ -87,10 +88,12 @@ const labelSelector = '.vic-bars-label';
           [hoverMoveActions]="hoverMoveActions"
           (interactionOutput)="updateTooltipForNewOutput($event)"
         >
-          <vic-html-tooltip
-            [config]="tooltipConfig$ | async"
-            [template]="htmlTooltip"
-          ></vic-html-tooltip>
+          @if (tooltipConfig$ | async; as tooltipConfig) {
+            <vic-html-tooltip
+              [config]="tooltipConfig"
+              [template]="htmlTooltip"
+            ></vic-html-tooltip>
+          }
         </svg:g>
       </ng-container>
     </vic-xy-chart>
@@ -114,11 +117,11 @@ class TestHorizontalBarsComponent {
   @Input() barsConfig: BarsConfig<CountryFactsDatum, string>;
   @Input() yOrdinalAxisConfig: VicYOrdinalAxisConfig<string>;
   @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<number>;
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig> =
-    new BehaviorSubject<HtmlTooltipConfig>(null);
+  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
+    new BehaviorSubject<HtmlTooltipConfig | null>(null);
   tooltipConfig$ = this.tooltipConfig.asObservable();
-  tooltipData: BehaviorSubject<BarsInteractionOutput<CountryFactsDatum>> =
-    new BehaviorSubject<BarsInteractionOutput<CountryFactsDatum>>(null);
+  tooltipData: BehaviorSubject<BarsInteractionOutput<CountryFactsDatum> | null> =
+    new BehaviorSubject<BarsInteractionOutput<CountryFactsDatum> | null>(null);
   tooltipData$ = this.tooltipData.asObservable();
   hoverMoveActions: HoverMoveAction<
     BarsHost<CountryFactsDatum, string>,
@@ -133,17 +136,21 @@ class TestHorizontalBarsComponent {
     .getConfig();
 
   updateTooltipForNewOutput(
-    data: BarsInteractionOutput<CountryFactsDatum>
+    data: BarsInteractionOutput<CountryFactsDatum> | null
   ): void {
     this.updateTooltipData(data);
     this.updateTooltipConfig(data);
   }
 
-  updateTooltipData(data: BarsInteractionOutput<CountryFactsDatum>): void {
+  updateTooltipData(
+    data: BarsInteractionOutput<CountryFactsDatum> | null
+  ): void {
     this.tooltipData.next(data);
   }
 
-  updateTooltipConfig(data: BarsInteractionOutput<CountryFactsDatum>): void {
+  updateTooltipConfig(
+    data: BarsInteractionOutput<CountryFactsDatum> | null
+  ): void {
     const config = new VicHtmlTooltipConfigBuilder()
       .positionFromOutput(data, data?.defaultPosition)
       .show(!!data)
@@ -189,14 +196,16 @@ const mountHorizontalBarsComponent = (
           [hoverActions]="hoverActions"
           (interactionOutput)="updateTooltipForNewOutput($event)"
         >
-          <vic-html-tooltip
-            [config]="tooltipConfig$ | async"
-            [template]="htmlTooltip"
-          ></vic-html-tooltip>
+          @if (tooltipConfig$ | async; as tooltipConfig) {
+            <vic-html-tooltip
+              [config]="tooltipConfig"
+              [template]="htmlTooltip"
+            ></vic-html-tooltip>
+          }
         </svg:g>
       </ng-container>
       <ng-template #htmlTooltip>
-        <p>{{ (tooltipData$ | async).values.y }}</p>
+        <p>{{ (tooltipData$ | async)?.values.y }}</p>
       </ng-template>
     </vic-xy-chart>
   `,
@@ -213,11 +222,11 @@ class TestVerticalBarsComponent {
   @Input() barsConfig: BarsConfig<CountryFactsDatum, string>;
   @Input() xOrdinalAxisConfig: VicXOrdinalAxisConfig<string>;
   @Input() yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>;
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig> =
-    new BehaviorSubject<HtmlTooltipConfig>(null);
+  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
+    new BehaviorSubject<HtmlTooltipConfig | null>(null);
   tooltipConfig$ = this.tooltipConfig.asObservable();
-  tooltipData: BehaviorSubject<BarsInteractionOutput<CountryFactsDatum>> =
-    new BehaviorSubject<BarsInteractionOutput<CountryFactsDatum>>(null);
+  tooltipData: BehaviorSubject<BarsInteractionOutput<CountryFactsDatum> | null> =
+    new BehaviorSubject<BarsInteractionOutput<CountryFactsDatum> | null>(null);
   tooltipData$ = this.tooltipData.asObservable();
   hoverActions: EventAction<BarsHost<CountryFactsDatum, string>>[] = [
     new BarsHoverEmitTooltipData(),
@@ -231,17 +240,21 @@ class TestVerticalBarsComponent {
     .getConfig();
 
   updateTooltipForNewOutput(
-    data: BarsInteractionOutput<CountryFactsDatum>
+    data: BarsInteractionOutput<CountryFactsDatum> | null
   ): void {
     this.updateTooltipData(data);
     this.updateTooltipConfig(data);
   }
 
-  updateTooltipData(data: BarsInteractionOutput<CountryFactsDatum>): void {
+  updateTooltipData(
+    data: BarsInteractionOutput<CountryFactsDatum> | null
+  ): void {
     this.tooltipData.next(data);
   }
 
-  updateTooltipConfig(data: BarsInteractionOutput<CountryFactsDatum>): void {
+  updateTooltipConfig(
+    data: BarsInteractionOutput<CountryFactsDatum> | null
+  ): void {
     const config = new VicHtmlTooltipConfigBuilder()
       .positionFromOutput(data)
       .show(!!data)
@@ -304,9 +317,6 @@ function getVerticalConfig(
 // ***********************************************************
 describe('it creates the correct bars in the correct order for the data', () => {
   let barsConfig: BarsConfig<CountryFactsDatum, string>;
-  beforeEach(() => {
-    barsConfig = undefined;
-  });
   describe('if a user does not provide an explicit ordinal domain', () => {
     it('creates one bar and one ordinal axis tick per datum when data has no repeated ordinal values', () => {
       barsConfig = getHorizontalConfig(countryFactsData);
@@ -326,7 +336,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
     it('creates one bar and one ordinal axis tick per unique ordinal value and uses the first of the repeated ordinal values when data has datums with duplicate ordinal values', () => {
       barsConfig = getHorizontalConfig([
         countryFactsData[0],
-        countryFactsData.find((x) => x.country === 'Afghanistan'),
+        getDefined(countryFactsData.find((x) => x.country === 'Afghanistan')),
         ...countryFactsData.slice(1),
       ]);
       mountHorizontalBarsComponent(barsConfig);
@@ -378,7 +388,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
         const lastTickValue = ticks[ticks.length - 1].innerHTML;
         // expect "above" because we are adding 20 px of padding to the domain
         expect(parseFloat(lastTickValue)).to.be.above(
-          max(countryFactsData.map((d) => d.area))
+          getDefined(max(countryFactsData.map((d) => d.area)))
         );
       });
     });
@@ -386,7 +396,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
       barsConfig = new VicBarsConfigBuilder<CountryFactsDatum, string>()
         .data([
           ...countryFactsData,
-          countryFactsData.find((x) => x.country === 'Afghanistan'),
+          getDefined(countryFactsData.find((x) => x.country === 'Afghanistan')),
         ])
         .vertical((bars) =>
           bars
@@ -422,19 +432,18 @@ describe('it creates the correct bars in the correct order for the data', () => 
   {
     mountFunction: mountHorizontalBarsComponent,
     orientation: 'horizontal',
-    barAttr: 'width',
+    barAttr: 'width' as const,
   },
   {
     mountFunction: mountVerticalBarsComponent,
     orientation: 'vertical',
-    barAttr: 'height',
+    barAttr: 'height' as const,
   },
 ].forEach(({ mountFunction, orientation, barAttr }) => {
   describe('bars have the expected size in the quantitative dimension', () => {
     let barsConfig: BarsConfig<CountryFactsDatum, string>;
     let testData: CountryFactsDatum[];
     beforeEach(() => {
-      barsConfig = undefined;
       testData = cloneDeep(countryFactsData);
     });
     describe(`bars are ${orientation}`, () => {
@@ -448,7 +457,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
         }
         mountFunction(barsConfig);
         cy.get(barSelector).each(($bar, i) => {
-          const size = parseFloat($bar.attr(barAttr));
+          const size = parseFloat(getDefined($bar.attr(barAttr)));
           if (i === zeroIndex) {
             expect(size).to.equal(0);
           } else {
@@ -458,7 +467,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
       });
       it(`a bar has a ${barAttr} of 0 if the quantitative value is non numeric`, () => {
         const nonNumericIndex = 3;
-        testData[nonNumericIndex].area = undefined;
+        Object.assign(testData[nonNumericIndex], { area: undefined });
         if (orientation === 'horizontal') {
           barsConfig = getHorizontalConfig(testData);
         } else {
@@ -466,7 +475,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
         }
         mountFunction(barsConfig);
         cy.get(barSelector).each(($bar, i) => {
-          const size = parseFloat($bar.attr(barAttr));
+          const size = parseFloat(getDefined($bar.attr(barAttr)));
           if (i === nonNumericIndex) {
             expect(size).to.equal(0);
           } else {
@@ -484,9 +493,9 @@ describe('it creates the correct bars in the correct order for the data', () => 
         }
         mountFunction(barsConfig);
         cy.get(barSelector).then(($bars) => {
-          const sizes = [];
+          const sizes: number[] = [];
           cy.wrap($bars).each(($bar) => {
-            const size = parseFloat($bar.attr(barAttr));
+            const size = parseFloat(getDefined($bar.attr(barAttr)));
             sizes.push(size);
           });
           expect(sizes[negativeIndex]).to.equal(sizes[negativeIndex + 1]);
@@ -530,7 +539,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
         cy.get(barSelector)
           .eq(2)
           .then(($bar) => {
-            const size = parseFloat($bar.attr(barAttr));
+            const size = parseFloat(getDefined($bar.attr(barAttr)));
             const axisSelector =
               orientation === 'horizontal'
                 ? '.vic-axis-x-quantitative'
@@ -579,9 +588,9 @@ describe('it creates the correct bars in the correct order for the data', () => 
         }
         mountFunction(barsConfig);
         cy.get(barSelector).then(($bars) => {
-          const sizes = [];
+          const sizes: number[] = [];
           cy.wrap($bars).each(($bar) => {
-            const size = parseFloat($bar.attr(barAttr));
+            const size = parseFloat(getDefined($bar.attr(barAttr)));
             sizes.push(size);
           });
           expect(sizes[negativeIndex]).to.equal(sizes[negativeIndex + 1]);
@@ -591,9 +600,6 @@ describe('it creates the correct bars in the correct order for the data', () => 
   });
   describe('bars all have the same size in the ordinal dimension', () => {
     let barsConfig: BarsConfig<CountryFactsDatum, string>;
-    beforeEach(() => {
-      barsConfig = undefined;
-    });
     it(`bars are ${orientation} and have the same ${barAttr}`, () => {
       if (orientation === 'horizontal') {
         barsConfig = getHorizontalConfig(countryFactsData);
@@ -602,9 +608,9 @@ describe('it creates the correct bars in the correct order for the data', () => 
       }
       mountFunction(barsConfig);
       cy.get(barSelector).then(($bars) => {
-        const sizes = [];
+        const sizes: number[] = [];
         cy.wrap($bars).each(($bar) => {
-          const size = parseFloat($bar.attr(barAttr));
+          const size = parseFloat(getDefined($bar.attr(barAttr)));
           sizes.push(size);
         });
         // eslint-disable-next-line @typescript-eslint/no-unused-expressions
@@ -621,7 +627,6 @@ describe('bars have the expected origin in the quantitative dimension', () => {
   let barsConfig: BarsConfig<CountryFactsDatum, string>;
   let testData: CountryFactsDatum[];
   beforeEach(() => {
-    barsConfig = undefined;
     testData = cloneDeep(countryFactsData);
     cy.viewport(800, 600);
   });
@@ -646,7 +651,7 @@ describe('bars have the expected origin in the quantitative dimension', () => {
           cy.wrap($barGroup)
             .find(barSelector)
             .then(($bar) => {
-              const barHeight = parseFloat($bar.attr('height'));
+              const barHeight = parseFloat(getDefined($bar.attr('height')));
               expect(barHeight + origin).to.equal(
                 chartHeight - verticalMargin.bottom
               );
@@ -674,7 +679,9 @@ describe('bars have the expected origin in the quantitative dimension', () => {
                 cy.wrap($negativeBarGroup)
                   .find(barSelector)
                   .then(($negativeBar) => {
-                    const width = parseFloat($negativeBar.attr('width'));
+                    const width = parseFloat(
+                      getDefined($negativeBar.attr('width'))
+                    );
                     expect(negativeOrigin + width).to.equal(positiveOrigin);
                   });
               });
@@ -694,7 +701,9 @@ describe('bars have the expected origin in the quantitative dimension', () => {
             cy.wrap($firstBarGroup)
               .find(barSelector)
               .then(($positiveBar) => {
-                const barHeight = parseFloat($positiveBar.attr('height'));
+                const barHeight = parseFloat(
+                  getDefined($positiveBar.attr('height'))
+                );
                 const positiveOrigin = positiveYTransform + barHeight;
                 cy.wrap($barGroups)
                   .eq(negativeBarIndex)
@@ -724,7 +733,7 @@ describe('bars have the expected origin in the quantitative dimension', () => {
           cy.wrap($barGroup)
             .find(barSelector)
             .then(($bar) => {
-              const width = parseFloat($bar.attr('width'));
+              const width = parseFloat(getDefined($bar.attr('width')));
               expect(origin + width + horizontalMargin.right).to.equal(
                 chartWidth
               );
@@ -867,7 +876,7 @@ describe('Vertical bars - Bar positioning with user-specified domain', () => {
       cy.wrap($barGroup)
         .find(barSelector)
         .then(($bar) => {
-          const barHeight = parseFloat($bar.attr('height'));
+          const barHeight = parseFloat(getDefined($bar.attr('height')));
           barBottoms.push(yTransform + barHeight);
         });
     });
@@ -885,7 +894,7 @@ describe('Vertical bars - Bar positioning with user-specified domain', () => {
       cy.wrap($barGroup)
         .find(barSelector)
         .then(($bar) => {
-          const barHeight = parseFloat($bar.attr('height'));
+          const barHeight = parseFloat(getDefined($bar.attr('height')));
           expect(barHeight).to.be.greaterThan(0);
         });
     });
@@ -942,7 +951,7 @@ describe('Vertical bars - Bar positioning with user-specified domain', () => {
       cy.wrap($barGroup)
         .find(barSelector)
         .then(($bar) => {
-          const barHeight = parseFloat($bar.attr('height'));
+          const barHeight = parseFloat(getDefined($bar.attr('height')));
           expect(barHeight).to.be.greaterThan(0);
         });
     });
@@ -1004,7 +1013,7 @@ describe('Horizontal bars - Bar positioning with user-specified domain', () => {
       cy.wrap($barGroup)
         .find(barSelector)
         .then(($bar) => {
-          const barWidth = parseFloat($bar.attr('width'));
+          const barWidth = parseFloat(getDefined($bar.attr('width')));
           expect(barWidth).to.be.greaterThan(0);
         });
     });
@@ -1048,7 +1057,7 @@ describe('Horizontal bars - Bar positioning with user-specified domain', () => {
       cy.wrap($barGroup)
         .find(barSelector)
         .then(($bar) => {
-          const barWidth = parseFloat($bar.attr('width'));
+          const barWidth = parseFloat(getDefined($bar.attr('width')));
           barRights.push(xTransform + barWidth);
         });
     });
@@ -1066,7 +1075,7 @@ describe('Horizontal bars - Bar positioning with user-specified domain', () => {
       cy.wrap($barGroup)
         .find(barSelector)
         .then(($bar) => {
-          const barWidth = parseFloat($bar.attr('width'));
+          const barWidth = parseFloat(getDefined($bar.attr('width')));
           expect(barWidth).to.be.greaterThan(0);
         });
     });
