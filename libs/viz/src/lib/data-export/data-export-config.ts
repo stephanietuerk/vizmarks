@@ -7,7 +7,7 @@ export class VicColumnConfig {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   valueAccessor: (x: any) => any;
 
-  constructor(options?: Partial<VicColumnConfig>) {
+  constructor(options: Partial<VicColumnConfig> = {}) {
     safeAssign(this, options);
   }
 }
@@ -54,10 +54,15 @@ export class VicDataExportConfig {
    */
   columns: VicColumnConfig[] = [];
   marginBottom = 0;
-  constructor(config?: Partial<VicDataExportConfig>) {
+  constructor(config: Partial<VicDataExportConfig> = {}) {
     safeAssign(this, config);
-    if (this.includeAllKeysAsDefault && this.data) {
-      this.defaultColumnList = Object.keys(this.data[0]);
+    const firstRow = this.data?.[0];
+    if (
+      this.includeAllKeysAsDefault &&
+      firstRow !== undefined &&
+      firstRow !== null
+    ) {
+      this.defaultColumnList = Object.keys(firstRow);
     }
     this.defaultColumnList.forEach((key) => {
       this.columns.push(

@@ -4,7 +4,7 @@ import { DataDimensionBuilder } from '../../../../../../data-dimensions/dimensio
 export abstract class AttributeDataDimensionBuilder<
   Datum,
   AttributeValue extends DataValue | null | undefined,
-> extends DataDimensionBuilder<Datum, AttributeValue> {
+> extends DataDimensionBuilder<Datum, AttributeValue, Datum | undefined> {
   protected _nullColor: string;
   protected _range: string[];
 

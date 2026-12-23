@@ -3,8 +3,10 @@ import { DataValue } from '../core/types/values';
 export abstract class DataDimensionBuilder<
   Datum,
   TDataValue extends DataValue | null | undefined,
+  /** What `formatFunction` is called with. Includes undefined if a mark can have no datum. */
+  TFormatDatum = Datum,
 > {
-  protected _formatFunction: ((d: Datum) => string) | undefined;
+  protected _formatFunction: ((d: TFormatDatum) => string) | undefined;
   protected _valueAccessor: ((d: Datum) => TDataValue) | undefined;
 
   /**
@@ -12,7 +14,7 @@ export abstract class DataDimensionBuilder<
    *
    * If provided, this function will be used instead of the format specifier (available only for quantitative dimensions)
    */
-  formatFunction(formatFunction: ((d: Datum) => string) | null): this {
+  formatFunction(formatFunction: ((d: TFormatDatum) => string) | null): this {
     if (formatFunction === null) {
       this._formatFunction = undefined;
       return this;

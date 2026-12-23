@@ -7,6 +7,8 @@ import {
 } from '@angular/core';
 import { Area, area, select, Selection, Transition } from 'd3';
 import { BehaviorSubject, filter } from 'rxjs';
+import { requireLayoutValue } from '../charts/chart/require-layout-value';
+import { XyChartScales } from '../charts/xy-chart/xy-chart-scales.service';
 import { requirePosition } from '../core/types/scale';
 import { DataValue } from '../core/types/values';
 import {
@@ -71,20 +73,17 @@ export class StackedAreaComponent<
   TCategoricalValue extends DataValue,
 > extends VicXyPrimaryMarks<
   Datum,
-  StackedAreaConfig<Datum, TCategoricalValue>
+  StackedAreaConfig<Datum, TCategoricalValue>,
+  XyMarkScales<DataValue | null | undefined, DataValue | null | undefined>
 > {
   area: Area<StackedAreaPoint<TCategoricalValue>>;
   areas: StackedAreaSelection<TCategoricalValue>;
-  stackedAreas: BehaviorSubject<StackedAreaSelection<TCategoricalValue>> =
-    new BehaviorSubject(null);
-  stackedAreas$ = this.stackedAreas.asObservable().pipe(filter((s) => !!s));
-  // The domains are those of any chart scale, because `scalesFitConfig` checks scales that another mark may have set.
-  override scales: XyMarkScales<DataValue, DataValue> = {
-    x: undefined,
-    y: undefined,
-    kinds: undefined,
-    useTransition: undefined,
-  };
+  /** Null until the areas are first drawn. */
+  stackedAreas =
+    new BehaviorSubject<StackedAreaSelection<TCategoricalValue> | null>(null);
+  stackedAreas$ = this.stackedAreas
+    .asObservable()
+    .pipe(filter((s) => s !== null));
   protected elRef = inject<ElementRef<SVGGElement>>(ElementRef);
 
   get class(): Record<StackedAreaSvgElements, string> {
@@ -102,6 +101,13 @@ export class StackedAreaComponent<
       kinds: { x: this.config.x.kind, y: this.config.y.kind },
       useTransition,
     });
+  }
+
+  // The domains are those of any chart scale, because `scalesFitConfig` checks scales that another mark may have set.
+  protected getMarkScales(
+    scales: XyChartScales
+  ): XyMarkScales<DataValue | null | undefined, DataValue | null | undefined> {
+    return scales;
   }
 
   /**
@@ -223,25 +229,30 @@ export class StackedAreaComponent<
     return {
       data,
       anchor: {
-        x: this.scales.x(this.config.x.values[closestXIndicies[0]]),
+        x: requirePosition(
+          this.scales.x,
+          this.config.x.values[closestXIndicies[0]],
+          'Stacked Area'
+        ),
         yAreaTop: categoryYMin,
         yAreaBottom: categoryYMax,
         yChartTop: this.scales.y.range()[1],
         yChartBottom: this.scales.y.range()[0],
       },
       hoveredAreaDatum,
-      origin: this.layout.svgElement(),
+      origin: requireLayoutValue(this.layout.svgElement(), 'SVG element'),
     };
   }
 
   private sortTooltipDataByCategoricalSortOrder(
     data: StackedAreaTooltipDatum<Datum, TCategoricalValue>[]
   ) {
-    if (this.config.spec.categoricalOrder) {
+    const { categoricalOrder } = this.config.spec;
+    if (categoricalOrder) {
       data.sort((a, b) => {
         return (
-          this.config.spec.categoricalOrder.indexOf(a.values.color) -
-          this.config.spec.categoricalOrder.indexOf(b.values.color)
+          categoricalOrder.indexOf(a.values.color) -
+          categoricalOrder.indexOf(b.values.color)
         );
       });
     }

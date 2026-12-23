@@ -168,7 +168,7 @@ export class ValueUtilities {
     return round(value / interval) * interval;
   }
 
-  static d3Format(value: Date | number, formatter: string): string {
+  static d3Format(value: Date | number, formatter: string | undefined): string {
     return formatter
       ? isDate(value)
         ? utcFormat(formatter)(value)
@@ -180,7 +180,7 @@ export class ValueUtilities {
     value: Datum,
     formatter: (x: Datum) => string
   ): string {
-    return formatter ? formatter(value) : value.toString();
+    return formatter ? formatter(value) : String(value);
   }
 
   static formatForHtmlAttribute(value: string): string {

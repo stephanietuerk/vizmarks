@@ -28,7 +28,9 @@ export class DiscontinuousLegendComponent extends MapLegend<
     }
     return [
       ...new Set(
-        config.range.flatMap((color) => getInvertExtent(config.scale, color))
+        config.range
+          .flatMap((color) => getInvertExtent(config.scale, color))
+          .filter((value) => value !== undefined)
       ),
     ];
   }

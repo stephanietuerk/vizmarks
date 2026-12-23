@@ -1,6 +1,7 @@
 import { DestroyRef, Directive, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
+import { requireLayoutValue } from '../../../charts/chart/require-layout-value';
 import {
   XyChartScales,
   XyChartScalesReader,
@@ -40,6 +41,11 @@ export abstract class XyAuxMarks<
   }
 
   getTransitionDuration(): number {
-    return this.scales.useTransition ? this.layout.transitionDuration() : 0;
+    return this.scales.useTransition
+      ? requireLayoutValue(
+          this.layout.transitionDuration(),
+          'transition duration'
+        )
+      : 0;
   }
 }

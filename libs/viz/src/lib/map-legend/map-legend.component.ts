@@ -54,7 +54,7 @@ export class MapLegendComponent implements OnInit {
   setValuesSide(): void {
     if (this.orientation === Orientation.horizontal) {
       if (this.valuesSide === Side.left || this.valuesSide === Side.right) {
-        this.valuesSide = undefined;
+        this.valuesSide = Side.bottom;
         console.warn(
           "valuesSide must be set to 'top' or 'bottom' for a map-legend with a horizontal aspect ratio"
         );
@@ -64,7 +64,7 @@ export class MapLegendComponent implements OnInit {
       }
     } else {
       if (this.valuesSide === Side.top || this.valuesSide === Side.bottom) {
-        this.valuesSide = undefined;
+        this.valuesSide = Side.left;
         console.warn(
           "valuesSide must be set to 'left' or 'right' for a map-legend with a vertical aspect ratio"
         );

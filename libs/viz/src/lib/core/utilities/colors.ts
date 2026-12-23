@@ -10,7 +10,11 @@ export class ColorUtilities {
   }
 
   static getLuminance(color: string): number {
-    const rgb = d3Color(color).rgb();
+    const parsedColor = d3Color(color);
+    if (!parsedColor) {
+      throw new Error(`"${color}" is not a color that D3 can read.`);
+    }
+    const rgb = parsedColor.rgb();
     return (
       0.2126 * ColorUtilities.sRGBToLinear(rgb.r) +
       0.7152 * ColorUtilities.sRGBToLinear(rgb.g) +

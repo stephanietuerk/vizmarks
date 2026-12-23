@@ -10,6 +10,7 @@ import { GeoPath, geoPath, GeoProjection, select } from 'd3';
 import { Selection } from 'd3-selection';
 import { GeoJsonProperties, Geometry, MultiPolygon, Polygon } from 'geojson';
 import { BehaviorSubject, filter, Observable } from 'rxjs';
+import { requireLayoutValue } from '../charts/chart/require-layout-value';
 import { MapPrimaryMarks } from '../marks/map-marks/map-primary-marks/map-primary-marks';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import {
@@ -59,14 +60,16 @@ export class GeographiesComponent<
 > {
   projection: GeoProjection;
   path: GeoPath;
-  pathsByLayer: BehaviorSubject<
-    Selection<
-      SVGPathElement,
-      GeographiesFeature<TProperties, TGeometry>,
-      SVGGElement,
-      GeographiesFeature<TProperties, TGeometry>
-    >[]
-  > = new BehaviorSubject(null);
+  /** Null until the geographies are first drawn. */
+  pathsByLayer = new BehaviorSubject<
+    | Selection<
+        SVGPathElement,
+        GeographiesFeature<TProperties, TGeometry>,
+        SVGGElement,
+        GeographiesFeature<TProperties, TGeometry>
+      >[]
+    | null
+  >(null);
   pathsByLayer$: Observable<
     Selection<
       SVGPathElement,
@@ -74,7 +77,7 @@ export class GeographiesComponent<
       SVGGElement,
       GeographiesFeature<TProperties, TGeometry>
     >[]
-  > = this.pathsByLayer.asObservable().pipe(filter((d) => !!d));
+  > = this.pathsByLayer.asObservable().pipe(filter((d) => d !== null));
   public elRef = inject<ElementRef<SVGGElement>>(ElementRef);
 
   get class(): Record<GeographiesSvgElement, string> {
@@ -115,6 +118,9 @@ export class GeographiesComponent<
   }
 
   updateChartAttributeProperties(): void {
+    if (!this.config.attributeDataLayer) {
+      return;
+    }
     const { attributeDimension } = this.config.attributeDataLayer;
     this.chartScales.updateAttributeProperties({
       scale: attributeDimension.scale,
@@ -137,11 +143,9 @@ export class GeographiesComponent<
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   drawLayers(t: any): void {
+    const { left, top } = requireLayoutValue(this.layout.margin(), 'margin');
     const layerGroup = select(this.elRef.nativeElement)
-      .style(
-        'transform',
-        `translate(${this.layout.margin().left}px, ${this.layout.margin().top}px)`
-      )
+      .style('transform', `translate(${left}px, ${top}px)`)
       .selectAll<
         SVGGElement,
         ResolvedGeographiesLayer<Datum, TProperties, TGeometry>
@@ -194,7 +198,7 @@ export class GeographiesComponent<
               .attr('class', this.class.feature)
               // layer-index is used on event directives
               .attr('data-layer-index', layer.id)
-              .attr('stroke', layer.spec.stroke.color)
+              .attr('stroke', layer.spec.stroke.color ?? null)
               .attr('stroke-dasharray', layer.spec.stroke.dasharray)
               .attr('stroke-linecap', layer.spec.stroke.linecap)
               .attr('stroke-linejoin', layer.spec.stroke.linejoin)
@@ -209,7 +213,7 @@ export class GeographiesComponent<
                 .attr('data-layer-index', layer.id)
                 .transition(t)
                 .attr('fill', (feature) => layer.fill(feature))
-                .attr('stroke', layer.spec.stroke.color)
+                .attr('stroke', layer.spec.stroke.color ?? null)
                 .attr('stroke-dasharray', layer.spec.stroke.dasharray)
                 .attr('stroke-linecap', layer.spec.stroke.linecap)
                 .attr('stroke-linejoin', layer.spec.stroke.linejoin)

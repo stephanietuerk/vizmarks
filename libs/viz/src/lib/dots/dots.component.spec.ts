@@ -8,6 +8,7 @@ import {
   VicChartConfigBuilder,
   VicChartModule,
   XyChartScalesService,
+  XyChartScales,
 } from '../charts';
 import { VicDotsConfigBuilder } from './config/dots-builder';
 import { DotsConfig } from './config/dots-config';
@@ -91,11 +92,6 @@ describe('DotsComponent', () => {
       component.setChartScalesFromRanges(false);
       expect(component.config.y.scaleForRange).toHaveBeenCalledOnceWith([3, 4]);
     });
-    it('sets scales.fill and scales.radius to the scales in the config', () => {
-      component.setChartScalesFromRanges(false);
-      expect(component.scales.fill).toBe(component.config.fill.scale);
-      expect(component.scales.radius).toBe(component.config.radius.scale);
-    });
     it('calls updateScales once with the scales and their kinds', () => {
       component.setChartScalesFromRanges(false);
       expect(
@@ -105,6 +101,23 @@ describe('DotsComponent', () => {
         y: 'yScale' as any,
         kinds: { x: 'quantitative', y: 'quantitative' },
         useTransition: false,
+      });
+    });
+  });
+
+  describe('getMarkScales', () => {
+    it("returns the chart's scales with the fill and radius scales of the config", () => {
+      component.config = getNewConfig(testData);
+      const chartScales: XyChartScales = {
+        x: scaleLinear(),
+        y: scaleLinear(),
+        kinds: { x: 'quantitative', y: 'quantitative' },
+        useTransition: true,
+      };
+      expect(component['getMarkScales'](chartScales)).toEqual({
+        ...chartScales,
+        fill: component.config.fill.scale,
+        radius: component.config.radius.scale,
       });
     });
   });
@@ -136,9 +149,11 @@ describe('DotsComponent', () => {
         .xQuantitative((x) => x.valueAccessor((d) => d.year))
         .yOrdinal((y) => y.valueAccessor((d) => d.state))
         .getConfig();
-      Object.assign(component.scales, {
+      component.scales = component['getMarkScales']({
         x: scaleLinear(),
         y: scalePoint(['AL', 'AK', 'AZ', 'CA', 'CO'], [0, 1]),
+        kinds: { x: 'quantitative', y: 'ordinal' },
+        useTransition: false,
       });
     });
     it('is true if each scale could have been made from the config', () => {

@@ -9,6 +9,8 @@ import {
 import { Area, area, Line, line, select, Transition } from 'd3';
 import { Selection } from 'd3-selection';
 import { BehaviorSubject, filter } from 'rxjs';
+import { requireLayoutValue } from '../charts/chart/require-layout-value';
+import { XyChartScales } from '../charts/xy-chart/xy-chart-scales.service';
 import { requirePosition } from '../core/types/scale';
 import { DataValue } from '../core/types/values';
 import {
@@ -61,6 +63,13 @@ export type MarkerSelection = Selection<
   LinesGroupSelectionDatum
 >;
 
+interface LinesScales<Datum> extends XyMarkScales<
+  DataValue | null | undefined,
+  DataValue | null | undefined
+> {
+  color: LinesConfig<Datum>['color']['scale'];
+}
+
 @Component({
   selector: '[vic-primary-marks-lines]',
   template: '',
@@ -83,24 +92,17 @@ export type MarkerSelection = Selection<
 })
 export class LinesComponent<Datum> extends VicXyPrimaryMarks<
   Datum,
-  LinesConfig<Datum>
+  LinesConfig<Datum>,
+  LinesScales<Datum>
 > {
   line: Line<number>;
   lineArea: Area<number>;
   lineGroups: LinesGroupSelection;
   lineLabelsRef: ElementRef<SVGSVGElement>;
   markerIndexAttr = 'index';
-  markers: BehaviorSubject<MarkerSelection> = new BehaviorSubject(null);
-  markers$ = this.markers.asObservable().pipe(filter((d) => !!d));
-  override scales: {
-    color: LinesConfig<Datum>['color']['scale'];
-  } & XyMarkScales<DataValue, DataValue> = {
-    x: undefined,
-    y: undefined,
-    color: undefined,
-    kinds: undefined,
-    useTransition: undefined,
-  };
+  /** Null until the markers are first drawn. */
+  markers = new BehaviorSubject<MarkerSelection | null>(null);
+  markers$ = this.markers.asObservable().pipe(filter((d) => d !== null));
   protected elRef = inject<ElementRef<SVGGElement>>(ElementRef);
 
   get class(): Record<LinesSvgElements, string> {
@@ -116,13 +118,16 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
   setChartScalesFromRanges(useTransition: boolean): void {
     const x = this.config.x.scaleForRange(this.ranges.x);
     const y = this.config.y.scaleForRange(this.ranges.y);
-    this.scales.color = this.config.color.scale;
     this.chartScales.updateScales({
       x,
       y,
       kinds: { x: this.config.x.kind, y: this.config.y.kind },
       useTransition,
     });
+  }
+
+  protected getMarkScales(scales: XyChartScales): LinesScales<Datum> {
+    return { ...scales, color: this.config.color.scale };
   }
 
   protected scalesFitConfig(): boolean {
@@ -233,6 +238,10 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
   }
 
   drawAreaFills(transitionDuration: number): void {
+    const { areaFills } = this.config.spec;
+    if (!areaFills) {
+      return;
+    }
     const t = select(this.layout.svgElement())
       .transition()
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -251,17 +260,17 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
             .attr('fill', ([category, indices]) =>
               this.getAreaFill(category, indices)
             )
-            .attr('opacity', this.config.spec.areaFills.opacity)
+            .attr('opacity', areaFills.opacity)
             .attr('d', ([, lineData]) => this.lineArea(lineData))
             .attr('display', ([category]) =>
-              this.config.spec.areaFills.display(category) ? null : 'none'
+              areaFills.display(category) ? null : 'none'
             ),
         (update) =>
           update
             .attr('fill', ([category, indices]) =>
               this.getAreaFill(category, indices)
             )
-            .attr('opacity', this.config.spec.areaFills.opacity)
+            .attr('opacity', areaFills.opacity)
             .call((update) =>
               update
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -269,16 +278,21 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
                 .attr('d', ([, lineData]) => this.lineArea(lineData))
             )
             .attr('display', ([category]) =>
-              this.config.spec.areaFills.display(category) ? null : 'none'
+              areaFills.display(category) ? null : 'none'
             ),
         (exit) => exit.remove()
       );
   }
 
-  getAreaFill(category: string, lineDataIndices: readonly number[]): string {
+  /** Returns null if the line has custom area fills and none of them applies to it. */
+  getAreaFill(
+    category: string,
+    lineDataIndices: readonly number[]
+  ): string | null {
+    const { areaFills } = this.config.spec;
     const firstPointInLine = this.config.spec.data[lineDataIndices[0]];
-    if (this.config.spec.areaFills.customFills) {
-      const fillDef = this.config.spec.areaFills.customFills.find((def) =>
+    if (areaFills?.customFills) {
+      const fillDef = areaFills.customFills.find((def) =>
         def.shouldApply(firstPointInLine)
       );
       if (fillDef) {
@@ -287,13 +301,17 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
         return null;
       }
     }
-    if (this.config.spec.areaFills.color) {
-      return this.config.spec.areaFills.color(firstPointInLine);
+    if (areaFills?.color) {
+      return areaFills.color(firstPointInLine);
     }
     return this.scales.color(category);
   }
 
   drawPointMarkers(transitionDuration: number): void {
+    const { pointMarkers } = this.config.spec;
+    if (!pointMarkers) {
+      return;
+    }
     const t = select(this.layout.svgElement())
       .transition()
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -302,19 +320,19 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
     this.lineGroups
       .selectAll<SVGCircleElement, LinesMarkerDatum>(`.${this.class.marker}`)
       .data<LinesMarkerDatum>(([, indices]) =>
-        getLinesMarkerData(this.config, this.config.spec.pointMarkers, indices)
+        getLinesMarkerData(this.config, pointMarkers, indices)
       )
       .join(
         (enter) =>
           enter
             .append('circle')
             .attr('class', (d) =>
-              `${this.class.marker} ${this.config.spec.pointMarkers.datumClass(this.config.spec.data[d.index], d.index)}`.trim()
+              `${this.class.marker} ${pointMarkers.datumClass(this.config.spec.data[d.index], d.index)}`.trim()
             )
             .attr(this.markerIndexAttr, (d) => d.index)
             .attr('cx', (d) => this.getX(d.index))
             .attr('cy', (d) => this.getY(d.index))
-            .attr('r', this.config.spec.pointMarkers.radius)
+            .attr('r', pointMarkers.radius)
             .attr('fill', (d) =>
               this.scales.color(this.config.color.values[d.index])
             )
@@ -395,12 +413,12 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
         x: formatPositionValue(this.config.spec.x, datum, datumIndex),
         y: formatPositionValue(this.config.spec.y, datum, datumIndex),
       },
-      // Not `requirePosition`, because a custom action can ask for a datum that is not drawn.
+      // Not `requirePosition`, because a custom action can ask for a datum that is not drawn. Its position is NaN.
       anchor: {
-        x: this.scales.x(this.config.x.values[datumIndex]),
-        y: this.scales.y(this.config.y.values[datumIndex]),
+        x: this.scales.x(this.config.x.values[datumIndex]) ?? NaN,
+        y: this.scales.y(this.config.y.values[datumIndex]) ?? NaN,
       },
-      origin: this.layout.svgElement(),
+      origin: requireLayoutValue(this.layout.svgElement(), 'SVG element'),
     };
   }
 }
