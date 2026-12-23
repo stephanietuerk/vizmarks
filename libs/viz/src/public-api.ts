@@ -8,7 +8,6 @@ export * from './lib/core/index';
 export * from './lib/data-dimensions/index';
 export * from './lib/data-export/index';
 export * from './lib/dots/index';
-export * from './lib/events/index';
 export * from './lib/fill-definitions/index';
 export * from './lib/geographies/index';
 export * from './lib/grouped-bars/index';

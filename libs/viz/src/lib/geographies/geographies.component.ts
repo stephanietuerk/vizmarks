@@ -12,7 +12,7 @@ import { outputFromObservable } from '@angular/core/rxjs-interop';
 import { GeoPath, geoPath, GeoProjection, select } from 'd3';
 import { Selection } from 'd3-selection';
 import { GeoJsonProperties, Geometry, MultiPolygon, Polygon } from 'geojson';
-import { BehaviorSubject, filter, Observable } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 import { requireLayoutValue } from '../charts/chart/require-layout-value';
 import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
 import { ExternalActionFor } from '../interaction/external-action';
@@ -124,14 +124,6 @@ export class GeographiesComponent<
       >[]
     | null
   >(null);
-  pathsByLayer$: Observable<
-    Selection<
-      SVGPathElement,
-      GeographiesFeature<TProperties, TGeometry>,
-      SVGGElement,
-      GeographiesFeature<TProperties, TGeometry>
-    >[]
-  > = this.pathsByLayer.asObservable().pipe(filter((d) => d !== null));
   /** The config and path generator of the last draw, which the geographies in the DOM were made from. */
   private drawnFrom: Pick<this, 'config' | 'path'> | undefined;
   /**
@@ -262,8 +254,6 @@ export class GeographiesComponent<
               .append('path')
               .attr('d', (feature) => this.path(feature))
               .attr('class', this.class.feature)
-              // The layer that the element belongs to
-              .attr('data-layer-index', layer.id)
               .attr('stroke', layer.spec.stroke.color ?? null)
               .attr('stroke-dasharray', layer.spec.stroke.dasharray)
               .attr('stroke-linecap', layer.spec.stroke.linecap)
@@ -276,7 +266,6 @@ export class GeographiesComponent<
               update
                 .attr('d', (feature) => this.path(feature))
                 .attr('class', this.class.feature)
-                .attr('data-layer-index', layer.id)
                 .transition(t)
                 .attr('fill', (feature) => layer.fill(feature))
                 .attr('stroke', layer.spec.stroke.color ?? null)
@@ -306,8 +295,6 @@ export class GeographiesComponent<
               enter
                 .append('text')
                 .attr('class', this.class.label)
-                // The layer that the element belongs to
-                .attr('data-layer-index', layer.id)
                 .attr('text-anchor', labels.textAnchor)
                 .attr('alignment-baseline', labels.alignmentBaseline)
                 .attr('dominant-baseline', labels.dominantBaseline)

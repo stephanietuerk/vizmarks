@@ -12,12 +12,6 @@ export {
 } from './config/resolve-lines';
 export * from './config/stroke/lines-stroke';
 export * from './config/stroke/lines-stroke-builder';
-export * from './events/actions/lines-click-actions';
-export * from './events/actions/lines-hover-move-actions';
-export * from './events/actions/lines-marker-click-actions';
-export * from './events/lines-events.directive';
-export * from './events/lines-interaction-output';
-export * from './events/lines-tooltip-positioner';
 export type {
   LinesInteraction,
   LinesInteractionValues,

@@ -23,7 +23,6 @@ import { ColorUtilities } from '../core/utilities/colors';
 import { FillUtilities } from '../core/utilities/fill-utilities';
 import { isNumber } from '../core/utilities/type-guards';
 import { ValueUtilities } from '../core/utilities/values';
-import { formatNumber } from '../data-dimensions/chart-position';
 import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
 import { ExternalActionFor } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
@@ -68,16 +67,6 @@ export type BarDatum<T> = {
   ordinal: T;
   color: string;
 };
-
-export interface BarsTooltipDatum<Datum> {
-  datum: Datum;
-  color: string;
-  values: {
-    x: string;
-    y: string;
-    category: string;
-  };
-}
 
 type BarsSvgElement = 'g' | 'bar' | 'label' | 'background';
 
@@ -880,55 +869,5 @@ export class BarsComponent<
     >(`.${this.class.label}`);
     this.bars.next(bars);
     this.labels.next(labels);
-  }
-
-  getTooltipData(datum: Datum): BarsTooltipDatum<Datum> {
-    const ordinalValue = this.config.spec.ordinal.formatFunction
-      ? ValueUtilities.customFormat(
-          datum,
-          this.config.spec.ordinal.formatFunction
-        )
-      : this.config.spec.ordinal
-          .valueAccessor(datum, this.config.spec.data.indexOf(datum))
-          .toString();
-    const quantitativeValue = this.config.spec.quantitative.formatFunction
-      ? ValueUtilities.customFormat(
-          datum,
-          this.config.spec.quantitative.formatFunction
-        )
-      : formatNumber(
-          this.config.spec.quantitative.valueAccessor(datum),
-          this.config.spec.quantitative.formatSpecifier
-        );
-    const category = this.config.spec.color.valueAccessor(datum);
-    const tooltipData: BarsTooltipDatum<Datum> = {
-      datum,
-      color: this.config.color.scale(category),
-      values: {
-        x:
-          this.config.dimensions.x === 'ordinal'
-            ? ordinalValue
-            : quantitativeValue,
-        y:
-          this.config.dimensions.y === 'ordinal'
-            ? ordinalValue
-            : quantitativeValue,
-        category,
-      },
-    };
-    return tooltipData;
-  }
-
-  /** Returns undefined if no row of the data has the values of the bar. */
-  getSourceDatumFromBarDatum(
-    barDatum: BarDatum<TOrdinalValue>
-  ): Datum | undefined {
-    return this.config.spec.data.find(
-      (d, i) =>
-        this.config.ordinal.values[barDatum.index] ===
-          this.config.spec.ordinal.valueAccessor(d, i) &&
-        this.config.quantitative.values[barDatum.index] ===
-          this.config.spec.quantitative.valueAccessor(d)
-    );
   }
 }

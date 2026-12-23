@@ -9,15 +9,10 @@ import {
 } from '@angular/core';
 import { outputFromObservable } from '@angular/core/rxjs-interop';
 import { Area, area, least, select, Selection, sort, Transition } from 'd3';
-import { BehaviorSubject, filter } from 'rxjs';
-import { requireLayoutValue } from '../charts/chart/require-layout-value';
 import { XyChartScales } from '../charts/xy-chart/xy-chart-scales.service';
 import { requirePosition } from '../core/types/scale';
 import { DataValue } from '../core/types/values';
-import {
-  formatPositionValue,
-  scaleFitsPosition,
-} from '../data-dimensions/chart-position';
+import { scaleFitsPosition } from '../data-dimensions/chart-position';
 import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
 import { ExternalActionFor } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
@@ -44,19 +39,6 @@ import {
 export const STACKED_AREA = new InjectionToken<
   StackedAreaComponent<unknown, DataValue>
 >('StackedAreaComponent');
-
-export interface StackedAreaTooltipDatum<
-  Datum,
-  TCategoricalValue extends DataValue,
-> {
-  datum: Datum;
-  color: string;
-  values: {
-    x: string;
-    y: string;
-    color: TCategoricalValue;
-  };
-}
 
 type StackedAreaSvgElements = 'area';
 
@@ -140,12 +122,6 @@ export class StackedAreaComponent<
   > | null> = outputFromObservable(this.interactions.pinnedChange$);
   area: Area<StackedAreaPoint<TCategoricalValue>>;
   areas: StackedAreaSelection<TCategoricalValue>;
-  /** Null until the areas are first drawn. */
-  stackedAreas =
-    new BehaviorSubject<StackedAreaSelection<TCategoricalValue> | null>(null);
-  stackedAreas$ = this.stackedAreas
-    .asObservable()
-    .pipe(filter((s) => s !== null));
   /** The config and scales of the last draw, which the areas in the DOM were made from. */
   private drawnFrom: Pick<this, 'config' | 'scales'> | undefined;
   protected elRef = inject<ElementRef<SVGGElement>>(ElementRef);
@@ -190,7 +166,6 @@ export class StackedAreaComponent<
     const transitionDuration = this.getTransitionDuration();
     this.setArea();
     this.drawAreas(transitionDuration);
-    this.updateStackedAreaElements();
     this.drawnFrom = { config: this.config, scales: this.scales };
     this.interactions.markDrawn();
   }
@@ -339,89 +314,5 @@ export class StackedAreaComponent<
     const end = requirePosition(this.scales.y, point[1], 'Stacked Area');
     // A negative value is stacked downward, from its start to an end below it.
     return { bottom: Math.max(start, end), top: Math.min(start, end) };
-  }
-
-  getTooltipData(
-    closestXIndicies: number[],
-    categoryYMin: number | undefined,
-    categoryYMax: number | undefined,
-    categoryIndex: number | undefined
-  ): {
-    anchor: {
-      x: number;
-      yAreaBottom: number | undefined;
-      yAreaTop: number | undefined;
-      yChartBottom: number;
-      yChartTop: number;
-    };
-    data: StackedAreaTooltipDatum<Datum, TCategoricalValue>[];
-    hoveredAreaDatum:
-      StackedAreaTooltipDatum<Datum, TCategoricalValue> | undefined;
-    origin: SVGGraphicsElement;
-  } {
-    const data: StackedAreaTooltipDatum<Datum, TCategoricalValue>[] =
-      closestXIndicies.map((i) => {
-        const datum = this.config.spec.data[i];
-        const category = this.config.color.values[i];
-        return {
-          datum: datum,
-          values: {
-            x: formatPositionValue(this.config.spec.x, datum, i),
-            y: formatPositionValue(this.config.spec.y, datum, i),
-            color: category,
-          },
-          color: this.config.color.scale(category),
-        };
-      });
-    // categoryIndex counts the areas at the closest x value in series order, not in data order.
-    const hoveredDatumIndex =
-      categoryIndex === undefined
-        ? undefined
-        : this.config.series
-            .flat()
-            .map(({ i }) => i)
-            .filter((i) => i !== undefined && closestXIndicies.includes(i))[
-            categoryIndex
-          ];
-    const hoveredAreaDatum =
-      hoveredDatumIndex === undefined
-        ? undefined
-        : data[closestXIndicies.indexOf(hoveredDatumIndex)];
-    this.sortTooltipDataByCategoricalSortOrder(data);
-
-    return {
-      data,
-      anchor: {
-        x: requirePosition(
-          this.scales.x,
-          this.config.x.values[closestXIndicies[0]],
-          'Stacked Area'
-        ),
-        yAreaTop: categoryYMin,
-        yAreaBottom: categoryYMax,
-        yChartTop: this.scales.y.range()[1],
-        yChartBottom: this.scales.y.range()[0],
-      },
-      hoveredAreaDatum,
-      origin: requireLayoutValue(this.layout.svgElement(), 'SVG element'),
-    };
-  }
-
-  private sortTooltipDataByCategoricalSortOrder(
-    data: StackedAreaTooltipDatum<Datum, TCategoricalValue>[]
-  ) {
-    const { categoricalOrder } = this.config.spec;
-    if (categoricalOrder) {
-      data.sort((a, b) => {
-        return (
-          categoricalOrder.indexOf(a.values.color) -
-          categoricalOrder.indexOf(b.values.color)
-        );
-      });
-    }
-  }
-
-  updateStackedAreaElements(): void {
-    this.stackedAreas.next(this.areas);
   }
 }

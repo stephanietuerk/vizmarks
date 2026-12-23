@@ -1,9 +1,8 @@
 import { NgModule } from '@angular/core';
-import { StackedBarsEventsDirective } from './events/stacked-bars-events.directive';
 import { StackedBarsComponent } from './stacked-bars.component';
 
 @NgModule({
-  imports: [StackedBarsComponent, StackedBarsEventsDirective],
-  exports: [StackedBarsComponent, StackedBarsEventsDirective],
+  imports: [StackedBarsComponent],
+  exports: [StackedBarsComponent],
 })
 export class VicStackedBarsModule {}

@@ -1,10 +1,5 @@
-export type { BarsInteractionOutput as StackedBarsInteractionOutput } from '../bars';
 export * from './config/stack-datum';
 export * from './config/stacked-bars-builder';
 export * from './config/stacked-bars-config';
-export * from './events/actions/stacked-bars-click-actions';
-export * from './events/actions/stacked-bars-hover-actions';
-export * from './events/actions/stacked-bars-hover-move-actions';
-export * from './events/stacked-bars-events.directive';
 export * from './stacked-bars.component';
 export * from './stacked-bars.module';
