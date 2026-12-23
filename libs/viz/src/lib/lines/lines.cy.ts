@@ -249,12 +249,12 @@ describe('it creates the correct marks - x axis values are Dates', () => {
   // Example situation for the below: the API returns data and we think everything is a number but...it's not
   it('draws line but omits value when a user inputs data with y axis value of the wrong type', () => {
     const testData = cloneDeep(dateData);
-    testData[2].population = 'hello';
+    Object.assign(testData[2], { population: 'hello' });
     const markersCounts = testData.reduce((acc, d) => {
       if (!acc[d.continent]) {
         acc[d.continent] = { expect: 0, actual: 0 };
       }
-      if (d.population !== 'hello') {
+      if (typeof d.population === 'number') {
         acc[d.continent].expect += 1;
       }
       return acc;
@@ -291,12 +291,12 @@ describe('it creates the correct marks - x axis values are Dates', () => {
   // Example situation for the below: the API returns data and we think everything is a number but...it's not
   it('draws line but omits value when a user inputs data with x axis value of the wrong type', () => {
     const testData = cloneDeep(dateData);
-    testData[6].year = 'hello';
+    Object.assign(testData[6], { year: 'hello' });
     const markersCounts = testData.reduce((acc, d) => {
       if (!acc[d.continent]) {
         acc[d.continent] = { expect: 0, actual: 0 };
       }
-      if (d.year !== 'hello') {
+      if (d.year instanceof Date) {
         acc[d.continent].expect += 1;
       }
       return acc;

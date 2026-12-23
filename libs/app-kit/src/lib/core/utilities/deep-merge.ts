@@ -1,21 +1,29 @@
-export function deepMerge<T>(target: T, source: Partial<T>): T {
+/** A type whose properties, and the properties of the objects it holds, are all optional. */
+export type DeepPartial<T> = {
+  [Key in keyof T]?: T[Key] extends object ? DeepPartial<T[Key]> : T[Key];
+};
+
+/**
+ * Returns a copy of `target` with the properties of `source` applied to it.
+ *
+ * If a property is an object in both, the two are merged. Otherwise the value from `source` is used, including a value of `undefined`. Arrays are replaced, not merged.
+ */
+export function deepMerge<T>(target: T, source: DeepPartial<NoInfer<T>>): T {
   const output = Object.assign({}, target);
   if (isObject(target) && isObject(source)) {
-    Object.keys(source).forEach((key) => {
-      if (isObject(source[key])) {
-        if (!(key in (target as object))) {
-          Object.assign(output, { [key]: source[key] });
-        } else {
-          output[key] = deepMerge(target[key], source[key]);
-        }
-      } else {
-        Object.assign(output, { [key]: source[key] });
-      }
+    Object.entries(source).forEach(([key, value]) => {
+      const existing = target[key];
+      Object.assign(output, {
+        [key]:
+          isObject(existing) && isObject(value)
+            ? deepMerge(existing, value)
+            : value,
+      });
     });
   }
   return output;
 }
 
-function isObject(item: unknown): item is object {
-  return item && typeof item === 'object' && !Array.isArray(item);
+function isObject(item: unknown): item is Record<string, unknown> {
+  return typeof item === 'object' && item !== null && !Array.isArray(item);
 }

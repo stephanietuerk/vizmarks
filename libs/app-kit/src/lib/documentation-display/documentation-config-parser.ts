@@ -30,6 +30,7 @@ export class AdkDocumentationConfigParser {
    * @param pathFromApp a string representing the path from the application, for example 'viz/content/items/bars'
    * @param config a nested object representing the configuration
    * @returns a string representing the file path
+   * @throws if the path does not lead to a file name in the configuration
    */
   getPathToFile(
     pathFromApp: string,
@@ -50,14 +51,18 @@ export class AdkDocumentationConfigParser {
    */
   private getFileNameFromPath(
     pathParts: string[],
-    config: string | AdkNestedObject
+    config: AdkNestedObject
   ): string {
-    const fileName = pathParts.reduce((acc, part) => {
-      const level = acc[part];
-      acc = level;
-      return acc;
-    }, config);
-    return fileName as string;
+    const fileName = pathParts.reduce<string | AdkNestedObject | undefined>(
+      (level, part) => (typeof level === 'object' ? level[part] : undefined),
+      config
+    );
+    if (typeof fileName !== 'string') {
+      throw new Error(
+        `Documentation config: no file found for the path "${pathParts.join('/')}".`
+      );
+    }
+    return fileName;
   }
 
   findPreviousAndNextByPath(

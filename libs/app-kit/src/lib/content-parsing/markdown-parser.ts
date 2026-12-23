@@ -13,7 +13,11 @@ import { BundledTheme } from 'shiki/themes';
 import { HighlighterGeneric } from 'shiki/types.mjs';
 import { unified } from 'unified';
 import { deepMerge } from '../core/utilities/deep-merge';
-import { AdkShikiHighlighter, ShikiTheme } from './shiki-highlighter';
+import {
+  AdkShikiHighlighter,
+  DEFAULT_SHIKI_THEME,
+  ShikiTheme,
+} from './shiki-highlighter';
 
 export interface AdkParsedContentSection<Content = string> {
   type: string;
@@ -43,7 +47,7 @@ export interface AdkHeadingFragmentLinkOptions {
 
 const DEFAULT_HIGHLIGHTER_OPTIONS: AdkShikiHighlighterOptions = {
   highlighter: undefined,
-  theme: ShikiTheme.GitHubLight,
+  theme: DEFAULT_SHIKI_THEME,
   type: 'markdown',
   ignoreUnknownLanguage: true,
 };
@@ -128,19 +132,24 @@ export class AdkMarkdownParser {
     const parsedContent$ = from(
       unified()
         .use(remarkParse)
-        .use(options.gfm ? remarkGfm : undefined)
+        .use(options.gfm ? [remarkGfm] : [])
         .use(
-          options.highlighter && options.highlighter.type === 'markdown'
-            ? this.shikiHighlighter.remarkHighlight
-            : undefined,
-          options.highlighter
+          options.highlighter?.type === 'markdown'
+            ? [[this.shikiHighlighter.remarkHighlight, options.highlighter]]
+            : []
         )
         .use(remarkRehype, { allowDangerousHtml: true })
         .use(rehypeRaw)
-        .use(options.headingIds ? rehypeSlug : undefined)
+        .use(options.headingIds ? [rehypeSlug] : [])
         .use(
-          options.headingFragmentLinks ? rehypeAutolinkHeadings : undefined,
-          { behavior: options.headingFragmentLinks?.behavior }
+          options.headingFragmentLinks
+            ? [
+                [
+                  rehypeAutolinkHeadings,
+                  { behavior: options.headingFragmentLinks.behavior },
+                ],
+              ]
+            : []
         )
         .use(rehypeStringify)
         .process(section.content)

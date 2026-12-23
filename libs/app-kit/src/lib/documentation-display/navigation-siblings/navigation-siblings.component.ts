@@ -21,8 +21,8 @@ import { AdkDocumentationNavigationSiblings } from '../documentation-config-pars
 export class NavigationSiblingsComponent implements OnChanges {
   @Input() siblings: AdkDocumentationNavigationSiblings;
   @Output() nextDoc: EventEmitter<string> = new EventEmitter<string>();
-  previous: string;
-  next: string;
+  previous: string | undefined;
+  next: string | undefined;
 
   private titleCase = inject(TitleCasePipe);
 
