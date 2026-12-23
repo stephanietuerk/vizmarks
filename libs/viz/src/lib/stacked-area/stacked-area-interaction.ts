@@ -2,8 +2,8 @@ import { ContinuousValue, DataValue, NumberValue } from '../core/types/values';
 import { formatPositionValue } from '../data-dimensions/chart-position';
 import {
   InteractionDatum,
-  MarkInteraction,
-} from '../interaction/mark-interaction';
+  MarksInteraction,
+} from '../interaction/marks-interaction';
 import {
   StackedAreaConfig,
   StackedAreaPoint,
@@ -32,7 +32,7 @@ export interface StackedAreaInteractionValues<
 export type StackedAreaInteraction<
   Datum,
   TCategoricalValue extends DataValue,
-> = MarkInteraction<Datum, StackedAreaInteractionValues<TCategoricalValue>>;
+> = MarksInteraction<Datum, StackedAreaInteractionValues<TCategoricalValue>>;
 
 /** A point of an area that is drawn from a row of the data. */
 export interface StackedAreaRowPoint<TCategoricalValue extends DataValue> {

@@ -47,8 +47,8 @@ export function getNumberValues<Datum>(
  *  then `derivedExtent`, then the [min, max] of the values. The domain is [0, 0] if there is
  *  none of these.
  *
- * @param derivedExtent An extent that a mark derived from the values and that replaces their
- *  [min, max], for example the extent of a stack.
+ * @param derivedExtent An extent that the marks derived from the values and that replaces
+ *  their [min, max], for example the extent of a stack.
  */
 export function resolveQuantitativeDomain(
   options: {

@@ -13,7 +13,7 @@ import { StackedAreaInteraction } from '../stacked-area/stacked-area-interaction
 
 /* eslint-disable @typescript-eslint/no-unused-vars -- An unused `infer` matches every type argument, which the constraint of the type parameter does not. */
 /**
- * The type of the interactions that a mark reports, found from the type of the mark's config.
+ * The type of the interactions that a marks component reports, found from the type of its config.
  *  Null and undefined are ignored, so the type of a config that may be missing can be used.
  *
  * Has one member for each type of config. A config that is not listed gives `never`.

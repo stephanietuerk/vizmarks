@@ -1,6 +1,6 @@
 import { Signal, computed } from '@angular/core';
 import { InteractionFor } from './interaction-for';
-import { MarkInteraction } from './mark-interaction';
+import { MarksInteraction } from './marks-interaction';
 
 /**
  * What a template that is shown for an interaction receives. The interaction is read from a
@@ -14,10 +14,10 @@ export class InteractionTemplateContext<TInteraction> {
   }
 }
 
-/** Narrows a signal of the interaction service to the interactions of the mark with a config. */
+/** Narrows a signal of the interaction service to those of the marks component with a config. */
 export function getInteractionOf<TConfig>(
   config: Signal<TConfig>,
-  source: Signal<MarkInteraction | null>
+  source: Signal<MarksInteraction | null>
 ): Signal<InteractionFor<TConfig> | null> {
   return computed(() => {
     const interaction = source();

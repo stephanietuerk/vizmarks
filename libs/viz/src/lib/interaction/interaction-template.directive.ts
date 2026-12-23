@@ -18,9 +18,9 @@ import {
 } from './interaction-template-context';
 
 /**
- * Draws a template inside the chart while the pointer is on a datum of a mark, for example, a
- *  line at the position of the datum. Takes the config of the mark. The template receives the
- *  mark's interaction, whose `anchor` and `bounds` are in the units of the chart's SVG.
+ * Draws a template inside the chart while the pointer is on a datum of a marks component, for
+ *  example, a line at the position of the datum. Takes the config of the marks component. The
+ *  template receives the interaction, whose `anchor` and `bounds` are in the units of the chart's SVG.
  *
  * ```html
  * <ng-container svg-elements>
@@ -32,11 +32,11 @@ import {
  * ```
  *
  * Elements that can be under the pointer need the style `pointer-events: none`. Otherwise the
- *  pointer is on them and not on the mark, and the template is removed.
+ *  pointer is on them and not on the marks, and the template is removed.
  */
 @Directive({ selector: 'ng-template[vicInteraction]' })
 export class InteractionTemplateDirective<TConfig> {
-  /** The config of the mark whose interactions are drawn. */
+  /** The config of the marks component whose interactions are drawn. */
   readonly vicInteraction = input.required<TConfig>();
 
   private readonly service = inject(ChartInteractionService);

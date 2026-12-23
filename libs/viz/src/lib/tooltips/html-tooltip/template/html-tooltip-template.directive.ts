@@ -31,7 +31,7 @@ import {
   InteractionTemplateContext,
   getInteractionOf,
 } from '../../../interaction/interaction-template-context';
-import { ChartPoint } from '../../../interaction/mark-interaction';
+import { ChartPoint } from '../../../interaction/marks-interaction';
 import { getClientPoint } from './get-client-point';
 import { VicHtmlTooltipTemplateConfigBuilder } from './html-tooltip-template-builder';
 import {
@@ -58,9 +58,9 @@ interface OpenTooltip<TInteraction> {
 const DEFAULT_CONFIG = new VicHtmlTooltipTemplateConfigBuilder().getConfig();
 
 /**
- * Shows a template in a tooltip for the active datum of a mark, which is the pinned one if there
- *  is one and otherwise the hovered one. Takes the config of the mark, and can be anywhere
- *  inside the chart. The template receives the mark's interaction.
+ * Shows a template in a tooltip for the active datum of a marks component, which is the pinned one
+ *  if there is one and otherwise the hovered one. Takes the config of the marks component, and
+ *  can be anywhere inside the chart. The template receives the interaction.
  *
  * ```html
  * <vic-xy-chart [config]="chartConfig">
@@ -77,7 +77,7 @@ const DEFAULT_CONFIG = new VicHtmlTooltipTemplateConfigBuilder().getConfig();
  */
 @Directive({ selector: 'ng-template[vicHtmlTooltip]' })
 export class HtmlTooltipTemplateDirective<TConfig> {
-  /** The config of the mark that the tooltip is for. */
+  /** The config of the marks component that the tooltip is for. */
   readonly vicHtmlTooltip = input.required<TConfig>();
   /**
    * The options of the tooltip, or a function that returns them for an interaction and its state.

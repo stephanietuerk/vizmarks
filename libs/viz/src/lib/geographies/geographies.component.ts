@@ -14,11 +14,11 @@ import { Selection } from 'd3-selection';
 import { GeoJsonProperties, Geometry, MultiPolygon, Polygon } from 'geojson';
 import { BehaviorSubject } from 'rxjs';
 import { requireLayoutValue } from '../charts/chart/require-layout-value';
-import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
+import { connectInteractiveMarks } from '../interaction/connect-interactive-marks';
 import { ExternalActionFor } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
-import { InteractiveMark } from '../interaction/interactive-mark';
-import { ChartPoint } from '../interaction/mark-interaction';
+import { InteractiveMarks } from '../interaction/interactive-marks';
+import { ChartPoint } from '../interaction/marks-interaction';
 import { MapPrimaryMarks } from '../marks/map-marks/map-primary-marks/map-primary-marks';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import {
@@ -74,7 +74,7 @@ export class GeographiesComponent<
     Datum,
     GeographiesConfig<Datum, TProperties, TGeometry>
   >
-  implements InteractiveMark<GeographiesInteraction<Datum>>
+  implements InteractiveMarks<GeographiesInteraction<Datum>>
 {
   /** What happens to the geographies while one of them is hovered or pinned. */
   readonly actions = input<
@@ -89,7 +89,7 @@ export class GeographiesComponent<
   readonly externalActions = input<
     readonly ExternalActionFor<TExternal, this>[]
   >([]);
-  private readonly interactions = connectInteractiveMark<
+  private readonly interactions = connectInteractiveMarks<
     GeographiesInteraction<Datum>,
     this,
     TExternal
@@ -189,7 +189,7 @@ export class GeographiesComponent<
     this.drawMap(transitionDuration);
     this.updateGeographyElements();
     this.drawnFrom = { config: this.config, path: this.path };
-    this.interactions.markDrawn();
+    this.interactions.marksDrawn();
   }
 
   drawMap(transitionDuration: number): void {

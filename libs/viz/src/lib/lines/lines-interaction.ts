@@ -3,8 +3,8 @@ import { formatPositionValue } from '../data-dimensions/chart-position';
 import { formatVisualValue } from '../data-dimensions/visual-value';
 import {
   InteractionDatum,
-  MarkInteraction,
-} from '../interaction/mark-interaction';
+  MarksInteraction,
+} from '../interaction/marks-interaction';
 import { LinesConfig } from './config/lines-config';
 
 /**
@@ -25,7 +25,7 @@ export interface LinesInteractionValues {
  *  marker of the point, or null if the lines have no point markers. `group` holds the points
  *  of all lines at exactly the same x value.
  */
-export type LinesInteraction<Datum> = MarkInteraction<
+export type LinesInteraction<Datum> = MarksInteraction<
   Datum,
   LinesInteractionValues
 >;

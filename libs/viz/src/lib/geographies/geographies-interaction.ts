@@ -2,8 +2,8 @@ import { GeoJsonProperties, Geometry } from 'geojson';
 import { NumberValue } from '../core/types/values';
 import {
   InteractionDatum,
-  MarkInteraction,
-} from '../interaction/mark-interaction';
+  MarksInteraction,
+} from '../interaction/marks-interaction';
 import { ResolvedGeographiesLayer } from './config/geographies-config';
 import { GeographiesFeature } from './geographies-feature';
 
@@ -25,7 +25,7 @@ export interface GeographiesInteractionValues {
  *  holds the geography alone. A geography that has no row in the data, or is in a geojson
  *  properties layer, has an undefined `datum` and a negative `index`.
  */
-export type GeographiesInteraction<Datum> = MarkInteraction<
+export type GeographiesInteraction<Datum> = MarksInteraction<
   Datum | undefined,
   GeographiesInteractionValues
 >;

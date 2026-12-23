@@ -16,12 +16,12 @@ in one of the ways described on this page, nothing happens when a user hovers ov
 
 ## What an interaction contains
 
-An interaction has the same properties for every type of mark:
+An interaction has the same properties for every primary marks component:
 
 - `datum`: the object from your data array
 - `index`: the index of `datum` in that array
-- `values`: the value of each of the mark's dimensions, as the dimension's `valueAccessor` returned
-  it
+- `values`: the value of each of the component's dimensions, as the dimension's `valueAccessor`
+  returned it
 - `formatted`: the same dimensions as strings, formatted with the `formatSpecifier` or
   `formatFunction` of each dimension. A missing value is an empty string unless your
   `formatFunction` returns something else.
@@ -35,23 +35,23 @@ An interaction has the same properties for every type of mark:
 Positions are in the units of the chart's `<svg>`, so they can be used directly as attributes of
 other svg elements in the chart.
 
-The keys of `values` and `formatted` are the names of the mark's dimensions:
+The keys of `values` and `formatted` are the names of the component's dimensions:
 
 - Bars, grouped bars and stacked bars: `x`, `y` and `color`
 - Dots: `x`, `y`, `fill` and `radius`
 - Lines and stacked areas: `x`, `y` and `color`
 - Geographies: `geography` and `attribute`
 
-What `group` contains also depends on the mark. For lines and stacked areas, it holds the datum of
-every category at the same `x` value. For bars, it holds every bar at the same ordinal value, such
-as all of the segments in a stack. For dots and geographies, it holds only the datum itself.
+What `group` contains also depends on the component. For lines and stacked areas, it holds the datum
+of every category at the same `x` value. For bars, it holds every bar at the same ordinal value,
+such as all of the segments in a stack. For dots and geographies, it holds only the datum itself.
 
 Note that a geography may have no matching row in your data. In that case its `datum` is `undefined`
 and its `index` is negative.
 
-Lines are the one mark for which the pointer does not need to be on an element. Instead, they report
-the closest point that is within the `pointerDetectionRadius` of the pointer, which is 80px by
-default.
+Lines are the only marks for which the pointer does not need to be on an element. Instead, they
+report the closest point that is within the `pointerDetectionRadius` of the pointer, which is 80px
+by default.
 
 ## Showing a tooltip
 

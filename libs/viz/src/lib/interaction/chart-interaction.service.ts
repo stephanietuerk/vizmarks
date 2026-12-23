@@ -14,21 +14,21 @@ import {
   ChartPointerReceiver,
   VIC_CHART_POINTER_LISTENER,
 } from './chart-pointer-listener';
-import { InteractiveMark } from './interactive-mark';
-import { ChartPoint, MarkInteraction } from './mark-interaction';
+import { InteractiveMarks } from './interactive-marks';
+import { ChartPoint, MarksInteraction } from './marks-interaction';
 
 /** A click on a chart. */
 export interface ChartClick {
-  /** What the click was on, or null if no mark draws anything there. */
-  readonly interaction: MarkInteraction | null;
+  /** What the click was on, or null if nothing is drawn there. */
+  readonly interaction: MarksInteraction | null;
   readonly point: ChartPoint;
 }
 
-/** One call to `register`. A mark that registers again gets a new one. */
+/** One call to `register`. A marks component that registers again gets a new one. */
 interface Registration {
   readonly drawCount: WritableSignal<number>;
   readonly element: Element;
-  readonly mark: InteractiveMark;
+  readonly marks: InteractiveMarks;
 }
 
 interface PointerPosition {
@@ -37,9 +37,9 @@ interface PointerPosition {
 }
 
 interface Resolved {
-  /** How many times the mark had drawn when it was asked. */
+  /** How many times the marks component had drawn when it was asked. */
   readonly drawCount: number;
-  readonly interaction: MarkInteraction;
+  readonly interaction: MarksInteraction;
   readonly registration: Registration;
 }
 
@@ -64,19 +64,19 @@ export class ChartInteractionService implements ChartPointerReceiver {
   private readonly registrations = signal<readonly Registration[]>([]);
   /** Has no custom equality: the element under a pointer that has not moved can change. */
   private readonly position = signal<PointerPosition | null>(null);
-  private readonly _pinned = signal<MarkInteraction | null>(null);
+  private readonly _pinned = signal<MarksInteraction | null>(null);
 
   private readonly clickHandlers = new Set<{
     readonly handler: (click: ChartClick) => void;
   }>();
 
-  /** Which registration each interaction came from, for finding the mark of the pinned one. */
-  private readonly sources = new WeakMap<MarkInteraction, Registration>();
+  /** Which registration each interaction came from, for finding the marks component of the pinned one. */
+  private readonly sources = new WeakMap<MarksInteraction, Registration>();
 
   private readonly resolvedHover = computed(
     () => {
       const registrations = this.registrations();
-      // A draw by any mark can change what is at the pointer.
+      // A draw by any marks component can change what is at the pointer.
       registrations.forEach(({ drawCount }) => drawCount());
       return this.resolve(this.position(), registrations);
     },
@@ -91,18 +91,18 @@ export class ChartInteractionService implements ChartPointerReceiver {
 
   /**
    * What the pointer is on, or null. Keeps its identity while the pointer stays on the same
-   *  datum and its mark does not draw, so that consumers run only when the datum changes or
-   *  is drawn again.
+   *  datum and its marks component does not draw, so that consumers run only when the datum
+   *  changes or is drawn again.
    */
-  readonly hovered: Signal<MarkInteraction | null> = computed(
+  readonly hovered: Signal<MarksInteraction | null> = computed(
     () => this.resolvedHover()?.interaction ?? null
   );
 
   /** The interaction that a consumer keeps in place, or null. */
-  readonly pinned: Signal<MarkInteraction | null> = this._pinned.asReadonly();
+  readonly pinned: Signal<MarksInteraction | null> = this._pinned.asReadonly();
 
   /** The pinned interaction if there is one, otherwise the hovered one. */
-  readonly active: Signal<MarkInteraction | null> = computed(
+  readonly active: Signal<MarksInteraction | null> = computed(
     () => this.pinned() ?? this.hovered()
   );
 
@@ -118,16 +118,20 @@ export class ChartInteractionService implements ChartPointerReceiver {
   }
 
   /**
-   * Adds a mark to those that are asked what is at the pointer. The mark that is last in the
-   *  DOM, and so painted on top, is asked first. The first interaction that a mark returns is
-   *  used.
+   * Adds a marks component to those that are asked what is at the pointer. The component that is
+   *  last in the DOM, and so painted on top, is asked first. The first interaction that a
+   *  component returns is used.
    *
-   * @param element The element that the mark draws in, which gives its place in the DOM.
-   * @returns A function that removes the mark and clears its interactions. The mark calls it
-   *  when it is destroyed.
+   * @param element The element that the component draws in, which gives its place in the DOM.
+   * @returns A function that removes the component and clears its interactions. The component
+   *  calls it when it is destroyed.
    */
-  register(mark: InteractiveMark, element: Element): () => void {
-    const registration: Registration = { drawCount: signal(0), element, mark };
+  register(marks: InteractiveMarks, element: Element): () => void {
+    const registration: Registration = {
+      drawCount: signal(0),
+      element,
+      marks,
+    };
     this.registrations.update((current) => [...current, registration]);
     return () => {
       this.registrations.update((current) =>
@@ -140,16 +144,16 @@ export class ChartInteractionService implements ChartPointerReceiver {
   }
 
   /**
-   * Reports that a registered mark has drawn. The mark calls it after each draw.
+   * Reports that a registered marks component has drawn. The component calls it after each draw.
    *
-   * `hovered` is found again at the current pointer, and is a new interaction if this mark
-   *  reports it, even for the same datum. A pinned interaction of this mark is replaced by a
-   *  new one for the same datum, or unpinned if the mark does not draw that datum. The datum
-   *  is the same only if it is the same object at the same index.
+   * `hovered` is found again at the current pointer, and is a new interaction if this
+   *  component reports it, even for the same datum. A pinned interaction of this component is
+   *  replaced by a new one for the same datum, or unpinned if the component does not draw that
+   *  datum. The datum is the same only if it is the same object at the same index.
    */
-  markDrawn(mark: InteractiveMark): void {
+  marksDrawn(marks: InteractiveMarks): void {
     untracked(this.registrations)
-      .filter((registration) => registration.mark === mark)
+      .filter((registration) => registration.marks === marks)
       .forEach((registration) => {
         registration.drawCount.update((count) => count + 1);
         this.refreshPinned(registration);
@@ -169,12 +173,12 @@ export class ChartInteractionService implements ChartPointerReceiver {
   }
 
   /**
-   * Keeps an interaction active until `unpin` is called, its mark is unregistered, or its
-   *  mark draws without its datum. Pass an interaction that this service reported; the
-   *  service does not know the mark of any other, so nothing that mark does refreshes or
-   *  unpins it.
+   * Keeps an interaction active until `unpin` is called, its marks component is unregistered, or
+   *  that component draws without its datum. Pass an interaction that this service reported; the
+   *  service does not know the marks component of any other, so nothing that component does
+   *  refreshes or unpins it.
    */
-  pin(interaction: MarkInteraction): void {
+  pin(interaction: MarksInteraction): void {
     this._pinned.set(interaction);
   }
 
@@ -209,13 +213,13 @@ export class ChartInteractionService implements ChartPointerReceiver {
   }
 
   /**
-   * Whether a mark reported an interaction. The config of an interaction does not tell,
-   *  because marks can share a config.
+   * Whether a marks component reported an interaction. The config of an interaction does not
+   *  tell, because marks components can share a config.
    *
    * @internal
    */
-  isFrom(mark: InteractiveMark, interaction: MarkInteraction): boolean {
-    return this.sources.get(interaction)?.mark === mark;
+  isFrom(marks: InteractiveMarks, interaction: MarksInteraction): boolean {
+    return this.sources.get(interaction)?.marks === marks;
   }
 
   private getPinnedRegistration(): Registration | undefined {
@@ -227,7 +231,7 @@ export class ChartInteractionService implements ChartPointerReceiver {
     const pinned = untracked(this._pinned);
     if (!pinned || this.getPinnedRegistration() !== registration) return;
     const interaction = untracked(() =>
-      registration.mark.interactionFor(pinned.index)
+      registration.marks.interactionFor(pinned.index)
     );
     if (interaction && interaction.datum === pinned.datum) {
       this.sources.set(interaction, registration);
@@ -245,10 +249,10 @@ export class ChartInteractionService implements ChartPointerReceiver {
     const { point } = position;
     // A draw can remove the element that was under the pointer.
     const target = position.target?.isConnected ? position.target : null;
-    // Untracked so that signals a mark reads do not decide when it is asked.
+    // Untracked so that signals a marks component reads do not decide when it is asked.
     return untracked(() => {
       for (const registration of sortTopmostFirst(registrations)) {
-        const interaction = registration.mark.interactionAt(point, target);
+        const interaction = registration.marks.interactionAt(point, target);
         if (interaction) {
           this.sources.set(interaction, registration);
           return {
@@ -265,7 +269,7 @@ export class ChartInteractionService implements ChartPointerReceiver {
 
 /**
  * Sorts by the current place in the DOM. It cannot be done once at registration, because a
- *  mark registers before its element is attached.
+ *  marks component registers before its element is attached.
  */
 function sortTopmostFirst(
   registrations: readonly Registration[]

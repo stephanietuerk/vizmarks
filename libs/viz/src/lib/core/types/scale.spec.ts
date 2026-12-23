@@ -63,14 +63,14 @@ describe('requirePosition()', () => {
     expect(requirePosition(scaleLinear([0, 1], [0, 100]), 0, 'Bars')).toBe(0);
   });
 
-  it('throws an error that names the mark and the value if the scale has no position for it', () => {
+  it('throws an error that names the marks component and the value if the scale has no position for it', () => {
     const scale = scaleBand(['a', 'b'], [0, 100]);
     expect(() => requirePosition(scale, 'c', 'Bars')).toThrowError(
       /^Bars: .* no position for "c"/
     );
   });
 
-  it('throws an error that names the mark if given a missing value and a continuous scale', () => {
+  it('throws an error that names the marks component if given a missing value and a continuous scale', () => {
     const dates = [new Date(0), new Date(1)];
     [null, undefined].forEach((missing) => {
       const scales: XyChartScales['x'][] = [

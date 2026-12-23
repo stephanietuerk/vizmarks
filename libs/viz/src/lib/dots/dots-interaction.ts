@@ -3,8 +3,8 @@ import { formatPositionValue } from '../data-dimensions/chart-position';
 import { formatVisualValue } from '../data-dimensions/visual-value';
 import {
   InteractionDatum,
-  MarkInteraction,
-} from '../interaction/mark-interaction';
+  MarksInteraction,
+} from '../interaction/marks-interaction';
 import { DotsConfig } from './config/dots-config';
 
 /**
@@ -25,7 +25,7 @@ export interface DotsInteractionValues {
  * `anchor` is the center of the dot, and `bounds` the square around it, without its stroke.
  *  `group` holds the dot alone.
  */
-export type DotsInteraction<Datum> = MarkInteraction<
+export type DotsInteraction<Datum> = MarksInteraction<
   Datum,
   DotsInteractionValues
 >;

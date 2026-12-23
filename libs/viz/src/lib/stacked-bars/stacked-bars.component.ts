@@ -10,7 +10,7 @@ import { Selection } from 'd3-selection';
 import { BarsComponent } from '../bars/bars.component';
 import { getBandwidth, requirePosition } from '../core/types/scale';
 import { DataValue } from '../core/types/values';
-import { ChartRect } from '../interaction/mark-interaction';
+import { ChartRect } from '../interaction/marks-interaction';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import { StackDatum } from './config/stack-datum';
 import { StackedBarsConfig } from './config/stacked-bars-config';

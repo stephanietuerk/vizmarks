@@ -13,13 +13,13 @@ import { XyChartScales } from '../charts/xy-chart/xy-chart-scales.service';
 import { requirePosition } from '../core/types/scale';
 import { DataValue } from '../core/types/values';
 import { scaleFitsPosition } from '../data-dimensions/chart-position';
-import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
+import { connectInteractiveMarks } from '../interaction/connect-interactive-marks';
 import { ExternalActionFor } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
-import { InteractiveMark } from '../interaction/interactive-mark';
-import { ChartPoint } from '../interaction/mark-interaction';
+import { InteractiveMarks } from '../interaction/interactive-marks';
+import { ChartPoint } from '../interaction/marks-interaction';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
-import { XyMarkScales } from '../marks/xy-marks/xy-marks';
+import { XyMarksScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
 import {
   StackedAreaConfig,
@@ -74,9 +74,9 @@ export class StackedAreaComponent<
   extends VicXyPrimaryMarks<
     Datum,
     StackedAreaConfig<Datum, TCategoricalValue>,
-    XyMarkScales<DataValue | null | undefined, DataValue | null | undefined>
+    XyMarksScales<DataValue | null | undefined, DataValue | null | undefined>
   >
-  implements InteractiveMark<StackedAreaInteraction<Datum, TCategoricalValue>>
+  implements InteractiveMarks<StackedAreaInteraction<Datum, TCategoricalValue>>
 {
   /** What happens to the areas while a datum of one of them is hovered or pinned. */
   readonly actions = input<
@@ -94,7 +94,7 @@ export class StackedAreaComponent<
   readonly externalActions = input<
     readonly ExternalActionFor<TExternal, this>[]
   >([]);
-  private readonly interactions = connectInteractiveMark<
+  private readonly interactions = connectInteractiveMarks<
     StackedAreaInteraction<Datum, TCategoricalValue>,
     this,
     TExternal
@@ -143,17 +143,17 @@ export class StackedAreaComponent<
     });
   }
 
-  // The domains are those of any chart scale, because `scalesFitConfig` checks scales that another mark may have set.
-  protected getMarkScales(
+  // The domains are those of any chart scale, because `scalesFitConfig` checks scales that another marks component may have set.
+  protected getMarksScales(
     scales: XyChartScales
-  ): XyMarkScales<DataValue | null | undefined, DataValue | null | undefined> {
+  ): XyMarksScales<DataValue | null | undefined, DataValue | null | undefined> {
     return scales;
   }
 
   /**
    * Whether the chart's scales could have been made from this config. They may not be if two
-   *  primary marks share a chart and both configs change: the first mark updates the scales
-   *  before the second has its new config.
+   *  primary marks components share a chart and both configs change: the first component
+   *  updates the scales before the second has its new config.
    */
   protected scalesFitConfig(): boolean {
     return (
@@ -167,7 +167,7 @@ export class StackedAreaComponent<
     this.setArea();
     this.drawAreas(transitionDuration);
     this.drawnFrom = { config: this.config, scales: this.scales };
-    this.interactions.markDrawn();
+    this.interactions.marksDrawn();
   }
 
   setArea(): void {

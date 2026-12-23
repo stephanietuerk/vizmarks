@@ -1822,11 +1822,11 @@ describe('bars components that share a chart', () => {
   function getBarRects(
     fixture: ComponentFixture<SharedChartComponent>
   ): { x: number; y: number; width: number; height: number }[][] {
-    const marks: Element[] = Array.from(
+    const marksComponents: Element[] = Array.from(
       fixture.nativeElement.querySelectorAll('.vic-bars, .vic-stacked-bars')
     );
-    return marks.map((mark) =>
-      Array.from(mark.querySelectorAll('rect')).map((rect) => {
+    return marksComponents.map((marks) =>
+      Array.from(marks.querySelectorAll('rect')).map((rect) => {
         const { x, y, width, height } = rect.getBoundingClientRect();
         const svg = getDefined(rect.ownerSVGElement).getBoundingClientRect();
         return {
@@ -1857,7 +1857,7 @@ describe('bars components that share a chart', () => {
     const created = createChart();
     setConfigs(created, orientation, states);
     await settle();
-    expect(rects.map((mark) => mark.length)).toEqual(
+    expect(rects.map((marks) => marks.length)).toEqual(
       [0, 1, 2].map(() => states.length)
     );
     expect(rects).toEqual(getBarRects(created));

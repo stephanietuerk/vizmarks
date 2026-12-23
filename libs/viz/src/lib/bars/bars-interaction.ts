@@ -2,8 +2,8 @@ import { DataValue, NumberValue } from '../core/types/values';
 import { formatPositionValue } from '../data-dimensions/chart-position';
 import {
   InteractionDatum,
-  MarkInteraction,
-} from '../interaction/mark-interaction';
+  MarksInteraction,
+} from '../interaction/marks-interaction';
 import { BarsConfig } from './config/bars-config';
 
 /** The values of the dimensions of bars. One of `x` and `y` is ordinal, the other quantitative. */
@@ -22,7 +22,7 @@ export interface BarsInteractionValues<TOrdinalValue extends DataValue> {
 export type BarsInteraction<
   Datum,
   TOrdinalValue extends DataValue,
-> = MarkInteraction<Datum, BarsInteractionValues<TOrdinalValue>>;
+> = MarksInteraction<Datum, BarsInteractionValues<TOrdinalValue>>;
 
 /** Describes the row at an index of a config's data. */
 export function getBarsInteractionDatum<Datum, TOrdinalValue extends DataValue>(

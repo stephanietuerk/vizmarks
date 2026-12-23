@@ -3,7 +3,7 @@ import { DataValue } from '../core/types/values';
 export abstract class DataDimensionBuilder<
   Datum,
   TDataValue extends DataValue | null | undefined,
-  /** What `formatFunction` is called with. Includes undefined if a mark can have no datum. */
+  /** What `formatFunction` is called with. Includes undefined if a drawn mark can have no datum. */
   TFormatDatum = Datum,
 > {
   protected _formatFunction: ((d: TFormatDatum) => string) | undefined;

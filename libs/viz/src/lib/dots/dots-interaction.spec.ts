@@ -13,9 +13,9 @@ import { ExternalAction } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
 import { getDefined } from '../testing/get-defined';
 import {
-  describeInteractiveMark,
+  describeInteractiveMarks,
   getInteractionService,
-} from '../testing/describe-interactive-mark';
+} from '../testing/describe-interactive-marks';
 import { VicHtmlTooltipModule } from '../tooltips/html-tooltip/html-tooltip.module';
 import { DotsDefaultStyles } from './actions/dots-default-styles';
 import { VicDotsConfigBuilder } from './config/dots-builder';
@@ -155,7 +155,9 @@ function render(
   return fixture;
 }
 
-function getMarks(fixture: ComponentFixture<unknown>): DotsComponent<Row>[] {
+function getMarksComponents(
+  fixture: ComponentFixture<unknown>
+): DotsComponent<Row>[] {
   return fixture.debugElement
     .queryAll(By.directive(DotsComponent))
     .map((element) => element.componentInstance);
@@ -184,7 +186,7 @@ describe('interactions of dots', () => {
   describe('what is reported', () => {
     it('describes the row of the dot', () => {
       const fixture = render();
-      const [mark] = getMarks(fixture);
+      const [marks] = getMarksComponents(fixture);
       moveTo(fixture, getDot(fixture, 2));
       const hovered = getDefined(getInteractionService(fixture).hovered());
       expect(hovered.datum).toBe(rows[2]);
@@ -198,23 +200,23 @@ describe('interactions of dots', () => {
       });
       expect(hovered.color).toBe('blue');
       expect(hovered.element).toBe(getDot(fixture, 2));
-      expect(hovered.config).toBe(mark.config);
+      expect(hovered.config).toBe(marks.config);
     });
 
     it('has the dot alone in its group', () => {
-      const [mark] = getMarks(render());
+      const [marks] = getMarksComponents(render());
       const { color, datum, formatted, group, index, values } = getDefined(
-        mark.interactionFor(1)
+        marks.interactionFor(1)
       );
       expect(group).toEqual([{ color, datum, formatted, index, values }]);
     });
 
     it('has the center and the bounding box of the dot', () => {
       const fixture = render();
-      const [mark] = getMarks(fixture);
+      const [marks] = getMarksComponents(fixture);
       const svg = getSvg(fixture).getBoundingClientRect();
       rows.forEach((_, i) => {
-        const { anchor, bounds } = getDefined(mark.interactionFor(i));
+        const { anchor, bounds } = getDefined(marks.interactionFor(i));
         const drawn = getDot(fixture, i).getBoundingClientRect();
         expect(drawn.width).toBeGreaterThan(0);
         expect(bounds.width).toBeCloseTo(drawn.width, 1);
@@ -234,8 +236,8 @@ describe('interactions of dots', () => {
         .fill('green')
         .radius(5)
         .getConfig();
-      const [mark] = getMarks(render(config));
-      const dot = getDefined(mark.interactionFor(1));
+      const [marks] = getMarksComponents(render(config));
+      const dot = getDefined(marks.interactionFor(1));
       expect(dot.values).toEqual({ fill: '', radius: '', x: 20, y: 'AK' });
       expect(dot.formatted.y).toBe('AK');
       expect(dot.color).toBe('green');
@@ -245,8 +247,8 @@ describe('interactions of dots', () => {
     it('is null for a row that is not drawn because it has no position', () => {
       const data = [rows[0], { ...rows[1], rain: null }, rows[2]];
       const fixture = render(getBuilder(data).getConfig());
-      const [mark] = getMarks(fixture);
-      [-1, 1, 3].forEach((i) => expect(mark.interactionFor(i)).toBeNull());
+      const [marks] = getMarksComponents(fixture);
+      [-1, 1, 3].forEach((i) => expect(marks.interactionFor(i)).toBeNull());
       moveTo(fixture, getDot(fixture, 2));
       expect(getInteractionService(fixture).hovered()?.datum).toBe(data[2]);
     });
@@ -259,8 +261,8 @@ describe('interactions of dots', () => {
           fill.valueAccessor((d) => d.population).range(['white', 'red'])
         )
         .getConfig();
-      const [mark] = getMarks(render(config));
-      const dot = getDefined(mark.interactionFor(1));
+      const [marks] = getMarksComponents(render(config));
+      const dot = getDefined(marks.interactionFor(1));
       expect(dot.values.fill).toBeNull();
       expect(dot.values.radius).toBeNull();
       expect(dot.formatted.fill).toBe('');
@@ -269,9 +271,9 @@ describe('interactions of dots', () => {
       expect(dot.bounds.width).toBe(0);
     });
 
-    it('is null at anything but a dot of the mark', () => {
+    it('is null at anything but a dot of the marks', () => {
       const fixture = render(undefined, UnlistenedDotsComponent);
-      const [first, second] = getMarks(fixture);
+      const [first, second] = getMarksComponents(fixture);
       const point = { x: 0, y: 0 };
       const dot = getDot(fixture, 0);
       expect(first.interactionAt(point, dot)?.index).toBe(0);
@@ -283,13 +285,13 @@ describe('interactions of dots', () => {
 
     it('is null while the dots are not those of the config', () => {
       const fixture = render();
-      const [mark] = getMarks(fixture);
+      const [marks] = getMarksComponents(fixture);
       const dot = getDot(fixture, 0);
-      mark.config = { ...mark.config };
-      expect(mark.interactionFor(0)).toBeNull();
-      expect(mark.interactionAt({ x: 0, y: 0 }, dot)).toBeNull();
-      mark.drawMarks();
-      expect(mark.interactionFor(0)).not.toBeNull();
+      marks.config = { ...marks.config };
+      expect(marks.interactionFor(0)).toBeNull();
+      expect(marks.interactionAt({ x: 0, y: 0 }, dot)).toBeNull();
+      marks.drawMarks();
+      expect(marks.interactionFor(0)).not.toBeNull();
     });
   });
 
@@ -304,10 +306,10 @@ describe('interactions of dots', () => {
     });
   });
 
-  describeInteractiveMark<ListenedDotsComponent>({
-    markType: DotsComponent<Row>,
-    getElement: (markElement, index) =>
-      markElement.querySelector(`.row-${index} circle`),
+  describeInteractiveMarks<ListenedDotsComponent>({
+    marksType: DotsComponent<Row>,
+    getElement: (marksElement, index) =>
+      marksElement.querySelector(`.row-${index} circle`),
     redraw: (fixture, isElsewhere) => {
       const builder = getBuilder();
       if (isElsewhere) {

@@ -13,12 +13,12 @@ import { Observable } from 'rxjs';
 import { ChartInteractionService } from './chart-interaction.service';
 import { ExternalAction } from './external-action';
 import { InteractionAction } from './interaction-action';
-import { InteractiveMark } from './interactive-mark';
-import { MarkInteraction } from './mark-interaction';
+import { InteractiveMarks } from './interactive-marks';
+import { MarksInteraction } from './marks-interaction';
 
-/** The inputs of a mark component that change how it looks without a new config. */
-export interface MarkActionInputs<
-  TInteraction extends MarkInteraction,
+/** The inputs of a marks component that change how it looks without a new config. */
+export interface MarksActionInputs<
+  TInteraction extends MarksInteraction,
   TMarks,
   TExternal,
 > {
@@ -29,56 +29,56 @@ export interface MarkActionInputs<
   >;
 }
 
-/** What a mark component needs from its chart's interaction service. */
-export interface MarkConnection<TInteraction extends MarkInteraction> {
-  /** The source of the mark's `hoveredChange` output. */
+/** What a marks component needs from its chart's interaction service. */
+export interface MarksConnection<TInteraction extends MarksInteraction> {
+  /** The source of the component's `hoveredChange` output. */
   readonly hoveredChange$: Observable<TInteraction | null>;
-  /** The source of the mark's `pinnedChange` output. */
+  /** The source of the component's `pinnedChange` output. */
   readonly pinnedChange$: Observable<TInteraction | null>;
-  /** Reports that the mark has drawn. The mark calls it at the end of each draw. */
-  markDrawn(): void;
+  /** Reports that the component has drawn. The component calls it at the end of each draw. */
+  marksDrawn(): void;
 }
 
 /**
- * Connects a mark component to its chart's `ChartInteractionService`: registers the mark until
- *  it is destroyed, runs its actions and external actions, and gives it the sources of its outputs. Must be called
+ * Connects a marks component to its chart's `ChartInteractionService`: registers the component
+ *  until it is destroyed, runs its actions and external actions, and gives it the sources of its outputs. Must be called
  *  in the component's injection context.
  *
- * The mark is asked for its interactions only if it has actions, if something listens to one
- *  of its outputs, or if something else reads the service.
+ * The component is asked for its interactions only if it has actions, if something listens to
+ *  one of its outputs, or if something else reads the service.
  */
-export function connectInteractiveMark<
-  TInteraction extends MarkInteraction,
-  TMarks extends InteractiveMark<TInteraction>,
+export function connectInteractiveMarks<
+  TInteraction extends MarksInteraction,
+  TMarks extends InteractiveMarks<TInteraction>,
   TExternal,
 >(
-  mark: TMarks,
-  inputs: MarkActionInputs<TInteraction, TMarks, TExternal>
-): MarkConnection<TInteraction> {
+  marks: TMarks,
+  inputs: MarksActionInputs<TInteraction, TMarks, TExternal>
+): MarksConnection<TInteraction> {
   const service = inject(ChartInteractionService);
   const injector = inject(Injector);
   const element = inject<ElementRef<Element>>(ElementRef).nativeElement;
 
-  inject(DestroyRef).onDestroy(service.register(mark, element));
+  inject(DestroyRef).onDestroy(service.register(marks, element));
 
-  /** Narrows a signal of the service to the interactions of this mark. */
-  const getOwn = (source: Signal<MarkInteraction | null>) =>
+  /** Narrows a signal of the service to the interactions of this component. */
+  const getOwn = (source: Signal<MarksInteraction | null>) =>
     computed(() => {
       const interaction = source();
-      return interaction && service.isFrom(mark, interaction)
+      return interaction && service.isFrom(marks, interaction)
         ? (interaction as TInteraction)
         : null;
     });
 
   const drawCount = signal(0);
-  runActions(mark, inputs, getOwn(service.active), service.pinned, drawCount);
+  runActions(marks, inputs, getOwn(service.active), service.pinned, drawCount);
 
   return {
     hoveredChange$: getChanges(getOwn(service.hovered), injector),
     pinnedChange$: getChanges(getOwn(service.pinned), injector),
-    markDrawn: () => {
+    marksDrawn: () => {
       drawCount.update((count) => count + 1);
-      service.markDrawn(mark);
+      service.marksDrawn(marks);
     },
   };
 }
@@ -88,19 +88,19 @@ export function connectInteractiveMark<
  *  set. A change of either removes what is applied, the last applied first, and then applies
  *  the external actions and after them the actions.
  */
-function runActions<TInteraction extends MarkInteraction, TMarks, TExternal>(
-  mark: TMarks,
-  inputs: MarkActionInputs<TInteraction, TMarks, TExternal>,
+function runActions<TInteraction extends MarksInteraction, TMarks, TExternal>(
+  marks: TMarks,
+  inputs: MarksActionInputs<TInteraction, TMarks, TExternal>,
   active: Signal<TInteraction | null>,
-  pinned: Signal<MarkInteraction | null>,
+  pinned: Signal<MarksInteraction | null>,
   drawCount: Signal<number>
 ): void {
   effect((onCleanup) => {
     const applied: { remove(marks: TMarks): void }[] = [];
-    // Runs before the effect runs again, and when the mark is destroyed.
+    // Runs before the effect runs again, and when the marks component is destroyed.
     onCleanup(() =>
       untracked(() =>
-        applied.reverse().forEach((action) => action.remove(mark))
+        applied.reverse().forEach((action) => action.remove(marks))
       )
     );
 
@@ -116,7 +116,7 @@ function runActions<TInteraction extends MarkInteraction, TMarks, TExternal>(
       untracked(() =>
         externalActions.forEach((action) => {
           applied.push(action);
-          action.apply(external, mark);
+          action.apply(external, marks);
         })
       );
     }
@@ -129,7 +129,7 @@ function runActions<TInteraction extends MarkInteraction, TMarks, TExternal>(
       untracked(() =>
         actions.forEach((action) => {
           applied.push(action);
-          action.apply(interaction, mark, state);
+          action.apply(interaction, marks, state);
         })
       );
     }

@@ -1,25 +1,25 @@
 /**
  * Something that a piece of state from outside the chart does to the marks that are drawn, for
- *  example, highlighting the line whose legend entry is hovered. Given to a mark in its
- *  `externalActions` input, and applied while the mark's `external` input has a value.
+ *  example, highlighting the line whose legend entry is hovered. Given to a marks component
+ *  in its `externalActions` input, and applied while the component's `external` input has a value.
  *
- * External actions are applied before the mark's `actions`, so where both set the same style
+ * External actions are applied before the component's `actions`, so where both set the same style
  *  of the same element, `actions` decide.
  */
 export interface ExternalAction<TExternal, TMarks> {
   /**
-   * Runs when `external` gets a value, when the mark draws while there is one, and when what
-   *  the mark's `actions` follow changes. If the action has already been applied, `remove`
+   * Runs when `external` gets a value, when the marks component draws while there is one, and
+   *  when what the component's `actions` follow changes. If the action has already been applied, `remove`
    *  runs first.
    *
-   * @param external The value of the mark's `external` input, which is never null or undefined.
-   * @param marks The mark component, for its selections and its config.
+   * @param external The value of the component's `external` input, which is never null or undefined.
+   * @param marks The marks component, for its selections and its config.
    */
   apply(external: TExternal, marks: TMarks): void;
 
   /**
    * Undoes `apply`. Runs before the action is applied again, when `external` becomes null or
-   *  undefined, and when the mark is destroyed.
+   *  undefined, and when the marks component is destroyed.
    */
   remove(marks: TMarks): void;
 }

@@ -16,13 +16,13 @@ import { requirePosition } from '../core/types/scale';
 import { DataValue, NumberValue } from '../core/types/values';
 import { scaleFitsPosition } from '../data-dimensions/chart-position';
 import { getVisualValue } from '../data-dimensions/visual-value';
-import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
+import { connectInteractiveMarks } from '../interaction/connect-interactive-marks';
 import { ExternalActionFor } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
-import { InteractiveMark } from '../interaction/interactive-mark';
-import { ChartPoint } from '../interaction/mark-interaction';
+import { InteractiveMarks } from '../interaction/interactive-marks';
+import { ChartPoint } from '../interaction/marks-interaction';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
-import { XyMarkScales } from '../marks/xy-marks/xy-marks';
+import { XyMarksScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
 import { DotsConfig } from './config/dots-config';
 import { DotsInteraction, getDotsInteractionDatum } from './dots-interaction';
@@ -61,7 +61,7 @@ export type DotDatum = {
 
 type DotsSvgElement = 'g' | 'dot';
 
-interface DotsScales<Datum> extends XyMarkScales<
+interface DotsScales<Datum> extends XyMarksScales<
   DataValue | null | undefined,
   DataValue | null | undefined
 > {
@@ -89,7 +89,7 @@ export class DotsComponent<
   TExternal = any,
 >
   extends VicXyPrimaryMarks<Datum, DotsConfig<Datum>, DotsScales<Datum>>
-  implements InteractiveMark<DotsInteraction<Datum>>
+  implements InteractiveMarks<DotsInteraction<Datum>>
 {
   /** What happens to the dots while one of them is hovered or pinned. */
   readonly actions = input<
@@ -104,7 +104,7 @@ export class DotsComponent<
   readonly externalActions = input<
     readonly ExternalActionFor<TExternal, this>[]
   >([]);
-  private readonly interactions = connectInteractiveMark<
+  private readonly interactions = connectInteractiveMarks<
     DotsInteraction<Datum>,
     this,
     TExternal
@@ -150,7 +150,7 @@ export class DotsComponent<
     });
   }
 
-  protected getMarkScales(scales: XyChartScales): DotsScales<Datum> {
+  protected getMarksScales(scales: XyChartScales): DotsScales<Datum> {
     return {
       ...scales,
       fill: this.config.fill.scale,
@@ -171,7 +171,7 @@ export class DotsComponent<
     this.drawDots(transitionDuration);
     this.updateDotElements();
     this.drawnFrom = { config: this.config, scales: this.scales };
-    this.interactions.markDrawn();
+    this.interactions.marksDrawn();
   }
 
   drawDots(transitionDuration: number): void {
