@@ -49,6 +49,10 @@ such as all of the segments in a stack. For dots and geographies, it holds only 
 Note that a geography may have no matching row in your data. In that case its `datum` is `undefined`
 and its `index` is negative.
 
+The interaction of a geography also has a `feature`, which is the geojson feature that the geography
+is drawn from. It is there whether or not the geography has a row in your data, so you can use it to
+show the properties of a feature that has no data, such as `geography.feature.properties.name`.
+
 Lines are the only marks for which the pointer does not need to be on an element. Instead, they
 report the closest point that is within the `pointerDetectionRadius` of the pointer, which is 80px
 by default.
@@ -112,20 +116,24 @@ styles that target the panel must be global.
 ### Configuring the tooltip
 
 By default, a tooltip is centered above the anchor of the datum, is as large as its content, and
-closes when the pointer leaves the datum. The `VicHtmlTooltipTemplateConfigBuilder` creates a
-configuration that changes this.
+closes when the pointer leaves the datum. The `VicHtmlTooltipConfigBuilder` creates a configuration
+that changes this.
+
+A user can also close a tooltip with the Escape key. The tooltip then stays hidden until the pointer
+moves to another datum, or leaves the datum and returns. The datum is _hovered_ all the while, so
+actions and outputs are not affected.
 
 **Minimal example of creating a tooltip configuration**
 
 ```ts
-import { VicHtmlTooltipTemplateConfigBuilder } from 'vizmarks';
+import { VicHtmlTooltipConfigBuilder } from 'vizmarks';
 ...
 @Component({
   ...
-  providers: [VicHtmlTooltipTemplateConfigBuilder],
+  providers: [VicHtmlTooltipConfigBuilder],
 })
 ...
-tooltipOptions = inject(VicHtmlTooltipTemplateConfigBuilder)
+tooltipOptions = inject(VicHtmlTooltipConfigBuilder)
   .anchor('pointer')
   .getConfig();
 ```
@@ -145,9 +153,10 @@ name: anchor
 description: Determines what the tooltip is attached to.
 params:
   - name: anchor
-    type: "'mark' | 'pointer'"
+    type: "'mark' | 'pointer' | ((interaction: TInteraction) => ChartPoint)"
     description:
       - "`mark` attaches the tooltip to the `anchor` of the interaction, for example, the center of a bar. `pointer` makes the tooltip follow the pointer."
+      - 'A function is called with the interaction, and returns the point to attach the tooltip to. The point is in the units of the `<svg>` of the chart, as the `anchor` of the interaction is.'
       - 'If not called, the default value is `mark`.'
 ```
 
@@ -217,6 +226,38 @@ params:
       - 'If not called, the size is determined by the content of the tooltip.'
 ```
 
+### Attaching the tooltip to another point
+
+Provide a function to `anchor` when the tooltip should be somewhere other than at the datum or the
+pointer. The following configuration keeps the tooltip at the top of the chart, above the hovered
+`x` value.
+
+_Example_
+
+```ts
+margin = { top: 8, right: 12, bottom: 36, left: 64 };
+
+tooltipOptions = inject(VicHtmlTooltipConfigBuilder)
+  // example: the area that the marks are drawn in starts below the top margin
+  .anchor(({ anchor }) => ({ x: anchor.x, y: this.margin.top }))
+  .getConfig();
+```
+
+If the function reads the `datum` or the `values` of the interaction, provide the type of the
+interaction to the builder, so that TypeScript knows what they contain.
+
+```ts
+tooltipOptions = inject(
+  VicHtmlTooltipConfigBuilder<BarsInteraction<MetroUnemploymentDatum, string>>
+)
+  // example: the right end of a bar, or its left end if the division has no unemployment rate
+  .anchor(({ bounds, values }) => ({
+    x: values.x === null ? bounds.x : bounds.x + bounds.width,
+    y: bounds.y,
+  }))
+  .getConfig();
+```
+
 ### Configuring the tooltip for each datum
 
 `vicHtmlTooltipOptions` also accepts a function, which the library will call with the interaction
@@ -226,7 +267,7 @@ on the datum. If the function returns `null`, no tooltip is shown.
 _Example_
 
 ```ts
-private tooltip = inject(VicHtmlTooltipTemplateConfigBuilder);
+private tooltip = inject(VicHtmlTooltipConfigBuilder);
 
 tooltipOptions = (bar: BarsInteraction<MetroUnemploymentDatum, string>) =>
   // example: shows no tooltip for a division that has no unemployment rate
@@ -242,7 +283,7 @@ Pinning lets a user move the pointer into a tooltip, for example to select its t
 To allow it, call `pinOnClick(true)` on the tooltip builder.
 
 ```ts
-tooltipOptions = inject(VicHtmlTooltipTemplateConfigBuilder).pinOnClick(true).getConfig();
+tooltipOptions = inject(VicHtmlTooltipConfigBuilder).pinOnClick(true).getConfig();
 ```
 
 While a datum is pinned, its tooltip stays open and receives pointer events, and moving the pointer

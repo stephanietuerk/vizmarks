@@ -13,7 +13,7 @@ import {
   VicChartConfigBuilder,
   VicChartModule,
   VicHtmlTooltipModule,
-  VicHtmlTooltipTemplateConfigBuilder,
+  VicHtmlTooltipConfigBuilder,
   VicStackedBarsConfigBuilder,
   VicStackedBarsModule,
   VicXOrdinalAxisConfig,
@@ -53,7 +53,7 @@ interface ViewModel {
     VicStackedBarsConfigBuilder,
     VicXOrdinalAxisConfigBuilder,
     VicYQuantitativeAxisConfigBuilder,
-    VicHtmlTooltipTemplateConfigBuilder,
+    VicHtmlTooltipConfigBuilder,
   ],
 })
 export class StackedBarsExampleComponent implements OnInit {
@@ -65,7 +65,7 @@ export class StackedBarsExampleComponent implements OnInit {
     left: 64,
   };
   folderName = 'stacked-bars-example';
-  tooltipOptions = inject(VicHtmlTooltipTemplateConfigBuilder)
+  tooltipOptions = inject(VicHtmlTooltipConfigBuilder)
     .anchor('pointer')
     .pinOnClick(true)
     .getConfig();

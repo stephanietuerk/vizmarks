@@ -7,7 +7,7 @@ import {
   VicGeographiesConfigBuilder,
   VicGeographiesModule,
   VicHtmlTooltipModule,
-  VicHtmlTooltipTemplateConfigBuilder,
+  VicHtmlTooltipConfigBuilder,
 } from 'vizmarks';
 import 'cypress-real-events';
 import { ascending, extent, mean, scaleLinear } from 'd3';
@@ -84,7 +84,7 @@ class TestGeographiesComponent {
     StateIncomePopulationYearDatum,
     TestMapGeometryProperties
   >;
-  tooltipOptions = new VicHtmlTooltipTemplateConfigBuilder()
+  tooltipOptions = new VicHtmlTooltipConfigBuilder()
     .size((size) => size.minWidth(80))
     .getConfig();
   chartConfig: ChartConfig = new VicChartConfigBuilder()
@@ -571,7 +571,7 @@ describe('displays tooltips for correct data per hover position', () => {
             );
           });
         });
-        cy.get('.vic-chart-svg').realHoverAndWait({ position: { x: 5, y: 5 } });
+        cy.get('body').focus().type('{esc}');
         cy.get('.vic-html-tooltip-overlay').should('not.exist');
       });
     });

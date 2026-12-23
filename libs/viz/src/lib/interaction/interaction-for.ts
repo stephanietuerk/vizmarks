@@ -37,9 +37,9 @@ export type InteractionFor<TConfig> =
           ? StackedAreaInteraction<Datum, TCategoricalValue>
           : TConfig extends GeographiesConfig<
                 infer Datum,
-                infer _TProperties extends GeoJsonProperties,
-                infer _TGeometry extends Geometry
+                infer TProperties extends GeoJsonProperties,
+                infer TGeometry extends Geometry
               >
-            ? GeographiesInteraction<Datum>
+            ? GeographiesInteraction<Datum, TProperties, TGeometry>
             : never;
 /* eslint-enable @typescript-eslint/no-unused-vars */

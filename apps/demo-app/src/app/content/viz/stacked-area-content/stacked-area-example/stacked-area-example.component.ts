@@ -13,7 +13,7 @@ import {
   VicChartConfigBuilder,
   VicChartModule,
   VicHtmlTooltipModule,
-  VicHtmlTooltipTemplateConfigBuilder,
+  VicHtmlTooltipConfigBuilder,
   VicStackedAreaConfigBuilder,
   VicStackedAreaModule,
   VicXDateAxisConfig,
@@ -53,7 +53,7 @@ interface ViewModel {
     VicStackedAreaConfigBuilder,
     VicXDateAxisConfigBuilder,
     VicYQuantitativeAxisConfigBuilder,
-    VicHtmlTooltipTemplateConfigBuilder,
+    VicHtmlTooltipConfigBuilder,
   ],
 })
 export class StackedAreaExampleComponent implements OnInit {
@@ -72,7 +72,9 @@ export class StackedAreaExampleComponent implements OnInit {
   );
   private xAxisDate = inject(VicXDateAxisConfigBuilder);
   private yAxisQuantitative = inject(VicYQuantitativeAxisConfigBuilder<number>);
-  tooltipOptions = inject(VicHtmlTooltipTemplateConfigBuilder)
+  tooltipOptions = inject(VicHtmlTooltipConfigBuilder)
+    // The top of the chart, at the x value of the hovered datum
+    .anchor(({ anchor }) => ({ x: anchor.x, y: this.margin.top }))
     .size((size) => size.minWidth(130))
     .offset({ y: 8 })
     .getConfig();

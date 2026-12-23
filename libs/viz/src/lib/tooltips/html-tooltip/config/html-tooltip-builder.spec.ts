@@ -1,11 +1,11 @@
-import { TooltipPositionBuilder } from '../config/position/tooltip-position-builder';
-import { VicHtmlTooltipTemplateConfigBuilder } from './html-tooltip-template-builder';
+import { TooltipPositionBuilder } from './position/tooltip-position-builder';
+import { VicHtmlTooltipConfigBuilder } from './html-tooltip-builder';
 
-describe('VicHtmlTooltipTemplateConfigBuilder', () => {
-  let builder: VicHtmlTooltipTemplateConfigBuilder;
+describe('VicHtmlTooltipConfigBuilder', () => {
+  let builder: VicHtmlTooltipConfigBuilder;
 
   beforeEach(() => {
-    builder = new VicHtmlTooltipTemplateConfigBuilder();
+    builder = new VicHtmlTooltipConfigBuilder();
   });
 
   it('has defaults', () => {
@@ -24,6 +24,13 @@ describe('VicHtmlTooltipTemplateConfigBuilder', () => {
       expect(position.offsetX).toBe(0);
       expect(position.offsetY).toBe(-2);
     });
+  });
+
+  it('sets the anchor to the pointer or to a function', () => {
+    expect(builder.anchor('pointer').getConfig().anchor).toBe('pointer');
+    const anchor = () => ({ x: 1, y: 2 });
+    expect(builder.anchor(anchor).getConfig().anchor).toBe(anchor);
+    expect(builder.anchor('mark').getConfig().anchor).toBe('mark');
   });
 
   it('applies an offset to every default position, with y upward', () => {

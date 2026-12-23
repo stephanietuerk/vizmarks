@@ -699,8 +699,8 @@ describe('displays tooltips for correct data per hover position', () => {
       it('displays a tooltip', () => {
         cy.get('.vic-html-tooltip-overlay').should('exist');
       });
-      it('hides the tooltip when the pointer moves off the bar', () => {
-        cy.get('.vic-chart-svg').realHoverAndWait({ position: { x: 5, y: 5 } });
+      it('hides the tooltip on Esc button press', () => {
+        cy.get('body').focus().type('{esc}');
         cy.get('.vic-html-tooltip-overlay').should('not.exist');
       });
       it('tooltip displays correctly formatted data', () => {

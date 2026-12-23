@@ -5,7 +5,7 @@ import {
   VicChartConfigBuilder,
   VicChartModule,
   VicHtmlTooltipModule,
-  VicHtmlTooltipTemplateConfigBuilder,
+  VicHtmlTooltipConfigBuilder,
   VicLinesConfigBuilder,
   VicLinesModule,
   VicXDateAxisConfig,
@@ -88,7 +88,7 @@ class TestLinesComponent<Datum> {
   @Input() linesConfig: LinesConfig<Datum>;
   @Input() yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>;
   @Input() xAxisConfig: VicXDateAxisConfig | VicXQuantitativeAxisConfig;
-  tooltipOptions = new VicHtmlTooltipTemplateConfigBuilder()
+  tooltipOptions = new VicHtmlTooltipConfigBuilder()
     .size((size) => size.minWidth(100))
     .getConfig();
   chartConfig: ChartConfig = new VicChartConfigBuilder()
@@ -662,8 +662,8 @@ describe('displays tooltips for correct data per hover position', () => {
         cy.get('.vic-html-tooltip-overlay').should('exist');
       });
 
-      it('hides the tooltip when the pointer moves off the lines', () => {
-        cy.get('.vic-chart-svg').realHoverAndWait({ position: { x: 5, y: 5 } });
+      it('hides the tooltip on Esc button press', () => {
+        cy.get('body').focus().type('{esc}');
         cy.get('.vic-html-tooltip-overlay').should('not.exist');
       });
 

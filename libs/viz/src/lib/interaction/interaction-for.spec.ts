@@ -1,3 +1,4 @@
+import { inject } from '@angular/core';
 import { Polygon } from 'geojson';
 import { BarsInteraction } from '../bars/bars-interaction';
 import { BarsConfig } from '../bars/config/bars-config';
@@ -12,9 +13,10 @@ import { StackedAreaConfig } from '../stacked-area/config/stacked-area-config';
 import { StackedAreaInteraction } from '../stacked-area/stacked-area-interaction';
 import { StackedBarsConfig } from '../stacked-bars/config/stacked-bars-config';
 import {
-  HtmlTooltipTemplateConfig,
-  HtmlTooltipTemplateConfigFunction,
-} from '../tooltips/html-tooltip/template/html-tooltip-template-config';
+  HtmlTooltipConfig,
+  HtmlTooltipConfigFunction,
+} from '../tooltips/html-tooltip/config/html-tooltip-config';
+import { VicHtmlTooltipConfigBuilder } from '../tooltips/html-tooltip/config/html-tooltip-builder';
 import { InteractionFor } from './interaction-for';
 
 interface Row {
@@ -62,13 +64,13 @@ const isTyped: [
   >,
   IsSame<
     InteractionFor<GeographiesConfig<Row, { name: string }>>,
-    GeographiesInteraction<Row>
+    GeographiesInteraction<Row, { name: string }>
   >,
   IsSame<
     InteractionFor<
       GeographiesConfig<Row, { name: string }, Polygon> | null | undefined
     >,
-    GeographiesInteraction<Row>
+    GeographiesInteraction<Row, { name: string }, Polygon>
   >,
   IsSame<InteractionFor<{ data: Row[] }>, never>,
 ] = [
@@ -91,11 +93,9 @@ const isTyped: [
 //  test build. They are in a function that is never called, so none of them runs.
 function refusedUses(
   bar: InteractionFor<BarsConfig<Row, string>>,
-  config: HtmlTooltipTemplateConfig
+  config: HtmlTooltipConfig
 ): void {
-  type Options<TConfig> = HtmlTooltipTemplateConfigFunction<
-    InteractionFor<TConfig>
-  >;
+  type Options<TConfig> = HtmlTooltipConfigFunction<InteractionFor<TConfig>>;
   const forBars: Options<BarsConfig<Row, string>> = (interaction) =>
     interaction.values.y ? config : null;
 
@@ -105,6 +105,22 @@ function refusedUses(
   const radius = bar.values.radius;
   // @ts-expect-error: the options are for the bars of another type of row
   const forOtherRows: Options<BarsConfig<{ year: number }, string>> = forBars;
+  const byValue = new VicHtmlTooltipConfigBuilder<
+    BarsInteraction<Row, string>
+  >()
+    .anchor(({ datum }) => ({ x: datum.value, y: 0 }))
+    .getConfig();
+  // An anchor function for every type of interaction can be used for any of them.
+  const forAll: HtmlTooltipConfig<BarsInteraction<Row, string>> = inject(
+    VicHtmlTooltipConfigBuilder
+  )
+    .anchor(({ anchor }) => ({ ...anchor, y: 0 }))
+    .getConfig();
+  // @ts-expect-error: the anchor function reads the row of bars
+  const byDot: HtmlTooltipConfig<InteractionFor<DotsConfig<Row>>> = byValue;
+  // @ts-expect-error: the type of the datum is not known
+  new VicHtmlTooltipConfigBuilder().anchor(({ datum }) => datum.value);
+
   // @ts-expect-error: the options are for bars
   const forDots: Options<DotsConfig<Row>> = forBars;
 
@@ -119,7 +135,7 @@ function refusedUses(
     forBars;
 
   void [population, radius, forOtherRows, forDots, forLines, forAreas];
-  void forGeographies;
+  void [forGeographies, forAll, byDot];
 }
 
 describe('InteractionFor', () => {

@@ -17,7 +17,7 @@ import {
   VicChartConfigBuilder,
   VicChartModule,
   VicHtmlTooltipModule,
-  VicHtmlTooltipTemplateConfigBuilder,
+  VicHtmlTooltipConfigBuilder,
   VicXOrdinalAxisConfig,
   VicXOrdinalAxisConfigBuilder,
   VicXQuantitativeAxisConfig,
@@ -82,7 +82,7 @@ interface LayoutProperties {
     VicXQuantitativeAxisConfigBuilder,
     VicYOrdinalAxisConfigBuilder,
     VicYQuantitativeAxisConfigBuilder,
-    VicHtmlTooltipTemplateConfigBuilder,
+    VicHtmlTooltipConfigBuilder,
   ],
   templateUrl: './bars-example.component.html',
   styleUrls: ['./bars-example.component.scss'],
@@ -93,7 +93,7 @@ export class BarsExampleComponent implements OnInit {
   vm$: Observable<ViewModel>;
   folderName = 'bars-example';
   actions = [new FadeOtherBars<MetroUnemploymentDatum, string>()];
-  tooltipOptions = inject(VicHtmlTooltipTemplateConfigBuilder)
+  tooltipOptions = inject(VicHtmlTooltipConfigBuilder)
     .anchor('pointer')
     .pinOnClick(true)
     .getConfig();

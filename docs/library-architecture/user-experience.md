@@ -145,8 +145,9 @@ We follow three principles when we add to this part of the library.
 
 1. The template is where the user says what is shown. A tooltip's content is a template that
    receives the interaction, so the user does not need to keep the hovered datum in their component.
-   The config of a tooltip, which `VicHtmlTooltipTemplateConfigBuilder` creates, covers only what a
-   template cannot express, such as size, position and whether a click pins the tooltip.
+   The config of a tooltip, which `VicHtmlTooltipConfigBuilder` creates, covers only what a template
+   cannot express, such as size, position, the point that the tooltip is attached to, and whether a
+   click pins it.
 2. A tooltip or an `ng-template[vicInteraction]` finds its marks by their config, which the user
    passes to both. The type of the template's variable follows from the type of that config, so
    TypeScript can check the user's template with no annotation.
