@@ -12,5 +12,5 @@ export * from './interaction-action';
 export * from './interaction-for';
 export { InteractionTemplateContext } from './interaction-template-context';
 export * from './interaction-template.directive';
-export * from './interactive-mark';
-export * from './mark-interaction';
+export * from './interactive-marks';
+export * from './marks-interaction';

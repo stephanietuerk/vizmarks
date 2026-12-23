@@ -29,11 +29,11 @@ export abstract class VicXyPrimaryMarks<
   ];
   protected readonly chartScales = inject(XyChartScalesService);
 
-  /** The chart's scales, with any that only this mark has. Throws if the chart has no scales yet. */
+  /** The chart's scales, with any that only this component has. Throws if the chart has no scales yet. */
   get scales(): TScales {
     if (!this.currentScales) {
       throw new Error(
-        'The scales of a mark were read before the chart had any. They exist once the chart has a size and the mark has a config.'
+        'The scales of a marks component were read before the chart had any. They exist once the chart has a size and the marks component has a config.'
       );
     }
     return this.currentScales;
@@ -43,16 +43,16 @@ export abstract class VicXyPrimaryMarks<
     this.currentScales = scales;
   }
 
-  /** Returns the chart's scales together with any scales that only this mark has. */
-  protected abstract getMarkScales(scales: XyChartScales): TScales;
+  /** Returns the chart's scales together with any scales that only this component has. */
+  protected abstract getMarksScales(scales: XyChartScales): TScales;
 
   /**
-   * Whether the chart's scales could have been made from this mark's config. If not, the mark
-   *  skips the draw.
+   * Whether the chart's scales could have been made from this component's config. If not,
+   *  the component skips the draw.
    *
-   * This happens when two primary marks share a chart and both configs change: the first mark
-   *  updates the scales before the second has its new config. The second mark draws once it has
-   *  set scales from that config.
+   * This happens when two primary marks components share a chart and both configs change: the
+   *  first component updates the scales before the second has its new config. The second
+   *  component draws once it has set scales from that config.
    */
   protected abstract scalesFitConfig(): boolean;
 
@@ -88,7 +88,7 @@ export abstract class VicXyPrimaryMarks<
         filter((scales) => !!scales)
       )
       .subscribe((scales): void => {
-        this.scales = this.getMarkScales(scales);
+        this.scales = this.getMarksScales(scales);
         if (this.scalesFitConfig()) {
           this.drawMarks();
         }

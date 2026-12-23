@@ -13,13 +13,13 @@ import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { NumberValue } from '../core/types/values';
 import { ExternalAction } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
-import { ChartPoint } from '../interaction/mark-interaction';
+import { ChartPoint } from '../interaction/marks-interaction';
 import {
-  describeInteractiveMark,
+  describeInteractiveMarks,
   dispatchAt,
   getChartSvg,
   getInteractionService,
-} from '../testing/describe-interactive-mark';
+} from '../testing/describe-interactive-marks';
 import { getDefined } from '../testing/get-defined';
 import { VicHtmlTooltipModule } from '../tooltips/html-tooltip/html-tooltip.module';
 import { VicHtmlTooltipTemplateConfigBuilder } from '../tooltips/html-tooltip/template/html-tooltip-template-builder';
@@ -41,8 +41,8 @@ interface Properties {
 
 type Config = GeographiesConfig<Row, Properties, Polygon>;
 type Interaction = GeographiesInteraction<Row>;
-type Mark = GeographiesComponent<Row, Properties, Polygon>;
-type Action = InteractionAction<Interaction, Mark>;
+type Marks = GeographiesComponent<Row, Properties, Polygon>;
+type Action = InteractionAction<Interaction, Marks>;
 
 /** The second row for AL is not used, and AZ is not on the map. */
 const rows: Row[] = [
@@ -151,7 +151,7 @@ class ListenedGeographiesComponent {
     .getConfig();
   readonly actions = signal<Action[]>([]);
   readonly external = signal<string | null | undefined>(null);
-  readonly externalActions = signal<ExternalAction<string, Mark>[]>([]);
+  readonly externalActions = signal<ExternalAction<string, Marks>[]>([]);
   readonly geographies = signal<Config | null>(null);
   readonly hovered: (Interaction | null)[] = [];
   readonly pinned: (Interaction | null)[] = [];
@@ -229,7 +229,7 @@ function draw(
   fixture.detectChanges();
 }
 
-function getMark(fixture: ComponentFixture<unknown>): Mark {
+function getMarks(fixture: ComponentFixture<unknown>): Marks {
   return fixture.debugElement.query(By.directive(GeographiesComponent))
     .componentInstance;
 }
@@ -253,7 +253,7 @@ describe('interactions of geographies', () => {
     i: number
   ): Interaction | null {
     const path = getPath(fixture.nativeElement, layer, i);
-    return getMark(fixture).interactionAt(MIDDLE, path);
+    return getMarks(fixture).interactionAt(MIDDLE, path);
   }
 
   function expectBounds(interaction: Interaction | null, left: number): void {
@@ -279,7 +279,7 @@ describe('interactions of geographies', () => {
       expect(hovered.values).toEqual({ attribute: 5, geography: 'AK' });
       expect(hovered.formatted).toEqual({ attribute: '5.0', geography: 'AK' });
       expect(hovered.color).toBe(getDefined(path.getAttribute('fill')));
-      expect(hovered.config).toBe(getMark(fixture).config);
+      expect(hovered.config).toBe(getMarks(fixture).config);
       expect(hovered.element).toBe(path);
     });
 
@@ -332,16 +332,16 @@ describe('interactions of geographies', () => {
       const config = getConfig({ projection: geoAlbersUsa() });
       const fixture = render(config);
       expect(getAt(fixture, 0, 0)).toBeNull();
-      expect(getMark(fixture).interactionFor(0)).toBeNull();
+      expect(getMarks(fixture).interactionFor(0)).toBeNull();
     });
 
     it('is null while the geographies are not those of the config', () => {
       const fixture = render();
-      const mark = getMark(fixture);
-      mark.config = { ...mark.config };
+      const marks = getMarks(fixture);
+      marks.config = { ...marks.config };
       expect(getAt(fixture, 0, 0)).toBeNull();
-      expect(mark.interactionFor(0)).toBeNull();
-      mark.drawMarks();
+      expect(marks.interactionFor(0)).toBeNull();
+      marks.drawMarks();
       expect(getAt(fixture, 0, 0)).not.toBeNull();
     });
   });
@@ -371,13 +371,13 @@ describe('interactions of geographies', () => {
 
     it('are found again by their index', () => {
       const fixture = render();
-      const mark = getMark(fixture);
+      const marks = getMarks(fixture);
       [getAt(fixture, 1, 0), getAt(fixture, 0, 2)].forEach((interaction) =>
-        expect(mark.interactionFor(getDefined(interaction).index)).toEqual(
+        expect(marks.interactionFor(getDefined(interaction).index)).toEqual(
           interaction
         )
       );
-      expect(mark.interactionFor(-9)).toBeNull();
+      expect(marks.interactionFor(-9)).toBeNull();
     });
 
     it('are each reported when the pointer moves from one to another', () => {
@@ -432,28 +432,28 @@ describe('interactions of geographies', () => {
       expect(getAt(fixture, 2, 0)).toBeNull();
       draw(fixture, getConfig({ isAttributeLayerEnabled: false }));
       expect(getAt(fixture, 0, 0)).toBeNull();
-      expect(getMark(fixture).interactionFor(0)).toBeNull();
+      expect(getMarks(fixture).interactionFor(0)).toBeNull();
       expect(getAt(fixture, 1, 0)).not.toBeNull();
     });
 
-    it('needs the pointer to be on a geography of the mark', () => {
+    it('needs the pointer to be on a geography of the marks', () => {
       const fixture = render();
-      const mark = getMark(fixture);
-      expect(mark.interactionAt(MIDDLE, getChartSvg(fixture))).toBeNull();
-      expect(mark.interactionAt(MIDDLE, null)).toBeNull();
+      const marks = getMarks(fixture);
+      expect(marks.interactionAt(MIDDLE, getChartSvg(fixture))).toBeNull();
+      expect(marks.interactionAt(MIDDLE, null)).toBeNull();
     });
 
     it('does not find a row that is not on the map or not used', () => {
-      const mark = getMark(render());
-      expect(mark.interactionFor(0)?.datum).toBe(rows[0]);
-      [1, 3, 4].forEach((i) => expect(mark.interactionFor(i)).toBeNull());
+      const marks = getMarks(render());
+      expect(marks.interactionFor(0)?.datum).toBe(rows[0]);
+      [1, 3, 4].forEach((i) => expect(marks.interactionFor(i)).toBeNull());
     });
   });
 
-  describeInteractiveMark<ListenedGeographiesComponent>({
-    markType: GeographiesComponent,
-    getElement: (markElement, index) =>
-      getPath(markElement, 0, index === 0 ? 0 : 1),
+  describeInteractiveMarks<ListenedGeographiesComponent>({
+    marksType: GeographiesComponent,
+    getElement: (marksElement, index) =>
+      getPath(marksElement, 0, index === 0 ? 0 : 1),
     redraw: (fixture, isElsewhere) =>
       draw(
         fixture,

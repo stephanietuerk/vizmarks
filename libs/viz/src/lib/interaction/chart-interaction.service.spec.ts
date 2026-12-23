@@ -20,28 +20,28 @@ import {
   ChartPointerListener,
   VIC_CHART_POINTER_LISTENER,
 } from './chart-pointer-listener';
-import { InteractiveMark } from './interactive-mark';
-import { ChartPoint, MarkInteraction } from './mark-interaction';
+import { InteractiveMarks } from './interactive-marks';
+import { ChartPoint, MarksInteraction } from './marks-interaction';
 
 /** Draws each row in a column, and builds a new interaction on every call. */
-class StubMark<Datum = string> implements InteractiveMark<
-  MarkInteraction<Datum>
+class StubMarks<Datum = string> implements InteractiveMarks<
+  MarksInteraction<Datum>
 > {
   readonly config = {};
   calls = 0;
 
-  /** `data` and `width`, the width of a column, are what the mark draws. */
+  /** `data` and `width`, the width of a column, are what the marks component draws. */
   constructor(
     public data: Datum[],
     public width = 10
   ) {}
 
-  interactionAt(pointer: ChartPoint): MarkInteraction<Datum> | null {
+  interactionAt(pointer: ChartPoint): MarksInteraction<Datum> | null {
     this.calls++;
     return this.interactionFor(Math.floor(pointer.x / this.width));
   }
 
-  interactionFor(index: number): MarkInteraction<Datum> | null {
+  interactionFor(index: number): MarksInteraction<Datum> | null {
     if (index < 0 || index >= this.data.length) return null;
     return {
       anchor: { x: (index + 0.5) * this.width, y: 0 },
@@ -63,12 +63,12 @@ class StubMark<Datum = string> implements InteractiveMark<
   }
 }
 
-/** A mark that registers in its constructor, before its element is in the document. */
+/** A marks component that registers in its constructor, before its element is in the document. */
 @Component({
-  selector: '[vic-test-mark]',
+  selector: '[vic-test-marks]',
   template: '',
 })
-class TestMarkComponent implements InteractiveMark {
+class TestMarksComponent implements InteractiveMarks {
   readonly name = input.required<string>();
 
   constructor() {
@@ -78,12 +78,12 @@ class TestMarkComponent implements InteractiveMark {
     );
   }
 
-  interactionAt(pointer: ChartPoint): MarkInteraction | null {
-    return new StubMark([this.name()]).interactionAt(pointer);
+  interactionAt(pointer: ChartPoint): MarksInteraction | null {
+    return new StubMarks([this.name()]).interactionAt(pointer);
   }
 
-  interactionFor(index: number): MarkInteraction | null {
-    return new StubMark([this.name()]).interactionFor(index);
+  interactionFor(index: number): MarksInteraction | null {
+    return new StubMarks([this.name()]).interactionFor(index);
   }
 }
 
@@ -93,16 +93,16 @@ class TestMarkComponent implements InteractiveMark {
     <vic-xy-chart>
       <ng-container svg-elements>
         @if (showFirst()) {
-          <svg:g vic-test-mark name="first" />
+          <svg:g vic-test-marks name="first" />
         }
-        <svg:g vic-test-mark name="second" />
+        <svg:g vic-test-marks name="second" />
         @if (showThird()) {
-          <svg:g vic-test-mark name="third" />
+          <svg:g vic-test-marks name="third" />
         }
       </ng-container>
     </vic-xy-chart>
   `,
-  imports: [TestMarkComponent, XyChartComponent],
+  imports: [TestMarksComponent, XyChartComponent],
 })
 class OverlappingMarksComponent {
   readonly showFirst = signal(false);
@@ -110,7 +110,7 @@ class OverlappingMarksComponent {
 }
 
 describe('ChartInteractionService with marks in a template', () => {
-  it('asks the mark painted on top first, whenever each was created', () => {
+  it('asks the marks component painted on top first, whenever each was created', () => {
     const fixture = TestBed.createComponent(OverlappingMarksComponent);
     fixture.detectChanges();
     const service = fixture.debugElement
@@ -139,9 +139,9 @@ describe('ChartInteractionService', () => {
     return host.insertBefore(g, before);
   }
 
-  /** Registers a mark with an element after those of the marks registered before it. */
-  function register(mark: InteractiveMark): () => void {
-    return service.register(mark, addElement());
+  /** Registers a marks component with an element after those of the components registered before it. */
+  function register(marks: InteractiveMarks): () => void {
+    return service.register(marks, addElement());
   }
 
   const inA = { x: 5, y: 5 };
@@ -196,7 +196,7 @@ describe('ChartInteractionService', () => {
 
   describe('hovered', () => {
     it('follows the pointer', () => {
-      register(new StubMark(['a', 'b']));
+      register(new StubMarks(['a', 'b']));
       service.pointerMoved(inA, null);
       expect(service.pointer()).toEqual(inA);
       expect(service.hovered()?.datum).toBe('a');
@@ -208,7 +208,7 @@ describe('ChartInteractionService', () => {
     });
 
     it('is cleared, with the pointer, when the pointer leaves', () => {
-      register(new StubMark(['a']));
+      register(new StubMarks(['a']));
       service.pointerMoved(inA, null);
       expect(service.hovered()).not.toBeNull();
       service.pointerLeft();
@@ -217,7 +217,7 @@ describe('ChartInteractionService', () => {
     });
 
     it('keeps its identity while the datum is unchanged', () => {
-      register(new StubMark(['a', 'b']));
+      register(new StubMarks(['a', 'b']));
       service.pointerMoved(inA, null);
       const first = service.hovered();
       service.pointerMoved(alsoInA, null);
@@ -228,7 +228,7 @@ describe('ChartInteractionService', () => {
 
     it('runs consumers only when the datum changes', () => {
       const seen: unknown[] = [];
-      register(new StubMark(['a', 'b']));
+      register(new StubMarks(['a', 'b']));
       TestBed.runInInjectionContext(() =>
         effect(() => seen.push(service.hovered()?.datum))
       );
@@ -240,7 +240,7 @@ describe('ChartInteractionService', () => {
     });
 
     it('changes between rows that are equal', () => {
-      register(new StubMark(['same', 'same']));
+      register(new StubMarks(['same', 'same']));
       service.pointerMoved(inA, null);
       const first = service.hovered();
       service.pointerMoved(inB, null);
@@ -249,39 +249,39 @@ describe('ChartInteractionService', () => {
     });
 
     it('changes between elements that have no datum', () => {
-      const mark = new StubMark<string>([]);
-      const base = new StubMark(['a']).interactionAt(inA);
+      const marks = new StubMarks<string>([]);
+      const base = new StubMarks(['a']).interactionAt(inA);
       const withoutDatum = (element: SVGGraphicsElement) =>
         ({ ...base, datum: undefined, element }) as unknown as ReturnType<
-          StubMark['interactionAt']
+          StubMarks['interactionAt']
         >;
       const [g1, g2] = [addElement(), addElement()];
-      spyOn(mark, 'interactionAt').and.returnValues(
+      spyOn(marks, 'interactionAt').and.returnValues(
         withoutDatum(g1),
         withoutDatum(g2)
       );
-      register(mark);
+      register(marks);
       service.pointerMoved(inA, g1);
       expect(service.hovered()?.element).toBe(g1);
       service.pointerMoved(inA, g2);
       expect(service.hovered()?.element).toBe(g2);
     });
 
-    it('passes the target to the mark', () => {
-      const mark: InteractiveMark = new StubMark(['a']);
-      const interactionAt = spyOn(mark, 'interactionAt').and.callThrough();
+    it('passes the target to the marks component', () => {
+      const marks: InteractiveMarks = new StubMarks(['a']);
+      const interactionAt = spyOn(marks, 'interactionAt').and.callThrough();
       const target = addElement();
-      register(mark);
+      register(marks);
       service.pointerMoved(inA, target);
       service.hovered();
       expect(interactionAt).toHaveBeenCalledOnceWith(inA, target);
     });
 
     it('does not pass on a target that has been removed', () => {
-      const mark: InteractiveMark = new StubMark(['a']);
-      const interactionAt = spyOn(mark, 'interactionAt').and.callThrough();
+      const marks: InteractiveMarks = new StubMarks(['a']);
+      const interactionAt = spyOn(marks, 'interactionAt').and.callThrough();
       const target = addElement();
-      register(mark);
+      register(marks);
       service.pointerMoved(inA, target);
       target.remove();
       service.hovered();
@@ -290,9 +290,9 @@ describe('ChartInteractionService', () => {
   });
 
   describe('asking the marks', () => {
-    it('asks the mark that is last in the DOM first, and stops at the first answer', () => {
-      const below = new StubMark(['below a', 'below b']);
-      const above = new StubMark(['above a']);
+    it('asks the marks component that is last in the DOM first, and stops at the first answer', () => {
+      const below = new StubMarks(['below a', 'below b']);
+      const above = new StubMarks(['above a']);
       register(below);
       register(above);
       service.pointerMoved(inA, null);
@@ -303,32 +303,32 @@ describe('ChartInteractionService', () => {
     });
 
     it('asks by place in the DOM, not by order of registration', () => {
-      const above = new StubMark(['above']);
+      const above = new StubMarks(['above']);
       const aboveElement = addElement();
       service.register(above, aboveElement);
-      service.register(new StubMark(['below']), addElement(aboveElement));
+      service.register(new StubMarks(['below']), addElement(aboveElement));
       service.pointerMoved(inA, null);
       expect(service.hovered()?.datum).toBe('above');
     });
 
     it('does not ask until something reads, and then once for each position', () => {
-      const mark = new StubMark(['a']);
-      register(mark);
+      const marks = new StubMarks(['a']);
+      register(marks);
       service.pointerMoved(inA, null);
       service.pointerMoved(alsoInA, null);
       service.clicked(inA, null);
-      service.markDrawn(mark);
+      service.marksDrawn(marks);
       expect(service.pointer()).toEqual(alsoInA);
-      expect(mark.calls).toBe(0);
+      expect(marks.calls).toBe(0);
       service.hovered();
       service.active();
-      expect(mark.calls).toBe(1);
+      expect(marks.calls).toBe(1);
     });
   });
 
   describe('pinning', () => {
     it('makes active the pinned interaction until it is unpinned', () => {
-      register(new StubMark(['a', 'b']));
+      register(new StubMarks(['a', 'b']));
       service.pointerMoved(inA, null);
       const a = service.hovered();
       expect(service.active()).toBe(a);
@@ -357,7 +357,7 @@ describe('ChartInteractionService', () => {
     });
 
     it('reports each click, without pinning', () => {
-      register(new StubMark(['a']));
+      register(new StubMarks(['a']));
       service.clicked(inA, null);
       service.clicked(inA, null);
       expect(clicks.map((click) => click.point)).toEqual([inA, inA]);
@@ -370,7 +370,7 @@ describe('ChartInteractionService', () => {
     });
 
     it('reports a click that is not on a datum', () => {
-      register(new StubMark(['a']));
+      register(new StubMarks(['a']));
       service.clicked(outside, null);
       expect(clicks).toEqual([{ interaction: null, point: outside }]);
     });
@@ -402,14 +402,14 @@ describe('ChartInteractionService', () => {
     });
   });
 
-  describe('markDrawn', () => {
+  describe('marksDrawn', () => {
     it('makes hovered a new interaction for the same datum', () => {
-      const mark = new StubMark(['a', 'b']);
-      register(mark);
+      const marks = new StubMarks(['a', 'b']);
+      register(marks);
       service.pointerMoved(inA, null);
       const first = service.hovered();
-      mark.width = 20;
-      service.markDrawn(mark);
+      marks.width = 20;
+      service.marksDrawn(marks);
       expect(service.hovered()).not.toBe(first);
       expect(service.hovered()?.datum).toBe('a');
       expect(service.hovered()?.bounds.width).toBe(20);
@@ -417,9 +417,9 @@ describe('ChartInteractionService', () => {
     });
 
     it('runs consumers of hovered once', () => {
-      const mark = new StubMark(['a']);
+      const marks = new StubMarks(['a']);
       let runs = 0;
-      register(mark);
+      register(marks);
       service.pointerMoved(inA, null);
       TestBed.runInInjectionContext(() =>
         effect(() => {
@@ -428,70 +428,70 @@ describe('ChartInteractionService', () => {
         })
       );
       TestBed.tick();
-      service.markDrawn(mark);
+      service.marksDrawn(marks);
       TestBed.tick();
       TestBed.tick();
       expect(runs).toBe(2);
     });
 
     it('clears hovered if nothing is drawn at the pointer', () => {
-      const mark = new StubMark(['a']);
-      register(mark);
+      const marks = new StubMarks(['a']);
+      register(marks);
       service.pointerMoved(inA, null);
       expect(service.hovered()).not.toBeNull();
-      mark.data = [];
-      service.markDrawn(mark);
+      marks.data = [];
+      service.marksDrawn(marks);
       expect(service.hovered()).toBeNull();
     });
 
-    it('keeps hovered if another mark draws elsewhere', () => {
-      const other = new StubMark<string>([]);
-      register(new StubMark(['a']));
+    it('keeps hovered if another marks component draws elsewhere', () => {
+      const other = new StubMarks<string>([]);
+      register(new StubMarks(['a']));
       register(other);
       service.pointerMoved(inA, null);
       const first = service.hovered();
-      service.markDrawn(other);
+      service.marksDrawn(other);
       expect(service.hovered()).toBe(first);
     });
 
-    it('makes hovered the interaction of a mark that has drawn on top', () => {
-      const above = new StubMark<string>([]);
-      register(new StubMark(['below']));
+    it('makes hovered the interaction of a marks component that has drawn on top', () => {
+      const above = new StubMarks<string>([]);
+      register(new StubMarks(['below']));
       register(above);
       service.pointerMoved(inA, null);
       expect(service.hovered()?.datum).toBe('below');
       above.data = ['above'];
-      service.markDrawn(above);
+      service.marksDrawn(above);
       expect(service.hovered()?.datum).toBe('above');
     });
 
     it('does not change the order in which marks are asked', () => {
-      const below = new StubMark(['below']);
+      const below = new StubMarks(['below']);
       register(below);
-      register(new StubMark(['above']));
+      register(new StubMarks(['above']));
       service.pointerMoved(inA, null);
-      service.markDrawn(below);
+      service.marksDrawn(below);
       expect(service.hovered()?.datum).toBe('above');
     });
 
-    it('does nothing for a mark that is not registered', () => {
-      const mark = new StubMark(['a']);
-      register(mark)();
+    it('does nothing for a marks component that is not registered', () => {
+      const marks = new StubMarks(['a']);
+      register(marks)();
       service.pointerMoved(inA, null);
-      service.markDrawn(mark);
+      service.marksDrawn(marks);
       expect(service.hovered()).toBeNull();
-      expect(mark.calls).toBe(0);
+      expect(marks.calls).toBe(0);
     });
 
     describe('with a pinned interaction', () => {
       const a = { name: 'a' };
       const b = { name: 'b' };
-      let mark: StubMark<{ name: string }>;
-      let pinned: MarkInteraction | null;
+      let marks: StubMarks<{ name: string }>;
+      let pinned: MarksInteraction | null;
 
       beforeEach(() => {
-        mark = new StubMark([a, b]);
-        register(mark);
+        marks = new StubMarks([a, b]);
+        register(marks);
         service.pointerMoved(inB, null);
         pinned = service.hovered();
         if (pinned) service.pin(pinned);
@@ -500,8 +500,8 @@ describe('ChartInteractionService', () => {
       });
 
       it('refreshes it when the datum has moved', () => {
-        mark.width = 100;
-        service.markDrawn(mark);
+        marks.width = 100;
+        service.marksDrawn(marks);
         expect(service.pinned()).not.toBe(pinned);
         expect(service.pinned()?.datum).toBe(b);
         expect(service.pinned()?.anchor.x).toBe(150);
@@ -514,49 +514,49 @@ describe('ChartInteractionService', () => {
       });
 
       it('refreshes it on every draw', () => {
-        mark.width = 100;
-        service.markDrawn(mark);
-        mark.width = 1000;
-        service.markDrawn(mark);
+        marks.width = 100;
+        service.marksDrawn(marks);
+        marks.width = 1000;
+        service.marksDrawn(marks);
         expect(service.pinned()?.bounds.width).toBe(1000);
       });
 
-      it('clears a refreshed one when its mark is unregistered', () => {
-        const other = new StubMark(['other']);
+      it('clears a refreshed one when its marks component is unregistered', () => {
+        const other = new StubMarks(['other']);
         const unregister = register(other);
         service.pointerMoved(inA, null);
         const hovered = service.hovered();
         if (hovered) service.pin(hovered);
-        service.markDrawn(other);
+        service.marksDrawn(other);
         expect(service.pinned()?.datum).toBe('other');
         unregister();
         expect(service.pinned()).toBeNull();
       });
 
       it('unpins it if the datum is gone', () => {
-        mark.data = [a];
-        service.markDrawn(mark);
+        marks.data = [a];
+        service.marksDrawn(marks);
         expect(service.pinned()).toBeNull();
       });
 
       it('unpins it if there is a new row object at its index', () => {
-        mark.data = [a, { ...b }];
-        service.markDrawn(mark);
+        marks.data = [a, { ...b }];
+        service.marksDrawn(marks);
         expect(service.pinned()).toBeNull();
       });
 
-      it('leaves it if another mark draws', () => {
-        const other = new StubMark(['x', 'y']);
+      it('leaves it if another marks component draws', () => {
+        const other = new StubMarks(['x', 'y']);
         register(other);
-        service.markDrawn(other);
+        service.marksDrawn(other);
         expect(service.pinned()).toBe(pinned);
       });
     });
   });
 
-  describe('unregistering a mark', () => {
+  describe('unregistering a marks component', () => {
     it('clears its hovered and pinned interactions', () => {
-      const unregister = register(new StubMark(['a']));
+      const unregister = register(new StubMarks(['a']));
       service.pointerMoved(inA, null);
       const hovered = service.hovered();
       if (hovered) service.pin(hovered);
@@ -567,9 +567,9 @@ describe('ChartInteractionService', () => {
       expect(service.active()).toBeNull();
     });
 
-    it('leaves the pinned interaction of another mark', () => {
-      register(new StubMark(['a']));
-      const unregisterOther = register(new StubMark<string>([]));
+    it('leaves the pinned interaction of another marks component', () => {
+      register(new StubMarks(['a']));
+      const unregisterOther = register(new StubMarks<string>([]));
       service.pointerMoved(inA, null);
       const a = service.hovered();
       if (a) service.pin(a);
@@ -579,8 +579,8 @@ describe('ChartInteractionService', () => {
     });
 
     it('asks the remaining marks at the same point', () => {
-      register(new StubMark(['below']));
-      const unregister = register(new StubMark(['above']));
+      register(new StubMarks(['below']));
+      const unregister = register(new StubMarks(['above']));
       service.pointerMoved(inA, null);
       expect(service.hovered()?.datum).toBe('above');
       unregister();
@@ -588,11 +588,11 @@ describe('ChartInteractionService', () => {
     });
 
     it('stops asking it', () => {
-      const mark = new StubMark(['a']);
-      register(mark)();
+      const marks = new StubMarks(['a']);
+      register(marks)();
       service.pointerMoved(inA, null);
       expect(service.hovered()).toBeNull();
-      expect(mark.calls).toBe(0);
+      expect(marks.calls).toBe(0);
     });
   });
 });

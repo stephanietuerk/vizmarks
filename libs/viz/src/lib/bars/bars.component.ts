@@ -23,13 +23,13 @@ import { ColorUtilities } from '../core/utilities/colors';
 import { FillUtilities } from '../core/utilities/fill-utilities';
 import { isNumber } from '../core/utilities/type-guards';
 import { ValueUtilities } from '../core/utilities/values';
-import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
+import { connectInteractiveMarks } from '../interaction/connect-interactive-marks';
 import { ExternalActionFor } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
-import { InteractiveMark } from '../interaction/interactive-mark';
-import { ChartPoint, ChartRect } from '../interaction/mark-interaction';
+import { InteractiveMarks } from '../interaction/interactive-marks';
+import { ChartPoint, ChartRect } from '../interaction/marks-interaction';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
-import { XyMarkScales } from '../marks/xy-marks/xy-marks';
+import { XyMarksScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
 import { BandSlots, getBandSlots } from './band-slots';
 import { BarsInteraction, getBarsInteractionDatum } from './bars-interaction';
@@ -95,9 +95,9 @@ export class BarsComponent<
   extends VicXyPrimaryMarks<
     Datum,
     BarsConfig<Datum, TOrdinalValue>,
-    XyMarkScales<TOrdinalValue | NumberValue, TOrdinalValue | NumberValue>
+    XyMarksScales<TOrdinalValue | NumberValue, TOrdinalValue | NumberValue>
   >
-  implements InteractiveMark<BarsInteraction<Datum, TOrdinalValue>>
+  implements InteractiveMarks<BarsInteraction<Datum, TOrdinalValue>>
 {
   /** What happens to the bars while one of them is hovered or pinned. */
   readonly actions = input<
@@ -115,7 +115,7 @@ export class BarsComponent<
   readonly externalActions = input<
     readonly ExternalActionFor<TExternal, this>[]
   >([]);
-  private readonly interactions = connectInteractiveMark<
+  private readonly interactions = connectInteractiveMarks<
     BarsInteraction<Datum, TOrdinalValue>,
     this,
     TExternal
@@ -174,9 +174,9 @@ export class BarsComponent<
     ] as PositionScale<NumberValue>;
   }
 
-  protected getMarkScales(
+  protected getMarksScales(
     scales: XyChartScales
-  ): XyMarkScales<TOrdinalValue | NumberValue, TOrdinalValue | NumberValue> {
+  ): XyMarksScales<TOrdinalValue | NumberValue, TOrdinalValue | NumberValue> {
     return scales;
   }
 
@@ -207,7 +207,7 @@ export class BarsComponent<
     }
     this.updateBarElements();
     this.drawnFrom = { config: this.config, scales: this.scales };
-    this.interactions.markDrawn();
+    this.interactions.marksDrawn();
   }
 
   /** Whether the ordinal scale is a band or point scale with a position for every bar. */

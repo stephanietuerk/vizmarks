@@ -10,7 +10,7 @@ export class XyPrimaryMarksStub<Datum> extends VicXyPrimaryMarks<
   override setChartScalesFromRanges(useTransition: boolean): void {
     return;
   }
-  protected override getMarkScales(scales: XyChartScales): XyChartScales {
+  protected override getMarksScales(scales: XyChartScales): XyChartScales {
     return scales;
   }
   protected override scalesFitConfig(): boolean {

@@ -3,9 +3,9 @@ import { DataDimensionBuilder } from '../../dimension-builder';
 import { CategoricalVisualValueSpec } from './categorical-visual-value-spec';
 
 /**
- * What a mark uses for a categorical dimension where the user has set nothing.
+ * What a marks component uses for a categorical dimension where the user has set nothing.
  *
- * The mark gives these because only the mark knows `Domain` and `Range`. A constant accessor such as `() => ''` returns a `Domain` only if `Domain` is `string`.
+ * The marks component gives these because only it knows `Domain` and `Range`. A constant accessor such as `() => ''` returns a `Domain` only if `Domain` is `string`.
  */
 export interface CategoricalVisualValueDefaults<
   Datum,

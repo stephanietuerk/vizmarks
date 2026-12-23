@@ -114,7 +114,7 @@ describe('DotsComponent', () => {
     });
   });
 
-  describe('getMarkScales', () => {
+  describe('getMarksScales', () => {
     it("returns the chart's scales with the fill and radius scales of the config", () => {
       component.config = getNewConfig(testData);
       const chartScales: XyChartScales = {
@@ -123,7 +123,7 @@ describe('DotsComponent', () => {
         kinds: { x: 'quantitative', y: 'quantitative' },
         useTransition: true,
       };
-      expect(component['getMarkScales'](chartScales)).toEqual({
+      expect(component['getMarksScales'](chartScales)).toEqual({
         ...chartScales,
         fill: component.config.fill.scale,
         radius: component.config.radius.scale,
@@ -159,7 +159,7 @@ describe('DotsComponent', () => {
         .xQuantitative((x) => x.valueAccessor((d) => d.year))
         .yOrdinal((y) => y.valueAccessor((d) => d.state))
         .getConfig();
-      component.scales = component['getMarkScales']({
+      component.scales = component['getMarksScales']({
         x: scaleLinear(),
         y: scalePoint(['AL', 'AK', 'AZ', 'CA', 'CO'], [0, 1]),
         kinds: { x: 'quantitative', y: 'ordinal' },

@@ -121,7 +121,7 @@ describe('canPosition()', () => {
 });
 
 describe('scaleFitsPosition()', () => {
-  // Typed as a mark gets them from the scales service.
+  // Typed as a marks component gets them from the scales service.
   const linear: XyChartScales['x'] = scaleLinear([0, 1], [0, 100]);
   const time: XyChartScales['x'] = scaleUtc(
     [new Date(0), new Date(1)],

@@ -8,7 +8,7 @@ import { AxisKind } from '../scale-mismatch';
 
 /**
  * What the user asked for, as made by an axis config builder. Axes derive nothing from data, so
- *  unlike the config of a primary mark it has no resolved half.
+ *  unlike the config of a primary marks component it has no resolved half.
  */
 export interface XyAxisConfig<
   Tick extends DataValue,

@@ -197,7 +197,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
   });
 
   describe('while hovered', () => {
-    it('shows the template for the hovered datum above the anchor of the mark', async () => {
+    it('shows the template for the hovered datum above the anchor of the interaction', async () => {
       expect(getPanels()).toEqual([]);
       await dispatch('pointermove', getBar(1), getPlace(getBar(1), 0.1, 0.1));
       expect(getText()).toBe('AK 5.0');
@@ -232,7 +232,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
       expect(getPanels()).toEqual([]);
     });
 
-    it('shows new values when the mark draws', async () => {
+    it('shows new values when the marks draw', async () => {
       await dispatch('pointermove', getBar(1));
       host.first.set(getBarsConfig(rows.map((d) => ({ ...d, value: 7 }))));
       await settle();
@@ -249,7 +249,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
       expect(getPanels()).toEqual([panel]);
     });
 
-    it('shows only the tooltip with the config of the hovered mark', async () => {
+    it('shows only the tooltip with the config of the hovered marks component', async () => {
       host.second.set(getBarsConfig(rows, 'second'));
       await settle();
       await dispatch('pointermove', getBar(0, 'second'));
@@ -443,7 +443,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
       });
     });
 
-    it('does not pin a click on no datum or on another mark', async () => {
+    it('does not pin a click on no datum or on another marks component', async () => {
       host.second.set(getBarsConfig(rows, 'second'));
       await settle();
       await dispatch(
@@ -474,7 +474,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
       expect(service.pinned()).toBeNull();
     });
 
-    it('stays open for the same row when the mark draws from a new config', async () => {
+    it('stays open for the same row when the marks draw from a new config', async () => {
       await pin(1);
       host.first.set(getBarsConfig([rows[0], rows[1]]));
       await settle();

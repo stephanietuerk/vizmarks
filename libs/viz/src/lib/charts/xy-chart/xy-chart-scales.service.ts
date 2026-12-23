@@ -12,7 +12,7 @@ export enum XyContentScale {
  * The scales shared by an XY chart and any content projected into it.
  *
  * The domains are erased because the service does not know which values a chart's marks put
- *  on each axis. Consumers narrow them where they do know, as marks do with `XyMarkScales`.
+ *  on each axis. Consumers narrow them where they do know, as marks do with `XyMarksScales`.
  *  `kinds` says which kind of values each scale holds, so that consumers such as axes do not
  *  need to inspect the scales.
  */

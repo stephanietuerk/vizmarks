@@ -14,13 +14,13 @@ import { VicHtmlTooltipTemplateConfigBuilder } from '../tooltips/html-tooltip/te
 import { ExternalAction } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
 import { InteractionTemplateDirective } from '../interaction/interaction-template.directive';
-import { ChartPoint } from '../interaction/mark-interaction';
+import { ChartPoint } from '../interaction/marks-interaction';
 import {
-  describeInteractiveMark,
+  describeInteractiveMarks,
   dispatchAt,
   getChartSvg,
   getInteractionService,
-} from '../testing/describe-interactive-mark';
+} from '../testing/describe-interactive-marks';
 import { getDefined } from '../testing/get-defined';
 import { VicStackedAreaConfigBuilder } from './config/stacked-area-builder';
 import { StackedAreaConfig } from './config/stacked-area-config';
@@ -196,7 +196,7 @@ function render(
   return fixture;
 }
 
-function getMark(
+function getMarks(
   fixture: ComponentFixture<unknown>
 ): StackedAreaComponent<Row, string> {
   return fixture.debugElement.query(By.directive(StackedAreaComponent))
@@ -219,7 +219,7 @@ function getIndexAt(
   x: number,
   y: number
 ): number | undefined {
-  return getMark(fixture).interactionAt(getPoint(x, y), getArea(fixture, 0))
+  return getMarks(fixture).interactionAt(getPoint(x, y), getArea(fixture, 0))
     ?.index;
 }
 
@@ -234,13 +234,13 @@ describe('interactions of a stacked area', () => {
       expect(hovered.values).toEqual({ color: 'AK', x: 6, y: 5 });
       expect(hovered.formatted).toEqual({ color: 'ak', x: '6.0', y: '5.00' });
       expect(hovered.color).toBe('blue');
-      expect(hovered.config).toBe(getMark(fixture).config);
+      expect(hovered.config).toBe(getMarks(fixture).config);
       expect(hovered.element).toBe(getArea(fixture, 1));
     });
 
     it('has the segment of the area as its bounds, and the top of it as its anchor', () => {
       const { anchor, bounds } = getDefined(
-        getMark(render()).interactionFor(0)
+        getMarks(render()).interactionFor(0)
       );
       expect(anchor).toEqual(getPoint(2, 6));
       expect(bounds).toEqual({ ...getPoint(2, 6), height: 40, width: 0 });
@@ -250,19 +250,19 @@ describe('interactions of a stacked area', () => {
       const config = getBuilder()
         .color((color) => color.valueAccessor((d) => d.state))
         .getConfig();
-      expect(getMark(render(config)).interactionFor(0)?.formatted.color).toBe(
+      expect(getMarks(render(config)).interactionFor(0)?.formatted.color).toBe(
         'AK'
       );
     });
 
     it('is null while the areas are not those of the config', () => {
       const fixture = render();
-      const mark = getMark(fixture);
-      mark.config = { ...mark.config };
-      expect(mark.interactionFor(0)).toBeNull();
+      const marks = getMarks(fixture);
+      marks.config = { ...marks.config };
+      expect(marks.interactionFor(0)).toBeNull();
       expect(getIndexAt(fixture, 2, 1)).toBeUndefined();
-      mark.drawMarks();
-      expect(mark.interactionFor(0)).not.toBeNull();
+      marks.drawMarks();
+      expect(marks.interactionFor(0)).not.toBeNull();
     });
   });
 
@@ -288,13 +288,13 @@ describe('interactions of a stacked area', () => {
       expect(reversed.spec.data[index]).toBe(rows[2]);
     });
 
-    it('is found only with the pointer on an area of the mark', () => {
+    it('is found only with the pointer on an area of the marks', () => {
       const fixture = render();
-      const mark = getMark(fixture);
+      const marks = getMarks(fixture);
       const point = getPoint(2, 1);
-      expect(mark.interactionAt(point, getChartSvg(fixture))).toBeNull();
-      expect(mark.interactionAt(point, null)).toBeNull();
-      expect(mark.interactionAt(point, getArea(fixture, 0))).not.toBeNull();
+      expect(marks.interactionAt(point, getChartSvg(fixture))).toBeNull();
+      expect(marks.interactionAt(point, null)).toBeNull();
+      expect(marks.interactionAt(point, getArea(fixture, 0))).not.toBeNull();
     });
 
     it('is not found from outside the area between the axes', () => {
@@ -315,7 +315,7 @@ describe('interactions of a stacked area', () => {
       );
       expect(getIndexAt(fixture, 2, 1)).toBe(0);
       expect(getIndexAt(fixture, 2, 5)).toBe(1);
-      expect(getMark(fixture).interactionFor(1)?.element).toBe(
+      expect(getMarks(fixture).interactionFor(1)?.element).toBe(
         getArea(fixture, 1)
       );
     });
@@ -331,7 +331,7 @@ describe('interactions of a stacked area', () => {
       );
       // The domain is 10 lower than that of `getPoint`.
       expect(getIndexAt(fixture, 2, 8)).toBe(0);
-      expect(getMark(fixture).interactionFor(0)?.bounds).toEqual({
+      expect(getMarks(fixture).interactionFor(0)?.bounds).toEqual({
         ...getPoint(2, 10),
         height: 40,
         width: 0,
@@ -366,7 +366,7 @@ describe('interactions of a stacked area', () => {
 
   describe('rows', () => {
     const getGroup = (data: Row[], index: number) =>
-      getMark(render(getBuilder(data).getConfig()))
+      getMarks(render(getBuilder(data).getConfig()))
         .interactionFor(index)
         ?.group.map((item) => item.index);
 
@@ -377,17 +377,17 @@ describe('interactions of a stacked area', () => {
         { state: 'AL', x: null, y: 1 },
         { state: 'AL', x: 2, y: 9 },
       ];
-      const mark = getMark(render(getBuilder(data).getConfig()));
+      const marks = getMarks(render(getBuilder(data).getConfig()));
       [-1, 4, 5, 6, 7].forEach((i) =>
-        expect(mark.interactionFor(i)).toBeNull()
+        expect(marks.interactionFor(i)).toBeNull()
       );
       expect(getGroup(data, 0)).toEqual([1, 0]);
     });
 
     it('with no y value are in the group and have bounds with no height', () => {
       const data: Row[] = [...rows, { state: 'AL', x: 4, y: null }];
-      const mark = getMark(render(getBuilder(data).getConfig()));
-      const missing = getDefined(mark.interactionFor(4));
+      const marks = getMarks(render(getBuilder(data).getConfig()));
+      const missing = getDefined(marks.interactionFor(4));
       expect(missing.values.y).toBeNull();
       expect(missing.formatted.y).toBe('');
       expect(missing.bounds).toEqual({
@@ -406,13 +406,13 @@ describe('interactions of a stacked area', () => {
   it('reports nothing if there are no data', () => {
     const fixture = render(getBuilder([]).getConfig());
     expect(getIndexAt(fixture, 5, 5)).toBeUndefined();
-    expect(getMark(fixture).interactionFor(0)).toBeNull();
+    expect(getMarks(fixture).interactionFor(0)).toBeNull();
   });
 
   describe('group', () => {
     it('has the data of every category at the x value, in the order of the areas', () => {
       const { color, datum, formatted, group, index, values } = getDefined(
-        getMark(render()).interactionFor(0)
+        getMarks(render()).interactionFor(0)
       );
       expect(group.map((item) => item.index)).toEqual([1, 0]);
       expect(group[1]).toEqual({ color, datum, formatted, index, values });
@@ -422,7 +422,7 @@ describe('interactions of a stacked area', () => {
 
     it('is in the order of the areas if a categorical order is set', () => {
       const config = getBuilder().categoricalOrder(['AL', 'AK']).getConfig();
-      const { group } = getDefined(getMark(render(config)).interactionFor(0));
+      const { group } = getDefined(getMarks(render(config)).interactionFor(0));
       expect(group.map(({ index }) => index)).toEqual([0, 1]);
     });
 
@@ -431,17 +431,17 @@ describe('interactions of a stacked area', () => {
         .xDate((x) => x.valueAccessor((d) => new Date(2020, Number(d.x))))
         .getConfig();
       const { group, values } = getDefined(
-        getMark(render(config)).interactionFor(3)
+        getMarks(render(config)).interactionFor(3)
       );
       expect(values.x).toEqual(new Date(2020, 6));
       expect(group.map(({ index }) => index)).toEqual([2, 3]);
     });
   });
 
-  describeInteractiveMark<ListenedAreasComponent>({
-    markType: StackedAreaComponent<Row, string>,
-    getElement: (markElement, index) =>
-      markElement.querySelectorAll('.vic-stacked-area-area')[
+  describeInteractiveMarks<ListenedAreasComponent>({
+    marksType: StackedAreaComponent<Row, string>,
+    getElement: (marksElement, index) =>
+      marksElement.querySelectorAll('.vic-stacked-area-area')[
         rows[index].state === 'AL' ? 0 : 1
       ],
     // The middle of the area at the row, in the config of `getBuilder`.

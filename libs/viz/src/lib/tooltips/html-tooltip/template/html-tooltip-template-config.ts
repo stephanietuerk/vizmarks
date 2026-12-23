@@ -3,8 +3,8 @@ import { TooltipPosition } from '../config/position/tooltip-position';
 import { HtmlTooltipSize } from '../config/size/tooltip-size';
 
 /**
- * What a tooltip is attached to: the anchor of the mark's interaction, for example, the center
- *  of a bar, or the pointer.
+ * What a tooltip is attached to: the `anchor` of the interaction, for example, the center of a
+ *  bar, or the pointer.
  */
 export type HtmlTooltipAnchor = 'mark' | 'pointer';
 

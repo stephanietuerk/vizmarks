@@ -96,7 +96,7 @@ export abstract class XyAxis<
   private getMatchingScale(): PositionScale<Tick> | null {
     const { dimension } = getAxisPlacement(this.config.side);
     const scale: PositionScale<Tick> = this.scales[dimension];
-    // Undefined if a primary mark set the scales without kinds, which the type does not prevent.
+    // Undefined if a primary marks component set the scales without kinds, which the type does not prevent.
     const kinds: XyChartScales['kinds'] | undefined = this.scales.kinds;
     const mismatch = getScaleMismatch(
       this.config.kind,

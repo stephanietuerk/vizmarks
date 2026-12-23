@@ -10,7 +10,7 @@ export interface ChartRect extends ChartPoint {
   readonly width: number;
 }
 
-/** A datum that a mark draws, described in terms of the mark's dimensions. */
+/** One drawn datum, described in terms of the dimensions of its marks component. */
 export interface InteractionDatum<Datum = unknown, TValues = unknown> {
   /** The color the datum is drawn with. */
   readonly color: string;
@@ -18,35 +18,35 @@ export interface InteractionDatum<Datum = unknown, TValues = unknown> {
   readonly datum: Datum;
   /** The same keys as `values`, formatted with each dimension's format. */
   readonly formatted: { readonly [K in keyof TValues]: string };
-  /** The index of `datum` in the data of the mark's config. */
+  /** The index of `datum` in the data of the marks component's config. */
   readonly index: number;
-  /** The value of each of the mark's dimensions, as its value accessor returned it. */
+  /** The value of each dimension of the marks component, as its value accessor returned it. */
   readonly values: TValues;
 }
 
 /**
- * What a mark reports about the datum at a position in the chart.
+ * What a marks component reports about the datum at a position in the chart.
  *
- * It describes data and where that data is drawn, not an event. Every mark reports this
- *  type; marks differ only in `Datum` and in the keys of `TValues`, which are the names of
- *  the mark's dimensions.
+ * It describes data and where that data is drawn, not an event. Every marks
+ *  component reports this type; they differ only in `Datum` and in the keys of `TValues`, which
+ *  are the names of the component's dimensions.
  */
-export interface MarkInteraction<
+export interface MarksInteraction<
   Datum = unknown,
   TValues = unknown,
 > extends InteractionDatum<Datum, TValues> {
-  /** The point that the mark chooses for things that attach to the datum, such as tooltips. */
+  /** The point for things that attach to the datum, such as tooltips. Chosen by the marks component. */
   readonly anchor: ChartPoint;
   /** The rectangle the datum is drawn in. */
   readonly bounds: ChartRect;
-  /** The config of the mark that reports the interaction. */
+  /** The config of the marks component that reports the interaction. */
   readonly config: unknown;
-  /** The drawn element, or null for marks that find the datum by distance. */
+  /** The drawn element, or null for marks components that find the datum by distance. */
   readonly element: SVGGraphicsElement | null;
   /**
-   * Every datum that the mark draws at the same position on its shared dimension, in drawn
-   *  order, including the datum of this interaction. Empty for marks that have no shared
-   *  dimension.
+   * Every datum that the marks component draws at the same position on its shared dimension, in
+   *  drawn order, including the datum of this interaction. Empty for marks components that have
+   *  no shared dimension.
    */
   readonly group: readonly InteractionDatum<Datum, TValues>[];
 }

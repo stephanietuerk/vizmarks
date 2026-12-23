@@ -172,7 +172,7 @@ changed afterwards. It has two parts:
 
 1. The _spec_ holds what the user asked for: the data, the value accessors, any domains, and the
    options for features such as labels, strokes and fills, with default values filled in. Its type
-   is named for the mark, for example `BarsSpec` or `LinesSpec`, and it is available on the config
+   is named for the marks, for example `BarsSpec` or `LinesSpec`, and it is available on the config
    as `config.spec`.
 2. The _resolved_ properties hold everything that is derived from the spec and its data, such as
    `config.x.domain`, `config.valueIndices` and, for lines, `config.lines`.
@@ -189,8 +189,8 @@ return every property at once, so that no property depends on the order in which
 #### Data dimensions
 
 A data dimension is split in the same way. The `_build` method of a dimension builder returns a
-spec, such as a `QuantitativeChartPositionSpec`, and the resolve function of the mark calls the
-matching function for each of its dimensions, such as `resolveQuantitativeChartPosition`. This
+spec, such as a `QuantitativeChartPositionSpec`, and the resolve function of the marks calls the
+matching function for each of their dimensions, such as `resolveQuantitativeChartPosition`. This
 function uses the `valueAccessor` to extract one value per datum, and returns those `values` with
 the `domain` and the scale that follow from them. Since values that are missing in the data are also
 missing in `values`, an index into the data is always an index into `values`.
@@ -206,9 +206,9 @@ union types such as `ResolvedChartPosition` and `ResolvedVisualValue`. Code that
 one kind should check `kind` first, so that TypeScript can narrow the union and no cast is needed.
 
 Any functionality that requires values from multiple dimensions, such as finding the `valueIndices`
-used to draw marks, should be located in the resolve function of the mark. Likewise, data dimensions
-should never handle functionality that is specific to one mark, because dimensions are intended to
-be used across a variety of marks.
+used to draw marks, should be located in the resolve function of the marks. Likewise, data
+dimensions should never handle functionality that is specific to one marks component, because
+dimensions are intended to be used across a variety of marks.
 
 #### Layouts of bars
 
@@ -258,22 +258,23 @@ them, an axis does not draw, and it throws an error after the next render.
 #### Reading the chart's scales
 
 Each time that the scales update, the base class, `VicXyPrimaryMarks`, passes them to
-`getMarkScales`, which every XY primary marks component must implement, and sets what it returns as
+`getMarksScales`, which every XY primary marks component must implement, and sets what it returns as
 the component's `scales`. A component that has scales of its own, such as the color of lines, adds
 them there. Reading `scales` before the chart has any throws an error.
 
 #### Skipping a draw when scales do not fit
 
 A chart should have only one primary marks component, since that component sets the chart's scales.
-However, the library does not enforce this. If an XY chart has two, a mark can be asked to draw with
-scales that the other mark set from a newer config.
+However, the library does not enforce this. If an XY chart has two, one can be asked to draw with
+scales that the other set from a newer config.
 
 To handle this case, every XY primary marks component must implement `scalesFitConfig`, which
 returns whether the chart's scales could have been made from the component's config. The base class
-calls it each time that the scales update, and skips the draw if it returns `false`. The mark then
-draws once its own new config has set the scales. Note that if the two configs never agree, the mark
-will not be redrawn, and no error is thrown. Note also that the check cannot tell two continuous
-scales apart, so it does not make two marks in one chart a supported use.
+calls it each time that the scales update, and skips the draw if it returns `false`. The component
+then draws once its own new config has set the scales. Note that if the two configs never agree, the
+component will not draw again, and no error is thrown. Note also that the check cannot tell two
+continuous scales apart, so it does not make two primary marks components in one chart a supported
+use.
 
 ### Interaction
 
@@ -282,10 +283,10 @@ the pointer is, a service asks the marks what they draw there, and tooltips, tem
 outputs read the answer from the service. The code is in `lib/interaction`, except for the tooltip,
 which is in `lib/tooltips`.
 
-We keep the listening in one place, instead of on the elements of each mark, for two reasons. First,
-a mark can then answer for a position where it has no element, as lines do for the closest point.
-Second, a mark does not need to know what its answer is used for, so a new consumer requires no
-change to the marks.
+We keep the listening in one place, instead of on the elements of each marks component, for two
+reasons. First, a component can then answer for a position where it has no element, as lines do for
+the closest point. Second, a component does not need to know what its answer is used for, so a new
+consumer requires no change to the marks.
 
 ```mermaid
 sequenceDiagram
@@ -300,46 +301,47 @@ sequenceDiagram
     Marks-->>Service: Interaction or null
     Service-->>Consumers: Interaction or null
     Note over Marks: Draws
-    Marks->>Service: markDrawn
+    Marks->>Service: marksDrawn
     Note over Service: Finds hovered and pinned again
 ```
 
 #### The interaction object
 
-A `MarkInteraction` describes a datum and where it is drawn. It is not an event, and it does not say
-what caused it. Its type is the same for every mark, except for the type of the datum and the keys
-of `values` and `formatted`, which are the names of the mark's dimensions.
+A `MarksInteraction` describes a datum and where it is drawn. It is not an event, and it does not
+say what caused it. Its type is the same for every marks component, except for the type of the datum
+and the keys of `values` and `formatted`, which are the names of the component's dimensions.
 
 Every position in it is in chart coordinates, which are the units of the chart's `<svg>`. Code that
 needs a position on the screen, such as the tooltip, must convert it, because the two differ when a
 chart is scaled by its `viewBox`.
 
-Each mark defines its interaction in `[component-name]-interaction.ts`, for example
-`BarsInteraction` in `bars-interaction.ts`. The function in that file that describes a datum takes
-the config and an index, so it can be tested without drawing a chart.
+Each primary marks component defines its interaction in `[component-name]-interaction.ts`, for
+example `BarsInteraction` in `bars-interaction.ts`. The function in that file that describes a datum
+takes the config and an index, so it can be tested without drawing a chart.
 
 #### What a primary marks component must do
 
-Every primary marks component implements `InteractiveMark`, which has two methods:
+Every primary marks component implements `InteractiveMarks`, which has two methods:
 
-- `interactionAt` returns the interaction at a position, or `null` if the mark draws nothing there.
+- `interactionAt` returns the interaction at a position, or `null` if the component draws nothing
+  there.
 - `interactionFor` returns the interaction for the index of a datum, or `null` if that datum is not
   drawn. The service uses it to find a pinned datum again after a draw.
 
 Both methods should return `null` if the marks in the DOM were not drawn from the component's
 current config, since the positions would then not match what the user sees.
 
-The component calls `connectInteractiveMark` when it is constructed. This registers it with the
+The component calls `connectInteractiveMarks` when it is constructed. This registers it with the
 service until it is destroyed, runs its actions, and returns the sources of its `hoveredChange` and
-`pinnedChange` outputs. The component must also call `markDrawn` at the end of `drawMarks`. A mark
-draws again when its config or size changes, and this can move the datum at the pointer or remove
-it.
+`pinnedChange` outputs. The component must also call `marksDrawn` at the end of `drawMarks`. A
+component draws again when its config or size changes, and this can move the datum at the pointer or
+remove it.
 
 #### ChartInteractionService
 
 The service exposes its state as signals: `pointer`, `hovered`, `pinned`, and `active`, which is the
-pinned interaction if there is one and the hovered one otherwise. If several marks draw at the same
-position, the service uses the one that is painted on top.
+pinned interaction if there is one and the hovered one otherwise. If several marks components draw
+at the same position, the service uses the one that is painted on top.
 
 The service has no policy. It does not know about tooltips or actions, and a click does not pin
 anything unless a consumer calls `pin`. Marks are asked for the hovered interaction only when
@@ -355,10 +357,10 @@ An `InteractionAction` has two methods: `apply` changes the marks for the active
 draw, and calls `remove` first whenever an action has already been applied, so an action does not
 need to keep state of its own.
 
-An `ExternalAction` has the same two methods, but `apply` receives the value of the mark's
-`external` input. Both kinds run in one effect, because either can undo a style that the other set.
-External actions are applied first, so that where both set the same style of an element, `actions`
-decide.
+An `ExternalAction` has the same two methods, but `apply` receives the value of the marks
+component's `external` input. Both kinds run in one effect, because either can undo a style that the
+other set. External actions are applied first, so that where both set the same style of an element,
+`actions` decide.
 
 Actions should set styles instead of attributes, and `remove` should set those styles to `null`. The
 attributes belong to the draw, and an action that changes them has to know what the draw would have
@@ -366,10 +368,10 @@ set.
 
 #### Templates
 
-`ng-template[vicHtmlTooltip]` and `ng-template[vicInteraction]` both take the config of a mark and
-show their template for that mark's interaction: the tooltip for the active one, and
-`vicInteraction` for the hovered one. They compare the config by identity, so the user must pass the
-same object to the template and to the mark.
+`ng-template[vicHtmlTooltip]` and `ng-template[vicInteraction]` both take the config of a marks
+component and show their template for that component's interaction: the tooltip for the active one,
+and `vicInteraction` for the hovered one. They compare the config by identity, so the user must pass
+the same object to the template and to the marks component.
 
 The tooltip is a CDK overlay whose origin is a point. The point is the interaction's `anchor`, or
 the pointer if the tooltip's config has an `anchor` of `'pointer'`, and it is converted to screen

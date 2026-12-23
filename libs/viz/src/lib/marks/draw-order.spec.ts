@@ -31,8 +31,8 @@ import { VicXyBackgroundModule } from '../xy-background';
  * Pins how many times projected marks and axes draw, in what order, with which scales,
  *  and with what transition duration, for the ways that state changes reach them.
  *
- * A mark that needs two draws in one change detection pass (an immediate one for new
- *  ranges, then a transitioned one for its new config) would lose one of them if scale
+ * A marks component that needs two draws in one change detection pass (an immediate one for
+ *  new ranges, then a transitioned one for its new config) would lose one of them if scale
  *  or range updates were delivered by an effect, which coalesces writes.
  */
 

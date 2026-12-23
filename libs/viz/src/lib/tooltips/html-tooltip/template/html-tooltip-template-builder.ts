@@ -35,8 +35,8 @@ export class VicHtmlTooltipTemplateConfigBuilder {
   /**
    * OPTIONAL. What the tooltip is attached to.
    *
-   * @param anchor - 'mark' for the point that the mark chooses, for example, the center of a
-   *  bar. 'pointer' to follow the pointer; a pinned tooltip stays where the click was.
+   * @param anchor - 'mark' for the `anchor` of the interaction, for example, the center of a bar.
+   *  'pointer' to follow the pointer; a pinned tooltip stays where the click was.
    * @default 'mark'
    */
   anchor(anchor: HtmlTooltipAnchor): this {

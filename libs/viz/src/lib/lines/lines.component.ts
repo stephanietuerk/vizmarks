@@ -15,13 +15,13 @@ import { XyChartScales } from '../charts/xy-chart/xy-chart-scales.service';
 import { requirePosition } from '../core/types/scale';
 import { DataValue } from '../core/types/values';
 import { scaleFitsPosition } from '../data-dimensions/chart-position';
-import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
+import { connectInteractiveMarks } from '../interaction/connect-interactive-marks';
 import { ExternalActionFor } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
-import { InteractiveMark } from '../interaction/interactive-mark';
-import { ChartPoint } from '../interaction/mark-interaction';
+import { InteractiveMarks } from '../interaction/interactive-marks';
+import { ChartPoint } from '../interaction/marks-interaction';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
-import { XyMarkScales } from '../marks/xy-marks/xy-marks';
+import { XyMarksScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
 import {
   LinesConfig,
@@ -53,7 +53,7 @@ export const LINES = new InjectionToken<LinesComponent<unknown>>(
 
 type LinesSvgElements = 'g' | 'line' | 'area' | 'marker' | 'label';
 
-interface LinesScales<Datum> extends XyMarkScales<
+interface LinesScales<Datum> extends XyMarksScales<
   DataValue | null | undefined,
   DataValue | null | undefined
 > {
@@ -87,7 +87,7 @@ export class LinesComponent<
   TExternal = any,
 >
   extends VicXyPrimaryMarks<Datum, LinesConfig<Datum>, LinesScales<Datum>>
-  implements InteractiveMark<LinesInteraction<Datum>>
+  implements InteractiveMarks<LinesInteraction<Datum>>
 {
   /** What happens to the lines while a point of one of them is hovered or pinned. */
   readonly actions = input<
@@ -102,7 +102,7 @@ export class LinesComponent<
   readonly externalActions = input<
     readonly ExternalActionFor<TExternal, this>[]
   >([]);
-  private readonly interactions = connectInteractiveMark<
+  private readonly interactions = connectInteractiveMarks<
     LinesInteraction<Datum>,
     this,
     TExternal
@@ -153,7 +153,7 @@ export class LinesComponent<
     });
   }
 
-  protected getMarkScales(scales: XyChartScales): LinesScales<Datum> {
+  protected getMarksScales(scales: XyChartScales): LinesScales<Datum> {
     return { ...scales, color: this.config.color.scale };
   }
 
@@ -179,7 +179,7 @@ export class LinesComponent<
       this.drawLineLabels();
     }
     this.drawnFrom = { config: this.config, scales: this.scales };
-    this.interactions.markDrawn();
+    this.interactions.marksDrawn();
   }
 
   setLine(): void {

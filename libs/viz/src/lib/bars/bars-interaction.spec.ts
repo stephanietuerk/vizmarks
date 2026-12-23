@@ -21,9 +21,9 @@ import { StackedBarsComponent } from '../stacked-bars/stacked-bars.component';
 import { VicStackedBarsModule } from '../stacked-bars/stacked-bars.module';
 import { getDefined } from '../testing/get-defined';
 import {
-  describeInteractiveMark,
+  describeInteractiveMarks,
   getInteractionService,
-} from '../testing/describe-interactive-mark';
+} from '../testing/describe-interactive-marks';
 import { BarsShowLabels } from './actions/bars-show-labels';
 import { BarsInteraction } from './bars-interaction';
 import { BarsComponent } from './bars.component';
@@ -243,7 +243,7 @@ function setConfig(
 
 /**
  * Adds the marks to a chart that is already drawn, so that they are in its SVG before their
- *  first draw. A mark that is drawn twice before then throws.
+ *  first draw. A marks component that draws twice before then throws.
  */
 function render(
   kind: Kind,
@@ -257,7 +257,7 @@ function render(
   return fixture;
 }
 
-function getMarks(
+function getMarksComponents(
   fixture: ComponentFixture<unknown>,
   kind: Kind
 ): BarsComponent<Row, Ordinal>[] {
@@ -305,7 +305,7 @@ cases.forEach(({ kind, group }) => {
       it('describes the row of the bar', () => {
         const fixture = render(kind);
         const bar = getBar(fixture, 2);
-        const [mark] = getMarks(fixture, kind);
+        const [marks] = getMarksComponents(fixture, kind);
         moveTo(fixture, bar);
         const hovered = getDefined(getInteractionService(fixture).hovered());
         expect(hovered.datum).toBe(rows[2]);
@@ -318,13 +318,13 @@ cases.forEach(({ kind, group }) => {
         });
         expect(hovered.color).toBe('red');
         expect(hovered.element).toBe(bar);
-        expect(hovered.config).toBe(mark.config);
+        expect(hovered.config).toBe(marks.config);
       });
 
       it('has every bar at the same ordinal value in its group, in drawn order', () => {
         const fixture = render(kind);
-        const [mark] = getMarks(fixture, kind);
-        const interaction = getDefined(mark.interactionFor(2));
+        const [marks] = getMarksComponents(fixture, kind);
+        const interaction = getDefined(marks.interactionFor(2));
         expect(interaction.group.map((datum) => datum.index)).toEqual(group);
         expect(interaction.group.map((datum) => datum.datum)).toEqual(
           group.map((i) => rows[i])
@@ -335,9 +335,9 @@ cases.forEach(({ kind, group }) => {
       (['vertical', 'horizontal'] as const).forEach((orientation) => {
         it(`has the rectangle and the center of ${orientation} bars`, () => {
           const fixture = render(kind, { orientation });
-          const [mark] = getMarks(fixture, kind);
+          const [marks] = getMarksComponents(fixture, kind);
           [0, ...group].forEach((i) => {
-            const { anchor, bounds } = getDefined(mark.interactionFor(i));
+            const { anchor, bounds } = getDefined(marks.interactionFor(i));
             const drawn = getDrawnRect(fixture, getBar(fixture, i));
             expect(drawn.width).toBeGreaterThan(0);
             expect(drawn.height).toBeGreaterThan(0);
@@ -352,8 +352,8 @@ cases.forEach(({ kind, group }) => {
 
       it('has the dimensions of horizontal bars under their own names', () => {
         const fixture = render(kind, { orientation: 'horizontal' });
-        const [mark] = getMarks(fixture, kind);
-        const { formatted, values } = getDefined(mark.interactionFor(2));
+        const [marks] = getMarksComponents(fixture, kind);
+        const { formatted, values } = getDefined(marks.interactionFor(2));
         expect(values).toEqual({ x: 5, y: 'AK', color: 'apple' });
         expect(formatted).toEqual({ x: '5.0', y: 'AK', color: 'APPLE' });
       });
@@ -361,8 +361,8 @@ cases.forEach(({ kind, group }) => {
       it('has a missing value as it is, formatted as an empty string', () => {
         const data = [{ ...rows[0], value: null }, rows[2]];
         const fixture = render(kind, { data });
-        const [mark] = getMarks(fixture, kind);
-        const { formatted, values } = getDefined(mark.interactionFor(0));
+        const [marks] = getMarksComponents(fixture, kind);
+        const { formatted, values } = getDefined(marks.interactionFor(0));
         expect(values.y).toBeNull();
         expect(formatted.y).toBe('');
       });
@@ -370,13 +370,13 @@ cases.forEach(({ kind, group }) => {
       it('is null for a row that is not drawn', () => {
         const data = [...rows, { ...rows[0], fruit: 'cherry' }];
         const fixture = render(kind, { data });
-        const [mark] = getMarks(fixture, kind);
-        [-1, 4, 5].forEach((i) => expect(mark.interactionFor(i)).toBeNull());
+        const [marks] = getMarksComponents(fixture, kind);
+        [-1, 4, 5].forEach((i) => expect(marks.interactionFor(i)).toBeNull());
       });
 
-      it('is null at anything but a bar of the mark', () => {
+      it('is null at anything but a bar of the marks', () => {
         const fixture = render(kind, {}, UnlistenedBarsComponent);
-        const [first, second] = getMarks(fixture, kind);
+        const [first, second] = getMarksComponents(fixture, kind);
         const point = { x: 0, y: 0 };
         const bar = getBar(fixture, 0);
         expect(first.interactionAt(point, bar)?.index).toBe(0);
@@ -390,22 +390,22 @@ cases.forEach(({ kind, group }) => {
 
       it('is null while the bars are not those of the config', () => {
         const fixture = render(kind);
-        const [mark] = getMarks(fixture, kind);
+        const [marks] = getMarksComponents(fixture, kind);
         const bar = getBar(fixture, 0);
-        mark.config = { ...mark.config };
-        expect(mark.interactionFor(0)).toBeNull();
-        expect(mark.interactionAt({ x: 0, y: 0 }, bar)).toBeNull();
-        mark.drawMarks();
-        expect(mark.interactionFor(0)).not.toBeNull();
+        marks.config = { ...marks.config };
+        expect(marks.interactionFor(0)).toBeNull();
+        expect(marks.interactionAt({ x: 0, y: 0 }, bar)).toBeNull();
+        marks.drawMarks();
+        expect(marks.interactionFor(0)).not.toBeNull();
       });
 
       it('finds the row after an action has selected the bars from their groups', () => {
         const fixture = render(kind);
-        const [mark] = getMarks(fixture, kind);
-        if (mark instanceof StackedBarsComponent) {
-          mark.stackedBarGroups.select('rect');
+        const [marks] = getMarksComponents(fixture, kind);
+        if (marks instanceof StackedBarsComponent) {
+          marks.stackedBarGroups.select('rect');
         } else {
-          mark.barGroups.select('rect');
+          marks.barGroups.select('rect');
         }
         moveTo(fixture, getBar(fixture, 2));
         expect(getInteractionService(fixture).hovered()?.index).toBe(2);
@@ -422,7 +422,9 @@ cases.forEach(({ kind, group }) => {
         expect(service.hovered()?.datum).toBe(data[0]);
         if (kind === 'bars') {
           // The second row is not drawn, so it must not be reported for the first.
-          expect(getMarks(fixture, kind)[0].interactionFor(1)).toBeNull();
+          expect(
+            getMarksComponents(fixture, kind)[0].interactionFor(1)
+          ).toBeNull();
           return;
         }
         moveTo(fixture, getBar(fixture, 1));
@@ -468,10 +470,10 @@ cases.forEach(({ kind, group }) => {
       });
     });
 
-    describeInteractiveMark<ListenedBarsComponent>({
-      markType: componentTypes[kind],
-      getElement: (markElement, index) =>
-        markElement.querySelector(`.row-${index} [class$="-bar"]`),
+    describeInteractiveMarks<ListenedBarsComponent>({
+      marksType: componentTypes[kind],
+      getElement: (marksElement, index) =>
+        marksElement.querySelector(`.row-${index} [class$="-bar"]`),
       redraw: (fixture, isElsewhere) => {
         setConfig(
           fixture.componentInstance,
@@ -502,7 +504,7 @@ describe('interactions of a stack with a missing row', () => {
   // B-125
   it('are not reported for the segment that stands in for it', () => {
     const fixture = render('stacked', { data });
-    const [mark] = getMarks(fixture, 'stacked');
+    const [marks] = getMarksComponents(fixture, 'stacked');
     const segments: Element[] = Array.from(
       fixture.nativeElement.querySelectorAll('.vic-stacked-bars-bar')
     );
@@ -513,7 +515,7 @@ describe('interactions of a stack with a missing row', () => {
     expect(standIns.length).toBe(1);
     moveTo(fixture, standIns[0]);
     expect(getInteractionService(fixture).hovered()).toBeNull();
-    expect(mark.interactionFor(2)?.group.map((datum) => datum.index)).toEqual([
+    expect(marks.interactionFor(2)?.group.map((datum) => datum.index)).toEqual([
       2,
     ]);
   });

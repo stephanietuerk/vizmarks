@@ -18,7 +18,7 @@ import { VicStackedAreaModule } from './stacked-area.module';
 import {
   dispatchAt,
   getInteractionService,
-} from '../testing/describe-interactive-mark';
+} from '../testing/describe-interactive-marks';
 import { getDefined } from '../testing/get-defined';
 
 type Datum = { date: DateValue; value: NumberValue; category: string };
