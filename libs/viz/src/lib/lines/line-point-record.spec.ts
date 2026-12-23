@@ -11,8 +11,8 @@ import { VicChartModule } from '../charts/chart.module';
 import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { NumberValue } from '../core/types/values';
 import { ExternalAction } from '../interaction/external-action';
-import { InteractionAction } from '../interaction/interaction-action';
-import { ChartPoint } from '../interaction/marks-interaction';
+import { MarkAction } from '../interaction/mark-action';
+import { ChartPoint } from '../interaction/mark-record';
 import {
   LogAction,
   describeInteractiveMarks,
@@ -27,7 +27,7 @@ import { LinesDefaultMarkersStyles } from './actions/lines-default-markers-style
 import { LinesDefaultStyles } from './actions/lines-default-styles';
 import { VicLinesConfigBuilder } from './config/lines-builder';
 import { LinesConfig } from './config/lines-config';
-import { LinesInteraction } from './lines-interaction';
+import { LinePointRecord } from './line-point-record';
 import { LinesComponent } from './lines.component';
 import { VicLinesModule } from './lines.module';
 
@@ -37,8 +37,8 @@ interface Row {
   y: NumberValue;
 }
 
-type Interaction = LinesInteraction<Row>;
-type Action = InteractionAction<Interaction, LinesComponent<Row>>;
+type RowRecord = LinePointRecord<Row>;
+type Action = MarkAction<RowRecord, LinesComponent<Row>>;
 
 /** The lines cross between x values of 2 and 4. The rows are not in the order of the lines. */
 const rows: Row[] = [
@@ -58,8 +58,8 @@ const rows: Row[] = [
             vic-primary-marks-lines
             [config]="config"
             [actions]="actions()"
-            (hoveredChange)="hovered.push($event)"
-            (pinnedChange)="pinned.push($event)"
+            (hoveredMarkChange)="hoveredMarks.push($event)"
+            (pinnedMarkChange)="pinnedMarks.push($event)"
           />
         }
       </ng-container>
@@ -83,11 +83,14 @@ class ListenedLinesComponent {
     ExternalAction<string, LinesComponent<Row>>[]
   >([]);
   readonly lines = signal<LinesConfig<Row> | null>(null);
-  readonly hovered: (Interaction | null)[] = [];
-  readonly pinned: (Interaction | null)[] = [];
+  readonly hoveredMarks: (RowRecord | null)[] = [];
+  readonly pinnedMarks: (RowRecord | null)[] = [];
 }
 
-/** Two marks that draw the same rows, the second lower, with no output that is listened to. */
+/**
+ * Two marks components with the same rows, the second drawn lower, with no output that is listened
+ *  to.
+ */
 @Component({
   selector: 'vic-test-unlistened-lines',
   template: `
@@ -213,23 +216,29 @@ function moveTo(
   fixture.detectChanges();
 }
 
-describe('interactions of lines', () => {
+describe('mark records of lines', () => {
   describe('what is reported', () => {
     it('describes the row of the point', () => {
       const fixture = render();
       moveTo(fixture, 4, 2);
-      const hovered = getDefined(getInteractionService(fixture).hovered());
-      expect(hovered.datum).toBe(rows[2]);
-      expect(hovered.index).toBe(2);
-      expect(hovered.values).toEqual({ color: 'AK', x: 4, y: 2 });
-      expect(hovered.formatted).toEqual({ color: 'ak', x: '4.0', y: '2.00' });
-      expect(hovered.color).toBe('blue');
-      expect(hovered.config).toBe(getMarks(fixture).config);
+      const hoveredMark = getDefined(
+        getInteractionService(fixture).hoveredMark()
+      );
+      expect(hoveredMark.datum).toBe(rows[2]);
+      expect(hoveredMark.index).toBe(2);
+      expect(hoveredMark.values).toEqual({ color: 'AK', x: 4, y: 2 });
+      expect(hoveredMark.formatted).toEqual({
+        color: 'ak',
+        x: '4.0',
+        y: '2.00',
+      });
+      expect(hoveredMark.color).toBe('blue');
+      expect(hoveredMark.config).toBe(getMarks(fixture).config);
     });
 
     it('has the point as its anchor, and bounds with no size there', () => {
       const marks = getMarks(render());
-      const { anchor, bounds } = getDefined(marks.interactionFor(2));
+      const { anchor, bounds } = getDefined(marks.markRecordFor(2));
       expect(anchor).toEqual(getPoint(4, 2));
       expect(bounds).toEqual({ ...getPoint(4, 2), height: 0, width: 0 });
     });
@@ -237,7 +246,7 @@ describe('interactions of lines', () => {
     it('has the marker of the point as its element, whether or not it is displayed', () => {
       const fixture = render();
       [0, 1].forEach((i) =>
-        expect(getMarks(fixture).interactionFor(i)?.element).toBe(
+        expect(getMarks(fixture).markRecordFor(i)?.element).toBe(
           fixture.nativeElement.querySelector(`.row-${i}`)
         )
       );
@@ -245,28 +254,28 @@ describe('interactions of lines', () => {
 
     it('has no element if the config has no point markers', () => {
       const fixture = render(getBuilder().getConfig());
-      expect(getMarks(fixture).interactionFor(0)?.element).toBeNull();
+      expect(getMarks(fixture).markRecordFor(0)?.element).toBeNull();
       fixture.componentInstance.lines.set(getMarkersBuilder().getConfig());
       fixture.detectChanges();
-      expect(getMarks(fixture).interactionFor(0)?.element).not.toBeNull();
+      expect(getMarks(fixture).markRecordFor(0)?.element).not.toBeNull();
       fixture.componentInstance.lines.set(getBuilder().getConfig());
       fixture.detectChanges();
-      expect(getMarks(fixture).interactionFor(0)?.element).toBeNull();
+      expect(getMarks(fixture).markRecordFor(0)?.element).toBeNull();
     });
 
     it('is null while the lines are not those of the config', () => {
       const marks = getMarks(render());
       marks.config = { ...marks.config };
-      expect(marks.interactionFor(0)).toBeNull();
-      expect(marks.interactionAt(getPoint(2, 2))).toBeNull();
+      expect(marks.markRecordFor(0)).toBeNull();
+      expect(marks.markRecordAt(getPoint(2, 2))).toBeNull();
       marks.drawMarks();
-      expect(marks.interactionFor(0)).not.toBeNull();
+      expect(marks.markRecordFor(0)).not.toBeNull();
     });
   });
 
   describe('the closest point', () => {
     const getIndexAt = (config: LinesConfig<Row>, x: number, y: number) =>
-      getMarks(render(config)).interactionAt(getPoint(x, y))?.index;
+      getMarks(render(config)).markRecordAt(getPoint(x, y))?.index;
 
     it('is the closest of the points in all lines', () => {
       const config = getBuilder().pointerDetectionRadius(80).getConfig();
@@ -311,8 +320,8 @@ describe('interactions of lines', () => {
     it('tells apart rows that have the same values', () => {
       const same = [rows[0], { ...rows[0] }];
       const marks = getMarks(render(getBuilder(same).getConfig()));
-      expect(marks.interactionAt(getPoint(2, 2))?.datum).toBe(same[0]);
-      expect(marks.interactionFor(1)?.datum).toBe(same[1]);
+      expect(marks.markRecordAt(getPoint(2, 2))?.datum).toBe(same[0]);
+      expect(marks.markRecordFor(1)?.datum).toBe(same[1]);
     });
   });
 
@@ -341,14 +350,14 @@ describe('interactions of lines', () => {
         ]);
         fixture.detectChanges();
         moveTo(fixture, 5, 5);
-        expect(getInteractionService(fixture).hovered()).toBeNull();
-        expect(fixture.componentInstance.hovered).toEqual([]);
+        expect(getInteractionService(fixture).hoveredMark()).toBeNull();
+        expect(fixture.componentInstance.hoveredMarks).toEqual([]);
         expect(action.takeLog()).toEqual([]);
       })
     );
   });
 
-  describe('rows that are not drawn', () => {
+  describe('rows that have no point', () => {
     const data: Row[] = [
       { state: 'AL', x: 2, y: 5 },
       { state: 'AL', x: 4, y: null },
@@ -364,17 +373,17 @@ describe('interactions of lines', () => {
       );
     });
 
-    it('have no interaction', () => {
-      [-1, 1, 4, 5].forEach((i) => expect(marks.interactionFor(i)).toBeNull());
+    it('have no mark record', () => {
+      [-1, 1, 4, 5].forEach((i) => expect(marks.markRecordFor(i)).toBeNull());
     });
 
     it('are not found, not even where a scale places a missing value', () => {
-      expect(marks.interactionAt(getPoint(4, 0.1))?.index).not.toBe(1);
-      expect(marks.interactionAt(getPoint(4, 5.9))?.index).not.toBe(4);
+      expect(marks.markRecordAt(getPoint(4, 0.1))?.index).not.toBe(1);
+      expect(marks.markRecordAt(getPoint(4, 5.9))?.index).not.toBe(4);
     });
 
     it('are not in the group of a point at the same x value', () => {
-      const { group } = getDefined(marks.interactionFor(3));
+      const { group } = getDefined(marks.markRecordFor(3));
       expect(group.map(({ index }) => index)).toEqual([3]);
     });
   });
@@ -389,11 +398,14 @@ describe('interactions of lines', () => {
         { state: 'AL', x: 4, y: 5 },
       ];
       const marks = getMarks(render(getBuilder(data).getConfig()));
-      const { color, datum, formatted, group, index, values } = getDefined(
-        marks.interactionFor(1)
-      );
+      const markRecord = getDefined(marks.markRecordFor(1));
+      const { group } = markRecord;
       expect(group.map((item) => item.index)).toEqual([2, 4, 1]);
-      expect(group[2]).toEqual({ color, datum, formatted, index, values });
+      expect(group[2]).toBe(markRecord);
+      group.forEach((record) => {
+        expect(record.group).toBe(group);
+        expect(record).toEqual(getDefined(marks.markRecordFor(record.index)));
+      });
       expect(group[0].datum).toBe(data[2]);
       expect(group[0].color).toBe('red');
     });
@@ -403,7 +415,7 @@ describe('interactions of lines', () => {
       fixture.componentInstance.actions.set([new LinesDefaultStyles<Row>()]);
       fixture.detectChanges();
       moveTo(fixture, 2, 2);
-      const { group } = getDefined(getMarks(fixture).interactionFor(1));
+      const { group } = getDefined(getMarks(fixture).markRecordFor(1));
       expect(group.map(({ index }) => index)).toEqual([0, 1]);
     });
 
@@ -411,7 +423,7 @@ describe('interactions of lines', () => {
       const config = getBuilder()
         .xDate((x) => x.valueAccessor((d) => new Date(2020, Number(d.x))))
         .getConfig();
-      const point = getDefined(getMarks(render(config)).interactionFor(3));
+      const point = getDefined(getMarks(render(config)).markRecordFor(3));
       expect(point.values.x).toEqual(new Date(2020, 4));
       expect(point.group.map(({ index }) => index)).toEqual([3, 2]);
     });
@@ -484,14 +496,19 @@ describe('the default styles of lines', () => {
     selector: string
   ): T[] => Array.from(fixture.nativeElement.querySelectorAll(selector));
 
-  /** Returns the color and the stroke style of each line, in the order in which they are painted. */
+  /**
+   * Returns the color and the stroke style of each line, in the order in which they are painted.
+   */
   const getStrokes = (fixture: ComponentFixture<unknown>) =>
     getAll<SVGPathElement>(fixture, '.vic-lines-line').map((line) => [
       line.getAttribute('stroke'),
       line.style.stroke,
     ]);
 
-  /** Returns the row, the radius and the display of each marker, in the order in which they are painted. */
+  /**
+   * Returns the row, the radius and the display of each marker, in the order in which they are
+   *  painted.
+   */
   const getMarkers = (fixture: ComponentFixture<unknown>) =>
     getAll<SVGCircleElement>(fixture, '.vic-lines-marker').map((marker) =>
       [
@@ -508,7 +525,7 @@ describe('the default styles of lines', () => {
     'row-2 2 none',
   ];
 
-  it('LinesDefaultLinesStyles grays the other lines and draws the active line on top', () => {
+  it('LinesDefaultLinesStyles grays the other lines and draws the line of the active point on top', () => {
     const fixture = renderWith(new LinesDefaultLinesStyles<Row>());
     const drawn = [
       ['red', ''],
@@ -530,7 +547,7 @@ describe('the default styles of lines', () => {
     expect(getStrokes(fixture)).toEqual(drawn);
   });
 
-  it('LinesDefaultMarkersStyles shows and enlarges the active marker only', () => {
+  it('LinesDefaultMarkersStyles shows and enlarges the marker of the active point only', () => {
     const fixture = renderWith(new LinesDefaultMarkersStyles<Row>());
     expect(getMarkers(fixture)).toEqual(drawnMarkers);
     moveTo(fixture, 2, 8);
@@ -619,7 +636,9 @@ describe('the external actions of lines', () => {
     return fixture;
   }
 
-  /** Returns the stroke that is set on each line of the second marks component, for AL and then AK. */
+  /**
+   * Returns the stroke that is set on each line of the second marks component, for AL and then AK.
+   */
   function getStrokes(fixture: ComponentFixture<unknown>): string[] {
     const [, marks] = fixture.debugElement.queryAll(
       By.directive(LinesComponent)
@@ -669,7 +688,7 @@ describe('the external actions of lines', () => {
 
   it('give way to the actions during a hover, and come back after it', () => {
     const fixture = renderHighlighted('AK');
-    // The row of AL at an x value of 4, which the second marks component draws at 7.
+    // The row of AL at an x value of 4, whose point the second marks component draws at 7.
     moveTo(fixture, 4, 7);
     expect(getStrokes(fixture)).toEqual(['', GRAY]);
     setExternal(fixture, 'AL');

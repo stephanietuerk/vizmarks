@@ -12,7 +12,7 @@ import { ChartInteractionService } from '../interaction/chart-interaction.servic
 import { chartPointerListenerProvider } from '../interaction/chart-pointer-listener';
 import { VicLinesConfigBuilder } from './config/lines-builder';
 import { LinesConfig } from './config/lines-config';
-import { LinesInteraction } from './lines-interaction';
+import { LinePointRecord } from './line-point-record';
 import { LinesComponent } from './lines.component';
 import { VicLinesModule } from './lines.module';
 import { getDefined } from '../testing/get-defined';
@@ -146,7 +146,7 @@ const chartConfig = new VicChartConfigBuilder()
           <svg:g
             vic-primary-marks-lines
             [config]="config"
-            (hoveredChange)="hovered = $event"
+            (hoveredMarkChange)="hoveredMark = $event"
           ></svg:g>
         }
       </ng-container>
@@ -157,7 +157,7 @@ const chartConfig = new VicChartConfigBuilder()
 class RenderedLinesComponent {
   chartConfig = chartConfig;
   linesConfig = signal<LinesConfig<LineDatum> | undefined>(undefined);
-  hovered: LinesInteraction<LineDatum> | null = null;
+  hoveredMark: LinePointRecord<LineDatum> | null = null;
 }
 
 describe('LinesComponent in a chart', () => {
@@ -302,7 +302,7 @@ describe('LinesComponent in a chart', () => {
     });
   });
 
-  describe('interactionFor()', () => {
+  describe('markRecordFor()', () => {
     it('formats the x and y values with the format specifiers', () => {
       const lines = getLines(
         renderLines(
@@ -316,7 +316,7 @@ describe('LinesComponent in a chart', () => {
             .getConfig()
         )
       );
-      const point = getDefined(lines.interactionFor(0));
+      const point = getDefined(lines.markRecordFor(0));
       expect(point.datum).toEqual(getRow(1, 5));
       expect(point.color).toBe('#4e79a7');
       expect(point.formatted).toEqual({ color: 'a', x: '1.0', y: '5' });
@@ -340,7 +340,7 @@ describe('LinesComponent in a chart', () => {
             .getConfig()
         )
       );
-      expect(lines.interactionFor(0)?.formatted).toEqual({
+      expect(lines.markRecordFor(0)?.formatted).toEqual({
         color: 'a',
         x: '2001',
         y: '5 units',
@@ -353,7 +353,7 @@ describe('LinesComponent in a chart', () => {
       fixture: ComponentFixture<RenderedLinesComponent>,
       x: number,
       y: number
-    ): LinesInteraction<LineDatum> | null {
+    ): LinePointRecord<LineDatum> | null {
       const svg: SVGSVGElement = fixture.nativeElement.querySelector('svg');
       const { left, top } = svg.getBoundingClientRect();
       svg.dispatchEvent(
@@ -363,10 +363,10 @@ describe('LinesComponent in a chart', () => {
         })
       );
       fixture.detectChanges();
-      return fixture.componentInstance.hovered;
+      return fixture.componentInstance.hoveredMark;
     }
 
-    it('reports the datum of the closest point', () => {
+    it('reports the closest point', () => {
       const fixture = renderLines(
         getLinesBuilder([getRow(1, 5), getRow(9, 5)]).getConfig()
       );

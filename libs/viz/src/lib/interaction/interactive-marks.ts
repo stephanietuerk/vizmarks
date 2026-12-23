@@ -1,25 +1,20 @@
-import { ChartPoint, MarksInteraction } from './marks-interaction';
+import { ChartPoint, MarkRecord } from './mark-record';
 
-/** A marks component that can report what it draws, by position in the chart or by datum. */
-export interface InteractiveMarks<
-  TInteraction extends MarksInteraction = MarksInteraction,
-> {
+/** A marks component that provides records of its marks, by position in the chart or by datum. */
+export interface InteractiveMarks<TMarkRecord extends MarkRecord = MarkRecord> {
   /**
-   * Returns what the component draws at the pointer, or null if it draws nothing there.
+   * Returns the record of the mark at the pointer, or null if there is none.
    *
    * @param pointer The pointer's position in chart coordinates.
    * @param target The element under the pointer, if it is known. It can belong to another
    *  marks component.
    */
-  interactionAt(
-    pointer: ChartPoint,
-    target: Element | null
-  ): TInteraction | null;
+  markRecordAt(pointer: ChartPoint, target: Element | null): TMarkRecord | null;
 
   /**
-   * Returns the interaction for one datum, or null if the component does not draw it.
+   * Returns the record of the mark that represents a datum, or null if there is none.
    *
    * @param index The index of the datum in the data of the component's config.
    */
-  interactionFor(index: number): TInteraction | null;
+  markRecordFor(index: number): TMarkRecord | null;
 }

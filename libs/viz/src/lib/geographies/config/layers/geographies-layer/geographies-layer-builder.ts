@@ -50,9 +50,9 @@ export abstract class GeographiesLayerBuilder<
   }
 
   /**
-   * OPTIONAL. Determines whether the layer's geographies and labels report interactions.
+   * OPTIONAL. Determines whether the layer's geographies can be hovered and pinned.
    *
-   * If true, a geography of the layer can be hovered and pinned, so it can show a tooltip and use the `actions` of the component. If false, the pointer finds nothing on the layer.
+   * If true, a geography of the layer can show a tooltip and use the `actions` of the component. If false, the pointer finds nothing on the layer.
    *
    * @default true for Attribute Data layer
    * @default false for Geojson Properties layers

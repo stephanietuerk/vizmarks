@@ -16,9 +16,10 @@ import { BehaviorSubject } from 'rxjs';
 import { requireLayoutValue } from '../charts/chart/require-layout-value';
 import { connectInteractiveMarks } from '../interaction/connect-interactive-marks';
 import { ExternalActionFor } from '../interaction/external-action';
-import { InteractionAction } from '../interaction/interaction-action';
+import { MarkAction } from '../interaction/mark-action';
 import { InteractiveMarks } from '../interaction/interactive-marks';
-import { ChartPoint } from '../interaction/marks-interaction';
+import { ChartPoint } from '../interaction/mark-record';
+import { getGroup } from '../interaction/mark-record-parts';
 import { MapPrimaryMarks } from '../marks/map-marks/map-primary-marks/map-primary-marks';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import {
@@ -31,10 +32,7 @@ import {
   getGeographyLabelFontWeight,
 } from './config/layers/labels/geographies-labels';
 import { GeographiesFeature } from './geographies-feature';
-import {
-  GeographiesInteraction,
-  getGeographiesInteractionDatum,
-} from './geographies-interaction';
+import { GeographyRecord, getGeographyDescription } from './geography-record';
 
 export type LayersGroup = Selection<SVGGElement, unknown, null, undefined>;
 
@@ -74,27 +72,27 @@ export class GeographiesComponent<
     Datum,
     GeographiesConfig<Datum, TProperties, TGeometry>
   >
-  implements
-    InteractiveMarks<GeographiesInteraction<Datum, TProperties, TGeometry>>
+  implements InteractiveMarks<GeographyRecord<Datum, TProperties, TGeometry>>
 {
   /** What happens to the geographies while one of them is hovered or pinned. */
   readonly actions = input<
-    readonly InteractionAction<
-      GeographiesInteraction<Datum, TProperties, TGeometry>,
+    readonly MarkAction<
+      GeographyRecord<Datum, TProperties, TGeometry>,
       NoInfer<this>
     >[]
   >([]);
   /**
-   * A piece of state from outside the chart that changes how the geographies look, for example, which
-   *  legend entry is hovered. `externalActions` say what it does. Null or undefined does nothing.
+   * A piece of state from outside the chart that changes how the geographies look, for example,
+   *  which legend entry is hovered. `externalActions` say what it does. Null or undefined does
+   *  nothing.
    */
   readonly external = input<TExternal | null | undefined>();
   /** What happens to the geographies while `external` has a value. */
   readonly externalActions = input<
     readonly ExternalActionFor<TExternal, this>[]
   >([]);
-  private readonly interactions = connectInteractiveMarks<
-    GeographiesInteraction<Datum, TProperties, TGeometry>,
+  private readonly connection = connectInteractiveMarks<
+    GeographyRecord<Datum, TProperties, TGeometry>,
     this,
     TExternal
   >(this, {
@@ -103,25 +101,25 @@ export class GeographiesComponent<
     externalActions: this.externalActions,
   });
   /**
-   * Emits the interaction of the geography that the pointer is on, or null when it leaves.
+   * Emits the record of the hovered geography, or null when none of these geographies is hovered.
    *  Emits again for the same geography if the geographies are drawn while it is hovered. Only
    *  geographies of layers with `enableEventActions` are reported.
    */
-  readonly hoveredChange: OutputRef<GeographiesInteraction<
+  readonly hoveredMarkChange: OutputRef<GeographyRecord<
     Datum,
     TProperties,
     TGeometry
-  > | null> = outputFromObservable(this.interactions.hoveredChange$);
+  > | null> = outputFromObservable(this.connection.hoveredMarkChange$);
   /**
-   * Emits the interaction of the geography that is pinned, or null when none of these
-   *  geographies is. Emits again for the same geography if the geographies are drawn while it
+   * Emits the record of the pinned geography, or null when none of these geographies is
+   *  pinned. Emits again for the same geography if the geographies are drawn while it
    *  is pinned.
    */
-  readonly pinnedChange: OutputRef<GeographiesInteraction<
+  readonly pinnedMarkChange: OutputRef<GeographyRecord<
     Datum,
     TProperties,
     TGeometry
-  > | null> = outputFromObservable(this.interactions.pinnedChange$);
+  > | null> = outputFromObservable(this.connection.pinnedMarkChange$);
   projection: GeoProjection;
   path: GeoPath;
   /** Null until the geographies are first drawn. */
@@ -134,7 +132,10 @@ export class GeographiesComponent<
       >[]
     | null
   >(null);
-  /** The config and path generator of the last draw, which the geographies in the DOM were made from. */
+  /**
+   * The config and path generator of the last draw, which the geographies in the DOM were made
+   *  from.
+   */
   private drawnFrom: Pick<this, 'config' | 'path'> | undefined;
   /**
    * The geographies without a row of data that have been given an index. The place of a geography
@@ -199,7 +200,7 @@ export class GeographiesComponent<
     this.drawMap(transitionDuration);
     this.updateGeographyElements();
     this.drawnFrom = { config: this.config, path: this.path };
-    this.interactions.marksDrawn();
+    this.connection.marksDrawn();
   }
 
   drawMap(transitionDuration: number): void {
@@ -371,16 +372,16 @@ export class GeographiesComponent<
   }
 
   /** Returns null if the target is not a geography of a layer with `enableEventActions`. */
-  interactionAt(
+  markRecordAt(
     _pointer: ChartPoint,
     target: Element | null
-  ): GeographiesInteraction<Datum, TProperties, TGeometry> | null {
+  ): GeographyRecord<Datum, TProperties, TGeometry> | null {
     if (!target || !this.isDrawn()) return null;
     for (const layer of this.config.layers) {
       const path = this.getInteractivePaths(layer).find(
         (path) => path === target
       );
-      if (path) return this.getInteraction(layer, path);
+      if (path) return this.getMarkRecord(layer, path);
     }
     return null;
   }
@@ -389,9 +390,9 @@ export class GeographiesComponent<
    * @param index The index of a row in the data of the attribute data layer, or the negative
    *  index that this component reported for a geography without a row.
    */
-  interactionFor(
+  markRecordFor(
     index: number
-  ): GeographiesInteraction<Datum, TProperties, TGeometry> | null {
+  ): GeographyRecord<Datum, TProperties, TGeometry> | null {
     if (!this.isDrawn()) return null;
     const layer =
       index < 0
@@ -401,14 +402,14 @@ export class GeographiesComponent<
     const path = this.getInteractivePaths(layer).find(
       (path) => this.getIndex(layer, getFeature(path)) === index
     );
-    return path ? this.getInteraction(layer, path) : null;
+    return path ? this.getMarkRecord(layer, path) : null;
   }
 
   /** Returns null for a geography that is outside what the projection shows. */
-  private getInteraction(
+  private getMarkRecord(
     layer: ResolvedGeographiesLayer<Datum, TProperties, TGeometry>,
     path: SVGPathElement
-  ): GeographiesInteraction<Datum, TProperties, TGeometry> | null {
+  ): GeographyRecord<Datum, TProperties, TGeometry> | null {
     const feature: GeographiesFeature<TProperties, TGeometry> =
       getFeature(path);
     const [[x0, y0], [x1, y1]] = this.path.bounds(feature);
@@ -421,23 +422,24 @@ export class GeographiesComponent<
       x: left + x0,
       y: top + y0,
     };
-    const datum = getGeographiesInteractionDatum(
-      layer,
-      feature,
-      this.getIndex(layer, feature)
-    );
-    return {
-      ...datum,
-      anchor: {
-        x: bounds.x + bounds.width / 2,
-        y: bounds.y + bounds.height / 2,
+    const [record] = getGroup<GeographyRecord<Datum, TProperties, TGeometry>>([
+      {
+        ...getGeographyDescription(
+          layer,
+          feature,
+          this.getIndex(layer, feature)
+        ),
+        anchor: {
+          x: bounds.x + bounds.width / 2,
+          y: bounds.y + bounds.height / 2,
+        },
+        bounds,
+        config: this.config,
+        element: path,
+        feature,
       },
-      bounds,
-      config: this.config,
-      element: path,
-      feature,
-      group: [datum],
-    };
+    ]);
+    return record;
   }
 
   /**
@@ -452,7 +454,7 @@ export class GeographiesComponent<
     );
   }
 
-  /** Returns the paths of a layer, or none if the layer does not take part in interactions. */
+  /** Returns the paths of a layer, or none if the layer does not take part in interaction. */
   private getInteractivePaths(
     layer: ResolvedGeographiesLayer<Datum, TProperties, TGeometry>
   ): SVGPathElement[] {

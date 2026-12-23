@@ -17,9 +17,6 @@ export * from './config/layers/labels/geographies-labels';
 export * from './config/layers/labels/geographies-labels-builder';
 export * from './config/layers/labels/geographies-labels-options';
 export * from './geographies-feature';
-export type {
-  GeographiesInteraction,
-  GeographiesInteractionValues,
-} from './geographies-interaction';
+export type { GeographyRecord, GeographyValues } from './geography-record';
 export * from './geographies.component';
 export * from './geographies.module';

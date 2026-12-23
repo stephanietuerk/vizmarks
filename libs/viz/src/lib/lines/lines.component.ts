@@ -17,9 +17,13 @@ import { DataValue } from '../core/types/values';
 import { scaleFitsPosition } from '../data-dimensions/chart-position';
 import { connectInteractiveMarks } from '../interaction/connect-interactive-marks';
 import { ExternalActionFor } from '../interaction/external-action';
-import { InteractionAction } from '../interaction/interaction-action';
+import { MarkAction } from '../interaction/mark-action';
 import { InteractiveMarks } from '../interaction/interactive-marks';
-import { ChartPoint } from '../interaction/marks-interaction';
+import { ChartPoint } from '../interaction/mark-record';
+import {
+  getGroup,
+  UngroupedMarkRecord,
+} from '../interaction/mark-record-parts';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import { XyMarksScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
@@ -34,9 +38,9 @@ import {
 } from './config/resolve-lines';
 import {
   getIndicesAtSameX,
-  getLinesInteractionDatum,
-  LinesInteraction,
-} from './lines-interaction';
+  getLinePointDescription,
+  LinePointRecord,
+} from './line-point-record';
 
 export type LinesGroupSelection = Selection<
   SVGGElement,
@@ -87,11 +91,11 @@ export class LinesComponent<
   TExternal = any,
 >
   extends VicXyPrimaryMarks<Datum, LinesConfig<Datum>, LinesScales<Datum>>
-  implements InteractiveMarks<LinesInteraction<Datum>>
+  implements InteractiveMarks<LinePointRecord<Datum>>
 {
   /** What happens to the lines while a point of one of them is hovered or pinned. */
   readonly actions = input<
-    readonly InteractionAction<LinesInteraction<Datum>, NoInfer<this>>[]
+    readonly MarkAction<LinePointRecord<Datum>, NoInfer<this>>[]
   >([]);
   /**
    * A piece of state from outside the chart that changes how the lines look, for example, which
@@ -102,8 +106,8 @@ export class LinesComponent<
   readonly externalActions = input<
     readonly ExternalActionFor<TExternal, this>[]
   >([]);
-  private readonly interactions = connectInteractiveMarks<
-    LinesInteraction<Datum>,
+  private readonly connection = connectInteractiveMarks<
+    LinePointRecord<Datum>,
     this,
     TExternal
   >(this, {
@@ -112,17 +116,18 @@ export class LinesComponent<
     externalActions: this.externalActions,
   });
   /**
-   * Emits the interaction of the point that is closest to the pointer, or null when no point
-   *  is close enough. Emits again for the same point if the lines are drawn while it is hovered.
+   * Emits the record of the hovered point, which is the one that is closest to the pointer, or
+   *  null when no point is close enough. Emits again for the same point if the lines are drawn
+   *  while it is hovered.
    */
-  readonly hoveredChange: OutputRef<LinesInteraction<Datum> | null> =
-    outputFromObservable(this.interactions.hoveredChange$);
+  readonly hoveredMarkChange: OutputRef<LinePointRecord<Datum> | null> =
+    outputFromObservable(this.connection.hoveredMarkChange$);
   /**
-   * Emits the interaction of the point that is pinned, or null when no point of these lines
-   *  is. Emits again for the same point if the lines are drawn while it is pinned.
+   * Emits the record of the pinned point, or null when no point of these lines is pinned. Emits
+   *  again for the same point if the lines are drawn while it is pinned.
    */
-  readonly pinnedChange: OutputRef<LinesInteraction<Datum> | null> =
-    outputFromObservable(this.interactions.pinnedChange$);
+  readonly pinnedMarkChange: OutputRef<LinePointRecord<Datum> | null> =
+    outputFromObservable(this.connection.pinnedMarkChange$);
   line: Line<number>;
   lineArea: Area<number>;
   lineGroups: LinesGroupSelection;
@@ -179,7 +184,7 @@ export class LinesComponent<
       this.drawLineLabels();
     }
     this.drawnFrom = { config: this.config, scales: this.scales };
-    this.interactions.marksDrawn();
+    this.connection.marksDrawn();
   }
 
   setLine(): void {
@@ -197,12 +202,12 @@ export class LinesComponent<
       .y1((i) => this.getY(i));
   }
 
-  /** The x position of the datum at an index in `config.lines`. */
+  /** The x position of the point for the datum at an index in `config.lines`. */
   private getX(i: number): number {
     return requirePosition(this.scales.x, this.config.x.values[i], 'Lines');
   }
 
-  /** The y position of the datum at an index in `config.lines`. */
+  /** The y position of the point for the datum at an index in `config.lines`. */
   private getY(i: number): number {
     return requirePosition(this.scales.y, this.config.y.values[i], 'Lines');
   }
@@ -418,38 +423,46 @@ export class LinesComponent<
   }
 
   /**
-   * Returns the interaction for the drawn point that is closest to the pointer, if it is closer
+   * Returns the record of the point that is closest to the pointer, if it is closer
    *  than the `pointerDetectionRadius` of the config. A radius of 0 sets no limit. Returns null
    *  if the pointer is not inside the area between the axes.
    */
-  interactionAt(pointer: ChartPoint): LinesInteraction<Datum> | null {
+  markRecordAt(pointer: ChartPoint): LinePointRecord<Datum> | null {
     if (!this.isDrawn() || !this.isInChartArea(pointer)) return null;
     const index = this.getClosestIndex(pointer);
     if (index === undefined) return null;
     const { pointerDetectionRadius } = this.config.spec;
     return !pointerDetectionRadius ||
       this.getDistance(index, pointer) < pointerDetectionRadius
-      ? this.interactionFor(index)
+      ? this.markRecordFor(index)
       : null;
   }
 
-  interactionFor(index: number): LinesInteraction<Datum> | null {
+  markRecordFor(index: number): LinePointRecord<Datum> | null {
     if (
       !this.isDrawn() ||
       !this.config.lines.some(([, indices]) => indices.includes(index))
     ) {
       return null;
     }
+    const group = getGroup<LinePointRecord<Datum>>(
+      getIndicesAtSameX(this.config, index).map((i) =>
+        this.getUngroupedRecord(i)
+      )
+    );
+    return group.find((record) => record.index === index) ?? null;
+  }
+
+  private getUngroupedRecord(
+    index: number
+  ): UngroupedMarkRecord<LinePointRecord<Datum>> {
     const anchor: ChartPoint = { x: this.getX(index), y: this.getY(index) };
     return {
-      ...getLinesInteractionDatum(this.config, index),
+      ...getLinePointDescription(this.config, index),
       anchor,
       bounds: { ...anchor, height: 0, width: 0 },
       config: this.config,
       element: this.getMarker(index),
-      group: getIndicesAtSameX(this.config, index).map((i) =>
-        getLinesInteractionDatum(this.config, i)
-      ),
     };
   }
 

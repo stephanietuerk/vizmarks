@@ -1,9 +1,7 @@
 import { ContinuousValue, DataValue, NumberValue } from '../core/types/values';
 import { formatPositionValue } from '../data-dimensions/chart-position';
-import {
-  InteractionDatum,
-  MarksInteraction,
-} from '../interaction/marks-interaction';
+import { MarkRecord } from '../interaction/mark-record';
+import { MarkDescription } from '../interaction/mark-record-parts';
 import {
   StackedAreaConfig,
   StackedAreaPoint,
@@ -11,28 +9,27 @@ import {
 
 /**
  * The values of the dimensions of a stacked area. `color` is the category of the area. `x` is
- *  never missing, because a row without it is not drawn. `y` can be, because a row without it
- *  is drawn with no height.
+ *  never missing, because a datum without it has no slice. `y` can be, because the slice of a datum
+ *  without it has no height.
  */
-export interface StackedAreaInteractionValues<
-  TCategoricalValue extends DataValue,
-> {
+export interface StackedAreaSliceValues<TCategoricalValue extends DataValue> {
   readonly color: TCategoricalValue;
   readonly x: ContinuousValue;
   readonly y: NumberValue;
 }
 
 /**
- * What a stacked area reports about the area of a category at an x value.
+ * Describes one slice of an area, which is the mark that represents a datum: the area of a category
+ *  at an x value. An area is a series of these marks.
  *
- * `bounds` is the segment of the area at the x value: a rectangle with no width, from the top of
- *  the area to its bottom. `anchor` is the top of the segment. `element` is the area. `group`
- *  holds the data of every category at the x value.
+ * `bounds` is a rectangle with no width, from the top of the area to its bottom at the x value.
+ *  `anchor` is the top of the slice. `element` is the area, which all of its slices share. `group`
+ *  holds the records of the slices of every category at the x value.
  */
-export type StackedAreaInteraction<
+export type StackedAreaSliceRecord<
   Datum,
   TCategoricalValue extends DataValue,
-> = MarksInteraction<Datum, StackedAreaInteractionValues<TCategoricalValue>>;
+> = MarkRecord<Datum, StackedAreaSliceValues<TCategoricalValue>>;
 
 /** A point of an area that is drawn from a row of the data. */
 export interface StackedAreaRowPoint<TCategoricalValue extends DataValue> {
@@ -43,21 +40,21 @@ export interface StackedAreaRowPoint<TCategoricalValue extends DataValue> {
   readonly seriesIndex: number;
 }
 
-/** Describes the row at an index of a config's data. Throws if the row is not drawn. */
-export function getStackedAreaInteractionDatum<
+/** Describes the slice for the datum at an index of a config's data. Throws if it has no slice. */
+export function getStackedAreaSliceDescription<
   Datum,
   TCategoricalValue extends DataValue,
 >(
   config: StackedAreaConfig<Datum, TCategoricalValue>,
   index: number
-): InteractionDatum<Datum, StackedAreaInteractionValues<TCategoricalValue>> {
+): MarkDescription<StackedAreaSliceRecord<Datum, TCategoricalValue>> {
   const { spec } = config;
   const datum = spec.data[index];
   const category = config.color.values[index];
   const x = config.x.values[index];
   if (x === null || x === undefined) {
     throw new Error(
-      `Stacked Area: the datum at index ${index} is not drawn, because it has no x value.`
+      `Stacked Area: the datum at index ${index} has no slice, because it has no x value.`
     );
   }
   return {
@@ -75,7 +72,8 @@ export function getStackedAreaInteractionDatum<
 
 /**
  * Returns the points that are drawn from rows of the data, in drawn order: by area, then from
- *  left to right. If two rows have the same category and x value, only the first is drawn.
+ *  left to right. If two rows have the same category and x value, only the first has a
+ *  point.
  */
 export function getRowPoints<Datum, TCategoricalValue extends DataValue>({
   series,
@@ -90,7 +88,10 @@ export function getRowPoints<Datum, TCategoricalValue extends DataValue>({
   );
 }
 
-/** Returns the points at the same x value as a point, itself included. Dates are the same if their times are. */
+/**
+ * Returns the points at the same x value as a point, itself included. Dates are the same if their
+ *  times are.
+ */
 export function getPointsAtSameX<TCategoricalValue extends DataValue>(
   points: readonly StackedAreaRowPoint<TCategoricalValue>[],
   { point }: StackedAreaRowPoint<TCategoricalValue>

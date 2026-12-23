@@ -10,7 +10,7 @@ import { VicChartModule } from '../charts/chart.module';
 import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { NumberValue } from '../core/types/values';
 import { ExternalAction } from '../interaction/external-action';
-import { InteractionAction } from '../interaction/interaction-action';
+import { MarkAction } from '../interaction/mark-action';
 import { getDefined } from '../testing/get-defined';
 import {
   describeInteractiveMarks,
@@ -20,7 +20,7 @@ import { VicHtmlTooltipModule } from '../tooltips/html-tooltip/html-tooltip.modu
 import { DotsDefaultStyles } from './actions/dots-default-styles';
 import { VicDotsConfigBuilder } from './config/dots-builder';
 import { DotsConfig } from './config/dots-config';
-import { DotsInteraction } from './dots-interaction';
+import { DotRecord } from './dot-record';
 import { DotsComponent } from './dots.component';
 import { VicDotsModule } from './dots.module';
 
@@ -31,8 +31,8 @@ interface Row {
   state: string;
 }
 
-type Interaction = DotsInteraction<Row>;
-type Action = InteractionAction<Interaction, DotsComponent<Row>>;
+type RowRecord = DotRecord<Row>;
+type Action = MarkAction<RowRecord, DotsComponent<Row>>;
 
 const rows: Row[] = [
   { state: 'AL', rain: 10, snow: 1, population: 5 },
@@ -50,8 +50,8 @@ const rows: Row[] = [
             vic-primary-marks-dots
             [config]="config"
             [actions]="actions()"
-            (hoveredChange)="hovered.push($event)"
-            (pinnedChange)="pinned.push($event)"
+            (hoveredMarkChange)="hoveredMarks.push($event)"
+            (pinnedMarkChange)="pinnedMarks.push($event)"
           />
         }
       </ng-container>
@@ -74,8 +74,8 @@ class ListenedDotsComponent {
     ExternalAction<string, DotsComponent<Row>>[]
   >([]);
   readonly dots = signal<DotsConfig<Row> | null>(null);
-  readonly hovered: (Interaction | null)[] = [];
-  readonly pinned: (Interaction | null)[] = [];
+  readonly hoveredMarks: (RowRecord | null)[] = [];
+  readonly pinnedMarks: (RowRecord | null)[] = [];
 }
 
 /** Two marks that share a config, with no output that is listened to. */
@@ -182,33 +182,39 @@ function moveTo(fixture: ComponentFixture<unknown>, element: Element): void {
   fixture.detectChanges();
 }
 
-describe('interactions of dots', () => {
+describe('mark records of dots', () => {
   describe('what is reported', () => {
     it('describes the row of the dot', () => {
       const fixture = render();
       const [marks] = getMarksComponents(fixture);
       moveTo(fixture, getDot(fixture, 2));
-      const hovered = getDefined(getInteractionService(fixture).hovered());
-      expect(hovered.datum).toBe(rows[2]);
-      expect(hovered.index).toBe(2);
-      expect(hovered.values).toEqual({ fill: 'AZ', radius: 7, x: 30, y: 4 });
-      expect(hovered.formatted).toEqual({
+      const hoveredMark = getDefined(
+        getInteractionService(fixture).hoveredMark()
+      );
+      expect(hoveredMark.datum).toBe(rows[2]);
+      expect(hoveredMark.index).toBe(2);
+      expect(hoveredMark.values).toEqual({
+        fill: 'AZ',
+        radius: 7,
+        x: 30,
+        y: 4,
+      });
+      expect(hoveredMark.formatted).toEqual({
         fill: 'az',
         radius: '7.0',
         x: '30.0',
         y: '4.00',
       });
-      expect(hovered.color).toBe('blue');
-      expect(hovered.element).toBe(getDot(fixture, 2));
-      expect(hovered.config).toBe(marks.config);
+      expect(hoveredMark.color).toBe('blue');
+      expect(hoveredMark.element).toBe(getDot(fixture, 2));
+      expect(hoveredMark.config).toBe(marks.config);
     });
 
     it('has the dot alone in its group', () => {
       const [marks] = getMarksComponents(render());
-      const { color, datum, formatted, group, index, values } = getDefined(
-        marks.interactionFor(1)
-      );
-      expect(group).toEqual([{ color, datum, formatted, index, values }]);
+      const markRecord = getDefined(marks.markRecordFor(1));
+      expect(markRecord.group.length).toBe(1);
+      expect(markRecord.group[0]).toBe(markRecord);
     });
 
     it('has the center and the bounding box of the dot', () => {
@@ -216,7 +222,7 @@ describe('interactions of dots', () => {
       const [marks] = getMarksComponents(fixture);
       const svg = getSvg(fixture).getBoundingClientRect();
       rows.forEach((_, i) => {
-        const { anchor, bounds } = getDefined(marks.interactionFor(i));
+        const { anchor, bounds } = getDefined(marks.markRecordFor(i));
         const drawn = getDot(fixture, i).getBoundingClientRect();
         expect(drawn.width).toBeGreaterThan(0);
         expect(bounds.width).toBeCloseTo(drawn.width, 1);
@@ -237,20 +243,20 @@ describe('interactions of dots', () => {
         .radius(5)
         .getConfig();
       const [marks] = getMarksComponents(render(config));
-      const dot = getDefined(marks.interactionFor(1));
+      const dot = getDefined(marks.markRecordFor(1));
       expect(dot.values).toEqual({ fill: '', radius: '', x: 20, y: 'AK' });
       expect(dot.formatted.y).toBe('AK');
       expect(dot.color).toBe('green');
       expect(dot.bounds.width).toBe(10);
     });
 
-    it('is null for a row that is not drawn because it has no position', () => {
+    it('is null for a row that has no dot because it has no position', () => {
       const data = [rows[0], { ...rows[1], rain: null }, rows[2]];
       const fixture = render(getBuilder(data).getConfig());
       const [marks] = getMarksComponents(fixture);
-      [-1, 1, 3].forEach((i) => expect(marks.interactionFor(i)).toBeNull());
+      [-1, 1, 3].forEach((i) => expect(marks.markRecordFor(i)).toBeNull());
       moveTo(fixture, getDot(fixture, 2));
-      expect(getInteractionService(fixture).hovered()?.datum).toBe(data[2]);
+      expect(getInteractionService(fixture).hoveredMark()?.datum).toBe(data[2]);
     });
 
     it('has a missing fill or radius value as it is, formatted as an empty string', () => {
@@ -262,7 +268,7 @@ describe('interactions of dots', () => {
         )
         .getConfig();
       const [marks] = getMarksComponents(render(config));
-      const dot = getDefined(marks.interactionFor(1));
+      const dot = getDefined(marks.markRecordFor(1));
       expect(dot.values.fill).toBeNull();
       expect(dot.values.radius).toBeNull();
       expect(dot.formatted.fill).toBe('');
@@ -276,11 +282,11 @@ describe('interactions of dots', () => {
       const [first, second] = getMarksComponents(fixture);
       const point = { x: 0, y: 0 };
       const dot = getDot(fixture, 0);
-      expect(first.interactionAt(point, dot)?.index).toBe(0);
-      expect(second.interactionAt(point, dot)).toBeNull();
-      expect(first.interactionAt(point, null)).toBeNull();
-      expect(first.interactionAt(point, getSvg(fixture))).toBeNull();
-      expect(first.interactionAt(point, dot.parentElement)).toBeNull();
+      expect(first.markRecordAt(point, dot)?.index).toBe(0);
+      expect(second.markRecordAt(point, dot)).toBeNull();
+      expect(first.markRecordAt(point, null)).toBeNull();
+      expect(first.markRecordAt(point, getSvg(fixture))).toBeNull();
+      expect(first.markRecordAt(point, dot.parentElement)).toBeNull();
     });
 
     it('is null while the dots are not those of the config', () => {
@@ -288,10 +294,10 @@ describe('interactions of dots', () => {
       const [marks] = getMarksComponents(fixture);
       const dot = getDot(fixture, 0);
       marks.config = { ...marks.config };
-      expect(marks.interactionFor(0)).toBeNull();
-      expect(marks.interactionAt({ x: 0, y: 0 }, dot)).toBeNull();
+      expect(marks.markRecordFor(0)).toBeNull();
+      expect(marks.markRecordAt({ x: 0, y: 0 }, dot)).toBeNull();
       marks.drawMarks();
-      expect(marks.interactionFor(0)).not.toBeNull();
+      expect(marks.markRecordFor(0)).not.toBeNull();
     });
   });
 
@@ -301,8 +307,8 @@ describe('interactions of dots', () => {
     const service = getInteractionService(fixture);
     [1, 0].forEach((i) => {
       moveTo(fixture, getDot(fixture, i));
-      expect(service.hovered()?.index).toBe(i);
-      expect(service.hovered()?.datum).toBe(data[i]);
+      expect(service.hoveredMark()?.index).toBe(i);
+      expect(service.hoveredMark()?.datum).toBe(data[i]);
     });
   });
 
@@ -351,7 +357,7 @@ describe('DotsDefaultStyles', () => {
 
   /** Returns the style of each row's dot. */
   const getFills = () => rows.map((_, i) => getDot(fixture, i).style.fill);
-  /** Returns the rows in the order in which they are painted. */
+  /** Returns the row of each dot, in the order in which the dots are painted. */
   const getOrder = () =>
     Array.from<Element>(
       fixture.nativeElement.querySelectorAll('.vic-dots-group')

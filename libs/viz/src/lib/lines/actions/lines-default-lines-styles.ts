@@ -1,13 +1,16 @@
-import { InteractionAction } from '../../interaction/interaction-action';
-import { LinesInteraction } from '../lines-interaction';
+import { MarkAction } from '../../interaction/mark-action';
+import { LinePointRecord } from '../line-point-record';
 import { LinesComponent } from '../lines.component';
 
-/** Makes every line but the active one light gray, and draws the active line on top of the others. */
-export class LinesDefaultLinesStyles<Datum> implements InteractionAction<
-  LinesInteraction<Datum>,
+/**
+ * Makes every line but that of the active point light gray, and draws that line on top of the
+ *  others.
+ */
+export class LinesDefaultLinesStyles<Datum> implements MarkAction<
+  LinePointRecord<Datum>,
   LinesComponent<Datum>
 > {
-  apply(point: LinesInteraction<Datum>, lines: LinesComponent<Datum>): void {
+  apply(point: LinePointRecord<Datum>, lines: LinesComponent<Datum>): void {
     lines.lineGroups
       .filter(([category]) => category !== point.values.color)
       .selectAll('path')

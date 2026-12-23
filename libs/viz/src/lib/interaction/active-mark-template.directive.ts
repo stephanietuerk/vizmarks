@@ -11,21 +11,22 @@ import {
   untracked,
 } from '@angular/core';
 import { ChartInteractionService } from './chart-interaction.service';
-import { InteractionFor } from './interaction-for';
+import { MarkRecordFor } from './mark-record-for';
 import {
-  InteractionTemplateContext,
-  getInteractionOf,
-} from './interaction-template-context';
+  ActiveMarkTemplateContext,
+  getMarkRecordOf,
+} from './active-mark-template-context';
 
 /**
- * Draws a template inside the chart while the pointer is on a datum of a marks component, for
- *  example, a line at the position of the datum. Takes the config of the marks component. The
- *  template receives the interaction, whose `anchor` and `bounds` are in the units of the chart's SVG.
+ * Draws a template inside the chart while a mark of a marks component is hovered, for example, a
+ *  line at the position of the mark. Takes the config of the marks component. The template
+ *  receives the record of the hovered mark, whose `anchor` and `bounds` are in the units of the
+ *  chart's SVG.
  *
  * ```html
  * <ng-container svg-elements>
  *   <svg:g vic-primary-marks-bars [config]="barsConfig" />
- *   <ng-template [vicInteraction]="barsConfig" let-bar>
+ *   <ng-template [vicActiveMark]="barsConfig" let-bar>
  *     <svg:line [attr.x1]="bar.anchor.x" [attr.x2]="bar.anchor.x" y1="0" y2="100" />
  *   </ng-template>
  * </ng-container>
@@ -34,58 +35,58 @@ import {
  * Elements that can be under the pointer need the style `pointer-events: none`. Otherwise the
  *  pointer is on them and not on the marks, and the template is removed.
  */
-@Directive({ selector: 'ng-template[vicInteraction]' })
-export class InteractionTemplateDirective<TConfig> {
-  /** The config of the marks component whose interactions are drawn. */
-  readonly vicInteraction = input.required<TConfig>();
+@Directive({ selector: 'ng-template[vicActiveMark]' })
+export class ActiveMarkTemplateDirective<TConfig> {
+  /** The config of the marks component whose hovered mark the template is for. */
+  readonly vicActiveMark = input.required<TConfig>();
 
   private readonly service = inject(ChartInteractionService);
   private readonly template =
-    inject<TemplateRef<InteractionTemplateContext<InteractionFor<TConfig>>>>(
+    inject<TemplateRef<ActiveMarkTemplateContext<MarkRecordFor<TConfig>>>>(
       TemplateRef
     );
   private readonly viewContainer = inject(ViewContainerRef);
 
-  private readonly hovered = getInteractionOf(
-    this.vicInteraction,
-    this.service.hovered
+  private readonly hoveredMark = getMarkRecordOf(
+    this.vicActiveMark,
+    this.service.hoveredMark
   );
   private open: {
-    readonly interaction: WritableSignal<InteractionFor<TConfig>>;
+    readonly markRecord: WritableSignal<MarkRecordFor<TConfig>>;
     readonly view: EmbeddedViewRef<unknown>;
   } | null = null;
 
   // Angular reads only the types of the parameters, to type the variable of the template.
   /* eslint-disable @typescript-eslint/no-unused-vars */
   static ngTemplateContextGuard<TConfig>(
-    _directive: InteractionTemplateDirective<TConfig>,
+    _directive: ActiveMarkTemplateDirective<TConfig>,
     _context: unknown
-  ): _context is InteractionTemplateContext<InteractionFor<TConfig>> {
+  ): _context is ActiveMarkTemplateContext<MarkRecordFor<TConfig>> {
     return true;
   }
   /* eslint-enable @typescript-eslint/no-unused-vars */
 
   constructor() {
     effect(() => {
-      const interaction = this.hovered();
-      untracked(() => this.update(interaction));
+      const markRecord = this.hoveredMark();
+      untracked(() => this.update(markRecord));
     });
   }
 
-  private update(interaction: InteractionFor<TConfig> | null): void {
-    if (!interaction) {
+  private update(markRecord: MarkRecordFor<TConfig> | null): void {
+    if (!markRecord) {
       this.open?.view.destroy();
       this.open = null;
     } else if (this.open) {
-      this.open.interaction.set(interaction);
+      this.open.markRecord.set(markRecord);
     } else {
-      const current = signal(interaction);
+      const current = signal(markRecord);
       const view = this.viewContainer.createEmbeddedView(
         this.template,
-        new InteractionTemplateContext(current.asReadonly())
+        new ActiveMarkTemplateContext(current.asReadonly())
       );
       view.markForCheck();
-      this.open = { interaction: current, view };
+      this.open = { markRecord: current, view };
     }
   }
 }

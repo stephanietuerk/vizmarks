@@ -1,4 +1,4 @@
-/** What the user asked for of the markers that are drawn for each datum. */
+/** What the user asked for of the markers that represent each datum. */
 export interface PointMarkers<Datum> {
   readonly datumClass: (d: Datum, i: number) => string;
   readonly display: (d: Datum) => boolean;

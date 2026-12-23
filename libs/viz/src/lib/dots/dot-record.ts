@@ -1,10 +1,8 @@
 import { DataValue, NumberValue } from '../core/types/values';
 import { formatPositionValue } from '../data-dimensions/chart-position';
 import { formatVisualValue } from '../data-dimensions/visual-value';
-import {
-  InteractionDatum,
-  MarksInteraction,
-} from '../interaction/marks-interaction';
+import { MarkRecord } from '../interaction/mark-record';
+import { MarkDescription } from '../interaction/mark-record-parts';
 import { DotsConfig } from './config/dots-config';
 
 /**
@@ -12,7 +10,7 @@ import { DotsConfig } from './config/dots-config';
  *  ordinal or categorical, quantitative, or a date. A `fill` or `radius` that is the same for
  *  every dot has an empty string as its value.
  */
-export interface DotsInteractionValues {
+export interface DotValues {
   readonly fill: string | NumberValue;
   readonly radius: string | NumberValue;
   readonly x: DataValue | null | undefined;
@@ -20,26 +18,23 @@ export interface DotsInteractionValues {
 }
 
 /**
- * What dots report about a dot.
+ * Describes one dot.
  *
  * `anchor` is the center of the dot, and `bounds` the square around it, without its stroke.
- *  `group` holds the dot alone.
+ *  `group` holds the record of the dot alone.
  */
-export type DotsInteraction<Datum> = MarksInteraction<
-  Datum,
-  DotsInteractionValues
->;
+export type DotRecord<Datum> = MarkRecord<Datum, DotValues>;
 
 /**
- * Describes the row at an index of a config's data.
+ * Describes the dot for the datum at an index of a config's data.
  *
- * @param color The fill that the dot is drawn with.
+ * @param color The fill of the dot.
  */
-export function getDotsInteractionDatum<Datum>(
+export function getDotDescription<Datum>(
   config: DotsConfig<Datum>,
   index: number,
   color: string
-): InteractionDatum<Datum, DotsInteractionValues> {
+): MarkDescription<DotRecord<Datum>> {
   const { fill, radius, spec, x, y } = config;
   const datum = spec.data[index];
   return {

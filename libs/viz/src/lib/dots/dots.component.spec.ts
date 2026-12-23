@@ -321,7 +321,7 @@ describe('DotsComponent in a chart', () => {
       expect(getAttributes('circle', 'r')).toEqual(['2', '7', '4']);
     });
 
-    it('does not draw rows that have no position', () => {
+    it('draws no dot for rows that have no position', () => {
       draw(
         getBuilder([
           rows[0],
@@ -341,7 +341,7 @@ describe('DotsComponent in a chart', () => {
       );
     });
 
-    it('does not draw rows whose ordinal value is not in the domain', () => {
+    it('draws no dot for rows whose ordinal value is not in the domain', () => {
       draw(
         new VicDotsConfigBuilder<Row>()
           .data(rows)
@@ -356,7 +356,7 @@ describe('DotsComponent in a chart', () => {
       ]);
     });
 
-    it('gives the formatted positions, raw fill and radius values and drawn color of a dot in its interaction', () => {
+    it('gives the formatted positions, raw fill and radius values and color of a dot in its mark record', () => {
       draw(
         new VicDotsConfigBuilder<Row>()
           .data(rows)
@@ -372,7 +372,7 @@ describe('DotsComponent in a chart', () => {
       const dots: DotsComponent<Row> = fixture.debugElement.query(
         By.directive(DotsComponent)
       ).componentInstance;
-      const dot = getDefined(dots.interactionFor(1));
+      const dot = getDefined(dots.markRecordFor(1));
       expect(dot.datum).toBe(rows[1]);
       expect(dot.formatted.x).toBe('2.0');
       expect(dot.formatted.y).toBe('AK');

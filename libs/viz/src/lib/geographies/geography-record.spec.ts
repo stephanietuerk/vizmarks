@@ -12,8 +12,8 @@ import { VicChartModule } from '../charts/chart.module';
 import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { NumberValue } from '../core/types/values';
 import { ExternalAction } from '../interaction/external-action';
-import { InteractionAction } from '../interaction/interaction-action';
-import { ChartPoint } from '../interaction/marks-interaction';
+import { MarkAction } from '../interaction/mark-action';
+import { ChartPoint } from '../interaction/mark-record';
 import {
   describeInteractiveMarks,
   dispatchAt,
@@ -26,7 +26,7 @@ import { VicHtmlTooltipConfigBuilder } from '../tooltips/html-tooltip/config/htm
 import { HtmlTooltipConfig } from '../tooltips/html-tooltip/config/html-tooltip-config';
 import { VicGeographiesConfigBuilder } from './config/geographies-builder';
 import { GeographiesConfig } from './config/geographies-config';
-import { GeographiesInteraction } from './geographies-interaction';
+import { GeographyRecord } from './geography-record';
 import { GeographiesComponent } from './geographies.component';
 import { VicGeographiesModule } from './geographies.module';
 
@@ -40,9 +40,9 @@ interface Properties {
 }
 
 type Config = GeographiesConfig<Row, Properties, Polygon>;
-type Interaction = GeographiesInteraction<Row, Properties, Polygon>;
+type RowRecord = GeographyRecord<Row, Properties, Polygon>;
 type Marks = GeographiesComponent<Row, Properties, Polygon>;
-type Action = InteractionAction<Interaction, Marks>;
+type Action = MarkAction<RowRecord, Marks>;
 
 /** The second row for AL is not used, and AZ is not on the map. */
 const rows: Row[] = [
@@ -84,7 +84,9 @@ interface Options {
   readonly projection?: GeoProjection;
 }
 
-/** Layer 0 has the attribute data, layer 1 has CO, and layer 2 draws over AL without interactions. */
+/**
+ * Layer 0 has the attribute data, layer 1 has CO, and layer 2 draws over AL and cannot be hovered.
+ */
 function getConfig({
   boundary = getBoundary(al, ak, ca, co),
   data = rows,
@@ -127,8 +129,8 @@ function getConfig({
             vic-primary-marks-geographies
             [config]="config"
             [actions]="actions()"
-            (hoveredChange)="hovered.push($event)"
-            (pinnedChange)="pinned.push($event)"
+            (hoveredMarkChange)="hoveredMarks.push($event)"
+            (pinnedMarkChange)="pinnedMarks.push($event)"
           />
         }
       </ng-container>
@@ -153,8 +155,8 @@ class ListenedGeographiesComponent {
   readonly external = signal<string | null | undefined>(null);
   readonly externalActions = signal<ExternalAction<string, Marks>[]>([]);
   readonly geographies = signal<Config | null>(null);
-  readonly hovered: (Interaction | null)[] = [];
-  readonly pinned: (Interaction | null)[] = [];
+  readonly hoveredMarks: (RowRecord | null)[] = [];
+  readonly pinnedMarks: (RowRecord | null)[] = [];
   readonly options = signal<HtmlTooltipConfig | undefined>(undefined);
 }
 
@@ -246,19 +248,19 @@ function getPath(parent: Element, layer: number, i: number): SVGPathElement {
 
 const MIDDLE: ChartPoint = { x: 70, y: 60 };
 
-describe('interactions of geographies', () => {
-  /** Returns the interaction with the pointer on a path. */
+describe('mark records of geographies', () => {
+  /** Returns the mark record with the pointer on a path. */
   function getAt(
     fixture: ComponentFixture<unknown>,
     layer: number,
     i: number
-  ): Interaction | null {
+  ): RowRecord | null {
     const path = getPath(fixture.nativeElement, layer, i);
-    return getMarks(fixture).interactionAt(MIDDLE, path);
+    return getMarks(fixture).markRecordAt(MIDDLE, path);
   }
 
-  function expectBounds(interaction: Interaction | null, left: number): void {
-    const { anchor, bounds } = getDefined(interaction);
+  function expectBounds(markRecord: RowRecord | null, left: number): void {
+    const { anchor, bounds } = getDefined(markRecord);
     expect(bounds.x).toBeCloseTo(left, 1);
     expect(bounds.y).toBeCloseTo(47.5, 1);
     expect(bounds.width).toBeCloseTo(25, 1);
@@ -272,16 +274,19 @@ describe('interactions of geographies', () => {
       const fixture = render();
       const path = getPath(fixture.nativeElement, 0, 1);
       dispatchAt('pointermove', path, MIDDLE);
-      const hovered = getDefined(
-        getInteractionService(fixture).hovered() as Interaction | null
+      const hoveredMark = getDefined(
+        getInteractionService(fixture).hoveredMark() as RowRecord | null
       );
-      expect(hovered.datum).toBe(rows[2]);
-      expect(hovered.index).toBe(2);
-      expect(hovered.values).toEqual({ attribute: 5, geography: 'AK' });
-      expect(hovered.formatted).toEqual({ attribute: '5.0', geography: 'AK' });
-      expect(hovered.color).toBe(getDefined(path.getAttribute('fill')));
-      expect(hovered.config).toBe(getMarks(fixture).config);
-      expect(hovered.element).toBe(path);
+      expect(hoveredMark.datum).toBe(rows[2]);
+      expect(hoveredMark.index).toBe(2);
+      expect(hoveredMark.values).toEqual({ attribute: 5, geography: 'AK' });
+      expect(hoveredMark.formatted).toEqual({
+        attribute: '5.0',
+        geography: 'AK',
+      });
+      expect(hoveredMark.color).toBe(getDefined(path.getAttribute('fill')));
+      expect(hoveredMark.config).toBe(getMarks(fixture).config);
+      expect(hoveredMark.element).toBe(path);
     });
 
     it('has the bounding box in the chart as its bounds, and the center of it as its anchor', () => {
@@ -292,10 +297,9 @@ describe('interactions of geographies', () => {
     });
 
     it('has the geography alone as its group', () => {
-      const { color, datum, formatted, group, index, values } = getDefined(
-        getAt(render(), 0, 0)
-      );
-      expect(group).toEqual([{ color, datum, formatted, index, values }]);
+      const markRecord = getDefined(getAt(render(), 0, 0));
+      expect(markRecord.group.length).toBe(1);
+      expect(markRecord.group[0]).toBe(markRecord);
     });
 
     it('has the feature of the geography, with or without a row, in both kinds of layers', () => {
@@ -305,7 +309,7 @@ describe('interactions of geographies', () => {
       expect(withoutRow.datum).toBeUndefined();
       expect(withoutRow.feature).toBe(ca);
       expect(getAt(fixture, 1, 0)?.feature).toBe(co);
-      expect(getMarks(fixture).interactionFor(2)?.feature).toBe(ak);
+      expect(getMarks(fixture).markRecordFor(2)?.feature).toBe(ak);
       // Not compiled if the type of the properties is lost.
       const name: string = withoutRow.feature.properties.name;
       expect(name).toBe('CA');
@@ -326,19 +330,19 @@ describe('interactions of geographies', () => {
             )
         )
         .getConfig();
-      const interaction = getAt(render(config), 0, 0);
-      expect(interaction?.values.attribute).toBe('high');
-      expect(interaction?.formatted.attribute).toBe('high');
+      const markRecord = getAt(render(config), 0, 0);
+      expect(markRecord?.values.attribute).toBe('high');
+      expect(markRecord?.formatted.attribute).toBe('high');
     });
 
     it('has the missing value and an empty text for a row with no value', () => {
       const data = [{ name: 'AL', value: null }];
-      const interaction = getDefined(getAt(render(getConfig({ data })), 0, 0));
-      expect(interaction.datum).toBe(data[0]);
-      expect(interaction.index).toBe(0);
-      expect(interaction.values.attribute).toBeNull();
-      expect(interaction.formatted.attribute).toBe('');
-      expect(interaction.color).toBe('gray');
+      const markRecord = getDefined(getAt(render(getConfig({ data })), 0, 0));
+      expect(markRecord.datum).toBe(data[0]);
+      expect(markRecord.index).toBe(0);
+      expect(markRecord.values.attribute).toBeNull();
+      expect(markRecord.formatted.attribute).toBe('');
+      expect(markRecord.color).toBe('gray');
     });
 
     it('is null for a geography that is outside what the projection shows', () => {
@@ -346,7 +350,7 @@ describe('interactions of geographies', () => {
       const config = getConfig({ projection: geoAlbersUsa() });
       const fixture = render(config);
       expect(getAt(fixture, 0, 0)).toBeNull();
-      expect(getMarks(fixture).interactionFor(0)).toBeNull();
+      expect(getMarks(fixture).markRecordFor(0)).toBeNull();
     });
 
     it('is null while the geographies are not those of the config', () => {
@@ -354,7 +358,7 @@ describe('interactions of geographies', () => {
       const marks = getMarks(fixture);
       marks.config = { ...marks.config };
       expect(getAt(fixture, 0, 0)).toBeNull();
-      expect(marks.interactionFor(0)).toBeNull();
+      expect(marks.markRecordFor(0)).toBeNull();
       marks.drawMarks();
       expect(getAt(fixture, 0, 0)).not.toBeNull();
     });
@@ -386,17 +390,17 @@ describe('interactions of geographies', () => {
     it('are found again by their index', () => {
       const fixture = render();
       const marks = getMarks(fixture);
-      [getAt(fixture, 1, 0), getAt(fixture, 0, 2)].forEach((interaction) =>
-        expect(marks.interactionFor(getDefined(interaction).index)).toEqual(
-          interaction
+      [getAt(fixture, 1, 0), getAt(fixture, 0, 2)].forEach((markRecord) =>
+        expect(marks.markRecordFor(getDefined(markRecord).index)).toEqual(
+          markRecord
         )
       );
-      expect(marks.interactionFor(-9)).toBeNull();
+      expect(marks.markRecordFor(-9)).toBeNull();
     });
 
     it('are each reported when the pointer moves from one to another', () => {
       const fixture = render();
-      const { hovered } = fixture.componentInstance;
+      const { hoveredMarks } = fixture.componentInstance;
       [
         getPath(fixture.nativeElement, 0, 2),
         getPath(fixture.nativeElement, 1, 0),
@@ -404,7 +408,7 @@ describe('interactions of geographies', () => {
         dispatchAt('pointermove', path, MIDDLE);
         fixture.detectChanges();
       });
-      expect(hovered.map((item) => item?.formatted.geography)).toEqual([
+      expect(hoveredMarks.map((item) => item?.formatted.geography)).toEqual([
         'CA',
         'CO',
       ]);
@@ -420,11 +424,11 @@ describe('interactions of geographies', () => {
         const path = getPath(fixture.nativeElement, 0, 2);
         dispatchAt('pointermove', path, MIDDLE);
         const service = getInteractionService(fixture);
-        service.pin(getDefined(service.hovered()));
+        service.pin(getDefined(service.hoveredMark()));
       });
 
       const getPinned = () =>
-        getInteractionService(fixture).pinned() as Interaction | null;
+        getInteractionService(fixture).pinnedMark() as RowRecord | null;
 
       it('stay pinned when they are drawn from a new config with other data', () => {
         const config = getConfig({ data: [{ name: 'AK', value: 1 }] });
@@ -446,21 +450,21 @@ describe('interactions of geographies', () => {
       expect(getAt(fixture, 2, 0)).toBeNull();
       draw(fixture, getConfig({ isAttributeLayerEnabled: false }));
       expect(getAt(fixture, 0, 0)).toBeNull();
-      expect(getMarks(fixture).interactionFor(0)).toBeNull();
+      expect(getMarks(fixture).markRecordFor(0)).toBeNull();
       expect(getAt(fixture, 1, 0)).not.toBeNull();
     });
 
     it('needs the pointer to be on a geography of the marks', () => {
       const fixture = render();
       const marks = getMarks(fixture);
-      expect(marks.interactionAt(MIDDLE, getChartSvg(fixture))).toBeNull();
-      expect(marks.interactionAt(MIDDLE, null)).toBeNull();
+      expect(marks.markRecordAt(MIDDLE, getChartSvg(fixture))).toBeNull();
+      expect(marks.markRecordAt(MIDDLE, null)).toBeNull();
     });
 
     it('does not find a row that is not on the map or not used', () => {
       const marks = getMarks(render());
-      expect(marks.interactionFor(0)?.datum).toBe(rows[0]);
-      [1, 3, 4].forEach((i) => expect(marks.interactionFor(i)).toBeNull());
+      expect(marks.markRecordFor(0)?.datum).toBe(rows[0]);
+      [1, 3, 4].forEach((i) => expect(marks.markRecordFor(i)).toBeNull());
     });
   });
 

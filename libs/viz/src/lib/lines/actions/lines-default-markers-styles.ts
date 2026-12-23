@@ -1,6 +1,6 @@
-import { InteractionAction } from '../../interaction/interaction-action';
+import { MarkAction } from '../../interaction/mark-action';
 import { LinesMarkerDatum } from '../config/lines-config';
-import { LinesInteraction } from '../lines-interaction';
+import { LinePointRecord } from '../line-point-record';
 import { LinesComponent } from '../lines.component';
 
 /**
@@ -8,11 +8,11 @@ import { LinesComponent } from '../lines.component';
  *  and hides every other marker. The active marker is shown even if the config does not
  *  display it. Does nothing if the lines have no point markers.
  */
-export class LinesDefaultMarkersStyles<Datum> implements InteractionAction<
-  LinesInteraction<Datum>,
+export class LinesDefaultMarkersStyles<Datum> implements MarkAction<
+  LinePointRecord<Datum>,
   LinesComponent<Datum>
 > {
-  apply(point: LinesInteraction<Datum>, lines: LinesComponent<Datum>): void {
+  apply(point: LinePointRecord<Datum>, lines: LinesComponent<Datum>): void {
     const { pointMarkers } = lines.config.spec;
     if (!pointMarkers) return;
     const markers = this.selectMarkers(lines);

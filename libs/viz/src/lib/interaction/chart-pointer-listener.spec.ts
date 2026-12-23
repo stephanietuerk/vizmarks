@@ -25,7 +25,7 @@ const viewBoxConfig = new VicChartConfigBuilder()
   template: `<svg:rect class="content" width="10" height="10" />`,
 })
 class ContentComponent {
-  readonly interaction = inject(ChartInteractionService);
+  readonly markRecord = inject(ChartInteractionService);
 }
 
 @Component({
@@ -63,11 +63,11 @@ class ReplacementListener implements ChartPointerListener {
 })
 class ReplacedByParentComponent {}
 
-function getInteraction(
+function getMarkRecord(
   fixture: ComponentFixture<unknown>
 ): ChartInteractionService {
   return fixture.debugElement.query(By.directive(ContentComponent))
-    .componentInstance.interaction;
+    .componentInstance.markRecord;
 }
 
 function dispatch(
@@ -85,35 +85,35 @@ function dispatch(
 describe('the pointer listener of a chart', () => {
   describe('by default', () => {
     let fixture: ComponentFixture<TestChartComponent>;
-    let interaction: ChartInteractionService;
+    let markRecord: ChartInteractionService;
     let svg: SVGSVGElement;
     let content: SVGRectElement;
 
     beforeEach(() => {
       fixture = TestBed.createComponent(TestChartComponent);
       fixture.detectChanges();
-      interaction = getInteraction(fixture);
+      markRecord = getMarkRecord(fixture);
       svg = fixture.nativeElement.querySelector('svg.vic-chart-svg');
       content = fixture.nativeElement.querySelector('.content');
     });
 
     it('reports a move with its target, in the units of the view box', () => {
-      const pointerMoved = spyOn(interaction, 'pointerMoved').and.callThrough();
+      const pointerMoved = spyOn(markRecord, 'pointerMoved').and.callThrough();
       dispatch(content, 'pointermove', svg);
       expect(pointerMoved).toHaveBeenCalledTimes(1);
       expect(pointerMoved.calls.mostRecent().args[1]).toBe(content);
-      expect(interaction.pointer()?.x).toBeCloseTo(200, 1);
-      expect(interaction.pointer()?.y).toBeCloseTo(100, 1);
+      expect(markRecord.pointer()?.x).toBeCloseTo(200, 1);
+      expect(markRecord.pointer()?.y).toBeCloseTo(100, 1);
     });
 
     it('reports that the pointer left', () => {
       dispatch(content, 'pointermove', svg);
       dispatch(svg, 'pointerleave', svg);
-      expect(interaction.pointer()).toBeNull();
+      expect(markRecord.pointer()).toBeNull();
     });
 
     it('reports a click', () => {
-      const clicked = spyOn(interaction, 'clicked').and.callThrough();
+      const clicked = spyOn(markRecord, 'clicked').and.callThrough();
       dispatch(content, 'click', svg);
       expect(clicked).toHaveBeenCalledTimes(1);
       expect(clicked.calls.mostRecent().args[1]).toBe(content);
@@ -121,8 +121,8 @@ describe('the pointer listener of a chart', () => {
     });
 
     it('stops when the chart is destroyed', () => {
-      const pointerMoved = spyOn(interaction, 'pointerMoved');
-      const clicked = spyOn(interaction, 'clicked');
+      const pointerMoved = spyOn(markRecord, 'pointerMoved');
+      const clicked = spyOn(markRecord, 'clicked');
       fixture.destroy();
       dispatch(svg, 'pointermove', svg);
       dispatch(svg, 'click', svg);
@@ -137,9 +137,9 @@ describe('the pointer listener of a chart', () => {
       listener: ReplacementListener
     ): void {
       fixture.detectChanges();
-      const interaction = getInteraction(fixture);
-      expect(listener.receivers).toEqual([interaction]);
-      const pointerMoved = spyOn(interaction, 'pointerMoved');
+      const markRecord = getMarkRecord(fixture);
+      expect(listener.receivers).toEqual([markRecord]);
+      const pointerMoved = spyOn(markRecord, 'pointerMoved');
       const svg = fixture.nativeElement.querySelector('svg.vic-chart-svg');
       dispatch(svg, 'pointermove', svg);
       expect(pointerMoved).not.toHaveBeenCalled();
@@ -172,7 +172,7 @@ describe('the pointer listener of a chart', () => {
     ['MapChartComponent', MapChartComponent],
   ];
   charts.forEach(([name, chart]) => {
-    it(`is provided by ${name}, with an interaction service for each chart`, () => {
+    it(`is provided by ${name}, with an markRecord service for each chart`, () => {
       const [a, b] = [0, 1].map(
         () => TestBed.createComponent(chart).debugElement.injector
       );

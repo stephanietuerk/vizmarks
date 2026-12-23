@@ -26,16 +26,13 @@ import {
   ChartClick,
   ChartInteractionService,
 } from '../../interaction/chart-interaction.service';
-import { InteractionState } from '../../interaction/interaction-action';
-import { InteractionFor } from '../../interaction/interaction-for';
+import { ActiveMarkState } from '../../interaction/mark-action';
+import { MarkRecordFor } from '../../interaction/mark-record-for';
 import {
-  InteractionTemplateContext,
-  getInteractionOf,
-} from '../../interaction/interaction-template-context';
-import {
-  ChartPoint,
-  MarksInteraction,
-} from '../../interaction/marks-interaction';
+  ActiveMarkTemplateContext,
+  getMarkRecordOf,
+} from '../../interaction/active-mark-template-context';
+import { ChartPoint, MarkRecord } from '../../interaction/mark-record';
 import { VicHtmlTooltipConfigBuilder } from './config/html-tooltip-builder';
 import {
   HtmlTooltipConfig,
@@ -44,10 +41,10 @@ import {
 import { getClientPoint } from './get-client-point';
 
 /** What the tooltip shows. */
-interface Shown<TInteraction> {
-  readonly config: HtmlTooltipConfig<TInteraction>;
-  readonly interaction: TInteraction;
-  readonly state: InteractionState;
+interface Shown<TMarkRecord> {
+  readonly config: HtmlTooltipConfig<TMarkRecord>;
+  readonly markRecord: TMarkRecord;
+  readonly state: ActiveMarkState;
 }
 
 /** What Escape does to the tooltip, or null if the tooltip does not listen for it. */
@@ -55,14 +52,14 @@ type EscapeEffect = 'hide' | 'unpin' | null;
 
 /** What decides whether a tooltip that Escape has hidden stays hidden. */
 interface HoverSource {
-  readonly interaction: MarksInteraction | null;
+  readonly markRecord: MarkRecord | null;
   readonly pointer: ChartPoint | null;
 }
 
-interface OpenTooltip<TInteraction> {
+interface OpenTooltip<TMarkRecord> {
   readonly escapeEffect: EscapeEffect;
   readonly hasBackdrop: boolean;
-  readonly interaction: WritableSignal<TInteraction>;
+  readonly markRecord: WritableSignal<TMarkRecord>;
   readonly overlayRef: OverlayRef;
   panelClass: readonly string[];
   readonly positionStrategy: FlexibleConnectedPositionStrategy;
@@ -71,9 +68,9 @@ interface OpenTooltip<TInteraction> {
 const DEFAULT_CONFIG = new VicHtmlTooltipConfigBuilder().getConfig();
 
 /**
- * Shows a template in a tooltip for the active datum of a marks component, which is the pinned one
- *  if there is one and otherwise the hovered one. Takes the config of the marks component, and
- *  can be anywhere inside the chart. The template receives the interaction.
+ * Shows a template in a tooltip for the active mark of a marks component, which is the pinned mark
+ *  if there is one, and otherwise the hovered mark. Takes the config of the marks component, and
+ *  can be anywhere inside the chart. The template receives the mark record.
  *
  * ```html
  * <vic-xy-chart [config]="chartConfig">
@@ -88,20 +85,20 @@ const DEFAULT_CONFIG = new VicHtmlTooltipConfigBuilder().getConfig();
  *
  * The tooltip does not receive pointer events unless it is pinned.
  *
- * Escape unpins a datum that the tooltip has pinned, and hides the tooltip of a hovered one until
- *  the pointer moves to another datum, or leaves the datum and returns.
+ * Escape unpins a mark that the tooltip has pinned, and hides the tooltip of a hovered mark until
+ *  the pointer moves to another mark, or leaves the mark and returns.
  */
 @Directive({ selector: 'ng-template[vicHtmlTooltip]' })
 export class HtmlTooltipDirective<TConfig> {
   /** The config of the marks component that the tooltip is for. */
   readonly vicHtmlTooltip = input.required<TConfig>();
   /**
-   * The options of the tooltip, or a function that returns them for an interaction and its state.
+   * The options of the tooltip, or a function that returns them for a mark record and its state.
    *  If the function returns null, no tooltip is shown.
    */
   readonly vicHtmlTooltipOptions = input<
-    | HtmlTooltipConfig<InteractionFor<TConfig>>
-    | HtmlTooltipConfigFunction<InteractionFor<TConfig>>
+    | HtmlTooltipConfig<MarkRecordFor<TConfig>>
+    | HtmlTooltipConfigFunction<MarkRecordFor<TConfig>>
     | undefined
   >();
 
@@ -111,51 +108,51 @@ export class HtmlTooltipDirective<TConfig> {
   private readonly overlay = inject(Overlay);
   private readonly service = inject(ChartInteractionService);
   private readonly template =
-    inject<TemplateRef<InteractionTemplateContext<InteractionFor<TConfig>>>>(
+    inject<TemplateRef<ActiveMarkTemplateContext<MarkRecordFor<TConfig>>>>(
       TemplateRef
     );
   private readonly viewContainer = inject(ViewContainerRef);
 
-  private readonly active = getInteractionOf(
+  private readonly activeMark = getMarkRecordOf(
     this.vicHtmlTooltip,
-    this.service.active
+    this.service.activeMark
   );
-  private readonly hovered = getInteractionOf(
+  private readonly hoveredMark = getMarkRecordOf(
     this.vicHtmlTooltip,
-    this.service.hovered
+    this.service.hoveredMark
   );
-  private readonly pinned = getInteractionOf(
+  private readonly pinnedMark = getMarkRecordOf(
     this.vicHtmlTooltip,
-    this.service.pinned
+    this.service.pinnedMark
   );
-  /** Where the click was that pinned the datum, or null if this tooltip has not pinned one. */
+  /** Where the click was that pinned the mark, or null if this tooltip has not pinned one. */
   private readonly pinnedAt = signal<ChartPoint | null>(null);
 
   /**
-   * Whether Escape has hidden the tooltip of the hovered datum. Set by Escape, and reset when the
-   *  pointer moves off the datum. A draw while the pointer does not move changes nothing, even if
-   *  it makes another datum the hovered one.
+   * Whether Escape has hidden the tooltip of the hovered mark. Set by Escape, and reset when the
+   *  pointer moves off the mark. A draw while the pointer does not move changes nothing, even if
+   *  another mark is hovered after it.
    */
   private readonly isHidden = linkedSignal<HoverSource, boolean>({
     source: () => ({
-      interaction: this.hovered(),
+      markRecord: this.hoveredMark(),
       pointer: this.service.pointer(),
     }),
-    computation: ({ interaction, pointer }, previous) =>
+    computation: ({ markRecord, pointer }, previous) =>
       !!previous?.value &&
       (pointer === previous.source.pointer ||
-        isSameDatum(interaction, previous.source.interaction)),
+        isSameMark(markRecord, previous.source.markRecord)),
   });
 
-  private readonly shown = computed<Shown<InteractionFor<TConfig>> | null>(
+  private readonly shown = computed<Shown<MarkRecordFor<TConfig>> | null>(
     () => {
-      // Read first, so that it is also reset when the pointer leaves and nothing is active.
-      const isHidden = !this.service.pinned() && this.isHidden();
-      const interaction = this.active();
-      if (!interaction || isHidden) return null;
-      const state = this.pinned() ? 'pinned' : 'hovered';
-      const config = this.getConfig(interaction, state);
-      return config && { config, interaction, state };
+      // Read first, so that it is also reset when the pointer leaves and no mark is active.
+      const isHidden = !this.service.pinnedMark() && this.isHidden();
+      const markRecord = this.activeMark();
+      if (!markRecord || isHidden) return null;
+      const state = this.pinnedMark() ? 'pinned' : 'hovered';
+      const config = this.getConfig(markRecord, state);
+      return config && { config, markRecord, state };
     }
   );
 
@@ -163,21 +160,21 @@ export class HtmlTooltipDirective<TConfig> {
   private readonly anchor = computed<ChartPoint | null>(() => {
     const shown = this.shown();
     if (!shown) return null;
-    const { config, interaction, state } = shown;
-    if (typeof config.anchor === 'function') return config.anchor(interaction);
-    if (config.anchor === 'mark') return interaction.anchor;
+    const { config, markRecord, state } = shown;
+    if (typeof config.anchor === 'function') return config.anchor(markRecord);
+    if (config.anchor === 'mark') return markRecord.anchor;
     const point = state === 'pinned' ? this.pinnedAt() : this.service.pointer();
-    return point ?? interaction.anchor;
+    return point ?? markRecord.anchor;
   });
 
-  private open: OpenTooltip<InteractionFor<TConfig>> | null = null;
+  private open: OpenTooltip<MarkRecordFor<TConfig>> | null = null;
 
   // Angular reads only the types of the parameters, to type the variable of the template.
   /* eslint-disable @typescript-eslint/no-unused-vars */
   static ngTemplateContextGuard<TConfig>(
     _directive: HtmlTooltipDirective<TConfig>,
     _context: unknown
-  ): _context is InteractionTemplateContext<InteractionFor<TConfig>> {
+  ): _context is ActiveMarkTemplateContext<MarkRecordFor<TConfig>> {
     return true;
   }
   /* eslint-enable @typescript-eslint/no-unused-vars */
@@ -194,8 +191,8 @@ export class HtmlTooltipDirective<TConfig> {
 
     effect(() => {
       const shown = this.shown();
-      const isPinned = !!this.pinned();
-      const isAnyPinned = !!this.service.pinned();
+      const isPinned = !!this.pinnedMark();
+      const isAnyPinned = !!this.service.pinnedMark();
       untracked(() => {
         if (shown) {
           this.show(shown);
@@ -221,48 +218,46 @@ export class HtmlTooltipDirective<TConfig> {
   };
 
   private getConfig(
-    interaction: InteractionFor<TConfig>,
-    state: InteractionState
-  ): HtmlTooltipConfig<InteractionFor<TConfig>> | null {
+    markRecord: MarkRecordFor<TConfig>,
+    state: ActiveMarkState
+  ): HtmlTooltipConfig<MarkRecordFor<TConfig>> | null {
     const options:
-      | HtmlTooltipConfig<InteractionFor<TConfig>>
-      | HtmlTooltipConfigFunction<InteractionFor<TConfig>> =
+      | HtmlTooltipConfig<MarkRecordFor<TConfig>>
+      | HtmlTooltipConfigFunction<MarkRecordFor<TConfig>> =
       this.vicHtmlTooltipOptions() ?? DEFAULT_CONFIG;
-    return typeof options === 'function'
-      ? options(interaction, state)
-      : options;
+    return typeof options === 'function' ? options(markRecord, state) : options;
   }
 
-  private onClick({ interaction, point }: ChartClick): void {
-    if (!interaction || interaction.config !== this.vicHtmlTooltip()) return;
+  private onClick({ markRecord, point }: ChartClick): void {
+    if (!markRecord || markRecord.config !== this.vicHtmlTooltip()) return;
     const config = this.getConfig(
-      interaction as InteractionFor<TConfig>,
+      markRecord as MarkRecordFor<TConfig>,
       'hovered'
     );
     if (!config?.pinOnClick) return;
     this.isHidden.set(false);
     this.pinnedAt.set(point);
-    this.service.pin(interaction);
+    this.service.pin(markRecord);
   }
 
-  /** Unpins the datum if this tooltip has pinned it. */
+  /** Unpins the mark if this tooltip has pinned it. */
   private releasePin(): void {
-    if (untracked(this.pinnedAt) && untracked(this.pinned)) {
+    if (untracked(this.pinnedAt) && untracked(this.pinnedMark)) {
       this.service.unpin();
     }
   }
 
   private show({
     config,
-    interaction,
+    markRecord,
     state,
-  }: Shown<InteractionFor<TConfig>>): void {
-    // The options can change while a datum is pinned. A datum that this tooltip has pinned can be
+  }: Shown<MarkRecordFor<TConfig>>): void {
+    // The options can change while a mark is pinned. A mark that this tooltip has pinned can be
     //  unpinned whatever they are, because nothing else would unpin it.
     const canUnpin =
       state === 'pinned' && (config.pinOnClick || this.pinnedAt() !== null);
     const hasBackdrop = canUnpin && config.hasBackdrop;
-    // A datum that something else has pinned is left to it.
+    // A mark that something else has pinned is left to it.
     const escapeEffect =
       state === 'hovered' ? 'hide' : canUnpin ? 'unpin' : null;
     // What closes an overlay is set when it is created.
@@ -273,9 +268,9 @@ export class HtmlTooltipDirective<TConfig> {
       this.close();
     }
     if (this.open) {
-      this.open.interaction.set(interaction);
+      this.open.markRecord.set(markRecord);
     } else {
-      this.open = this.create(interaction, escapeEffect, hasBackdrop);
+      this.open = this.create(markRecord, escapeEffect, hasBackdrop);
     }
     const { overlayRef, panelClass, positionStrategy } = this.open;
     overlayRef.removePanelClass([...panelClass]);
@@ -288,10 +283,10 @@ export class HtmlTooltipDirective<TConfig> {
   }
 
   private create(
-    interaction: InteractionFor<TConfig>,
+    markRecord: MarkRecordFor<TConfig>,
     escapeEffect: EscapeEffect,
     hasBackdrop: boolean
-  ): OpenTooltip<InteractionFor<TConfig>> {
+  ): OpenTooltip<MarkRecordFor<TConfig>> {
     const positionStrategy = this.overlay
       .position()
       .flexibleConnectedTo(this.getOrigin())
@@ -313,12 +308,12 @@ export class HtmlTooltipDirective<TConfig> {
         else this.isHidden.set(true);
       });
     }
-    const current = signal(interaction);
+    const current = signal(markRecord);
     overlayRef.attach(
       new TemplatePortal(
         this.template,
         this.viewContainer,
-        new InteractionTemplateContext(current.asReadonly())
+        new ActiveMarkTemplateContext(current.asReadonly())
       )
     );
     this.ngZone.runOutsideAngular(() => {
@@ -331,7 +326,7 @@ export class HtmlTooltipDirective<TConfig> {
     return {
       escapeEffect,
       hasBackdrop,
-      interaction: current,
+      markRecord: current,
       overlayRef,
       panelClass: [],
       positionStrategy,
@@ -369,10 +364,7 @@ export class HtmlTooltipDirective<TConfig> {
   }
 }
 
-/** Whether two interactions describe the same row, in the way that a pinned datum is found again. */
-function isSameDatum(
-  a: MarksInteraction | null,
-  b: MarksInteraction | null
-): boolean {
+/** Whether two records describe the same mark, in the way that a pinned mark is found again. */
+function isSameMark(a: MarkRecord | null, b: MarkRecord | null): boolean {
   return !!a && !!b && a.index === b.index && a.datum === b.datum;
 }

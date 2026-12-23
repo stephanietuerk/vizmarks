@@ -19,6 +19,8 @@ export interface DotsConfig<
   readonly y: ResolvedChartPosition<YOrdinalDomain>;
   readonly fill: ResolvedVisualValue<string>;
   readonly radius: ResolvedVisualValue<number>;
-  /** The indices of the data that are drawn: those with a position on both axes. */
+  /**
+   * The indices of the data that have a dot: those with a value that can be placed on both axes.
+   */
   readonly valueIndices: readonly number[];
 }

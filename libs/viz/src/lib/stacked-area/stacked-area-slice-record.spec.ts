@@ -12,9 +12,9 @@ import { NumberValue } from '../core/types/values';
 import { VicHtmlTooltipModule } from '../tooltips/html-tooltip/html-tooltip.module';
 import { VicHtmlTooltipConfigBuilder } from '../tooltips/html-tooltip/config/html-tooltip-builder';
 import { ExternalAction } from '../interaction/external-action';
-import { InteractionAction } from '../interaction/interaction-action';
-import { InteractionTemplateDirective } from '../interaction/interaction-template.directive';
-import { ChartPoint } from '../interaction/marks-interaction';
+import { MarkAction } from '../interaction/mark-action';
+import { ActiveMarkTemplateDirective } from '../interaction/active-mark-template.directive';
+import { ChartPoint } from '../interaction/mark-record';
 import {
   describeInteractiveMarks,
   dispatchAt,
@@ -24,7 +24,7 @@ import {
 import { getDefined } from '../testing/get-defined';
 import { VicStackedAreaConfigBuilder } from './config/stacked-area-builder';
 import { StackedAreaConfig } from './config/stacked-area-config';
-import { StackedAreaInteraction } from './stacked-area-interaction';
+import { StackedAreaSliceRecord } from './stacked-area-slice-record';
 import { StackedAreaComponent } from './stacked-area.component';
 import { VicStackedAreaModule } from './stacked-area.module';
 
@@ -34,8 +34,8 @@ interface Row {
   y: NumberValue;
 }
 
-type Interaction = StackedAreaInteraction<Row, string>;
-type Action = InteractionAction<Interaction, StackedAreaComponent<Row, string>>;
+type RowRecord = StackedAreaSliceRecord<Row, string>;
+type Action = MarkAction<RowRecord, StackedAreaComponent<Row, string>>;
 
 /** AL is at the bottom of the stack. The rows are not in the order of the areas. */
 const rows: Row[] = [
@@ -55,8 +55,8 @@ const rows: Row[] = [
             vic-primary-marks-stacked-area
             [config]="config"
             [actions]="actions()"
-            (hoveredChange)="hovered.push($event)"
-            (pinnedChange)="pinned.push($event)"
+            (hoveredMarkChange)="hoveredMarks.push($event)"
+            (pinnedMarkChange)="pinnedMarks.push($event)"
           />
         }
       </ng-container>
@@ -80,8 +80,8 @@ class ListenedAreasComponent {
     ExternalAction<string, StackedAreaComponent<Row, string>>[]
   >([]);
   readonly areas = signal<StackedAreaConfig<Row, string> | null>(null);
-  readonly hovered: (Interaction | null)[] = [];
-  readonly pinned: (Interaction | null)[] = [];
+  readonly hoveredMarks: (RowRecord | null)[] = [];
+  readonly pinnedMarks: (RowRecord | null)[] = [];
 }
 
 /** Two marks that share a config, with no output that is listened to. */
@@ -116,7 +116,7 @@ class UnlistenedAreasComponent extends ListenedAreasComponent {}
         @if (areas(); as config) {
           <svg:g vic-primary-marks-stacked-area [config]="config" />
         }
-        <ng-template [vicInteraction]="areas()" let-area>
+        <ng-template [vicActiveMark]="areas()" let-area>
           <svg:line
             class="segment"
             [attr.x1]="area.bounds.x"
@@ -140,7 +140,7 @@ class UnlistenedAreasComponent extends ListenedAreasComponent {}
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    InteractionTemplateDirective,
+    ActiveMarkTemplateDirective,
     VicChartModule,
     VicHtmlTooltipModule,
     VicStackedAreaModule,
@@ -148,7 +148,7 @@ class UnlistenedAreasComponent extends ListenedAreasComponent {}
 })
 class AreasTemplatesComponent extends ListenedAreasComponent {
   readonly options = signal(
-    new VicHtmlTooltipConfigBuilder<Interaction>().pinOnClick(true).getConfig()
+    new VicHtmlTooltipConfigBuilder<RowRecord>().pinOnClick(true).getConfig()
   );
 }
 
@@ -213,34 +213,42 @@ function getArea(
   );
 }
 
-/** Returns the index of what is found at an x and a stacked y value, with the pointer on an area. */
+/**
+ * Returns the index of what is found at an x and a stacked y value, with the pointer on an area.
+ */
 function getIndexAt(
   fixture: ComponentFixture<unknown>,
   x: number,
   y: number
 ): number | undefined {
-  return getMarks(fixture).interactionAt(getPoint(x, y), getArea(fixture, 0))
+  return getMarks(fixture).markRecordAt(getPoint(x, y), getArea(fixture, 0))
     ?.index;
 }
 
-describe('interactions of a stacked area', () => {
+describe('mark records of a stacked area', () => {
   describe('what is reported', () => {
     it('describes the row of the area at the closest x value', () => {
       const fixture = render();
       dispatchAt('pointermove', getArea(fixture, 1), getPoint(5, 5));
-      const hovered = getDefined(getInteractionService(fixture).hovered());
-      expect(hovered.datum).toBe(rows[3]);
-      expect(hovered.index).toBe(3);
-      expect(hovered.values).toEqual({ color: 'AK', x: 6, y: 5 });
-      expect(hovered.formatted).toEqual({ color: 'ak', x: '6.0', y: '5.00' });
-      expect(hovered.color).toBe('blue');
-      expect(hovered.config).toBe(getMarks(fixture).config);
-      expect(hovered.element).toBe(getArea(fixture, 1));
+      const hoveredMark = getDefined(
+        getInteractionService(fixture).hoveredMark()
+      );
+      expect(hoveredMark.datum).toBe(rows[3]);
+      expect(hoveredMark.index).toBe(3);
+      expect(hoveredMark.values).toEqual({ color: 'AK', x: 6, y: 5 });
+      expect(hoveredMark.formatted).toEqual({
+        color: 'ak',
+        x: '6.0',
+        y: '5.00',
+      });
+      expect(hoveredMark.color).toBe('blue');
+      expect(hoveredMark.config).toBe(getMarks(fixture).config);
+      expect(hoveredMark.element).toBe(getArea(fixture, 1));
     });
 
     it('has the segment of the area as its bounds, and the top of it as its anchor', () => {
       const { anchor, bounds } = getDefined(
-        getMarks(render()).interactionFor(0)
+        getMarks(render()).markRecordFor(0)
       );
       expect(anchor).toEqual(getPoint(2, 6));
       expect(bounds).toEqual({ ...getPoint(2, 6), height: 40, width: 0 });
@@ -250,7 +258,7 @@ describe('interactions of a stacked area', () => {
       const config = getBuilder()
         .color((color) => color.valueAccessor((d) => d.state))
         .getConfig();
-      expect(getMarks(render(config)).interactionFor(0)?.formatted.color).toBe(
+      expect(getMarks(render(config)).markRecordFor(0)?.formatted.color).toBe(
         'AK'
       );
     });
@@ -259,14 +267,14 @@ describe('interactions of a stacked area', () => {
       const fixture = render();
       const marks = getMarks(fixture);
       marks.config = { ...marks.config };
-      expect(marks.interactionFor(0)).toBeNull();
+      expect(marks.markRecordFor(0)).toBeNull();
       expect(getIndexAt(fixture, 2, 1)).toBeUndefined();
       marks.drawMarks();
-      expect(marks.interactionFor(0)).not.toBeNull();
+      expect(marks.markRecordFor(0)).not.toBeNull();
     });
   });
 
-  describe('the hovered area', () => {
+  describe('the hovered slice', () => {
     it('is the one that has the y position of the pointer at the closest x value', () => {
       const fixture = render();
       expect(getIndexAt(fixture, 3.9, 1)).toBe(1);
@@ -292,9 +300,9 @@ describe('interactions of a stacked area', () => {
       const fixture = render();
       const marks = getMarks(fixture);
       const point = getPoint(2, 1);
-      expect(marks.interactionAt(point, getChartSvg(fixture))).toBeNull();
-      expect(marks.interactionAt(point, null)).toBeNull();
-      expect(marks.interactionAt(point, getArea(fixture, 0))).not.toBeNull();
+      expect(marks.markRecordAt(point, getChartSvg(fixture))).toBeNull();
+      expect(marks.markRecordAt(point, null)).toBeNull();
+      expect(marks.markRecordAt(point, getArea(fixture, 0))).not.toBeNull();
     });
 
     it('is not found from outside the area between the axes', () => {
@@ -315,7 +323,7 @@ describe('interactions of a stacked area', () => {
       );
       expect(getIndexAt(fixture, 2, 1)).toBe(0);
       expect(getIndexAt(fixture, 2, 5)).toBe(1);
-      expect(getMarks(fixture).interactionFor(1)?.element).toBe(
+      expect(getMarks(fixture).markRecordFor(1)?.element).toBe(
         getArea(fixture, 1)
       );
     });
@@ -331,7 +339,7 @@ describe('interactions of a stacked area', () => {
       );
       // The domain is 10 lower than that of `getPoint`.
       expect(getIndexAt(fixture, 2, 8)).toBe(0);
-      expect(getMarks(fixture).interactionFor(0)?.bounds).toEqual({
+      expect(getMarks(fixture).markRecordFor(0)?.bounds).toEqual({
         ...getPoint(2, 10),
         height: 40,
         width: 0,
@@ -340,7 +348,7 @@ describe('interactions of a stacked area', () => {
   });
 
   // B-145
-  it('finds the area near an x value that only rows that are not drawn have', () => {
+  it('finds the area near an x value that only rows that have no slice have', () => {
     const fixture = render(
       getBuilder([
         { state: 'AZ', x: 3, y: 1 },
@@ -356,8 +364,8 @@ describe('interactions of a stacked area', () => {
   it('finds the area at a click that no pointer move came before', () => {
     const fixture = render();
     const clicked: (number | undefined)[] = [];
-    getInteractionService(fixture).onClick(({ interaction }) =>
-      clicked.push(interaction?.index)
+    getInteractionService(fixture).onClick(({ markRecord }) =>
+      clicked.push(markRecord?.index)
     );
     dispatchAt('click', getArea(fixture, 0), getPoint(6, 1));
     dispatchAt('click', getChartSvg(fixture), getPoint(9, 9));
@@ -367,10 +375,10 @@ describe('interactions of a stacked area', () => {
   describe('rows', () => {
     const getGroup = (data: Row[], index: number) =>
       getMarks(render(getBuilder(data).getConfig()))
-        .interactionFor(index)
+        .markRecordFor(index)
         ?.group.map((item) => item.index);
 
-    it('that are not drawn have no interaction and are in no group', () => {
+    it('that have no slice have no mark record and are in no group', () => {
       const data: Row[] = [
         ...rows,
         { state: 'AZ', x: 2, y: 1 },
@@ -379,7 +387,7 @@ describe('interactions of a stacked area', () => {
       ];
       const marks = getMarks(render(getBuilder(data).getConfig()));
       [-1, 4, 5, 6, 7].forEach((i) =>
-        expect(marks.interactionFor(i)).toBeNull()
+        expect(marks.markRecordFor(i)).toBeNull()
       );
       expect(getGroup(data, 0)).toEqual([1, 0]);
     });
@@ -387,7 +395,7 @@ describe('interactions of a stacked area', () => {
     it('with no y value are in the group and have bounds with no height', () => {
       const data: Row[] = [...rows, { state: 'AL', x: 4, y: null }];
       const marks = getMarks(render(getBuilder(data).getConfig()));
-      const missing = getDefined(marks.interactionFor(4));
+      const missing = getDefined(marks.markRecordFor(4));
       expect(missing.values.y).toBeNull();
       expect(missing.formatted.y).toBe('');
       expect(missing.bounds).toEqual({
@@ -406,23 +414,27 @@ describe('interactions of a stacked area', () => {
   it('reports nothing if there are no data', () => {
     const fixture = render(getBuilder([]).getConfig());
     expect(getIndexAt(fixture, 5, 5)).toBeUndefined();
-    expect(getMarks(fixture).interactionFor(0)).toBeNull();
+    expect(getMarks(fixture).markRecordFor(0)).toBeNull();
   });
 
   describe('group', () => {
-    it('has the data of every category at the x value, in the order of the areas', () => {
-      const { color, datum, formatted, group, index, values } = getDefined(
-        getMarks(render()).interactionFor(0)
-      );
+    it('has the slice of every category at the x value, in the order of the areas', () => {
+      const marks = getMarks(render());
+      const markRecord = getDefined(marks.markRecordFor(0));
+      const { group } = markRecord;
       expect(group.map((item) => item.index)).toEqual([1, 0]);
-      expect(group[1]).toEqual({ color, datum, formatted, index, values });
+      expect(group[1]).toBe(markRecord);
+      group.forEach((record) => {
+        expect(record.group).toBe(group);
+        expect(record).toEqual(getDefined(marks.markRecordFor(record.index)));
+      });
       expect(group[0].datum).toBe(rows[1]);
       expect(group[0].color).toBe('red');
     });
 
     it('is in the order of the areas if a categorical order is set', () => {
       const config = getBuilder().categoricalOrder(['AL', 'AK']).getConfig();
-      const { group } = getDefined(getMarks(render(config)).interactionFor(0));
+      const { group } = getDefined(getMarks(render(config)).markRecordFor(0));
       expect(group.map(({ index }) => index)).toEqual([0, 1]);
     });
 
@@ -431,7 +443,7 @@ describe('interactions of a stacked area', () => {
         .xDate((x) => x.valueAccessor((d) => new Date(2020, Number(d.x))))
         .getConfig();
       const { group, values } = getDefined(
-        getMarks(render(config)).interactionFor(3)
+        getMarks(render(config)).markRecordFor(3)
       );
       expect(values.x).toEqual(new Date(2020, 6));
       expect(group.map(({ index }) => index)).toEqual([2, 3]);
@@ -491,7 +503,7 @@ describe('interactions of a stacked area', () => {
     // B-146
     dispatchAt('click', getArea(fixture, 1), getPoint(6, 5));
     await fixture.whenStable();
-    expect(getInteractionService(fixture).pinned()?.index).toBe(3);
+    expect(getInteractionService(fixture).pinnedMark()?.index).toBe(3);
     expect(getText()).toBe('akAL 3.00;AK 5.00;');
   });
 
@@ -514,7 +526,7 @@ describe('interactions of a stacked area', () => {
     // The chart area is from 10 to 110.
     for (const y of [10, 110]) {
       host.options.set(
-        new VicHtmlTooltipConfigBuilder<Interaction>()
+        new VicHtmlTooltipConfigBuilder<RowRecord>()
           .anchor(({ anchor }) => ({ x: anchor.x, y }))
           .offset({ y: 0 })
           .getConfig()

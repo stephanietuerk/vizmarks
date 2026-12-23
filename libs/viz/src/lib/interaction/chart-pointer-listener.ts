@@ -5,7 +5,7 @@ import {
   inject,
 } from '@angular/core';
 import { pointer } from 'd3';
-import { ChartPoint } from './marks-interaction';
+import { ChartPoint } from './mark-record';
 
 /** The methods of `ChartInteractionService` that a pointer listener calls. */
 export interface ChartPointerReceiver {

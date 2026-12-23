@@ -5,7 +5,7 @@ import { VicChartConfigBuilder, VicChartModule } from '../charts';
 import { VicMapLegendModule } from '../map-legend';
 import { VicGeographiesConfigBuilder } from './config/geographies-builder';
 import { GeographiesConfig } from './config/geographies-config';
-import { GeographiesInteraction } from './geographies-interaction';
+import { GeographyRecord } from './geography-record';
 import { VicGeographiesModule } from './geographies.module';
 
 type Datum = { name: string; region: string | null };
@@ -88,7 +88,7 @@ function getMissingCategoryConfig() {
           vic-primary-marks-geographies
           svg-elements
           [config]="config"
-          (hoveredChange)="hovered = $event"
+          (hoveredMarkChange)="hoveredMark = $event"
         ></svg:g>
       }
     </vic-map-chart>
@@ -103,7 +103,7 @@ class GeographiesLayersComponent {
   geographiesConfig = signal<
     GeographiesConfig<Datum, Properties, Polygon> | undefined
   >(undefined);
-  hovered: GeographiesInteraction<Datum> | null = null;
+  hoveredMark: GeographyRecord<Datum> | null = null;
 }
 
 describe('GeographiesComponent layers in a chart', () => {
@@ -136,11 +136,11 @@ describe('GeographiesComponent layers in a chart', () => {
       'gray',
     ]);
     hover(getPaths(0)[1]);
-    expect(fixture.componentInstance.hovered?.values.geography).toBe('b');
-    expect(fixture.componentInstance.hovered?.color).toBe('gray');
+    expect(fixture.componentInstance.hoveredMark?.values.geography).toBe('b');
+    expect(fixture.componentInstance.hoveredMark?.color).toBe('gray');
     hover(getPaths(1)[0]);
-    expect(fixture.componentInstance.hovered?.values.geography).toBe('c');
-    expect(fixture.componentInstance.hovered?.color).toBe('lime');
+    expect(fixture.componentInstance.hoveredMark?.values.geography).toBe('c');
+    expect(fixture.componentInstance.hoveredMark?.color).toBe('lime');
   });
 
   it('fills a geography with no category with nullColor and leaves the category out of the legend', () => {

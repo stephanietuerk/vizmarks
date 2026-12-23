@@ -1,23 +1,23 @@
 import { inject } from '@angular/core';
 import { Polygon } from 'geojson';
-import { BarsInteraction } from '../bars/bars-interaction';
+import { BarRecord } from '../bars/bar-record';
 import { BarsConfig } from '../bars/config/bars-config';
 import { DotsConfig } from '../dots/config/dots-config';
-import { DotsInteraction } from '../dots/dots-interaction';
+import { DotRecord } from '../dots/dot-record';
 import { GeographiesConfig } from '../geographies/config/geographies-config';
-import { GeographiesInteraction } from '../geographies/geographies-interaction';
+import { GeographyRecord } from '../geographies/geography-record';
 import { GroupedBarsConfig } from '../grouped-bars/config/grouped-bars-config';
 import { LinesConfig } from '../lines/config/lines-config';
-import { LinesInteraction } from '../lines/lines-interaction';
+import { LinePointRecord } from '../lines/line-point-record';
 import { StackedAreaConfig } from '../stacked-area/config/stacked-area-config';
-import { StackedAreaInteraction } from '../stacked-area/stacked-area-interaction';
+import { StackedAreaSliceRecord } from '../stacked-area/stacked-area-slice-record';
 import { StackedBarsConfig } from '../stacked-bars/config/stacked-bars-config';
 import {
   HtmlTooltipConfig,
   HtmlTooltipConfigFunction,
 } from '../tooltips/html-tooltip/config/html-tooltip-config';
 import { VicHtmlTooltipConfigBuilder } from '../tooltips/html-tooltip/config/html-tooltip-builder';
-import { InteractionFor } from './interaction-for';
+import { MarkRecordFor } from './mark-record-for';
 
 interface Row {
   state: string;
@@ -31,48 +31,42 @@ type IsSame<A, B> =
 
 // Each line fails the test build if its types are not as stated.
 const isTyped: [
-  IsSame<InteractionFor<BarsConfig<Row, string>>, BarsInteraction<Row, string>>,
-  IsSame<InteractionFor<BarsConfig<Row, Date>>, BarsInteraction<Row, Date>>,
+  IsSame<MarkRecordFor<BarsConfig<Row, string>>, BarRecord<Row, string>>,
+  IsSame<MarkRecordFor<BarsConfig<Row, Date>>, BarRecord<Row, Date>>,
+  IsSame<MarkRecordFor<GroupedBarsConfig<Row, string>>, BarRecord<Row, string>>,
+  IsSame<MarkRecordFor<StackedBarsConfig<Row, string>>, BarRecord<Row, string>>,
   IsSame<
-    InteractionFor<GroupedBarsConfig<Row, string>>,
-    BarsInteraction<Row, string>
+    MarkRecordFor<BarsConfig<Row, string> | null | undefined>,
+    BarRecord<Row, string>
+  >,
+  IsSame<MarkRecordFor<DotsConfig<Row>>, DotRecord<Row>>,
+  IsSame<
+    MarkRecordFor<DotsConfig<Row, Date, number> | null | undefined>,
+    DotRecord<Row>
   >,
   IsSame<
-    InteractionFor<StackedBarsConfig<Row, string>>,
-    BarsInteraction<Row, string>
+    MarkRecordFor<LinesConfig<Row> | null | undefined>,
+    LinePointRecord<Row>
   >,
   IsSame<
-    InteractionFor<BarsConfig<Row, string> | null | undefined>,
-    BarsInteraction<Row, string>
-  >,
-  IsSame<InteractionFor<DotsConfig<Row>>, DotsInteraction<Row>>,
-  IsSame<
-    InteractionFor<DotsConfig<Row, Date, number> | null | undefined>,
-    DotsInteraction<Row>
+    MarkRecordFor<StackedAreaConfig<Row, string>>,
+    StackedAreaSliceRecord<Row, string>
   >,
   IsSame<
-    InteractionFor<LinesConfig<Row> | null | undefined>,
-    LinesInteraction<Row>
+    MarkRecordFor<StackedAreaConfig<Row, Date> | null | undefined>,
+    StackedAreaSliceRecord<Row, Date>
   >,
   IsSame<
-    InteractionFor<StackedAreaConfig<Row, string>>,
-    StackedAreaInteraction<Row, string>
+    MarkRecordFor<GeographiesConfig<Row, { name: string }>>,
+    GeographyRecord<Row, { name: string }>
   >,
   IsSame<
-    InteractionFor<StackedAreaConfig<Row, Date> | null | undefined>,
-    StackedAreaInteraction<Row, Date>
-  >,
-  IsSame<
-    InteractionFor<GeographiesConfig<Row, { name: string }>>,
-    GeographiesInteraction<Row, { name: string }>
-  >,
-  IsSame<
-    InteractionFor<
+    MarkRecordFor<
       GeographiesConfig<Row, { name: string }, Polygon> | null | undefined
     >,
-    GeographiesInteraction<Row, { name: string }, Polygon>
+    GeographyRecord<Row, { name: string }, Polygon>
   >,
-  IsSame<InteractionFor<{ data: Row[] }>, never>,
+  IsSame<MarkRecordFor<{ data: Row[] }>, never>,
 ] = [
   true,
   true,
@@ -92,12 +86,12 @@ const isTyped: [
 // The mistakes below must not compile. If one starts to compile, its @ts-expect-error fails the
 //  test build. They are in a function that is never called, so none of them runs.
 function refusedUses(
-  bar: InteractionFor<BarsConfig<Row, string>>,
+  bar: MarkRecordFor<BarsConfig<Row, string>>,
   config: HtmlTooltipConfig
 ): void {
-  type Options<TConfig> = HtmlTooltipConfigFunction<InteractionFor<TConfig>>;
-  const forBars: Options<BarsConfig<Row, string>> = (interaction) =>
-    interaction.values.y ? config : null;
+  type Options<TConfig> = HtmlTooltipConfigFunction<MarkRecordFor<TConfig>>;
+  const forBars: Options<BarsConfig<Row, string>> = (markRecord) =>
+    markRecord.values.y ? config : null;
 
   // @ts-expect-error: the row has no such property
   const population = bar.datum.population;
@@ -105,19 +99,17 @@ function refusedUses(
   const radius = bar.values.radius;
   // @ts-expect-error: the options are for the bars of another type of row
   const forOtherRows: Options<BarsConfig<{ year: number }, string>> = forBars;
-  const byValue = new VicHtmlTooltipConfigBuilder<
-    BarsInteraction<Row, string>
-  >()
+  const byValue = new VicHtmlTooltipConfigBuilder<BarRecord<Row, string>>()
     .anchor(({ datum }) => ({ x: datum.value, y: 0 }))
     .getConfig();
-  // An anchor function for every type of interaction can be used for any of them.
-  const forAll: HtmlTooltipConfig<BarsInteraction<Row, string>> = inject(
+  // An anchor function for every type of mark record can be used for any of them.
+  const forAll: HtmlTooltipConfig<BarRecord<Row, string>> = inject(
     VicHtmlTooltipConfigBuilder
   )
     .anchor(({ anchor }) => ({ ...anchor, y: 0 }))
     .getConfig();
   // @ts-expect-error: the anchor function reads the row of bars
-  const byDot: HtmlTooltipConfig<InteractionFor<DotsConfig<Row>>> = byValue;
+  const byDot: HtmlTooltipConfig<MarkRecordFor<DotsConfig<Row>>> = byValue;
   // @ts-expect-error: the type of the datum is not known
   new VicHtmlTooltipConfigBuilder().anchor(({ datum }) => datum.value);
 
@@ -138,8 +130,8 @@ function refusedUses(
   void [forGeographies, forAll, byDot];
 }
 
-describe('InteractionFor', () => {
-  it('gives the interaction type of a config type', () => {
+describe('MarkRecordFor', () => {
+  it('gives the mark record type of a config type', () => {
     expect(isTyped.every((typed) => typed)).toBeTrue();
     expect(refusedUses).toBeDefined();
   });

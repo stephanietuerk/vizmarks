@@ -52,5 +52,5 @@ When no datum matches a geography, the library calls two of the functions that y
 `undefined` in place of a datum. It calls `shouldApply` from `customFills` when it draws the
 geography, and it calls `formatFunction` when a user hovers over or clicks on the geography. If any
 of your geographies might have no datum, these functions should allow for that. The name of the
-geography in its interaction is what `featureIndexAccessor` returns, so it is there with or without
+geography in its mark record is what `featureIndexAccessor` returns, so it is there with or without
 a datum.

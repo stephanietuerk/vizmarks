@@ -90,7 +90,7 @@ export class VicGeographiesConfigBuilder<
    *
    * This might be used for to draw the outline of a country, for example. It could also shade the area of a country based on a property of the geojson feature.
    *
-   * If `enableEventActions` is called with `true`, the layer's geographies report interactions, which have the name that `featureIndexAccessor` returns and no datum.
+   * If `enableEventActions` is called with `true`, the layer's geographies can be hovered and pinned. Their mark records have the name that `featureIndexAccessor` returns and no datum.
    *
    * This method can be called multiple times to create multiple layers. If this method is called with null, all layers will be removed. (Though subsequent calls can be made to add new layers.)
    *

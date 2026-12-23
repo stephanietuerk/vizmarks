@@ -42,18 +42,18 @@ export class MyProjectLinesComponent<Datum> extends LinesComponent<Datum> {
 }
 ```
 
-An extended component reports interactions in the same way as the component it extends, so tooltips
+An extended component provides mark records in the same way as the component it extends, so tooltips
 and actions work with it without further configuration. An action that uses a property of the
 extended component should name that component in its type.
 
 ```ts
-import { InteractionAction, LinesInteraction } from 'vizmarks';
+import { MarkAction, LinePointRecord } from 'vizmarks';
 
-export class WidenLine<Datum> implements InteractionAction<
-  LinesInteraction<Datum>,
+export class WidenLine<Datum> implements MarkAction<
+  LinePointRecord<Datum>,
   MyProjectLinesComponent<Datum>
 > {
-  apply(point: LinesInteraction<Datum>, lines: MyProjectLinesComponent<Datum>): void {
+  apply(point: LinePointRecord<Datum>, lines: MyProjectLinesComponent<Datum>): void {
     lines.lineGroups
       .filter(([category]) => category === point.values.color)
       .style('stroke-width', lines.hoveredWidth);
