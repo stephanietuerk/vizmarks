@@ -21,52 +21,35 @@
         <svg:g
           vic-primary-marks-bars
           [config]="vm.dataConfig"
-          vicBarsEvents
-          [hoverMoveActions]="hoverMoveActions"
-          (interactionOutput)="updateTooltipForNewOutput($event)"
-        >
-          <vic-html-tooltip
-            [config]="tooltipConfig$ | async"
-            [template]="htmlTooltip"
-          ></vic-html-tooltip>
-        </svg:g>
+          [actions]="actions"
+        />
       </ng-container>
+      <ng-template
+        [vicHtmlTooltip]="vm.dataConfig"
+        [vicHtmlTooltipOptions]="tooltipOptions"
+        let-bar
+      >
+        <div [style.--color]="bar.color" class="bars-example-tooltip-container">
+          <div class="tooltip-body">
+            @if (vm.axes.orientation === 'horizontal') {
+              <p class="tooltip-label category">{{ bar.formatted.y }}</p>
+              <p class="tooltip-label quantitative">
+                <span class="value-label">Value</span>
+                {{ bar.formatted.x }}
+              </p>
+            } @else {
+              <p class="tooltip-label category">{{ bar.formatted.x }}</p>
+              <p class="tooltip-label quantitative">
+                <span class="value-label">Value</span>
+                {{ bar.formatted.y }}
+              </p>
+            }
+          </div>
+          <vic-tooltip-triangle></vic-tooltip-triangle>
+        </div>
+      </ng-template>
     </vic-xy-chart>
   </div>
 } @else {
   Loading...
 }
-
-<ng-template #htmlTooltip>
-  @if (interactionOutput$ | async; as interactionOutput) {
-    <div
-      [style.--color]="interactionOutput.color"
-      class="bars-example-tooltip-container"
-    >
-      <div class="tooltip-body">
-        @if ((layoutProperties$ | async)?.orientation === 'horizontal') {
-          <p class="tooltip-label category">
-            {{ interactionOutput.values.y }}
-          </p>
-          <div class="values-container">
-            <p class="tooltip-label quantitative">
-              <span class="value-label">Value</span>
-              {{ interactionOutput.values.x }}
-            </p>
-          </div>
-        } @else {
-          <p class="tooltip-label category">
-            {{ interactionOutput.values.x }}
-          </p>
-          <div class="values-container">
-            <p class="tooltip-label quantitative">
-              <span class="value-label">Value</span>
-              {{ interactionOutput.values.y }}
-            </p>
-          </div>
-        }
-      </div>
-      <vic-tooltip-triangle></vic-tooltip-triangle>
-    </div>
-  }
-</ng-template>
