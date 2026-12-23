@@ -340,7 +340,8 @@ Every primary marks component implements `InteractiveMarks`, which has two metho
 
 - `markRecordAt` returns the record of the mark at a position, or `null` if there is none.
 - `markRecordFor` returns the record of the mark for the index of a datum, or `null` if that datum
-  has no mark. The service uses it to find a pinned mark again after a draw.
+  has no mark. The service uses it to find a pinned mark again after a draw, and to find which
+  component draws a mark that is pinned from code.
 
 Both methods should return `null` if the marks in the DOM were not drawn from the component's
 current config, since the positions would then not match what the user sees.
@@ -360,6 +361,12 @@ draw at the same position, the service uses the one that is painted on top.
 The service has no policy. It does not know about tooltips or actions, and a click does not pin
 anything unless a consumer calls `pin`. Marks are asked for the hovered mark only when something
 reads it, so a chart that does not respond to the pointer does no work to find it.
+
+`pin` accepts any record of a mark in the chart, including one that the service has not reported,
+such as a record from `markRecordFor` or from the `group` of another record. A mark record does not
+say which marks component it came from, so the service asks each registered component for its mark
+at the same index, and compares the config, datum and element. If no component draws the mark, `pin`
+does nothing.
 
 `hoveredMark` keeps the same object while the pointer moves within one mark. A consumer that reads
 it therefore runs once per mark, and not once per pointer event.

@@ -157,16 +157,14 @@ For a map, query for `MapChartComponent` instead. `markRecordFor` returns `null`
 mark, or if the marks have not been drawn yet. A component or directive that is inside of the chart
 can inject `ChartInteractionService` directly.
 
-A mark that your code pins stays pinned until your code calls `unpin`. If its tooltip has
-`pinOnClick(true)`, a user can also unpin it, as described above.
+A mark that your code pins behaves like one that a user pins with a click: its tooltip is shown,
+`actions` are applied, and `pinnedMarkChange` emits. It stays pinned until your code calls `unpin`,
+or until the marks are drawn from data that does not contain the same object at the same index. If
+its tooltip has `pinOnClick(true)`, a user can also unpin it, as described above.
 
-Note that a record from `markRecordFor` has limits when you pin it. Its tooltip is shown, but
-`actions` are not applied and `pinnedMarkChange` does not emit. The library also does not update or
-unpin the mark when the marks are drawn again, so you should call `unpin` before you change their
-configuration. Otherwise the tooltip closes but the mark remains pinned, so tooltips and actions do
-not respond when a user hovers over other marks. These limits also apply to the other records in the
-`group` of a mark record. They do not apply to a record that you read from the `hoveredMark` signal
-of the service.
+You can also pin a record that you read from the `hoveredMark` signal of the service, or another
+record in the `group` of a mark record. Get the record when you pin it, instead of storing it: `pin`
+does nothing if the marks have a different configuration than they had when the record was made.
 
 ## What you can do with the active mark
 

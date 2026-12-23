@@ -36,11 +36,15 @@ interface PointerPosition {
   readonly target: Element | null;
 }
 
-interface Resolved {
+/** Where a mark record came from. */
+interface Source {
   /** How many times the marks component had drawn when it was asked. */
   readonly drawCount: number;
-  readonly markRecord: MarkRecord;
   readonly registration: Registration;
+}
+
+interface Resolved extends Source {
+  readonly markRecord: MarkRecord;
 }
 
 /**
@@ -69,11 +73,8 @@ export class ChartInteractionService implements ChartPointerReceiver {
     readonly handler: (click: ChartClick) => void;
   }>();
 
-  /**
-   * Which registration each mark record came from, for finding the marks component of the pinned
-   *  mark.
-   */
-  private readonly sources = new WeakMap<MarkRecord, Registration>();
+  /** The source of each mark record that this service has reported or pinned. */
+  private readonly sources = new WeakMap<MarkRecord, Source>();
 
   private readonly resolvedHover = computed(
     () => {
@@ -177,12 +178,17 @@ export class ChartInteractionService implements ChartPointerReceiver {
 
   /**
    * Keeps a mark active until `unpin` is called, its marks component is unregistered, or that
-   *  component draws no mark for the same datum. Pass a mark record that this service reported, and
-   *  not another record of its `group`. The service does not know the marks component of any other
-   *  record, so nothing that component does refreshes or unpins it.
+   *  component draws no mark for the same datum.
+   *
+   * Does nothing if no registered marks component currently draws the mark from the config of the
+   *  record. If the mark has moved since the record was made, `pinnedMark` is its current record.
+   *
+   * @param markRecord A record from a signal of this service, from the `markRecordFor` method of a
+   *  marks component in this chart, or from the `group` of either.
    */
   pin(markRecord: MarkRecord): void {
-    this._pinnedMark.set(markRecord);
+    const current = untracked(() => this.findCurrentRecord(markRecord));
+    if (current) this._pinnedMark.set(current);
   }
 
   unpin(): void {
@@ -222,12 +228,48 @@ export class ChartInteractionService implements ChartPointerReceiver {
    * @internal
    */
   isFrom(marks: InteractiveMarks, markRecord: MarkRecord): boolean {
-    return this.sources.get(markRecord)?.marks === marks;
+    return this.sources.get(markRecord)?.registration.marks === marks;
   }
 
   private getPinnedRegistration(): Registration | undefined {
     const pinnedMark = untracked(this._pinnedMark);
-    return pinnedMark ? this.sources.get(pinnedMark) : undefined;
+    return pinnedMark ? this.sources.get(pinnedMark)?.registration : undefined;
+  }
+
+  /**
+   * Returns the current record of a mark, and stores its source. It is the given record, unless the
+   *  mark has moved since that was made. Returns null if the mark is not drawn.
+   *
+   * A record that this service has not reported does not say which marks component it came from, so
+   *  each is asked for its mark at the same index.
+   */
+  private findCurrentRecord(markRecord: MarkRecord): MarkRecord | null {
+    const source = this.sources.get(markRecord);
+    const candidates = this.registrations().filter(
+      (registration) => !source || registration === source.registration
+    );
+    for (const registration of sortTopmostFirst(candidates)) {
+      if (source?.drawCount === registration.drawCount()) return markRecord;
+      const drawn = registration.marks.markRecordFor(markRecord.index);
+      if (drawn && isSameMark(drawn, markRecord)) {
+        const current = isSamePlace(drawn, markRecord) ? markRecord : drawn;
+        this.setSource(current, registration);
+        return current;
+      }
+    }
+    return null;
+  }
+
+  private setSource(
+    markRecord: MarkRecord,
+    registration: Registration
+  ): Source {
+    const source = {
+      drawCount: untracked(registration.drawCount),
+      registration,
+    };
+    this.sources.set(markRecord, source);
+    return source;
   }
 
   private refreshPinnedMark(registration: Registration): void {
@@ -237,8 +279,8 @@ export class ChartInteractionService implements ChartPointerReceiver {
       registration.marks.markRecordFor(pinnedMark.index)
     );
     if (markRecord && markRecord.datum === pinnedMark.datum) {
-      this.sources.set(markRecord, registration);
-      this.pin(markRecord);
+      this.setSource(markRecord, registration);
+      this._pinnedMark.set(markRecord);
     } else {
       this.unpin();
     }
@@ -257,12 +299,7 @@ export class ChartInteractionService implements ChartPointerReceiver {
       for (const registration of sortTopmostFirst(registrations)) {
         const markRecord = registration.marks.markRecordAt(point, target);
         if (markRecord) {
-          this.sources.set(markRecord, registration);
-          return {
-            drawCount: registration.drawCount(),
-            markRecord,
-            registration,
-          };
+          return { ...this.setSource(markRecord, registration), markRecord };
         }
       }
       return null;
@@ -285,19 +322,37 @@ function sortTopmostFirst(
   });
 }
 
-/**
- * Compares the element of the mark as well as its datum, because rows are not always distinct: two
- *  geographies without data both have an undefined datum.
- */
 function isSameDrawnMark(a: Resolved | null, b: Resolved | null): boolean {
   if (a === b) return true;
   if (!a || !b) return false;
   return (
     a.registration === b.registration &&
     a.drawCount === b.drawCount &&
-    a.markRecord.config === b.markRecord.config &&
-    a.markRecord.index === b.markRecord.index &&
-    a.markRecord.datum === b.markRecord.datum &&
-    a.markRecord.element === b.markRecord.element
+    isSameMark(a.markRecord, b.markRecord)
+  );
+}
+
+/**
+ * Compares the element of the mark as well as its datum, because rows are not always distinct: two
+ *  geographies without data both have an undefined datum. The element also tells marks components
+ *  that share a config apart.
+ */
+function isSameMark(a: MarkRecord, b: MarkRecord): boolean {
+  return (
+    a.config === b.config &&
+    a.index === b.index &&
+    a.datum === b.datum &&
+    a.element === b.element
+  );
+}
+
+function isSamePlace(a: MarkRecord, b: MarkRecord): boolean {
+  return (
+    a.anchor.x === b.anchor.x &&
+    a.anchor.y === b.anchor.y &&
+    a.bounds.x === b.bounds.x &&
+    a.bounds.y === b.bounds.y &&
+    a.bounds.height === b.bounds.height &&
+    a.bounds.width === b.bounds.width
   );
 }
