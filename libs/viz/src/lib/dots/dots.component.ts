@@ -4,7 +4,10 @@ import {
   ElementRef,
   inject,
   InjectionToken,
+  input,
+  OutputRef,
 } from '@angular/core';
+import { outputFromObservable } from '@angular/core/rxjs-interop';
 import { select } from 'd3';
 import { Selection } from 'd3-selection';
 import { BehaviorSubject, filter } from 'rxjs';
@@ -16,10 +19,15 @@ import {
   scaleFitsPosition,
 } from '../data-dimensions/chart-position';
 import { getVisualValue } from '../data-dimensions/visual-value';
+import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
+import { InteractionAction } from '../interaction/interaction-action';
+import { InteractiveMark } from '../interaction/interactive-mark';
+import { ChartPoint } from '../interaction/mark-interaction';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import { XyMarkScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
 import { DotsConfig } from './config/dots-config';
+import { DotsInteraction, getDotsInteractionDatum } from './dots-interaction';
 
 /** The fill of a dot whose fill scale returns no color for its value. */
 const NO_VALUE_FILL = 'gray';
@@ -87,15 +95,36 @@ interface DotsScales<Datum> extends XyMarkScales<
     '[class]': 'config.spec.marksClass',
   },
 })
-export class DotsComponent<Datum> extends VicXyPrimaryMarks<
-  Datum,
-  DotsConfig<Datum>,
-  DotsScales<Datum>
-> {
+export class DotsComponent<Datum>
+  extends VicXyPrimaryMarks<Datum, DotsConfig<Datum>, DotsScales<Datum>>
+  implements InteractiveMark<DotsInteraction<Datum>>
+{
+  /** What happens to the dots while one of them is hovered or pinned. */
+  readonly actions = input<
+    readonly InteractionAction<DotsInteraction<Datum>, this>[]
+  >([]);
+  private readonly interactions = connectInteractiveMark<
+    DotsInteraction<Datum>,
+    this
+  >(this, this.actions);
+  /**
+   * Emits the interaction of the dot that the pointer is on, or null when it is on none of
+   *  these dots. Emits again for the same dot if the dots are drawn while it is hovered.
+   */
+  readonly hoveredChange: OutputRef<DotsInteraction<Datum> | null> =
+    outputFromObservable(this.interactions.hoveredChange$);
+  /**
+   * Emits the interaction of the dot that is pinned, or null when none of these dots is.
+   *  Emits again for the same dot if the dots are drawn while it is pinned.
+   */
+  readonly pinnedChange: OutputRef<DotsInteraction<Datum> | null> =
+    outputFromObservable(this.interactions.pinnedChange$);
   dotGroups: DotGroupSelection;
   /** Null until the dots are first drawn. */
   dots = new BehaviorSubject<DotSelection | null>(null);
   dots$ = this.dots.asObservable().pipe(filter((s) => s !== null));
+  /** The config and scales of the last draw, which the dots in the DOM were made from. */
+  private drawnFrom: Pick<this, 'config' | 'scales'> | undefined;
   private elRef = inject<ElementRef<SVGGElement>>(ElementRef);
 
   get class(): Record<DotsSvgElement, string> {
@@ -136,6 +165,8 @@ export class DotsComponent<Datum> extends VicXyPrimaryMarks<
     const transitionDuration = this.getTransitionDuration();
     this.drawDots(transitionDuration);
     this.updateDotElements();
+    this.drawnFrom = { config: this.config, scales: this.scales };
+    this.interactions.markDrawn();
   }
 
   drawDots(transitionDuration: number): void {
@@ -237,6 +268,74 @@ export class DotsComponent<Datum> extends VicXyPrimaryMarks<
 
   getDotRadius(d: DotDatum): number {
     return getVisualValue(this.config.radius, d.index) ?? 0;
+  }
+
+  /** Returns the interaction for the dot that is the target element. */
+  interactionAt(
+    _pointer: ChartPoint,
+    target: Element | null
+  ): DotsInteraction<Datum> | null {
+    if (
+      !target ||
+      !this.isDrawn() ||
+      !this.elRef.nativeElement.contains(target) ||
+      !target.matches(`.${this.class.dot}`)
+    ) {
+      return null;
+    }
+    return this.interactionFor(this.getRowIndex(target));
+  }
+
+  interactionFor(index: number): DotsInteraction<Datum> | null {
+    if (!this.isDrawn()) return null;
+    const element = select<SVGGElement, unknown>(this.elRef.nativeElement)
+      .selectAll<SVGCircleElement, unknown>(`.${this.class.dot}`)
+      .nodes()
+      .find((dot) => this.getRowIndex(dot) === index);
+    if (!element) return null;
+    const dot = this.getDotDatumFromIndex(index);
+    const x = requirePosition(this.scales.x, dot.x, 'Dots');
+    const y = requirePosition(this.scales.y, dot.y, 'Dots');
+    const radius = this.getDotRadius(dot);
+    const datum = getDotsInteractionDatum(
+      this.config,
+      index,
+      this.getDotFill(dot)
+    );
+    return {
+      ...datum,
+      anchor: { x, y },
+      bounds: {
+        height: radius * 2,
+        width: radius * 2,
+        x: x - radius,
+        y: y - radius,
+      },
+      config: this.config,
+      element,
+      group: [datum],
+    };
+  }
+
+  /**
+   * Whether the dots in the DOM were drawn from the current config and scales. They are not
+   *  before the first draw, or if the chart's scales do not fit the config.
+   */
+  private isDrawn(): boolean {
+    return (
+      this.drawnFrom !== undefined &&
+      this.drawnFrom.config === this.config &&
+      this.drawnFrom.scales === this.scales
+    );
+  }
+
+  /**
+   * Returns the index of the row that a dot is drawn from. It is read from the group around the
+   *  dot, because a `select` from the groups, for example in an action, can replace what is
+   *  bound to the dot.
+   */
+  private getRowIndex(dot: Element): number {
+    return select<Element | null, DotDatum>(dot.parentElement).datum().index;
   }
 
   updateDotElements(): void {

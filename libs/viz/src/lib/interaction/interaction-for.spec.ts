@@ -1,5 +1,7 @@
 import { BarsInteraction } from '../bars/bars-interaction';
 import { BarsConfig } from '../bars/config/bars-config';
+import { DotsConfig } from '../dots/config/dots-config';
+import { DotsInteraction } from '../dots/dots-interaction';
 import { GroupedBarsConfig } from '../grouped-bars/config/grouped-bars-config';
 import { StackedBarsConfig } from '../stacked-bars/config/stacked-bars-config';
 import {
@@ -7,7 +9,6 @@ import {
   HtmlTooltipTemplateConfigFunction,
 } from '../tooltips/html-tooltip/template/html-tooltip-template-config';
 import { InteractionFor } from './interaction-for';
-import { MarkInteraction } from './mark-interaction';
 
 interface Row {
   state: string;
@@ -35,8 +36,13 @@ const isTyped: [
     InteractionFor<BarsConfig<Row, string> | null | undefined>,
     BarsInteraction<Row, string>
   >,
+  IsSame<InteractionFor<DotsConfig<Row>>, DotsInteraction<Row>>,
+  IsSame<
+    InteractionFor<DotsConfig<Row, Date, number> | null | undefined>,
+    DotsInteraction<Row>
+  >,
   IsSame<InteractionFor<{ data: Row[] }>, never>,
-] = [true, true, true, true, true, true];
+] = [true, true, true, true, true, true, true, true];
 
 // The mistakes below must not compile. If one starts to compile, its @ts-expect-error fails the
 //  test build. They are in a function that is never called, so none of them runs.
@@ -56,12 +62,10 @@ function refusedUses(
   const radius = bar.values.radius;
   // @ts-expect-error: the options are for the bars of another type of row
   const forOtherRows: Options<BarsConfig<{ year: number }, string>> = forBars;
-  // @ts-expect-error: the options are for bars, the interaction is that of another mark
-  const forOtherMark: HtmlTooltipTemplateConfigFunction<
-    MarkInteraction<Row, { radius: number }>
-  > = forBars;
+  // @ts-expect-error: the options are for bars
+  const forDots: Options<DotsConfig<Row>> = forBars;
 
-  void [population, radius, forOtherRows, forOtherMark];
+  void [population, radius, forOtherRows, forDots];
 }
 
 describe('InteractionFor', () => {

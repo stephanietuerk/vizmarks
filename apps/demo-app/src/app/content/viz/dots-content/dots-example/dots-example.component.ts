@@ -9,18 +9,13 @@ import {
 import {
   ChartConfig,
   DotsConfig,
-  DotsHost,
-  DotsHoverMoveDefaultStyles,
-  DotsHoverMoveEmitTooltipData,
-  DotsInteractionOutput,
-  HoverMoveAction,
-  HtmlTooltipConfig,
+  DotsDefaultStyles,
   VicChartConfigBuilder,
   VicChartModule,
   VicDotsConfigBuilder,
   VicDotsModule,
-  VicHtmlTooltipConfigBuilder,
   VicHtmlTooltipModule,
+  VicHtmlTooltipTemplateConfigBuilder,
   VicXQuantitativeAxisConfig,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
@@ -30,7 +25,7 @@ import {
 } from 'vizmarks';
 import { WeatherDatum } from 'apps/demo-app/src/app/core/models/data';
 import { DataService } from 'apps/demo-app/src/app/core/services/data.service';
-import { BehaviorSubject, map, Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 
 interface ViewModel {
   chartConfig: ChartConfig;
@@ -54,7 +49,7 @@ interface ViewModel {
     VicDotsConfigBuilder,
     VicXQuantitativeAxisConfigBuilder,
     VicYQuantitativeAxisConfigBuilder,
-    VicHtmlTooltipConfigBuilder,
+    VicHtmlTooltipTemplateConfigBuilder,
   ],
   templateUrl: './dots-example.component.html',
   styleUrl: './dots-example.component.scss',
@@ -63,22 +58,16 @@ interface ViewModel {
 })
 export class DotsExampleComponent implements OnInit {
   vm$: Observable<ViewModel>;
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
-    new BehaviorSubject<HtmlTooltipConfig | null>(null);
-  tooltipConfig$ = this.tooltipConfig.asObservable();
-  interactionOutput: BehaviorSubject<DotsInteractionOutput<WeatherDatum> | null> =
-    new BehaviorSubject<DotsInteractionOutput<WeatherDatum> | null>(null);
-  interactionOutput$ = this.interactionOutput.asObservable();
-  hoverActions: HoverMoveAction<DotsHost<WeatherDatum>>[] = [
-    new DotsHoverMoveDefaultStyles(),
-    new DotsHoverMoveEmitTooltipData(),
-  ];
+  actions = [new DotsDefaultStyles<WeatherDatum>()];
+  tooltipOptions = inject(VicHtmlTooltipTemplateConfigBuilder)
+    .anchor('pointer')
+    .pinOnClick(true)
+    .getConfig();
   private dataService = inject(DataService);
   private chart = inject(VicChartConfigBuilder);
   private dots = inject(VicDotsConfigBuilder<WeatherDatum>);
   private xQuantitativeAxis = inject(VicXQuantitativeAxisConfigBuilder<number>);
   private yQuantitativeAxis = inject(VicYQuantitativeAxisConfigBuilder<number>);
-  private tooltip = inject(VicHtmlTooltipConfigBuilder);
 
   ngOnInit(): void {
     this.vm$ = this.dataService.weatherData$.pipe(
@@ -128,22 +117,5 @@ export class DotsExampleComponent implements OnInit {
       xAxisConfig,
       yAxisConfig,
     };
-  }
-
-  updateTooltipForNewOutput(
-    output: DotsInteractionOutput<WeatherDatum> | null
-  ): void {
-    this.interactionOutput.next(output);
-    this.updateTooltipConfig(output);
-  }
-
-  updateTooltipConfig(
-    output: DotsInteractionOutput<WeatherDatum> | null
-  ): void {
-    const config = this.tooltip
-      .positionFromOutput(output)
-      .show(!!output)
-      .getConfig();
-    this.tooltipConfig.next(config);
   }
 }

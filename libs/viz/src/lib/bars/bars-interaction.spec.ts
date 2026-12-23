@@ -8,22 +8,21 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { VicChartModule } from '../charts/chart.module';
 import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
-import { XyChartComponent } from '../charts/xy-chart/xy-chart.component';
 import { NumberValue } from '../core/types/values';
 import { VicGroupedBarsConfigBuilder } from '../grouped-bars/config/grouped-bars-builder';
 import { GroupedBarsConfig } from '../grouped-bars/config/grouped-bars-config';
 import { GroupedBarsComponent } from '../grouped-bars/grouped-bars.component';
 import { VicGroupedBarsModule } from '../grouped-bars/grouped-bars.module';
-import { ChartInteractionService } from '../interaction/chart-interaction.service';
-import {
-  InteractionAction,
-  InteractionState,
-} from '../interaction/interaction-action';
+import { InteractionAction } from '../interaction/interaction-action';
 import { VicStackedBarsConfigBuilder } from '../stacked-bars/config/stacked-bars-builder';
 import { StackedBarsConfig } from '../stacked-bars/config/stacked-bars-config';
 import { StackedBarsComponent } from '../stacked-bars/stacked-bars.component';
 import { VicStackedBarsModule } from '../stacked-bars/stacked-bars.module';
 import { getDefined } from '../testing/get-defined';
+import {
+  describeInteractiveMark,
+  getInteractionService,
+} from '../testing/describe-interactive-mark';
 import { BarsShowLabels } from './actions/bars-show-labels';
 import { BarsInteraction } from './bars-interaction';
 import { BarsComponent } from './bars.component';
@@ -247,14 +246,6 @@ function render(
   return fixture;
 }
 
-function getService(
-  fixture: ComponentFixture<unknown>
-): ChartInteractionService {
-  return fixture.debugElement
-    .query(By.directive(XyChartComponent))
-    .injector.get(ChartInteractionService);
-}
-
 function getMarks(
   fixture: ComponentFixture<unknown>,
   kind: Kind
@@ -291,27 +282,6 @@ function getDrawnRect(fixture: ComponentFixture<unknown>, element: Element) {
   return { height, width, x: x - svg.x, y: y - svg.y };
 }
 
-/** Logs its calls as text. */
-class LogAction implements Action {
-  readonly log: string[] = [];
-
-  apply(
-    bar: Interaction,
-    _: BarsComponent<Row, Ordinal>,
-    state: InteractionState
-  ): void {
-    this.log.push(`apply ${bar.index} ${state}`);
-  }
-
-  remove(): void {
-    this.log.push('remove');
-  }
-
-  takeLog(): string[] {
-    return this.log.splice(0);
-  }
-}
-
 const cases: { kind: Kind; group: number[] }[] = [
   { kind: 'bars', group: [2] },
   { kind: 'grouped', group: [2, 3] },
@@ -326,7 +296,7 @@ cases.forEach(({ kind, group }) => {
         const bar = getBar(fixture, 2);
         const [mark] = getMarks(fixture, kind);
         moveTo(fixture, bar);
-        const hovered = getDefined(getService(fixture).hovered());
+        const hovered = getDefined(getInteractionService(fixture).hovered());
         expect(hovered.datum).toBe(rows[2]);
         expect(hovered.index).toBe(2);
         expect(hovered.values).toEqual({ x: 'AK', y: 5, color: 'apple' });
@@ -427,7 +397,7 @@ cases.forEach(({ kind, group }) => {
           mark.barGroups.select('rect');
         }
         moveTo(fixture, getBar(fixture, 2));
-        expect(getService(fixture).hovered()?.index).toBe(2);
+        expect(getInteractionService(fixture).hovered()?.index).toBe(2);
       });
     });
 
@@ -436,7 +406,7 @@ cases.forEach(({ kind, group }) => {
       it('tells apart rows that have the same ordinal and quantitative values', () => {
         const data = [rows[0], { ...rows[1], value: rows[0].value }, rows[2]];
         const fixture = render(kind, { data });
-        const service = getService(fixture);
+        const service = getInteractionService(fixture);
         moveTo(fixture, getBar(fixture, 0));
         expect(service.hovered()?.datum).toBe(data[0]);
         if (kind === 'bars') {
@@ -462,7 +432,7 @@ cases.forEach(({ kind, group }) => {
         });
         const last = kind === 'bars' ? 1 : 3;
         moveTo(fixture, getBar(fixture, last));
-        const hovered = getDefined(getService(fixture).hovered());
+        const hovered = getDefined(getInteractionService(fixture).hovered());
         expect(hovered.index).toBe(last);
         expect(hovered.values).toEqual(
           jasmine.objectContaining({ x: new Date(Date.UTC(2021, 0, 1)) })
@@ -476,7 +446,7 @@ cases.forEach(({ kind, group }) => {
       it('works with an ordinal accessor that uses the index of the row', () => {
         const fixture = render(kind, { ordinal: (_, i) => i });
         moveTo(fixture, getBar(fixture, 3));
-        const hovered = getDefined(getService(fixture).hovered());
+        const hovered = getDefined(getInteractionService(fixture).hovered());
         expect(hovered.datum).toBe(rows[3]);
         expect(hovered.values).toEqual({ x: 3, y: 15, color: 'banana' });
         expect(hovered.formatted).toEqual({
@@ -487,229 +457,26 @@ cases.forEach(({ kind, group }) => {
       });
     });
 
-    describe('outputs', () => {
-      it('emit nothing until something is hovered or pinned', () => {
-        const fixture = render(kind);
-        moveTo(fixture, getSvg(fixture));
-        expect(fixture.componentInstance.hovered).toEqual([]);
-        expect(fixture.componentInstance.pinned).toEqual([]);
-      });
-
-      it('emit when the hovered bar changes', () => {
-        const fixture = render(kind);
-        const { hovered, pinned } = fixture.componentInstance;
-        moveTo(fixture, getBar(fixture, 0));
-        moveTo(fixture, getBar(fixture, 0));
-        moveTo(fixture, getBar(fixture, 2));
-        moveTo(fixture, getSvg(fixture));
-        expect(hovered.map((bar) => bar?.index)).toEqual([0, 2, undefined]);
-        expect(hovered[2]).toBeNull();
-        expect(pinned).toEqual([]);
-      });
-
-      it('emit when a bar is pinned and unpinned', () => {
-        const fixture = render(kind);
-        const { pinned } = fixture.componentInstance;
-        const service = getService(fixture);
-        moveTo(fixture, getBar(fixture, 2));
-        service.pin(getDefined(service.hovered()));
-        fixture.detectChanges();
-        service.unpin();
-        fixture.detectChanges();
-        expect(pinned.map((bar) => bar?.index)).toEqual([2, undefined]);
-      });
-
-      it('emit only for the interactions of the mark itself', () => {
-        // The marks share a config, so only their identity tells them apart.
-        const fixture = render(kind, {}, UnlistenedBarsComponent);
-        const seen: string[] = [];
-        getMarks(fixture, kind).forEach((mark, i) => {
-          mark.hoveredChange.subscribe((bar) =>
-            seen.push(`${i} hovered ${bar?.index}`)
-          );
-          mark.pinnedChange.subscribe((bar) =>
-            seen.push(`${i} pinned ${bar?.index}`)
-          );
-        });
-        fixture.detectChanges();
-        const service = getService(fixture);
-        const [first, second] = getMarks(fixture, kind).map((mark) =>
-          getDefined(mark.interactionFor(0)?.element)
+    describeInteractiveMark<ListenedBarsComponent>({
+      markType: componentTypes[kind],
+      getElement: (markElement, index) =>
+        markElement.querySelector(`.row-${index} [class$="-bar"]`),
+      redraw: (fixture, isElsewhere) => {
+        setConfig(
+          fixture.componentInstance,
+          kind,
+          isElsewhere ? { orientation: 'horizontal' } : {}
         );
-        moveTo(fixture, first);
-        service.pin(getDefined(service.hovered()));
-        moveTo(fixture, second);
-        expect(seen.sort()).toEqual([
-          '0 hovered 0',
-          '0 hovered undefined',
-          '0 pinned 0',
-          '1 hovered 0',
-        ]);
-      });
-
-      it('emit a new interaction when the hovered bar is drawn again', () => {
-        const fixture = render(kind);
-        const { hovered } = fixture.componentInstance;
-        moveTo(fixture, getBar(fixture, 0));
-        setConfig(fixture.componentInstance, kind);
         fixture.detectChanges();
-        expect(hovered.map((bar) => bar?.index)).toEqual([0, 0]);
-        expect(hovered[1]?.config).toBe(getMarks(fixture, kind)[0].config);
-      });
-    });
-
-    describe('actions', () => {
-      let action: LogAction;
-      let fixture: ComponentFixture<ListenedBarsComponent>;
-      let service: ChartInteractionService;
-
-      beforeEach(() => {
-        action = new LogAction();
-        fixture = render(kind, {}, UnlistenedBarsComponent);
-        fixture.componentInstance.actions.set([action]);
-        fixture.detectChanges();
-        service = getService(fixture);
-      });
-
-      /** Returns a bar of the mark that has actions. */
-      function getOwnBar(row: number): Element {
-        return getDefined(
-          getMarks(fixture, kind)[1].interactionFor(row)?.element
-        );
-      }
-
-      it('follow the hovered bar', () => {
-        moveTo(fixture, getSvg(fixture));
-        expect(action.takeLog()).toEqual([]);
-        moveTo(fixture, getOwnBar(0));
-        moveTo(fixture, getOwnBar(0));
-        expect(action.takeLog()).toEqual(['apply 0 hovered']);
-        moveTo(fixture, getOwnBar(2));
-        expect(action.takeLog()).toEqual(['remove', 'apply 2 hovered']);
-        moveTo(fixture, getSvg(fixture));
-        expect(action.takeLog()).toEqual(['remove']);
-      });
-
-      it('get the interaction and the mark', () => {
-        const apply = spyOn(action, 'apply');
-        const remove = spyOn(action, 'remove');
-        const mark = getMarks(fixture, kind)[1];
-        moveTo(fixture, getOwnBar(0));
-        const hovered = getDefined(service.hovered()) as Interaction;
-        expect(apply).toHaveBeenCalledOnceWith(hovered, mark, 'hovered');
-        moveTo(fixture, getSvg(fixture));
-        expect(remove.calls.allArgs()).toEqual([[mark] as unknown as []]);
-      });
-
-      it('follow the pinned bar while there is one', () => {
-        moveTo(fixture, getOwnBar(0));
-        service.pin(getDefined(service.hovered()));
-        fixture.detectChanges();
-        moveTo(fixture, getOwnBar(2));
-        expect(action.takeLog()).toEqual([
-          'apply 0 hovered',
-          'remove',
-          'apply 0 pinned',
-        ]);
-        service.unpin();
-        fixture.detectChanges();
-        expect(action.takeLog()).toEqual(['remove', 'apply 2 hovered']);
-      });
-
-      it('do not follow the bars of another mark', () => {
-        moveTo(fixture, getBar(fixture, 0));
-        expect(service.hovered()?.index).toBe(0);
-        expect(action.takeLog()).toEqual([]);
-        moveTo(fixture, getOwnBar(0));
-        moveTo(fixture, getBar(fixture, 0));
-        expect(action.takeLog()).toEqual(['apply 0 hovered', 'remove']);
-      });
-
-      it('are applied again after a draw', () => {
-        moveTo(fixture, getOwnBar(0));
-        action.takeLog();
-        setConfig(fixture.componentInstance, kind);
-        fixture.detectChanges();
-        expect(action.takeLog()).toEqual(['remove', 'apply 0 hovered']);
-      });
-
-      it('are removed when the list of actions changes', () => {
-        const other = new LogAction();
-        moveTo(fixture, getOwnBar(0));
-        action.takeLog();
-        fixture.componentInstance.actions.set([other]);
-        fixture.detectChanges();
-        expect(action.takeLog()).toEqual(['remove']);
-        expect(other.takeLog()).toEqual(['apply 0 hovered']);
-      });
-
-      it('are removed when the mark is destroyed', () => {
-        moveTo(fixture, getOwnBar(0));
-        action.takeLog();
+      },
+      removeMarks: (fixture) => {
         fixture.componentInstance[kind].set(null);
         fixture.detectChanges();
-        expect(action.takeLog()).toEqual(['remove']);
-        expect(service.hovered()).toBeNull();
-      });
-    });
-
-    describe('laziness', () => {
-      it('asks the marks nothing while nothing reads the interactions', () => {
-        const fixture = render(kind, {}, UnlistenedBarsComponent);
-        const calls = getMarks(fixture, kind).flatMap((mark) => [
-          spyOn(mark, 'interactionAt').and.callThrough(),
-          spyOn(mark, 'interactionFor').and.callThrough(),
-        ]);
-        moveTo(fixture, getBar(fixture, 0));
-        setConfig(fixture.componentInstance, kind);
-        fixture.detectChanges();
-        getBar(fixture, 0).dispatchEvent(
-          new MouseEvent('click', { bubbles: true })
-        );
-        fixture.detectChanges();
-        calls.forEach((spy) => expect(spy).not.toHaveBeenCalled());
-        getService(fixture).hovered();
-        expect(calls.some((spy) => spy.calls.any())).toBeTrue();
-      });
-
-      it('stops asking when the last listener unsubscribes', () => {
-        const fixture = render(kind, {}, UnlistenedBarsComponent);
-        const [mark] = getMarks(fixture, kind);
-        const interactionAt = spyOn(mark, 'interactionAt').and.callThrough();
-        const subscription = mark.hoveredChange.subscribe(() => undefined);
-        moveTo(fixture, getBar(fixture, 0));
-        expect(interactionAt).toHaveBeenCalled();
-        interactionAt.calls.reset();
-        subscription.unsubscribe();
-        moveTo(fixture, getBar(fixture, 2));
-        expect(interactionAt).not.toHaveBeenCalled();
-      });
-    });
-
-    it('stops reporting when the mark is destroyed', () => {
-      const fixture = render(kind);
-      const service = getService(fixture);
-      moveTo(fixture, getBar(fixture, 0));
-      service.pin(getDefined(service.hovered()));
-      fixture.componentInstance[kind].set(null);
-      fixture.detectChanges();
-      expect(service.hovered()).toBeNull();
-      expect(service.pinned()).toBeNull();
-    });
-
-    it('keeps a bar pinned when it is drawn elsewhere', () => {
-      const fixture = render(kind);
-      const service = getService(fixture);
-      moveTo(fixture, getBar(fixture, 0));
-      const before = getDefined(service.hovered());
-      service.pin(before);
-      setConfig(fixture.componentInstance, kind, {
-        orientation: 'horizontal',
-      });
-      fixture.detectChanges();
-      const after = getDefined(service.pinned());
-      expect(after.datum).toBe(rows[0]);
-      expect(after.bounds).not.toEqual(before.bounds);
+      },
+      renderListened: () => render(kind),
+      renderTwo: () => render(kind, {}, UnlistenedBarsComponent),
+      setActions: (fixture, actions) =>
+        fixture.componentInstance.actions.set(actions),
     });
   });
 });
@@ -730,7 +497,7 @@ describe('interactions of a stack with a missing row', () => {
     expect(segments.length).toBe(4);
     expect(standIns.length).toBe(1);
     moveTo(fixture, standIns[0]);
-    expect(getService(fixture).hovered()).toBeNull();
+    expect(getInteractionService(fixture).hovered()).toBeNull();
     expect(mark.interactionFor(2)?.group.map((datum) => datum.index)).toEqual([
       2,
     ]);
@@ -762,7 +529,7 @@ describe('interactions of a stack with a missing row', () => {
       const fixture = renderWith((builder) =>
         builder.backgrounds((backgrounds) => backgrounds.events(true))
       );
-      const service = getService(fixture);
+      const service = getInteractionService(fixture);
       moveTo(fixture, getBar(fixture, 2, 'background'));
       const hovered = service.hovered();
       expect(hovered?.index).toBe(2);
@@ -776,13 +543,13 @@ describe('interactions of a stack with a missing row', () => {
         builder.backgrounds((backgrounds) => backgrounds.events(false))
       );
       moveTo(fixture, getBar(fixture, 2, 'background'));
-      expect(getService(fixture).hovered()).toBeNull();
+      expect(getInteractionService(fixture).hovered()).toBeNull();
     });
 
     it('report the bar at its label', () => {
       const fixture = renderWith((builder) => builder.labels(() => undefined));
       moveTo(fixture, getBar(fixture, 2, 'label'));
-      expect(getService(fixture).hovered()?.index).toBe(2);
+      expect(getInteractionService(fixture).hovered()?.index).toBe(2);
     });
   });
 
