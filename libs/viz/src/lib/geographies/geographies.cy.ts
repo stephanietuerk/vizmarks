@@ -75,12 +75,10 @@ type TestUsMapTopology = Topology<TestMapObjects>;
         [hoverActions]="hoverActions"
         (interactionOutput)="updateTooltipForNewOutput($event)"
       >
-        @if (tooltipConfig$ | async; as tooltipConfig) {
-          <vic-html-tooltip
-            [config]="tooltipConfig"
-            [template]="htmlTooltip"
-          ></vic-html-tooltip>
-        }
+        <vic-html-tooltip
+          [config]="tooltipConfig$ | async"
+          [template]="htmlTooltip"
+        ></vic-html-tooltip>
       </svg:g>
     </vic-map-chart>
     <ng-template #htmlTooltip>

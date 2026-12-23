@@ -13,7 +13,7 @@ export class CustomRouteReuseStrategy implements RouteReuseStrategy {
   shouldAttach(): boolean {
     return false;
   }
-  retrieve(): DetachedRouteHandle {
+  retrieve(): DetachedRouteHandle | null {
     return null;
   }
   shouldReuseRoute(

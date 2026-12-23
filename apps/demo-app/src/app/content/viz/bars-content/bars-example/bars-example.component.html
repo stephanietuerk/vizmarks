@@ -4,7 +4,7 @@
     <mat-button-toggle-group
       class="direction-toggle-group"
       [hideSingleSelectionIndicator]="true"
-      [value]="(layoutProperties$ | async).orientation"
+      [value]="(layoutProperties$ | async)?.orientation"
       (change)="updateOrientation($event.value)"
       ><mat-button-toggle value="horizontal">Horizontal</mat-button-toggle
       ><mat-button-toggle value="vertical">Vertical</mat-button-toggle>
@@ -38,33 +38,35 @@
 }
 
 <ng-template #htmlTooltip>
-  <div
-    [style.--color]="(interactionOutput$ | async).color"
-    class="bars-example-tooltip-container"
-  >
-    <div class="tooltip-body">
-      @if ((layoutProperties$ | async).orientation === 'horizontal') {
-        <p class="tooltip-label category">
-          {{ (interactionOutput$ | async).values.y }}
-        </p>
-        <div class="values-container">
-          <p class="tooltip-label quantitative">
-            <span class="value-label">Value</span>
-            {{ (interactionOutput$ | async).values.x }}
+  @if (interactionOutput$ | async; as interactionOutput) {
+    <div
+      [style.--color]="interactionOutput.color"
+      class="bars-example-tooltip-container"
+    >
+      <div class="tooltip-body">
+        @if ((layoutProperties$ | async)?.orientation === 'horizontal') {
+          <p class="tooltip-label category">
+            {{ interactionOutput.values.y }}
           </p>
-        </div>
-      } @else {
-        <p class="tooltip-label category">
-          {{ (interactionOutput$ | async).values.x }}
-        </p>
-        <div class="values-container">
-          <p class="tooltip-label quantitative">
-            <span class="value-label">Value</span>
-            {{ (interactionOutput$ | async).values.y }}
+          <div class="values-container">
+            <p class="tooltip-label quantitative">
+              <span class="value-label">Value</span>
+              {{ interactionOutput.values.x }}
+            </p>
+          </div>
+        } @else {
+          <p class="tooltip-label category">
+            {{ interactionOutput.values.x }}
           </p>
-        </div>
-      }
+          <div class="values-container">
+            <p class="tooltip-label quantitative">
+              <span class="value-label">Value</span>
+              {{ interactionOutput.values.y }}
+            </p>
+          </div>
+        }
+      </div>
+      <vic-tooltip-triangle></vic-tooltip-triangle>
     </div>
-    <vic-tooltip-triangle></vic-tooltip-triangle>
-  </div>
+  }
 </ng-template>

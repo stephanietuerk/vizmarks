@@ -38,7 +38,7 @@ export class SplitPanelExampleDisplayComponent
   @ViewChild('resizer', { static: true }) resizer: ElementRef<HTMLDivElement>;
   @ViewChild('examplePanel', { static: true })
   examplePanel: ElementRef<HTMLDivElement>;
-  exampleWidth: BehaviorSubject<number> = new BehaviorSubject<number>(null);
+  exampleWidth = new BehaviorSubject<number | null>(null);
   exampleWidth$: Observable<string>;
   private document = inject(DOCUMENT);
 

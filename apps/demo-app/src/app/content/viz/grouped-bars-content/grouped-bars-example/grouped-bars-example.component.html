@@ -24,24 +24,24 @@
   Loading...
 }
 <ng-template #htmlTooltip>
-  <div
-    [style.--color]="(tooltipData$ | async).color"
-    class="grouped-bars-example-tooltip-container"
-  >
-    <div class="tooltip-body">
-      <p class="tooltip-label category">
-        {{ (tooltipData$ | async).values.category }}
-      </p>
-      <p class="tooltip-label x">
-        Year: {{ (tooltipData$ | async).values.x }}
-      </p>
-      <div class="values-container">
-        <p class="tooltip-label y">
-          <span class="value-label">Value</span>
-          {{ (tooltipData$ | async).values.y }}
-        </p>
-      </div></div
+  @if (tooltipData$ | async; as tooltipData) {
+    <div
+      [style.--color]="tooltipData.color"
+      class="grouped-bars-example-tooltip-container"
     >
-    <vic-tooltip-triangle></vic-tooltip-triangle>
-  </div>
+      <div class="tooltip-body">
+        <p class="tooltip-label category">
+          {{ tooltipData.values.category }}
+        </p>
+        <p class="tooltip-label x"> Year: {{ tooltipData.values.x }} </p>
+        <div class="values-container">
+          <p class="tooltip-label y">
+            <span class="value-label">Value</span>
+            {{ tooltipData.values.y }}
+          </p>
+        </div></div
+      >
+      <vic-tooltip-triangle></vic-tooltip-triangle>
+    </div>
+  }
 </ng-template>

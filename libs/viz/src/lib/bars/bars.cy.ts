@@ -88,12 +88,10 @@ const labelSelector = '.vic-bars-label';
           [hoverMoveActions]="hoverMoveActions"
           (interactionOutput)="updateTooltipForNewOutput($event)"
         >
-          @if (tooltipConfig$ | async; as tooltipConfig) {
-            <vic-html-tooltip
-              [config]="tooltipConfig"
-              [template]="htmlTooltip"
-            ></vic-html-tooltip>
-          }
+          <vic-html-tooltip
+            [config]="tooltipConfig$ | async"
+            [template]="htmlTooltip"
+          ></vic-html-tooltip>
         </svg:g>
       </ng-container>
     </vic-xy-chart>
@@ -196,12 +194,10 @@ const mountHorizontalBarsComponent = (
           [hoverActions]="hoverActions"
           (interactionOutput)="updateTooltipForNewOutput($event)"
         >
-          @if (tooltipConfig$ | async; as tooltipConfig) {
-            <vic-html-tooltip
-              [config]="tooltipConfig"
-              [template]="htmlTooltip"
-            ></vic-html-tooltip>
-          }
+          <vic-html-tooltip
+            [config]="tooltipConfig$ | async"
+            [template]="htmlTooltip"
+          ></vic-html-tooltip>
         </svg:g>
       </ng-container>
       <ng-template #htmlTooltip>

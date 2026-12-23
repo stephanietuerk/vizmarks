@@ -81,14 +81,13 @@ export class StackedBarsExampleComponent implements OnInit {
     StackedBarsHost<IndustryUnemploymentDatum, string>,
     StackedBarsInteractionOutput<IndustryUnemploymentDatum>
   >[] = [new StackedBarsClickEmitTooltipDataPauseOtherActions()];
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig> =
-    new BehaviorSubject<HtmlTooltipConfig>(null);
+  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
+    new BehaviorSubject<HtmlTooltipConfig | null>(null);
   tooltipConfig$ = this.tooltipConfig.asObservable();
-  interactionOutput: BehaviorSubject<
-    StackedBarsInteractionOutput<IndustryUnemploymentDatum>
-  > = new BehaviorSubject<
-    StackedBarsInteractionOutput<IndustryUnemploymentDatum>
-  >(null);
+  interactionOutput: BehaviorSubject<StackedBarsInteractionOutput<IndustryUnemploymentDatum> | null> =
+    new BehaviorSubject<StackedBarsInteractionOutput<IndustryUnemploymentDatum> | null>(
+      null
+    );
   interactionOutput$ = this.interactionOutput.asObservable();
   removeTooltipEvent: Subject<void> = new Subject<void>();
   removeTooltipEvent$ = this.removeTooltipEvent.asObservable();
@@ -149,7 +148,7 @@ export class StackedBarsExampleComponent implements OnInit {
   }
 
   updateTooltipForNewOutput(
-    data: StackedBarsInteractionOutput<IndustryUnemploymentDatum>
+    data: StackedBarsInteractionOutput<IndustryUnemploymentDatum> | null
   ): void {
     this.interactionOutput.next(data);
     this.updateTooltipConfig(data?.type);
