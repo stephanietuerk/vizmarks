@@ -26,11 +26,7 @@ import {
   CountryFactsDatum,
 } from '../testing/data/country-area-continent';
 import { getDefined } from '../testing/get-defined';
-
-// Cypress will get the tick elements before d3 has set the text value of the elements,
-// because d3 creates the elements and sets the text value in a transition).
-// This wait time is necessary to ensure that the text value of the tick elements has been set by d3.
-const axisTickTextWaitTime = 1000;
+import { waitForAxisTicks } from '../testing/wait-for-axis-ticks';
 
 const horizontalMargin = { top: 36, right: 20, bottom: 4, left: 120 };
 const verticalMargin = { top: 20, right: 20, bottom: 4, left: 40 };
@@ -226,7 +222,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
     it('creates one bar and one ordinal axis tick per datum when data has no repeated ordinal values', () => {
       barsConfig = getHorizontalConfig(countryFactsData);
       mountHorizontalBarsComponent(barsConfig);
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
       cy.get(groupSelector).should('have.length', countryFactsData.length);
       cy.get(barSelector).should('have.length', countryFactsData.length);
       // D3 draws the top axis tick first, so we need to reverse the data to match the order of the axis ticks
@@ -245,7 +241,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
         ...countryFactsData.slice(1),
       ]);
       mountHorizontalBarsComponent(barsConfig);
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
       cy.get(groupSelector).should('have.length', countryFactsData.length);
       cy.get(barSelector).should('have.length', countryFactsData.length);
       // D3 draws the top axis tick first, so we need to reverse the data to match the order of the axis ticks
@@ -278,7 +274,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
     });
     it('creates one bar and one ordinal axis tick per value in the provided domain and does not create bars for data not in domain', () => {
       mountVerticalBarsComponent(barsConfig);
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
       cy.get(groupSelector).should('have.length', ordinalDomain.length);
       cy.get(barSelector).should('have.length', ordinalDomain.length);
       // D3 draws the top axis tick first, so we need to reverse the domain to match the order of the axis ticks
@@ -288,7 +284,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
     });
     it('sets the quantitative domain according to all quantitative values in all of the data including those datums which have no bar in the chart because of restricted domain', () => {
       mountVerticalBarsComponent(barsConfig);
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
       cy.get('.vic-axis-y-quantitative .tick text').then((ticks) => {
         const lastTickValue = ticks[ticks.length - 1].innerHTML;
         // expect "above" because we are adding 20 px of padding to the domain
@@ -315,7 +311,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
         .labels((labels) => labels.display(true))
         .getConfig();
       mountVerticalBarsComponent(barsConfig);
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
       cy.get(groupSelector).should('have.length', ordinalDomain.length);
       cy.get(barSelector).should('have.length', ordinalDomain.length);
       // D3 draws the top axis tick first, so we need to reverse the data to match the order of the axis ticks
@@ -772,7 +768,7 @@ describe('Vertical bars - Bar positioning with user-specified domain', () => {
       },
     });
 
-    cy.wait(axisTickTextWaitTime);
+    waitForAxisTicks();
 
     // Verify all bars have the same bottom position (at zero)
     const barBottoms: number[] = [];
@@ -834,7 +830,7 @@ describe('Vertical bars - Bar positioning with user-specified domain', () => {
       },
     });
 
-    cy.wait(axisTickTextWaitTime);
+    waitForAxisTicks();
 
     // Verify all bars have the same top position (at zero)
     const barTops: number[] = [];
@@ -896,7 +892,7 @@ describe('Horizontal bars - Bar positioning with user-specified domain', () => {
       },
     });
 
-    cy.wait(axisTickTextWaitTime);
+    waitForAxisTicks();
 
     // Verify all bars have the same left position (at zero)
     const barLefts: number[] = [];
@@ -953,7 +949,7 @@ describe('Horizontal bars - Bar positioning with user-specified domain', () => {
       },
     });
 
-    cy.wait(axisTickTextWaitTime);
+    waitForAxisTicks();
 
     // Verify all bars have the same right position (at zero)
     const barRights: number[] = [];

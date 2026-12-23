@@ -27,11 +27,7 @@ import {
   ContinentPopulationNumYearDatum,
 } from '../testing/data/continent-population-year-data';
 import { getDefined } from '../testing/get-defined';
-
-// Cypress will get the tick elements before d3 has set the text value of the elements,
-// because d3 creates the elements and sets the text value in a transition).
-// This wait time is necessary to ensure that the text value of the tick elements has been set by d3.
-const axisTickTextWaitTime = 1000;
+import { waitForAxisTicks } from '../testing/wait-for-axis-ticks';
 
 const margin = { top: 60, right: 20, bottom: 40, left: 80 };
 const chartHeight = 400;
@@ -360,7 +356,7 @@ describe('if the user specifies a y domain that is smaller than max value', () =
         )
         .getConfig();
     mountDateLinesComponent(linesConfig);
-    cy.wait(axisTickTextWaitTime);
+    waitForAxisTicks();
     const categories: string[] = [];
     cy.get(lineSelector)
       .each(($lines) => {
@@ -407,7 +403,7 @@ describe('if the user specifies an x domain that is smaller than max value', () 
         )
         .getConfig();
     mountQuantitativeLinesComponent(linesConfig);
-    cy.wait(axisTickTextWaitTime);
+    waitForAxisTicks();
     const categories: string[] = [];
     cy.get(lineSelector)
       .each((line) => {

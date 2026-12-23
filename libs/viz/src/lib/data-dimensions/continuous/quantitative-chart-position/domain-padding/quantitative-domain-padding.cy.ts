@@ -23,10 +23,10 @@ import {
 } from 'vizmarks';
 import { beforeEach, cy, describe, expect, it } from 'local-cypress';
 import { BehaviorSubject } from 'rxjs';
+import { waitForAxisTicks } from '../../../../testing/wait-for-axis-ticks';
 import { expectDomain } from './domain-test-utility';
 
 type Datum = { state: string; value: number };
-const waitTime = 100; // time to wait for the chart to render and scales to be set
 @Component({
   selector: 'vic-test-bars-quantitative-domain-padding',
   template: `
@@ -164,7 +164,7 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of 0 and a domain[1] of maxValue', () => {
       getDomainValues().then((values) =>
@@ -183,7 +183,7 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of 0 and a domain[1] maxValue whose first significant digit is rounded up by one', () => {
       getDomainValues().then((values) =>
@@ -202,7 +202,7 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of 0 and a domain[1] of maxValue whose second significant digit is rounded up by one', () => {
       getDomainValues().then((values) =>
@@ -221,7 +221,7 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of 0 and a domain[1] of maxValue rounded up to the nearest 10', () => {
       getDomainValues().then((values) =>
@@ -240,7 +240,7 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of 0 and  a domain[1] of maxValue * (1 + percent over)', () => {
       getDomainValues().then((values) =>
@@ -258,7 +258,7 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has the correct padding', () => {
       distanceBetweenBarAndDomainMaxIs(2, numPixels);
@@ -288,7 +288,7 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of minValue and a a domain[1] of maxValue', () => {
       getDomainValues().then((values) =>
@@ -307,7 +307,7 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of 0 and a domain[1] maxValue whose first significant digit is rounded up by one', () => {
       getDomainValues().then((values) =>
@@ -326,7 +326,7 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of minValue and a domain of minValue, maxValue whose second significant digit is rounded up by one', () => {
       getDomainValues().then((values) =>
@@ -345,7 +345,7 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of minValue and a domain[1] of maxValue rounded up to the nearest 10', () => {
       getDomainValues().then((values) =>
@@ -364,7 +364,7 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of minValue and a domain[1] of maxValue * (1 + percent over)', () => {
       getDomainValues().then((values) =>
@@ -384,7 +384,7 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has the correct padding', () => {
       distanceBetweenBarAndDomainMaxIs(2, numPixels);
@@ -414,7 +414,7 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of minValue and a a domain[1] of 0', () => {
       getDomainValues().then((values) =>
@@ -431,7 +431,7 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of minValue and a domain[1] of maxValue', () => {
       getDomainValues().then((values) =>
@@ -450,7 +450,7 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] minValue whose first significant digit is rounded out by one and a a domain[1] of 0', () => {
       getDomainValues().then((values) =>
@@ -469,7 +469,7 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain of minValue whose second significant digit is rounded out by one and a domain[1] of 0', () => {
       getDomainValues().then((values) =>
@@ -488,7 +488,7 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain of minValue rounded out to the nearest 5 and a domain[1] of 0', () => {
       getDomainValues().then((values) =>
@@ -507,7 +507,7 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of minValue * (1 + percent over) and a domain[1] of 0', () => {
       getDomainValues().then((values) =>
@@ -525,7 +525,7 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has the correct padding', () => {
       distanceBetweenBarAndDomainMaxIs(2, numPixels);
@@ -555,7 +555,7 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of minValue and a domain[1] of maxValue', () => {
       getDomainValues().then((values) =>
@@ -574,7 +574,7 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of minValue whose first significant digit is rounded out by one sig digit and a domain[1] of maxValue', () => {
       getDomainValues().then((values) =>
@@ -593,7 +593,7 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of minValue whose second significant digit is rounded up by one and a domain[1] of maxValue', () => {
       getDomainValues().then((values) =>
@@ -612,7 +612,7 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain of minValue rounded out to the nearest 5 and a domain[1] maxValue', () => {
       getDomainValues().then((values) =>
@@ -631,7 +631,7 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of minValue * (1 + percent over) and a domain[1] of maxValue', () => {
       getDomainValues().then((values) =>
@@ -651,7 +651,7 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has the correct padding', () => {
       distanceBetweenBarAndDomainMaxIs(2, numPixels);
@@ -683,7 +683,7 @@ describe('it correctly sets quantitative domain - values are positive and negati
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of minValue and a domain[1] maxValue', () => {
       getDomainValues().then((values) =>
@@ -700,7 +700,7 @@ describe('it correctly sets quantitative domain - values are positive and negati
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of minValue and a domain[1] of maxValue', () => {
       getDomainValues().then((values) =>
@@ -719,7 +719,7 @@ describe('it correctly sets quantitative domain - values are positive and negati
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of minValue whose first significant digit is rounded out by one and a domain[1] of maxValue whose first significant digit is rounded out by one', () => {
       getDomainValues().then((values) =>
@@ -738,7 +738,7 @@ describe('it correctly sets quantitative domain - values are positive and negati
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] whose minValue whose second significant digit is rounded out by one and a domain[1] whose maxValue whose second significant digit is rounded out by one', () => {
       getDomainValues().then((values) =>
@@ -757,7 +757,7 @@ describe('it correctly sets quantitative domain - values are positive and negati
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of minValue rounded out to the nearest 5 and a domain[1] of maxValue rounded out to the nearest 5', () => {
       getDomainValues().then((values) =>
@@ -777,7 +777,7 @@ describe('it correctly sets quantitative domain - values are positive and negati
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of minValue * (1 + percent over) and a domain[1] of maxValue * (1 + percent over)', () => {
       getDomainValues().then((values) =>
@@ -795,7 +795,7 @@ describe('it correctly sets quantitative domain - values are positive and negati
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has the correct padding', () => {
       getBarWidthByIndex(2).then((positiveBarWidth) => {
@@ -833,7 +833,7 @@ describe('it correctly sets quantitative domain - all values are positive and le
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of 0 and a domain[1] of maxValue', () => {
       getDomainValues().then((values) =>
@@ -852,7 +852,7 @@ describe('it correctly sets quantitative domain - all values are positive and le
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of 0 and a domain[1] maxValue whose first significant digit is rounded up by one', () => {
       getDomainValues().then((values) =>
@@ -871,7 +871,7 @@ describe('it correctly sets quantitative domain - all values are positive and le
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of 0 and a domain[1] of maxValue whose second significant digit is rounded up by one', () => {
       getDomainValues().then((values) =>
@@ -890,7 +890,7 @@ describe('it correctly sets quantitative domain - all values are positive and le
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of 0 and a domain[1] of maxValue rounded up to the nearest 0.2', () => {
       getDomainValues().then((values) =>
@@ -909,7 +909,7 @@ describe('it correctly sets quantitative domain - all values are positive and le
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has a domain[0] of 0 and a domain[1] of maxValue * (1 + percent over)', () => {
       getDomainValues().then((values) =>
@@ -930,7 +930,7 @@ describe('it correctly sets quantitative domain - all values are positive and le
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(waitTime);
+      waitForAxisTicks();
     });
     it('has the correct padding', () => {
       distanceBetweenBarAndDomainMaxIs(2, numPixels);

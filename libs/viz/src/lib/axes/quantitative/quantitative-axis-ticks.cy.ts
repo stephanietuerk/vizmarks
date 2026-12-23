@@ -14,11 +14,8 @@ import {
 import { extent } from 'd3';
 import { beforeEach, cy, describe, expect, it } from 'local-cypress';
 import { getDefined } from '../../testing/get-defined';
+import { waitForAxisTicks } from '../../testing/wait-for-axis-ticks';
 
-// Cypress will get the tick elements before d3 has set the text value of the elements,
-// because d3 creates the elements and sets the text value in a transition).
-// This wait time is necessary to ensure that the text value of the tick elements has been set by d3.
-const axisTickTextWaitTime = 1000;
 const tickTextSelector = '.vic-axis-x-quantitative .tick text';
 
 @Component({
@@ -92,7 +89,7 @@ describe('it correctly sets ticks', () => {
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
     });
     it('has a last tick whose value is less than or equal to the max value', () => {
       cy.get(tickTextSelector).then((ticks) => {
@@ -116,7 +113,7 @@ describe('it correctly sets ticks', () => {
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
     });
     it('has the specified tick values', () => {
       cy.get(tickTextSelector).then((ticks) => {
@@ -138,7 +135,7 @@ describe('it correctly sets ticks', () => {
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
     });
     it('has the specified tick values, excluding those that are outside of the data range', () => {
       cy.get(tickTextSelector).then((ticks) => {
@@ -183,7 +180,7 @@ describe('integer formatted ticks', () => {
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
       cy.get(tickTextSelector).then((ticks) => {
         ticks.each((i, tick) => {
           expect(tick.textContent).to.match(validFormatRegex);
@@ -214,7 +211,7 @@ describe('integer formatted ticks', () => {
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
       cy.get(tickTextSelector).then((ticks) => {
         const tickValues = ticks.toArray().map((tick) => tick.textContent);
         expect(tickValues).to.deep.equal(['0', '1']);
@@ -241,7 +238,7 @@ describe('integer formatted ticks', () => {
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
       cy.get(tickTextSelector).then((ticks) => {
         const tickValues = ticks.toArray().map((tick) => tick.textContent);
         expect(tickValues).to.deep.equal(['0', '1']);
@@ -259,7 +256,7 @@ describe('integer formatted ticks', () => {
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
     });
     it('has the specified tick values, rounded to the nearest integer', () => {
       cy.get(tickTextSelector).then((ticks) => {
@@ -295,7 +292,7 @@ describe('integer formatted ticks', () => {
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
     });
     it('has ticks that are formatted as integers', () => {
       cy.get(tickTextSelector).then((ticks) => {
@@ -338,7 +335,7 @@ describe('integer formatted ticks', () => {
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
     });
     it('has ticks that are formatted as integers', () => {
       cy.get(tickTextSelector).then((ticks) => {
@@ -390,7 +387,7 @@ describe('float formatted ticks', () => {
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
     });
     it('has ticks that are formatted as floats with the correct number of decimal places - case .1f', () => {
       cy.get(tickTextSelector).then((ticks) => {
@@ -411,7 +408,7 @@ describe('float formatted ticks', () => {
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
     });
     it('has the specified tick values, rounded to the nearest tenth', () => {
       cy.get(tickTextSelector).then((ticks) => {
@@ -453,7 +450,7 @@ describe('float formatted ticks', () => {
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
     });
     it('has ticks that are correctly formatted', () => {
       cy.get(tickTextSelector).then((ticks) => {
@@ -503,7 +500,7 @@ describe('float formatted ticks', () => {
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
     });
     it('has ticks that are formatted as floats with the correct number of decimal places - case .1f', () => {
       cy.get(tickTextSelector).then((ticks) => {
@@ -555,7 +552,7 @@ describe('percent formatted ticks', () => {
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
     });
     it('has ticks that are formatted as percentages with the correct number of decimal places - case .0%', () => {
       cy.get(tickTextSelector).then((ticks) => {
@@ -578,7 +575,7 @@ describe('percent formatted ticks', () => {
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
     });
     it('has the specified tick values, rounded to the nearest integer', () => {
       cy.get(tickTextSelector).then((ticks) => {
@@ -604,7 +601,7 @@ describe('percent formatted ticks', () => {
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
     });
     it('has ticks that are correctly formatted', () => {
       cy.get(tickTextSelector).then((ticks) => {
@@ -654,7 +651,7 @@ describe('percent formatted ticks', () => {
           xQuantitativeAxisConfig: axisConfig,
         },
       });
-      cy.wait(axisTickTextWaitTime);
+      waitForAxisTicks();
     });
     it('has ticks that are correctly formatted', () => {
       cy.get(tickTextSelector).then((ticks) => {
@@ -702,7 +699,7 @@ describe('grid lines', () => {
         xQuantitativeAxisConfig: axisConfig,
       },
     });
-    cy.wait(axisTickTextWaitTime);
+    waitForAxisTicks();
     cy.get('.vic-xy-background')
       .invoke('height')
       .then((backgroundHeight) => {
@@ -729,7 +726,7 @@ describe('grid lines', () => {
         xQuantitativeAxisConfig: axisConfig,
       },
     });
-    cy.wait(axisTickTextWaitTime);
+    waitForAxisTicks();
     cy.get('.vic-grid-line').should('have.length', 4);
   });
   it('lines are visible for every other tick given a filter (excluding line overlapping axis)', () => {
@@ -743,7 +740,7 @@ describe('grid lines', () => {
         xQuantitativeAxisConfig: axisConfig,
       },
     });
-    cy.wait(axisTickTextWaitTime);
+    waitForAxisTicks();
     cy.get('.vic-grid-line').each(($line, i) => {
       if (i % 2 === 0) {
         cy.wrap($line).should('not.have.css', 'display', 'none');
