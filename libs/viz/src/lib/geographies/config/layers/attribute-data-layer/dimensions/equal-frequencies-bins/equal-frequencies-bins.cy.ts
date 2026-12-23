@@ -168,7 +168,7 @@ describe('the Equal Frequencies Bins Attribute Data dimension', () => {
             )
             .map((i, el) => {
               const rg = el.getAttribute('fill').split('(')[1].split(',');
-              return { r: rg[0].trim(), g: rg[1].trim() };
+              return { r: Number(rg[0]), g: rg[1].trim() };
             }),
           (x) => x.r
         )

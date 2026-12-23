@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
-import { Root } from 'hast';
+import { Element, Root } from 'hast';
 import { fromParse5 } from 'hast-util-from-parse5';
+import { Html, Root as MarkdownRoot } from 'mdast';
 import { parse } from 'parse5';
 import { createHighlighter } from 'shiki/index.mjs';
 import { BundledLanguage } from 'shiki/langs';
@@ -77,6 +78,12 @@ export enum ShikiTheme {
   VitesseLight = 'vitesse-light',
 }
 
+/** The theme used if the options do not name one. */
+export const DEFAULT_SHIKI_THEME = ShikiTheme.GitHubLight;
+
+/** Shiki's name for code that it does not highlight. */
+const PLAIN_TEXT = 'text';
+
 const MISSING_HIGHLIGHTER = `Please provide a \`shiki\` highlighter instance via \`options\`.`;
 
 @Injectable({
@@ -101,7 +108,7 @@ export class AdkShikiHighlighter {
     if (!this.highlighterPromise) {
       this.highlighterPromise = createHighlighter({
         langs,
-        themes: themes.length ? themes : [ShikiTheme.GitHubLight],
+        themes: themes.length ? themes : [DEFAULT_SHIKI_THEME],
       });
     }
     await this.highlighterPromise;
@@ -118,101 +125,104 @@ export class AdkShikiHighlighter {
     return this.highlighterPromise;
   }
 
-  remarkHighlight(options: AdkShikiHighlighterOptions): (tree: Root) => void {
-    const highlighter = options.highlighter;
-    if (!options.highlighter) {
+  remarkHighlight(
+    options: AdkShikiHighlighterOptions
+  ): (tree: MarkdownRoot) => void {
+    const { highlighter, theme = DEFAULT_SHIKI_THEME } = options;
+    if (!highlighter) {
       throw new Error(MISSING_HIGHLIGHTER);
     }
     const loadedLanguages = highlighter.getLoadedLanguages();
-    const ignoreUnknownLanguage =
-      options.ignoreUnknownLanguage === undefined
-        ? true
-        : options.ignoreUnknownLanguage;
+    const ignoreUnknownLanguage = options.ignoreUnknownLanguage ?? true;
 
-    const visitor = (node) => {
-      if (!loadedLanguages.includes(node.lang)) {
-        if (ignoreUnknownLanguage) {
-          node.lang = null;
-        } else {
+    return (tree) => {
+      visit(tree, 'code', (node, index, parent) => {
+        if (index === undefined || !parent) {
           return;
         }
-      }
 
-      const highlighted = highlighter.codeToHtml(node.value, {
-        lang: node.lang,
-        theme: options.theme,
+        const lang =
+          node.lang && loadedLanguages.includes(node.lang)
+            ? node.lang
+            : undefined;
+        if (!lang && !ignoreUnknownLanguage) {
+          return;
+        }
+
+        const html: Html = {
+          type: 'html',
+          value: highlighter.codeToHtml(node.value, {
+            lang: lang ?? PLAIN_TEXT,
+            theme,
+          }),
+          position: node.position,
+        };
+        parent.children[index] = html;
       });
-
-      node.type = 'html';
-      node.value = highlighted;
     };
-
-    const transformer = (tree: Root) => {
-      visit(tree, 'code', visitor);
-    };
-
-    return transformer;
   }
 
   rehypeHighlight(options: AdkShikiHighlighterOptions): (tree: Root) => void {
-    const highlighter = options.highlighter;
-    if (!options.highlighter) {
+    const { highlighter, theme = DEFAULT_SHIKI_THEME } = options;
+    if (!highlighter) {
       throw new Error(MISSING_HIGHLIGHTER);
     }
 
-    const visitor = (node, _index, parent) => {
-      if (!parent || parent.tagName !== 'pre' || node.tagName !== 'code') {
-        return;
-      }
-
-      const [langClass] = node.properties.className;
-      const lang = langClass.replace('language-', '');
-
-      if (highlighter.getLoadedLanguages().includes(lang)) {
-        const code = node.children[0]?.value;
-        if (!code) {
+    return (tree) => {
+      visit(tree, 'element', (node, _index, parent) => {
+        if (
+          parent?.type !== 'element' ||
+          parent.tagName !== 'pre' ||
+          node.tagName !== 'code'
+        ) {
           return;
         }
-        const highlighted = highlighter.codeToHtml(code, {
-          lang,
-          theme: options.theme,
-        });
-        const parsed = parse(highlighted);
-        const hastTree = fromParse5(parsed);
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const content = (hastTree as any).children[0].children[1].children[0]
-          .children[0];
+        const langClass = getClassNames(node)[0];
+        const code = node.children[0];
+        if (!langClass || code?.type !== 'text' || !code.value) {
+          return;
+        }
 
-        content.properties.class = ['shiki', 'shiki-' + lang, langClass];
+        const lang = langClass.replace('language-', '');
+        if (highlighter.getLoadedLanguages().includes(lang)) {
+          const highlighted = highlighter.codeToHtml(code.value, {
+            lang,
+            theme,
+          });
+          const parsed = parse(highlighted);
+          const hastTree = fromParse5(parsed);
 
-        node.properties = content.properties;
-        node.children = content.children;
-      }
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const content = (hastTree as any).children[0].children[1].children[0]
+            .children[0];
+
+          content.properties.class = ['shiki', 'shiki-' + lang, langClass];
+
+          node.properties = content.properties;
+          node.children = content.children;
+        }
+      });
     };
-
-    const transformer = (tree: Root) => {
-      visit(tree, 'element', visitor);
-    };
-
-    return transformer;
   }
 
-  getLanguage(node): string {
-    const dataLanguage = node.properties.dataLanguage;
-
-    if (dataLanguage != null) {
+  /** Returns the language of a code element, or null if the element does not name one. */
+  getLanguage(node: Element): string | null {
+    const dataLanguage = node.properties['dataLanguage'];
+    if (typeof dataLanguage === 'string') {
       return dataLanguage;
     }
 
-    const className = node.properties.className || [];
-
-    for (const classListItem of className) {
-      if (classListItem.slice(0, 9) === 'language-') {
-        return classListItem.slice(9).toLowerCase();
-      }
-    }
-
-    return null;
+    const languageClass = getClassNames(node).find((className) =>
+      className.startsWith('language-')
+    );
+    return languageClass
+      ? languageClass.slice('language-'.length).toLowerCase()
+      : null;
   }
+}
+
+function getClassNames(node: Element): string[] {
+  const className = node.properties['className'];
+  return Array.isArray(className) ? className.map(String) : [];
 }
