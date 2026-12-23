@@ -8,7 +8,7 @@ import {
   InteractionState,
 } from '../interaction/interaction-action';
 import { InteractiveMark } from '../interaction/interactive-mark';
-import { MarkInteraction } from '../interaction/mark-interaction';
+import { ChartPoint, MarkInteraction } from '../interaction/mark-interaction';
 import { getDefined } from './get-defined';
 
 /** Logs its calls as text. */
@@ -47,8 +47,16 @@ export type TestedMark = InteractiveMark & {
 /** What the shared cases need to know of a mark. The mark must draw the rows 0 and 2. */
 export interface InteractiveMarkHarness<THost extends ListenedMarkHost> {
   readonly markType: Type<TestedMark>;
-  /** Returns the element of a row within the element of a mark. */
+  /**
+   * Returns the element that the pointer is on when it is at a row of a mark. For a mark that
+   *  finds its data by distance, this can be any element in the chart.
+   */
   getElement(markElement: Element, index: number): Element | null;
+  /**
+   * Returns the point where the pointer is when it is at a row of a mark. Only for marks that
+   *  find their data by distance. Must not call a method of the mark.
+   */
+  getPoint?(markElement: Element, index: number): ChartPoint;
   /** Gives the marks a new config with the same rows, which are drawn elsewhere if asked. */
   redraw(fixture: ComponentFixture<THost>, isElsewhere?: boolean): void;
   removeMarks(fixture: ComponentFixture<THost>): void;
@@ -56,10 +64,44 @@ export interface InteractiveMarkHarness<THost extends ListenedMarkHost> {
   renderListened(): ComponentFixture<THost>;
   /**
    * Draws two marks that share a config, with no output that is listened to. The actions
-   *  belong to the second.
+   *  belong to the second. Marks that find their data by distance have configs that draw the
+   *  same rows apart from each other, because a shared config puts both at the same distance.
    */
   renderTwo(): ComponentFixture<THost>;
   setActions(fixture: ComponentFixture<THost>, actions: LogAction[]): void;
+}
+
+interface PointerPlace {
+  readonly element: Element;
+  readonly point: ChartPoint;
+}
+
+/** A point outside the chart, where no mark finds a datum by distance. */
+const OUTSIDE: ChartPoint = { x: -1, y: -1 };
+
+export function getChartSvg(fixture: ComponentFixture<unknown>): SVGSVGElement {
+  return getDefined<SVGSVGElement>(
+    fixture.nativeElement.querySelector('svg.vic-chart-svg')
+  );
+}
+
+/**
+ * Dispatches a pointer event on an element of a chart.
+ *
+ * @param point The position of the pointer in chart coordinates.
+ */
+export function dispatchAt(
+  type: 'click' | 'pointermove',
+  element: Element,
+  point: ChartPoint
+): void {
+  const svg = getDefined(element.closest<SVGSVGElement>('svg.vic-chart-svg'));
+  const { x, y } = new DOMPoint(point.x, point.y).matrixTransform(
+    getDefined(svg.getScreenCTM())
+  );
+  element.dispatchEvent(
+    new PointerEvent(type, { bubbles: true, clientX: x, clientY: y })
+  );
 }
 
 export function getInteractionService(
@@ -80,37 +122,35 @@ export function describeInteractiveMark<THost extends ListenedMarkHost>(
       .map((element) => element.componentInstance);
   }
 
-  /** Finds the element in the DOM, so that no method of the mark is called. */
-  function getElement(
+  /** Finds the place in the DOM, so that no method of the mark is called. */
+  function getPlace(
     fixture: ComponentFixture<THost>,
     markIndex: number,
     index: number
-  ): Element {
-    const mark = fixture.debugElement.queryAll(By.directive(harness.markType))[
-      markIndex
-    ];
-    return getDefined(harness.getElement(mark.nativeElement, index));
+  ): PointerPlace {
+    const { nativeElement } = fixture.debugElement.queryAll(
+      By.directive(harness.markType)
+    )[markIndex];
+    return {
+      element: getDefined(harness.getElement(nativeElement, index)),
+      point: harness.getPoint?.(nativeElement, index) ?? OUTSIDE,
+    };
   }
 
-  /** Moves the pointer to an element, and lets what follows the pointer run. */
-  function moveTo(fixture: ComponentFixture<THost>, element: Element): void {
-    element.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+  /** Moves the pointer to a place, and lets what follows the pointer run. */
+  function moveTo(fixture: ComponentFixture<THost>, place: PointerPlace): void {
+    dispatchAt('pointermove', place.element, place.point);
     fixture.detectChanges();
   }
 
   /** Moves the pointer to a datum of the first mark. */
   function moveToFirst(fixture: ComponentFixture<THost>, index: number): void {
-    moveTo(fixture, getElement(fixture, 0, index));
+    moveTo(fixture, getPlace(fixture, 0, index));
   }
 
   /** Moves the pointer to a place in the chart where no mark draws. */
   function moveToNothing(fixture: ComponentFixture<THost>): void {
-    moveTo(
-      fixture,
-      getDefined<Element>(
-        fixture.nativeElement.querySelector('svg.vic-chart-svg')
-      )
-    );
+    moveTo(fixture, { element: getChartSvg(fixture), point: OUTSIDE });
   }
 
   describe('outputs', () => {
@@ -161,7 +201,7 @@ export function describeInteractiveMark<THost extends ListenedMarkHost>(
       const service = getInteractionService(fixture);
       moveToFirst(fixture, 0);
       service.pin(getDefined(service.hovered()));
-      moveTo(fixture, getElement(fixture, 1, 0));
+      moveTo(fixture, getPlace(fixture, 1, 0));
       expect(seen.sort()).toEqual([
         '0 hovered 0',
         '0 hovered undefined',
@@ -196,7 +236,7 @@ export function describeInteractiveMark<THost extends ListenedMarkHost>(
 
     /** Moves the pointer to a datum of the mark that has actions. */
     function moveToOwn(index: number): void {
-      moveTo(fixture, getElement(fixture, 1, index));
+      moveTo(fixture, getPlace(fixture, 1, index));
     }
 
     it('follow the hovered datum', () => {
@@ -281,9 +321,8 @@ export function describeInteractiveMark<THost extends ListenedMarkHost>(
       ]);
       moveToFirst(fixture, 0);
       harness.redraw(fixture);
-      getElement(fixture, 0, 0).dispatchEvent(
-        new MouseEvent('click', { bubbles: true })
-      );
+      const { element, point } = getPlace(fixture, 0, 0);
+      dispatchAt('click', element, point);
       fixture.detectChanges();
       calls.forEach((spy) => expect(spy).not.toHaveBeenCalled());
       getInteractionService(fixture).hovered();

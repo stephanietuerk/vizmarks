@@ -4,9 +4,12 @@ import {
   ElementRef,
   inject,
   InjectionToken,
+  input,
+  OutputRef,
   ViewEncapsulation,
 } from '@angular/core';
-import { Area, area, Line, line, select, Transition } from 'd3';
+import { outputFromObservable } from '@angular/core/rxjs-interop';
+import { Area, area, least, Line, line, select, sort, Transition } from 'd3';
 import { Selection } from 'd3-selection';
 import { BehaviorSubject, filter } from 'rxjs';
 import { requireLayoutValue } from '../charts/chart/require-layout-value';
@@ -17,6 +20,10 @@ import {
   formatPositionValue,
   scaleFitsPosition,
 } from '../data-dimensions/chart-position';
+import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
+import { InteractionAction } from '../interaction/interaction-action';
+import { InteractiveMark } from '../interaction/interactive-mark';
+import { ChartPoint } from '../interaction/mark-interaction';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import { XyMarkScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
@@ -30,6 +37,11 @@ import {
   getLinesMarkerData,
 } from './config/resolve-lines';
 import { LinesInteractionOutput } from './events/lines-interaction-output';
+import {
+  getIndicesAtSameX,
+  getLinesInteractionDatum,
+  LinesInteraction,
+} from './lines-interaction';
 
 export type LinesGroupSelection = Selection<
   SVGGElement,
@@ -90,11 +102,30 @@ interface LinesScales<Datum> extends XyMarkScales<
     fill: 'none',
   },
 })
-export class LinesComponent<Datum> extends VicXyPrimaryMarks<
-  Datum,
-  LinesConfig<Datum>,
-  LinesScales<Datum>
-> {
+export class LinesComponent<Datum>
+  extends VicXyPrimaryMarks<Datum, LinesConfig<Datum>, LinesScales<Datum>>
+  implements InteractiveMark<LinesInteraction<Datum>>
+{
+  /** What happens to the lines while a point of one of them is hovered or pinned. */
+  readonly actions = input<
+    readonly InteractionAction<LinesInteraction<Datum>, this>[]
+  >([]);
+  private readonly interactions = connectInteractiveMark<
+    LinesInteraction<Datum>,
+    this
+  >(this, this.actions);
+  /**
+   * Emits the interaction of the point that is closest to the pointer, or null when no point
+   *  is close enough. Emits again for the same point if the lines are drawn while it is hovered.
+   */
+  readonly hoveredChange: OutputRef<LinesInteraction<Datum> | null> =
+    outputFromObservable(this.interactions.hoveredChange$);
+  /**
+   * Emits the interaction of the point that is pinned, or null when no point of these lines
+   *  is. Emits again for the same point if the lines are drawn while it is pinned.
+   */
+  readonly pinnedChange: OutputRef<LinesInteraction<Datum> | null> =
+    outputFromObservable(this.interactions.pinnedChange$);
   line: Line<number>;
   lineArea: Area<number>;
   lineGroups: LinesGroupSelection;
@@ -103,6 +134,8 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
   /** Null until the markers are first drawn. */
   markers = new BehaviorSubject<MarkerSelection | null>(null);
   markers$ = this.markers.asObservable().pipe(filter((d) => d !== null));
+  /** The config and scales of the last draw, which the lines in the DOM were made from. */
+  private drawnFrom: Pick<this, 'config' | 'scales'> | undefined;
   protected elRef = inject<ElementRef<SVGGElement>>(ElementRef);
 
   get class(): Record<LinesSvgElements, string> {
@@ -152,6 +185,8 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
     if (this.config.spec.labelLines) {
       this.drawLineLabels();
     }
+    this.drawnFrom = { config: this.config, scales: this.scales };
+    this.interactions.markDrawn();
   }
 
   setLine(): void {
@@ -387,6 +422,83 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
             .text((d) => this.config.spec.lineLabelsFormat(d.category)),
         (exit) => exit.remove()
       );
+  }
+
+  /**
+   * Returns the interaction for the drawn point that is closest to the pointer, if it is closer
+   *  than the `pointerDetectionRadius` of the config. A radius of 0 sets no limit. Returns null
+   *  if the pointer is not inside the area between the axes.
+   */
+  interactionAt(pointer: ChartPoint): LinesInteraction<Datum> | null {
+    if (!this.isDrawn() || !this.isInChartArea(pointer)) return null;
+    const index = this.getClosestIndex(pointer);
+    if (index === undefined) return null;
+    const { pointerDetectionRadius } = this.config.spec;
+    return !pointerDetectionRadius ||
+      this.getDistance(index, pointer) < pointerDetectionRadius
+      ? this.interactionFor(index)
+      : null;
+  }
+
+  interactionFor(index: number): LinesInteraction<Datum> | null {
+    if (
+      !this.isDrawn() ||
+      !this.config.lines.some(([, indices]) => indices.includes(index))
+    ) {
+      return null;
+    }
+    const anchor: ChartPoint = { x: this.getX(index), y: this.getY(index) };
+    return {
+      ...getLinesInteractionDatum(this.config, index),
+      anchor,
+      bounds: { ...anchor, height: 0, width: 0 },
+      config: this.config,
+      element: this.getMarker(index),
+      group: getIndicesAtSameX(this.config, index).map((i) =>
+        getLinesInteractionDatum(this.config, i)
+      ),
+    };
+  }
+
+  /**
+   * Whether the lines in the DOM were drawn from the current config and scales. They are not
+   *  before the first draw, or if the chart's scales do not fit the config.
+   */
+  private isDrawn(): boolean {
+    return (
+      this.drawnFrom !== undefined &&
+      this.drawnFrom.config === this.config &&
+      this.drawnFrom.scales === this.scales
+    );
+  }
+
+  private isInChartArea({ x, y }: ChartPoint): boolean {
+    const { ranges } = this;
+    return (
+      x > ranges.x[0] && x < ranges.x[1] && y > ranges.y[1] && y < ranges.y[0]
+    );
+  }
+
+  /** Returns undefined if no point is drawn. */
+  private getClosestIndex(pointer: ChartPoint): number | undefined {
+    // In data order, so that if two points are equally close, the first in the data is chosen.
+    const drawnIndices = sort(this.config.lines.flatMap(([, i]) => i));
+    return least(drawnIndices, (i) => this.getDistance(i, pointer));
+  }
+
+  private getDistance(index: number, { x, y }: ChartPoint): number {
+    return Math.hypot(this.getX(index) - x, this.getY(index) - y);
+  }
+
+  /** Returns the marker of a point, whether or not it is displayed, or null if there is none. */
+  private getMarker(index: number): SVGCircleElement | null {
+    // Without point markers in the config, the markers of an earlier config can be in the DOM.
+    if (!this.config.spec.pointMarkers) return null;
+    return this.lineGroups
+      .filter(([category]) => category === this.config.color.values[index])
+      .selectAll<SVGCircleElement, LinesMarkerDatum>(`.${this.class.marker}`)
+      .filter((d) => d.index === index)
+      .node();
   }
 
   updateMarkerElements(): void {
