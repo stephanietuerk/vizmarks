@@ -13,7 +13,7 @@ export class VicColumnConfig {
 }
 
 export class VicDataExportConfig {
-  data: unknown[];
+  data: readonly unknown[];
   /**
    * If true, the data will be flipped.
    * Data: {a: 1, b: 2}, {a: 3, b: 4}

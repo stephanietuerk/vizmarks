@@ -44,6 +44,20 @@ describe('DataExport', () => {
       );
     });
 
+    it('should accept the read-only data of a chart config', async () => {
+      const readonlyData: readonly { fruit: string; count: number }[] =
+        Object.freeze([...data]);
+      service.saveCSV('fruits', [
+        new VicDataExportConfig({
+          data: readonlyData,
+          includeAllKeysAsDefault: true,
+        }),
+      ]);
+      expect(await getSavedText()).toBe(
+        'Fruit,Count\r\n"fig, dried",1\r\nkiwi,2'
+      );
+    });
+
     it('should save a line for each column if flipped', async () => {
       service.saveCSV('fruits', [
         new VicDataExportConfig({
