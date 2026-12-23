@@ -16,7 +16,7 @@ The `VicBarsConfigBuilder` allows you to create a configuration object for the `
 
 It requires two generic types. This first should be the type of a single datum in the array of data
 that will be passed to the component. The second should be the type of the the values for the
-categorical dimension, which could be a `string`, `number`, or `Date`, though is most commonly a
+ordinal dimension, which could be a `string`, `number`, or `Date`, though is most commonly a
 `string`. (For example this value would serve as a label to identify each bar.)
 
 **Required imports from vizmarks**
@@ -79,13 +79,13 @@ methods:
     description: Sets the orientation of the bars to horizontal.
     params:
       - name: bars
-        type: '((bars: HorizontalBarsDimensionsBuilder<Datum, CategoricalDomain>) => void) | null'
+        type: '((bars: HorizontalBarsDimensionsBuilder<Datum, OrdinalDomain>) => void) | null'
         description: 'A function that sets orientation of the bars to horizontal and accepts additional configuration for the bars.'
   - name: vertical
     description: Sets the orientation of the bars to vertical.
     params:
       - name: bars
-        type: '((bars: VerticalBarsDimensionsBuilder<Datum, CategoricalDomain>) => void) | null'
+        type: '((bars: VerticalBarsDimensionsBuilder<Datum, OrdinalDomain>) => void) | null'
         description: 'A function that sets orientation of the bars to vertical and accepts additional configuration for the bars.'
 ```
 
@@ -94,8 +94,8 @@ name: x
 description: 'Specifies how values derived from `Datum` set the x domain of the chart, and how those values are displayed. _Called from within the `horizontal` or `vertical` orientation functions._'
 params:
   - name: x
-    type: '(x: (dimension: CategoricalChartPositionDimensionBuilder<Datum, TCategoricalValue>) => void) | x: (dimension: QuantitativeChartPositionDimensionBuilder<Datum>) => void)'
-    description: 'If called from the `horizontal` orientation method, a function that specifies how quantitative values (of type `number`) will be used in the chart. If called from the `vertical` orientation method, a function that specifies how categorical values (may be of type `string`, `number` or `Date`, thought typically `string`) will be used in the chart. `valueAccessor` must be called on the categorical dimension.'
+    type: '(x: (dimension: OrdinalChartPositionDimensionBuilder<Datum, TOrdinalValue>) => void) | x: (dimension: QuantitativeChartPositionDimensionBuilder<Datum>) => void)'
+    description: 'If called from the `horizontal` orientation method, a function that specifies how quantitative values (of type `number`) will be used in the chart. If called from the `vertical` orientation method, a function that specifies how ordinal values (may be of type `string`, `number` or `Date`, thought typically `string`) will be used in the chart. `valueAccessor` must be called on the ordinal dimension.'
 ```
 
 ```builder-method
@@ -103,8 +103,8 @@ name: y
 description: 'Specifies how values derived from `Datum` set the y domain of the chart, and how those values are displayed. _Called from within the `horizontal` or `vertical` orientation functions._'
 params:
   - name: y
-    type: '(y: (dimension: CategoricalChartPositionDimensionBuilder<Datum, TCategoricalValue>) => void) | y: (dimension: QuantitativeChartPositionDimensionBuilder<Datum>) => void)'
-    description: 'If called from the `horizontal` orientation method, a function that specifies how categorical values (may be of type `string`, `number` or `Date`, thought typically `string`) will be used in the chart. `valueAccessor` must be called on the categorical dimension. If called from the `vertical` orientation method, a function that specifies how quantitative values (of type `number`) will be used in the chart.'
+    type: '(y: (dimension: OrdinalChartPositionDimensionBuilder<Datum, TOrdinalValue>) => void) | y: (dimension: QuantitativeChartPositionDimensionBuilder<Datum>) => void)'
+    description: 'If called from the `horizontal` orientation method, a function that specifies how ordinal values (may be of type `string`, `number` or `Date`, thought typically `string`) will be used in the chart. `valueAccessor` must be called on the ordinal dimension. If called from the `vertical` orientation method, a function that specifies how quantitative values (of type `number`) will be used in the chart.'
 ```
 
 ### Optional Methods

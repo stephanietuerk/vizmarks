@@ -1,7 +1,7 @@
 import { safeAssign } from 'vizmarks-app-kit';
 import { DataValue } from '../../../core/types/values';
 import { DataDimensionBuilder } from '../../dimension-builder';
-import { CategoricalChartPositionSpec } from './categorical-chart-position-spec';
+import { OrdinalChartPositionSpec } from './ordinal-chart-position-spec';
 
 const DEFAULT = {
   _align: 0.5,
@@ -9,7 +9,7 @@ const DEFAULT = {
   _paddingOuter: 0.1,
 };
 
-export class CategoricalChartPositionDimensionBuilder<
+export class OrdinalChartPositionDimensionBuilder<
   Datum,
   Domain extends DataValue,
 > extends DataDimensionBuilder<Datum, Domain> {
@@ -24,7 +24,7 @@ export class CategoricalChartPositionDimensionBuilder<
   }
 
   /**
-   * OPTIONAL. Sets the alignment of the categorical scale and is provided to [D3's align method](https://d3js.org/d3-scale/band#band_align)
+   * OPTIONAL. Sets the alignment of the ordinal scale and is provided to [D3's align method](https://d3js.org/d3-scale/band#band_align)
    *
    * The value must be between 0 and 1.
    *
@@ -42,7 +42,7 @@ export class CategoricalChartPositionDimensionBuilder<
   }
 
   /**
-   * OPTIONAL. Sets an array of categorical values that will be used to define the domain of the scale.
+   * OPTIONAL. Sets an array of ordinal values that will be used to define the domain of the scale.
    *
    * If not provided, the domain will be determined by the data.
    */
@@ -58,7 +58,7 @@ export class CategoricalChartPositionDimensionBuilder<
   }
 
   /**
-   * OPTIONAL. Sets the inner padding of the categorical scale and is provided to [D3's paddingInner method](https://d3js.org/d3-scale/band#band_paddingInner)
+   * OPTIONAL. Sets the inner padding of the ordinal scale and is provided to [D3's paddingInner method](https://d3js.org/d3-scale/band#band_paddingInner)
    *
    * Will have no effect if the scale is a point scale.
    *
@@ -78,7 +78,7 @@ export class CategoricalChartPositionDimensionBuilder<
   }
 
   /**
-   * OPTIONAL. Sets the outer padding of the categorical scale and is provided to [D3's paddingOuter method](https://d3js.org/d3-scale/band#band_paddingOuter)
+   * OPTIONAL. Sets the outer padding of the ordinal scale and is provided to [D3's paddingOuter method](https://d3js.org/d3-scale/band#band_paddingOuter)
    *
    * The value must be between 0 and 1.
    *
@@ -103,10 +103,10 @@ export class CategoricalChartPositionDimensionBuilder<
   _build(
     scaleType: 'band' | 'point',
     dimensionName: string
-  ): CategoricalChartPositionSpec<Datum, Domain> {
+  ): OrdinalChartPositionSpec<Datum, Domain> {
     this.validateDimension(dimensionName);
     return {
-      kind: 'categorical',
+      kind: 'ordinal',
       align: this._align,
       domain: this._domain,
       formatFunction: this._formatFunction,

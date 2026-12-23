@@ -3,5 +3,5 @@ import { DataValue } from '../../core/types/values';
 
 export type StackedBarsConfig<
   Datum,
-  TCategoricalValue extends DataValue,
-> = BarsConfig<Datum, TCategoricalValue, StackedBarsLayout<TCategoricalValue>>;
+  TOrdinalValue extends DataValue,
+> = BarsConfig<Datum, TOrdinalValue, StackedBarsLayout<TOrdinalValue>>;

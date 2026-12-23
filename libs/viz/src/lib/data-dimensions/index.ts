@@ -17,8 +17,8 @@ export * from './continuous/quantitative-chart-position/quantitative-chart-posit
 export * from './continuous/quantitative-visual-value/quantitative-visual-value-builder';
 export * from './continuous/quantitative-visual-value/quantitative-visual-value-spec';
 export * from './dimension-builder';
-export * from './categorical/categorical-chart-position/categorical-chart-position-builder';
-export * from './categorical/categorical-chart-position/categorical-chart-position-spec';
+export * from './ordinal/ordinal-chart-position/ordinal-chart-position-builder';
+export * from './ordinal/ordinal-chart-position/ordinal-chart-position-spec';
 export * from './categorical/categorical-visual-value/categorical-visual-value-builder';
 export * from './categorical/categorical-visual-value/categorical-visual-value-spec';
 export * from './visual-value';

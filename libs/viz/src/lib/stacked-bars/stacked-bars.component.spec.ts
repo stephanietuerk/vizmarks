@@ -85,7 +85,7 @@ describe('StackedBarsComponent category colors', () => {
     return groups.map((group) => group.getAttribute('fill'));
   }
 
-  it('uses the category color if the category has no datum at the first categorical value', () => {
+  it('uses the category color if the category has no datum at the first ordinal value', () => {
     expect(getCategoryFills(null)).toEqual(['red', 'yellow']);
   });
 
@@ -143,9 +143,9 @@ describe('StackedBarsComponent rendered bars', () => {
   }
 
   (['horizontal', 'vertical'] as const).forEach((orientation) => {
-    it(`gives a ${orientation} bar no size if a category has no datum at a categorical value`, () => {
+    it(`gives a ${orientation} bar no size if a category has no datum at an ordinal value`, () => {
       const bars = renderBars(orientation);
-      const [categorical, size] =
+      const [ordinal, size] =
         orientation === 'horizontal' ? ['y', 'width'] : ['x', 'height'];
       expect(bars.length).toBe(4);
       bars.forEach((bar) => {
@@ -155,8 +155,8 @@ describe('StackedBarsComponent rendered bars', () => {
       });
       const [apple2020, , banana2020] = bars;
       expect(getNumber(banana2020, size)).toBe(0);
-      expect(getNumber(banana2020, categorical)).toBe(
-        getNumber(apple2020, categorical)
+      expect(getNumber(banana2020, ordinal)).toBe(
+        getNumber(apple2020, ordinal)
       );
     });
   });

@@ -1,7 +1,7 @@
 export interface BarsDimensions {
-  x: 'categorical' | 'quantitative';
-  y: 'categorical' | 'quantitative';
-  categorical: 'x' | 'y';
+  x: 'ordinal' | 'quantitative';
+  y: 'ordinal' | 'quantitative';
+  ordinal: 'x' | 'y';
   quantitative: 'x' | 'y';
   quantitativeDimension: 'width' | 'height';
   isHorizontal: boolean;
@@ -10,8 +10,8 @@ export interface BarsDimensions {
 
 export const HORIZONTAL_BARS_DIMENSIONS: BarsDimensions = {
   x: 'quantitative',
-  y: 'categorical',
-  categorical: 'y',
+  y: 'ordinal',
+  ordinal: 'y',
   quantitative: 'x',
   quantitativeDimension: 'width',
   isHorizontal: true,
@@ -19,9 +19,9 @@ export const HORIZONTAL_BARS_DIMENSIONS: BarsDimensions = {
 };
 
 export const VERTICAL_BARS_DIMENSIONS: BarsDimensions = {
-  x: 'categorical',
+  x: 'ordinal',
   y: 'quantitative',
-  categorical: 'x',
+  ordinal: 'x',
   quantitative: 'y',
   quantitativeDimension: 'height',
   isHorizontal: false,

@@ -9,8 +9,8 @@ import {
   VicXQuantitativeAxisConfig,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
-  VicYCategoricalAxisConfig,
-  VicYCategoricalAxisConfigBuilder,
+  VicYOrdinalAxisConfig,
+  VicYOrdinalAxisConfigBuilder,
 } from 'vizmarks';
 import { schemeTableau10 } from 'd3';
 import { beforeEach, cy, describe, expect, it } from 'local-cypress';
@@ -77,7 +77,7 @@ const barSelector = '.vic-bars-bar';
           vic-x-quantitative-axis
           [config]="xQuantitativeAxisConfig"
         ></svg:g>
-        <svg:g vic-y-categorical-axis [config]="yCategoricalAxisConfig"></svg:g>
+        <svg:g vic-y-ordinal-axis [config]="yOrdinalAxisConfig"></svg:g>
         <svg:g vic-primary-marks-bars [config]="barsConfig"></svg:g>
       </ng-container>
     </vic-xy-chart>
@@ -87,7 +87,7 @@ const barSelector = '.vic-bars-bar';
 })
 class TestHorizontalBarsComponent {
   @Input() barsConfig: BarsConfig<CountryFactsDatum, string>;
-  @Input() yCategoricalAxisConfig: VicYCategoricalAxisConfig<string>;
+  @Input() yOrdinalAxisConfig: VicYOrdinalAxisConfig<string>;
   @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<number>;
   dotsPatternMagenta = dotsPatternMagenta;
   dotsPatternTeal = dotsPatternTeal;
@@ -105,13 +105,13 @@ const mountHorizontalBarsComponent = (
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
     .getConfig();
-  const yAxisConfig = new VicYCategoricalAxisConfigBuilder().getConfig();
+  const yAxisConfig = new VicYOrdinalAxisConfigBuilder().getConfig();
 
   cy.mount(TestHorizontalBarsComponent, {
     componentProperties: {
       barsConfig: barsConfig,
       xQuantitativeAxisConfig: xAxisConfig,
-      yCategoricalAxisConfig: yAxisConfig,
+      yOrdinalAxisConfig: yAxisConfig,
     },
   });
 };

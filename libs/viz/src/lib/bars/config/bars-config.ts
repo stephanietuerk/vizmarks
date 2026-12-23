@@ -1,6 +1,6 @@
 import { DataValue } from '../../core/types/values';
 import { ResolvedQuantitativeChartPosition } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
-import { ResolvedCategoricalChartPosition } from '../../data-dimensions/categorical/categorical-chart-position/categorical-chart-position-spec';
+import { ResolvedOrdinalChartPosition } from '../../data-dimensions/ordinal/ordinal-chart-position/ordinal-chart-position-spec';
 import { ResolvedCategoricalVisualValue } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-spec';
 import { StackDatum } from '../../stacked-bars/config/stack-datum';
 import { BarsDimensions } from './bars-dimensions';
@@ -12,19 +12,19 @@ export interface SimpleBarsLayout {
 
 export interface GroupedBarsLayout {
   readonly kind: 'grouped';
-  /** The categories that share the band of a categorical value, in order. */
+  /** The categories that share the band of an ordinal value, in order. */
   readonly groups: readonly string[];
   readonly intraGroupPadding: number;
 }
 
-export interface StackedBarsLayout<TCategoricalValue extends DataValue> {
+export interface StackedBarsLayout<TOrdinalValue extends DataValue> {
   readonly kind: 'stacked';
   /** One array of stacked bars per category, in the order of `color.domain`. */
-  readonly series: readonly (readonly StackDatum<TCategoricalValue>[])[];
+  readonly series: readonly (readonly StackDatum<TOrdinalValue>[])[];
 }
 
-export type BarsLayout<TCategoricalValue extends DataValue> =
-  SimpleBarsLayout | GroupedBarsLayout | StackedBarsLayout<TCategoricalValue>;
+export type BarsLayout<TOrdinalValue extends DataValue> =
+  SimpleBarsLayout | GroupedBarsLayout | StackedBarsLayout<TOrdinalValue>;
 
 /**
  * What a bars component draws: the user's spec, and everything that is derived from the
@@ -33,12 +33,12 @@ export type BarsLayout<TCategoricalValue extends DataValue> =
  */
 export interface BarsConfig<
   Datum,
-  TCategoricalValue extends DataValue,
-  TLayout extends BarsLayout<TCategoricalValue> = BarsLayout<TCategoricalValue>,
+  TOrdinalValue extends DataValue,
+  TLayout extends BarsLayout<TOrdinalValue> = BarsLayout<TOrdinalValue>,
 > {
-  readonly spec: BarsSpec<Datum, TCategoricalValue>;
+  readonly spec: BarsSpec<Datum, TOrdinalValue>;
   readonly dimensions: BarsDimensions;
-  readonly categorical: ResolvedCategoricalChartPosition<TCategoricalValue>;
+  readonly ordinal: ResolvedOrdinalChartPosition<TOrdinalValue>;
   readonly quantitative: ResolvedQuantitativeChartPosition;
   readonly color: ResolvedCategoricalVisualValue<string, string>;
   /** The indices of the data that are drawn. */
@@ -46,6 +46,6 @@ export interface BarsConfig<
   readonly hasNegativeValues: boolean;
   /** Returns the key that joins the datum at an index to its elements when a chart redraws. */
   readonly barKey: (i: number) => string;
-  /** How bars that share a categorical value are arranged. */
+  /** How bars that share an ordinal value are arranged. */
   readonly layout: TLayout;
 }

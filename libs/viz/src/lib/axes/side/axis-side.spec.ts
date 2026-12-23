@@ -114,24 +114,24 @@ describe('getZeroBaselineTranslate', () => {
         translate({ scale: scaleUtc(dates, [100, 20]), kind: 'date' })
       ).toBeNull();
     });
-    it('returns null if the y axis is categorical with two numbers on both sides of zero', () => {
+    it('returns null if the y axis is ordinal with two numbers on both sides of zero', () => {
       expect(
         translate({
           scale: scaleBand<DataValue>([-1, 1], [100, 20]),
-          kind: 'categorical',
+          kind: 'ordinal',
         })
       ).toBeNull();
       expect(
         translate({
           scale: scalePoint<DataValue>([-1, 1], [100, 20]),
-          kind: 'categorical',
+          kind: 'ordinal',
         })
       ).toBeNull();
     });
     it('reads the kind that the marks published, not the scale', () => {
       const scale = scaleLinear([-1, 1], [100, 20]);
       expect(translate({ scale, kind: 'date' })).toBeNull();
-      expect(translate({ scale, kind: 'categorical' })).toBeNull();
+      expect(translate({ scale, kind: 'ordinal' })).toBeNull();
     });
   });
 
@@ -161,24 +161,24 @@ describe('getZeroBaselineTranslate', () => {
         translate({ scale: scaleUtc(dates, [30, 130]), kind: 'date' })
       ).toBeNull();
     });
-    it('returns null if the x axis is categorical with two numbers on both sides of zero', () => {
+    it('returns null if the x axis is ordinal with two numbers on both sides of zero', () => {
       expect(
         translate({
           scale: scaleBand<DataValue>([-1, 1], [30, 130]),
-          kind: 'categorical',
+          kind: 'ordinal',
         })
       ).toBeNull();
       expect(
         translate({
           scale: scalePoint<DataValue>([-1, 1], [30, 130]),
-          kind: 'categorical',
+          kind: 'ordinal',
         })
       ).toBeNull();
     });
     it('reads the kind that the marks published, not the scale', () => {
       const scale = scaleLinear([-1, 1], [30, 130]);
       expect(translate({ scale, kind: 'date' })).toBeNull();
-      expect(translate({ scale, kind: 'categorical' })).toBeNull();
+      expect(translate({ scale, kind: 'ordinal' })).toBeNull();
     });
   });
 });

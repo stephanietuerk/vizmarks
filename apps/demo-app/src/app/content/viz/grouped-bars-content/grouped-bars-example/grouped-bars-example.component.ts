@@ -21,8 +21,8 @@ import {
   VicGroupedBarsModule,
   VicHtmlTooltipConfigBuilder,
   VicHtmlTooltipModule,
-  VicXCategoricalAxisConfig,
-  VicXCategoricalAxisConfigBuilder,
+  VicXOrdinalAxisConfig,
+  VicXOrdinalAxisConfigBuilder,
   VicXyAxisModule,
   VicXyBackgroundModule,
   VicYQuantitativeAxisConfig,
@@ -38,7 +38,7 @@ import { BehaviorSubject, filter, map, Observable } from 'rxjs';
 interface ViewModel {
   chartConfig: ChartConfig;
   dataConfig: GroupedBarsConfig<IndustryUnemploymentDatum, Date>;
-  xAxisConfig: VicXCategoricalAxisConfig<Date>;
+  xAxisConfig: VicXOrdinalAxisConfig<Date>;
   yAxisConfig: VicYQuantitativeAxisConfig<number>;
 }
 
@@ -55,7 +55,7 @@ interface ViewModel {
   providers: [
     VicChartConfigBuilder,
     VicGroupedBarsConfigBuilder,
-    VicXCategoricalAxisConfigBuilder,
+    VicXOrdinalAxisConfigBuilder,
     VicYQuantitativeAxisConfigBuilder,
     VicHtmlTooltipConfigBuilder,
   ],
@@ -91,7 +91,7 @@ export class GroupedBarsExampleComponent implements OnInit {
   private groupedBars = inject(
     VicGroupedBarsConfigBuilder<IndustryUnemploymentDatum, Date>
   );
-  private xAxisCategorical = inject(VicXCategoricalAxisConfigBuilder<Date>);
+  private xAxisOrdinal = inject(VicXOrdinalAxisConfigBuilder<Date>);
   private yAxisQuantitative = inject(VicYQuantitativeAxisConfigBuilder<number>);
   private tooltip = inject(VicHtmlTooltipConfigBuilder);
 
@@ -113,7 +113,7 @@ export class GroupedBarsExampleComponent implements OnInit {
       .margin(this.margin)
       .scalingStrategy('responsive-width')
       .getConfig();
-    const xAxisConfig = this.xAxisCategorical
+    const xAxisConfig = this.xAxisOrdinal
       .ticks((ticks) => ticks.format('%Y'))
       .getConfig();
     const yAxisConfig = this.yAxisQuantitative

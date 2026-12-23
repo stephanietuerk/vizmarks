@@ -14,13 +14,13 @@ import {
   VicQuantitativeRulesModule,
   VicXDateAxisConfig,
   VicXDateAxisConfigBuilder,
-  VicXCategoricalAxisConfig,
-  VicXCategoricalAxisConfigBuilder,
+  VicXOrdinalAxisConfig,
+  VicXOrdinalAxisConfigBuilder,
   VicXQuantitativeAxisConfig,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
-  VicYCategoricalAxisConfig,
-  VicYCategoricalAxisConfigBuilder,
+  VicYOrdinalAxisConfig,
+  VicYOrdinalAxisConfigBuilder,
   VicYQuantitativeAxisConfig,
   VicYQuantitativeAxisConfigBuilder,
 } from 'vizmarks';
@@ -67,7 +67,7 @@ const labelSelector = '.vic-quantitative-rules-label';
           vic-x-quantitative-axis
           [config]="xQuantitativeAxisConfig"
         ></svg:g>
-        <svg:g vic-y-categorical-axis [config]="yCategoricalAxisConfig"></svg:g>
+        <svg:g vic-y-ordinal-axis [config]="yOrdinalAxisConfig"></svg:g>
         <svg:g
           vic-primary-marks-bars
           [config]="barsConfig"
@@ -88,7 +88,7 @@ const labelSelector = '.vic-quantitative-rules-label';
 class TestQuantitativeRulesHorizontalBarsComponent {
   @Input() barsConfig: BarsConfig<CountryFactsDatum, string>;
   @Input() rulesConfig: QuantitativeRulesConfig<number>;
-  @Input() yCategoricalAxisConfig: VicYCategoricalAxisConfig<string>;
+  @Input() yOrdinalAxisConfig: VicYOrdinalAxisConfig<string>;
   @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<number>;
   chartConfig: ChartConfig = new VicChartConfigBuilder()
     .maxHeight(barsChartHeight)
@@ -104,7 +104,7 @@ const mountHorizontalBarsComponent = (
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format(',.0f'))
     .getConfig();
-  const yAxisConfig = new VicYCategoricalAxisConfigBuilder().getConfig();
+  const yAxisConfig = new VicYOrdinalAxisConfigBuilder().getConfig();
   const barsConfig = new VicBarsConfigBuilder<CountryFactsDatum, string>()
     .data(countryFactsData)
     .horizontal((bars) =>
@@ -122,7 +122,7 @@ const mountHorizontalBarsComponent = (
       barsConfig: barsConfig,
       rulesConfig: rulesConfig,
       xQuantitativeAxisConfig: xAxisConfig,
-      yCategoricalAxisConfig: yAxisConfig,
+      yOrdinalAxisConfig: yAxisConfig,
     },
   });
   cy.wait(axisTickTextWaitTime); // axes do not get drawn quickly enough without this - due to pattern of subscribing to chart scales
@@ -136,7 +136,7 @@ const mountHorizontalBarsComponent = (
   template: `
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
-        <svg:g vic-x-categorical-axis [config]="xCategoricalAxisConfig"></svg:g>
+        <svg:g vic-x-ordinal-axis [config]="xOrdinalAxisConfig"></svg:g>
         <svg:g
           vic-y-quantitative-axis
           [config]="yQuantitativeAxisConfig"
@@ -162,7 +162,7 @@ const mountHorizontalBarsComponent = (
 class TestVerticalBarsComponent {
   @Input() barsConfig: BarsConfig<CountryFactsDatum, string>;
   @Input() rulesConfig: QuantitativeRulesConfig<number>;
-  @Input() xCategoricalAxisConfig: VicXCategoricalAxisConfig<string>;
+  @Input() xOrdinalAxisConfig: VicXOrdinalAxisConfig<string>;
   @Input() yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>;
   @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<number>;
   chartConfig: ChartConfig = new VicChartConfigBuilder()
@@ -176,7 +176,7 @@ class TestVerticalBarsComponent {
 const mountVerticalBarsComponent = (
   rulesConfig: QuantitativeRulesConfig<number>
 ): void => {
-  const xAxisConfig = new VicXCategoricalAxisConfigBuilder().getConfig();
+  const xAxisConfig = new VicXOrdinalAxisConfigBuilder().getConfig();
   const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
     .getConfig();
@@ -196,7 +196,7 @@ const mountVerticalBarsComponent = (
     componentProperties: {
       barsConfig: barsConfig,
       rulesConfig: rulesConfig,
-      xCategoricalAxisConfig: xAxisConfig,
+      xOrdinalAxisConfig: xAxisConfig,
       yQuantitativeAxisConfig: yAxisConfig,
     },
   });

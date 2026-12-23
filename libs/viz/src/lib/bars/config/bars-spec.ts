@@ -1,7 +1,7 @@
 import { Series } from 'd3';
 import { DataValue } from '../../core/types/values';
 import { QuantitativeChartPositionSpec } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
-import { CategoricalChartPositionSpec } from '../../data-dimensions/categorical/categorical-chart-position/categorical-chart-position-spec';
+import { OrdinalChartPositionSpec } from '../../data-dimensions/ordinal/ordinal-chart-position/ordinal-chart-position-spec';
 import { CategoricalVisualValueSpec } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-spec';
 import { FillDefinition } from '../../fill-definitions/fill-definitions';
 import { BarsBackgrounds } from './backgrounds/bars-backgrounds';
@@ -32,7 +32,7 @@ export type BarsLayoutSpec =
 /** What the user asked for, as made by a bars config builder. Never changed after it is made. */
 export interface BarsSpec<
   Datum,
-  TCategoricalValue extends DataValue,
+  TOrdinalValue extends DataValue,
   TLayoutSpec extends BarsLayoutSpec = BarsLayoutSpec,
 > {
   readonly marksClass: string;
@@ -40,7 +40,7 @@ export interface BarsSpec<
   readonly data: readonly Datum[];
   readonly datumClass: (d: Datum, i: number) => string;
   readonly orientation: 'horizontal' | 'vertical';
-  readonly categorical: CategoricalChartPositionSpec<Datum, TCategoricalValue>;
+  readonly ordinal: OrdinalChartPositionSpec<Datum, TOrdinalValue>;
   readonly quantitative: QuantitativeChartPositionSpec<Datum>;
   readonly color: CategoricalVisualValueSpec<Datum, string, string>;
   readonly customFills: readonly FillDefinition<Datum>[] | undefined;

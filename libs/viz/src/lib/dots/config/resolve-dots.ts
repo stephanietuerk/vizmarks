@@ -10,16 +10,16 @@ import { DotsSpec } from './dots-spec';
 
 export function resolveDots<
   Datum,
-  XCategoricalDomain extends DataValue,
-  YCategoricalDomain extends DataValue,
+  XOrdinalDomain extends DataValue,
+  YOrdinalDomain extends DataValue,
 >(
-  spec: DotsSpec<Datum, XCategoricalDomain, YCategoricalDomain>
-): DotsConfig<Datum, XCategoricalDomain, YCategoricalDomain> {
+  spec: DotsSpec<Datum, XOrdinalDomain, YOrdinalDomain>
+): DotsConfig<Datum, XOrdinalDomain, YOrdinalDomain> {
   const x = resolveChartPosition(spec.x, spec.data, {
-    reverseCategoricalDomain: false,
+    reverseOrdinalDomain: false,
   });
   const y = resolveChartPosition(spec.y, spec.data, {
-    reverseCategoricalDomain: true,
+    reverseOrdinalDomain: true,
   });
   return {
     spec,
@@ -34,8 +34,8 @@ export function resolveDots<
 }
 
 /** `canPosition` accepts NaN, as it is of type number, but a continuous scale has no position for it. */
-function canDraw<CategoricalDomain extends DataValue>(
-  dimension: ResolvedChartPosition<CategoricalDomain>,
+function canDraw<OrdinalDomain extends DataValue>(
+  dimension: ResolvedChartPosition<OrdinalDomain>,
   i: number
 ): boolean {
   return (

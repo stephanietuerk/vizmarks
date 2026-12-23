@@ -12,7 +12,7 @@ import {
 } from './chart-position';
 import { DateChartPositionSpec } from './continuous/date-chart-position/date-chart-position-spec';
 import { QuantitativeChartPositionSpec } from './continuous/quantitative-chart-position/quantitative-chart-position-spec';
-import { CategoricalChartPositionSpec } from './categorical/categorical-chart-position/categorical-chart-position-spec';
+import { OrdinalChartPositionSpec } from './ordinal/ordinal-chart-position/ordinal-chart-position-spec';
 
 type Datum = { amount?: NumberValue; day?: DateValue; name?: string };
 
@@ -36,8 +36,8 @@ const dateSpec: DateChartPositionSpec<Datum> = {
   scaleFn: () => scaleUtc(),
 };
 
-const categoricalSpec: CategoricalChartPositionSpec<Datum, string> = {
-  kind: 'categorical',
+const ordinalSpec: OrdinalChartPositionSpec<Datum, string> = {
+  kind: 'ordinal',
   valueAccessor: (d) => d.name,
   formatFunction: undefined,
   domain: undefined,
@@ -52,10 +52,10 @@ const data: Datum[] = [
   { amount: 4, day: new Date('2020-01-03'), name: 'b' },
 ];
 
-const notReversed = { reverseCategoricalDomain: false };
+const notReversed = { reverseOrdinalDomain: false };
 
 describe('resolveContinuousChartPosition()', () => {
-  it('resolves a number or a date dimension according to its kind', () => {
+  it('resolves a quantitative or a date dimension according to its kind', () => {
     const resolve = (spec: ContinuousChartPositionSpec<Datum>) =>
       resolveContinuousChartPosition(spec, data);
     expect(resolve(quantitativeSpec).kind).toBe('quantitative');
@@ -67,7 +67,7 @@ describe('resolveContinuousChartPosition()', () => {
 
 describe('resolveChartPosition()', () => {
   it('resolves every kind of dimension', () => {
-    const domains = [quantitativeSpec, dateSpec, categoricalSpec].map(
+    const domains = [quantitativeSpec, dateSpec, ordinalSpec].map(
       (spec) => resolveChartPosition(spec, data, notReversed).domain
     );
     expect(domains).toEqual([
@@ -76,11 +76,10 @@ describe('resolveChartPosition()', () => {
       ['a', 'b'],
     ]);
   });
-  it('reverses only a categorical domain', () => {
-    const domains = [quantitativeSpec, dateSpec, categoricalSpec].map(
+  it('reverses only an ordinal domain', () => {
+    const domains = [quantitativeSpec, dateSpec, ordinalSpec].map(
       (spec) =>
-        resolveChartPosition(spec, data, { reverseCategoricalDomain: true })
-          .domain
+        resolveChartPosition(spec, data, { reverseOrdinalDomain: true }).domain
     );
     expect(domains).toEqual([
       [2, 4],
@@ -117,9 +116,9 @@ describe('canPosition()', () => {
       false,
     ]);
   });
-  it('is true for a row whose categorical value is in the domain', () => {
+  it('is true for a row whose ordinal value is in the domain', () => {
     const dimension = resolveChartPosition(
-      { ...categoricalSpec, domain: ['b'] },
+      { ...ordinalSpec, domain: ['b'] },
       data,
       notReversed
     );
@@ -150,8 +149,8 @@ describe('scaleFitsPosition()', () => {
       ).toEqual([true, true, false, false]);
     });
   });
-  it('is true for a categorical dimension if a band or point scale holds its domain', () => {
-    const dimension = resolveChartPosition(categoricalSpec, data, notReversed);
+  it('is true for an ordinal dimension if a band or point scale holds its domain', () => {
+    const dimension = resolveChartPosition(ordinalSpec, data, notReversed);
     const bandWithoutB = scaleBand<DataValue>(['a', 'c'], [0, 100]);
     expect(
       [linear, time, band, point, bandWithoutB].map((scale) =>
@@ -159,9 +158,9 @@ describe('scaleFitsPosition()', () => {
       )
     ).toEqual([false, false, true, true, false]);
   });
-  it('is false for a categorical dimension of numbers if the scale has no bands', () => {
+  it('is false for an ordinal dimension of numbers if the scale has no bands', () => {
     const dimension = resolveChartPosition<Datum, number>(
-      { ...categoricalSpec, domain: undefined, valueAccessor: (d, i) => i },
+      { ...ordinalSpec, domain: undefined, valueAccessor: (d, i) => i },
       data,
       notReversed
     );
@@ -174,7 +173,7 @@ describe('formatPositionValue()', () => {
 
   it('uses the format function of every kind of dimension if set', () => {
     const formatFunction = (d: Datum) => `${d.name}!`;
-    [quantitativeSpec, dateSpec, categoricalSpec].forEach((spec) => {
+    [quantitativeSpec, dateSpec, ordinalSpec].forEach((spec) => {
       expect(formatPositionValue({ ...spec, formatFunction }, datum, 0)).toBe(
         'a!'
       );
@@ -196,18 +195,18 @@ describe('formatPositionValue()', () => {
       formatPositionValue({ ...dateSpec, formatSpecifier: '' }, datum, 0)
     ).toBe(datum.day.toString());
   });
-  it('uses the value of a categorical dimension, and passes the index to its accessor', () => {
-    expect(formatPositionValue(categoricalSpec, datum, 0)).toBe('a');
+  it('uses the value of an ordinal dimension, and passes the index to its accessor', () => {
+    expect(formatPositionValue(ordinalSpec, datum, 0)).toBe('a');
     expect(
       formatPositionValue(
-        { ...categoricalSpec, valueAccessor: (d, i) => `${d.name}${i}` },
+        { ...ordinalSpec, valueAccessor: (d, i) => `${d.name}${i}` },
         datum,
         3
       )
     ).toBe('a3');
   });
   it('is an empty string for a missing value of every kind', () => {
-    [quantitativeSpec, dateSpec, categoricalSpec].forEach((spec) => {
+    [quantitativeSpec, dateSpec, ordinalSpec].forEach((spec) => {
       expect(formatPositionValue(spec, {}, 0)).toBe('');
     });
     expect(

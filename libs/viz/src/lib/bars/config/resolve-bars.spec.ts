@@ -20,7 +20,7 @@ function getBuilder(
   orientation: 'horizontal' | 'vertical' = 'horizontal',
   options: {
     data?: Datum[];
-    categoricalDomain?: string[];
+    ordinalDomain?: string[];
     includeZeroInDomain?: boolean;
   } = {}
 ): VicBarsConfigBuilder<Datum, string> {
@@ -38,7 +38,7 @@ function getBuilder(
           .y((y) =>
             y
               .valueAccessor((d) => d.state)
-              .domain(options.categoricalDomain ?? null)
+              .domain(options.ordinalDomain ?? null)
           )
       )
     : builder.vertical((bars) =>
@@ -57,22 +57,22 @@ describe('a resolved simple bars config', () => {
     const config = getBuilder().color((c) =>
       c.valueAccessor((d) => d.state[0])
     );
-    const { categorical, quantitative, color } = config.getConfig();
-    expect(categorical.values).toEqual(['AL', 'AK', 'AZ', 'CA', 'CO', 'CO']);
+    const { ordinal, quantitative, color } = config.getConfig();
+    expect(ordinal.values).toEqual(['AL', 'AK', 'AZ', 'CA', 'CO', 'CO']);
     expect(quantitative.values).toEqual([1, 2, 3, 4, 5, 6]);
     expect(color.values).toEqual(['A', 'A', 'A', 'C', 'C', 'C']);
   });
 
-  it('reverses the categorical domain if bars are horizontal', () => {
+  it('reverses the ordinal domain if bars are horizontal', () => {
     const config = getBuilder('horizontal').getConfig();
     expect(config.dimensions).toEqual(HORIZONTAL_BARS_DIMENSIONS);
-    expect(config.categorical.domain).toEqual(['CO', 'CA', 'AZ', 'AK', 'AL']);
+    expect(config.ordinal.domain).toEqual(['CO', 'CA', 'AZ', 'AK', 'AL']);
   });
 
-  it('keeps the order of the categorical domain if bars are vertical', () => {
+  it('keeps the order of the ordinal domain if bars are vertical', () => {
     const config = getBuilder('vertical').getConfig();
     expect(config.dimensions).toEqual(VERTICAL_BARS_DIMENSIONS);
-    expect(config.categorical.domain).toEqual(['AL', 'AK', 'AZ', 'CA', 'CO']);
+    expect(config.ordinal.domain).toEqual(['AL', 'AK', 'AZ', 'CA', 'CO']);
   });
 
   it('takes the quantitative domain from the values', () => {
@@ -90,12 +90,12 @@ describe('a resolved simple bars config', () => {
   });
 
   describe('valueIndices', () => {
-    it('holds the first index of each categorical value', () => {
+    it('holds the first index of each ordinal value', () => {
       expect(getBuilder().getConfig().valueIndices).toEqual([0, 1, 2, 3, 4]);
     });
-    it('leaves out categorical values that are not in the domain set by the user', () => {
+    it('leaves out ordinal values that are not in the domain set by the user', () => {
       const config = getBuilder('horizontal', {
-        categoricalDomain: ['AL', 'AZ', 'CA'],
+        ordinalDomain: ['AL', 'AZ', 'CA'],
       }).getConfig();
       expect(config.valueIndices).toEqual([0, 2, 3]);
     });
@@ -110,7 +110,7 @@ describe('a resolved simple bars config', () => {
     expect(hasNegativeValues([1, 2, -3, null])).toBeTrue();
   });
 
-  it('uses the categorical value as the key of a bar', () => {
+  it('uses the ordinal value as the key of a bar', () => {
     expect(getBuilder().getConfig().barKey(1)).toBe('AK');
   });
 
@@ -127,7 +127,7 @@ describe('a resolved simple bars config', () => {
     expect(spec.datumClass(data[0], 0)).toBe('my-class');
     expect(spec.labels.offset).toBe(9);
     expect(spec.backgrounds).toEqual({ color: 'pink', events: false });
-    expect(spec.categorical.valueAccessor(data[0], 0)).toBe('AL');
+    expect(spec.ordinal.valueAccessor(data[0], 0)).toBe('AL');
   });
 
   it('is not changed by later calls to the builder', () => {
@@ -141,7 +141,7 @@ describe('a resolved simple bars config', () => {
     expect(config.spec.mixBlendMode).toBe('normal');
   });
 
-  it('cannot be built without a categorical valueAccessor', () => {
+  it('cannot be built without an ordinal valueAccessor', () => {
     const builder = new VicBarsConfigBuilder<Datum, string>()
       .data(data)
       .horizontal((bars) =>

@@ -1,8 +1,8 @@
-import { CategoricalChartPositionDimensionBuilder } from './categorical-chart-position-builder';
+import { OrdinalChartPositionDimensionBuilder } from './ordinal-chart-position-builder';
 import {
-  CategoricalChartPositionSpec,
-  resolveCategoricalChartPosition,
-} from './categorical-chart-position-spec';
+  OrdinalChartPositionSpec,
+  resolveOrdinalChartPosition,
+} from './ordinal-chart-position-spec';
 
 type Datum = { value: number; category: string };
 
@@ -14,8 +14,8 @@ const data: Datum[] = [
   { value: 5, category: 'b' },
 ];
 
-const spec: CategoricalChartPositionSpec<Datum, string> = {
-  kind: 'categorical',
+const spec: OrdinalChartPositionSpec<Datum, string> = {
+  kind: 'ordinal',
   valueAccessor: (d) => d.category,
   formatFunction: undefined,
   domain: undefined,
@@ -25,23 +25,23 @@ const spec: CategoricalChartPositionSpec<Datum, string> = {
   paddingOuter: 0,
 };
 
-describe('resolveCategoricalChartPosition()', () => {
-  it("sets kind to 'categorical'", () => {
-    const { kind } = resolveCategoricalChartPosition(spec, data, {
+describe('resolveOrdinalChartPosition()', () => {
+  it("sets kind to 'ordinal'", () => {
+    const { kind } = resolveOrdinalChartPosition(spec, data, {
       reverseDomain: false,
     });
-    expect(kind).toBe('categorical');
+    expect(kind).toBe('ordinal');
   });
 
   it('returns one value per datum, in data order', () => {
-    const { values } = resolveCategoricalChartPosition(spec, data, {
+    const { values } = resolveOrdinalChartPosition(spec, data, {
       reverseDomain: false,
     });
     expect(values).toEqual(['a', 'b', 'c', 'a', 'b']);
   });
 
   it('passes the index of a datum to the value accessor', () => {
-    const { values } = resolveCategoricalChartPosition(
+    const { values } = resolveOrdinalChartPosition(
       { ...spec, valueAccessor: (d, i) => `${d.category}${i}` },
       data,
       { reverseDomain: false }
@@ -53,19 +53,19 @@ describe('resolveCategoricalChartPosition()', () => {
     const userDomain = ['e', 'f', 'g', 'e'];
 
     it('is the unique values of the data if the user sets no domain', () => {
-      const { domain } = resolveCategoricalChartPosition(spec, data, {
+      const { domain } = resolveOrdinalChartPosition(spec, data, {
         reverseDomain: false,
       });
       expect(domain).toEqual(['a', 'b', 'c']);
     });
     it('is the unique values of the data in reverse order if reverseDomain is true', () => {
-      const { domain } = resolveCategoricalChartPosition(spec, data, {
+      const { domain } = resolveOrdinalChartPosition(spec, data, {
         reverseDomain: true,
       });
       expect(domain).toEqual(['c', 'b', 'a']);
     });
     it("is the unique values of the user's domain, and ignores values from the data", () => {
-      const { domain } = resolveCategoricalChartPosition(
+      const { domain } = resolveOrdinalChartPosition(
         { ...spec, domain: userDomain },
         data,
         { reverseDomain: false }
@@ -73,7 +73,7 @@ describe('resolveCategoricalChartPosition()', () => {
       expect(domain).toEqual(['e', 'f', 'g']);
     });
     it("is the unique values of the user's domain in reverse order if reverseDomain is true", () => {
-      const { domain } = resolveCategoricalChartPosition(
+      const { domain } = resolveOrdinalChartPosition(
         { ...spec, domain: userDomain },
         data,
         { reverseDomain: true }
@@ -82,7 +82,7 @@ describe('resolveCategoricalChartPosition()', () => {
       expect(userDomain).toEqual(['e', 'f', 'g', 'e']);
     });
     it('holds equal dates once', () => {
-      const { domain } = resolveCategoricalChartPosition(
+      const { domain } = resolveOrdinalChartPosition(
         {
           ...spec,
           domain: undefined,
@@ -96,7 +96,7 @@ describe('resolveCategoricalChartPosition()', () => {
   });
 
   it('says whether a value is in the domain', () => {
-    const { domainIncludes } = resolveCategoricalChartPosition(
+    const { domainIncludes } = resolveOrdinalChartPosition(
       { ...spec, domain: ['c', 'd', 'b', 'a', 'd'] },
       data,
       { reverseDomain: false }
@@ -107,7 +107,7 @@ describe('resolveCategoricalChartPosition()', () => {
 
   describe('scaleForRange()', () => {
     it('makes a band scale with the padding and alignment of the spec', () => {
-      const scale = resolveCategoricalChartPosition(
+      const scale = resolveOrdinalChartPosition(
         { ...spec, paddingInner: 0.5, paddingOuter: 0.25, align: 0 },
         data,
         { reverseDomain: false }
@@ -120,7 +120,7 @@ describe('resolveCategoricalChartPosition()', () => {
       expect(scale('z')).toBeUndefined();
     });
     it('makes a point scale with the outer padding of the spec', () => {
-      const scale = resolveCategoricalChartPosition(
+      const scale = resolveOrdinalChartPosition(
         { ...spec, scaleType: 'point', paddingInner: 0.9, paddingOuter: 0.5 },
         data,
         { reverseDomain: false }
@@ -131,7 +131,7 @@ describe('resolveCategoricalChartPosition()', () => {
       ]);
     });
     it('makes a new scale for each range', () => {
-      const { scaleForRange } = resolveCategoricalChartPosition(spec, data, {
+      const { scaleForRange } = resolveOrdinalChartPosition(spec, data, {
         reverseDomain: false,
       });
       const scale = scaleForRange([0, 300]);
@@ -141,16 +141,16 @@ describe('resolveCategoricalChartPosition()', () => {
   });
 });
 
-describe('CategoricalChartPositionDimensionBuilder _build()', () => {
+describe('OrdinalChartPositionDimensionBuilder _build()', () => {
   it('returns what the user set, and the defaults for the rest', () => {
     const valueAccessor = (d: Datum) => d.category;
     expect(
-      new CategoricalChartPositionDimensionBuilder<Datum, string>()
+      new OrdinalChartPositionDimensionBuilder<Datum, string>()
         .valueAccessor(valueAccessor)
         .domain(['a'])
         ._build('point', 'X')
     ).toEqual({
-      kind: 'categorical',
+      kind: 'ordinal',
       align: 0.5,
       domain: ['a'],
       formatFunction: undefined,
@@ -161,10 +161,7 @@ describe('CategoricalChartPositionDimensionBuilder _build()', () => {
     });
   });
   it('throws if the user has not set valueAccessor', () => {
-    const builder = new CategoricalChartPositionDimensionBuilder<
-      Datum,
-      string
-    >();
+    const builder = new OrdinalChartPositionDimensionBuilder<Datum, string>();
     expect(() => builder._build('band', 'X')).toThrowError(
       /^X Dimension: valueAccessor is required/
     );

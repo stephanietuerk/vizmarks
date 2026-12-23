@@ -17,20 +17,18 @@ describe('VicDotsConfigBuilder', () => {
   });
 
   describe('x and y dimension types', () => {
-    const dimensionTypes = ['date', 'quantitative', 'categorical'] as const;
+    const dimensionTypes = ['date', 'quantitative', 'ordinal'] as const;
     const setX = {
       date: () => builder.xDate((x) => x.valueAccessor((d) => d.date)),
       quantitative: () =>
         builder.xQuantitative((x) => x.valueAccessor((d) => d.value)),
-      categorical: () =>
-        builder.xCategorical((x) => x.valueAccessor((d) => d.name)),
+      ordinal: () => builder.xOrdinal((x) => x.valueAccessor((d) => d.name)),
     };
     const setY = {
       date: () => builder.yDate((y) => y.valueAccessor((d) => d.date)),
       quantitative: () =>
         builder.yQuantitative((y) => y.valueAccessor((d) => d.value)),
-      categorical: () =>
-        builder.yCategorical((y) => y.valueAccessor((d) => d.name)),
+      ordinal: () => builder.yOrdinal((y) => y.valueAccessor((d) => d.name)),
     };
     dimensionTypes.forEach((x) => {
       dimensionTypes.forEach((y) => {
@@ -45,19 +43,19 @@ describe('VicDotsConfigBuilder', () => {
     });
   });
 
-  describe('xCategorical(null)', () => {
+  describe('xOrdinal(null)', () => {
     beforeEach(() => {
       builder.yQuantitative((y) => y.valueAccessor((d) => d.value));
     });
-    it('unsets the categorical x dimension', () => {
+    it('unsets the ordinal x dimension', () => {
       builder
-        .xCategorical((x) => x.valueAccessor((d) => d.name))
-        .xCategorical(null)
+        .xOrdinal((x) => x.valueAccessor((d) => d.name))
+        .xOrdinal(null)
         .xQuantitative((x) => x.valueAccessor((d) => d.value));
       expect(builder.getConfig().x.kind).toBe('quantitative');
     });
     it('does not unset the date x dimension', () => {
-      builder.xDate((x) => x.valueAccessor((d) => d.date)).xCategorical(null);
+      builder.xDate((x) => x.valueAccessor((d) => d.date)).xOrdinal(null);
       expect(builder.getConfig().x.kind).toBe('date');
     });
   });
@@ -163,9 +161,9 @@ describe('VicDotsConfigBuilder', () => {
     });
   });
 
-  it('cannot be built without the valueAccessor of a categorical position', () => {
+  it('cannot be built without the valueAccessor of an ordinal position', () => {
     builder
-      .xCategorical(() => undefined)
+      .xOrdinal(() => undefined)
       .yQuantitative((y) => y.valueAccessor((d) => d.value));
     expect(() => builder.getConfig()).toThrowError(
       /^Dots X Dimension: valueAccessor is required/

@@ -35,13 +35,13 @@ const quantitativeSpec: QuantitativeVisualValueSpec<Datum, number> = {
 };
 
 describe('resolveVisualValue()', () => {
-  it('resolves a categorical or a number dimension according to its kind', () => {
+  it('resolves a categorical or a quantitative dimension according to its kind', () => {
     const categorical = resolveVisualValue(categoricalSpec, data, 'Radius');
     expect(categorical.kind).toBe('categorical');
     expect(categorical.domain).toEqual(['a', 'b']);
-    const number = resolveVisualValue(quantitativeSpec, data, 'Radius');
-    expect(number.kind).toBe('quantitative');
-    expect(number.domain).toEqual([0, 10]);
+    const quantitative = resolveVisualValue(quantitativeSpec, data, 'Radius');
+    expect(quantitative.kind).toBe('quantitative');
+    expect(quantitative.domain).toEqual([0, 10]);
   });
 
   it('throws an error that names the dimension if there is no range or scale', () => {

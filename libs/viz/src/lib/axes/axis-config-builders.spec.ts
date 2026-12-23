@@ -1,25 +1,23 @@
 import { TickWrapBuilder } from './ticks/tick-wrap/tick-wrap-builder';
-import { VicXCategoricalAxisConfigBuilder } from './x-categorical/x-categorical-axis-builder';
+import { VicXOrdinalAxisConfigBuilder } from './x-ordinal/x-ordinal-axis-builder';
 import { VicXQuantitativeAxisConfigBuilder } from './x-quantitative/x-quantitative-axis-builder';
-import { VicYCategoricalAxisConfigBuilder } from './y-categorical/y-categorical-axis-builder';
+import { VicYOrdinalAxisConfigBuilder } from './y-ordinal/y-ordinal-axis-builder';
 import { VicYQuantitativeAxisConfigBuilder } from './y-quantitative-axis/y-quantitative-axis-builder';
 
 describe('the axis config builders', () => {
   describe('ticks(null)', () => {
-    it('restores the default ticks on the x categorical builder', () => {
-      const defaults =
-        new VicXCategoricalAxisConfigBuilder<string>().getConfig();
-      const config = new VicXCategoricalAxisConfigBuilder<string>()
+    it('restores the default ticks on the x ordinal builder', () => {
+      const defaults = new VicXOrdinalAxisConfigBuilder<string>().getConfig();
+      const config = new VicXOrdinalAxisConfigBuilder<string>()
         .ticks((t) => t.format((d) => d.toUpperCase()).sizeOuter(6))
         .ticks(null)
         .getConfig();
       expect(config.ticks).toEqual(defaults.ticks);
     });
 
-    it('restores the default ticks on the y categorical builder', () => {
-      const defaults =
-        new VicYCategoricalAxisConfigBuilder<string>().getConfig();
-      const config = new VicYCategoricalAxisConfigBuilder<string>()
+    it('restores the default ticks on the y ordinal builder', () => {
+      const defaults = new VicYOrdinalAxisConfigBuilder<string>().getConfig();
+      const config = new VicYOrdinalAxisConfigBuilder<string>()
         .ticks((t) => t.format((d) => d.toUpperCase()).sizeOuter(6))
         .ticks(null)
         .getConfig();

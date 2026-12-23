@@ -4,15 +4,15 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { DataValue } from '../../core/types/values';
-import { CategoricalAxis } from '../categorical/categorical-axis';
+import { OrdinalAxis } from '../ordinal/ordinal-axis';
 import { XAxisSide } from '../side/axis-side';
 
 @Component({
-  selector: '[vic-x-categorical-axis]',
+  selector: '[vic-x-ordinal-axis]',
   template: '',
   styles: [
     `
-      .vic-axis-x-categorical .vic-axis-label {
+      .vic-axis-x-ordinal .vic-axis-label {
         fill: currentColor;
       }
     `,
@@ -20,6 +20,6 @@ import { XAxisSide } from '../side/axis-side';
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class XCategoricalAxisComponent<
+export class XOrdinalAxisComponent<
   Tick extends DataValue = DataValue,
-> extends CategoricalAxis<Tick, XAxisSide> {}
+> extends OrdinalAxis<Tick, XAxisSide> {}

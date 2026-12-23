@@ -3,17 +3,17 @@ import { requirePosition } from '../core/types/scale';
 import { DataValue } from '../core/types/values';
 import { BarsLayout } from './config/bars-config';
 
-/** Where bars sit inside the band of their categorical value. */
+/** Where bars sit inside the band of their ordinal value. */
 export interface BandSlots {
-  /** The size of one bar along the categorical axis. */
+  /** The size of one bar along the ordinal axis. */
   readonly size: number;
   /** Returns the distance from the start of the band to the bar of a category. */
   readonly offset: (category: string) => number;
 }
 
 /** Simple and stacked bars fill the band. Grouped bars divide it between their categories. */
-export function getBandSlots<TCategoricalValue extends DataValue>(
-  layout: BarsLayout<TCategoricalValue>,
+export function getBandSlots<TOrdinalValue extends DataValue>(
+  layout: BarsLayout<TOrdinalValue>,
   bandwidth: number,
   isHorizontal: boolean
 ): BandSlots {

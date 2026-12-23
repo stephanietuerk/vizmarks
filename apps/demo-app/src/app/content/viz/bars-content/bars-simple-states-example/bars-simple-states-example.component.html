@@ -8,9 +8,9 @@
         <svg:g vic-primary-marks-bars [config]="vm.dataConfig"></svg:g>
         @if (vm.axes.orientation === 'horizontal') {
           <svg:g vic-x-quantitative-axis [config]="vm.axes.x" />
-          <svg:g vic-y-categorical-axis [config]="vm.axes.y" />
+          <svg:g vic-y-ordinal-axis [config]="vm.axes.y" />
         } @else {
-          <svg:g vic-x-categorical-axis [config]="vm.axes.x" />
+          <svg:g vic-x-ordinal-axis [config]="vm.axes.x" />
           <svg:g vic-y-quantitative-axis [config]="vm.axes.y" />
         }
       </ng-container>

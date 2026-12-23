@@ -1,25 +1,25 @@
 import { NgModule } from '@angular/core';
 import { XDateAxisComponent } from './x-date/x-date-axis.component';
-import { XCategoricalAxisComponent } from './x-categorical/x-categorical-axis.component';
+import { XOrdinalAxisComponent } from './x-ordinal/x-ordinal-axis.component';
 import { XQuantitativeAxisComponent } from './x-quantitative/x-quantitative-axis.component';
 import { YDateAxisComponent } from './y-date/y-date-axis.component';
-import { YCategoricalAxisComponent } from './y-categorical/y-categorical-axis.component';
+import { YOrdinalAxisComponent } from './y-ordinal/y-ordinal-axis.component';
 import { YQuantitativeAxisComponent } from './y-quantitative-axis/y-quantitative-axis.component';
 @NgModule({
   imports: [
     YQuantitativeAxisComponent,
-    YCategoricalAxisComponent,
+    YOrdinalAxisComponent,
     YDateAxisComponent,
     XQuantitativeAxisComponent,
-    XCategoricalAxisComponent,
+    XOrdinalAxisComponent,
     XDateAxisComponent,
   ],
   exports: [
     YQuantitativeAxisComponent,
-    YCategoricalAxisComponent,
+    YOrdinalAxisComponent,
     YDateAxisComponent,
     XQuantitativeAxisComponent,
-    XCategoricalAxisComponent,
+    XOrdinalAxisComponent,
     XDateAxisComponent,
   ],
 })

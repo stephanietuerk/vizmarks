@@ -5,18 +5,18 @@ import { StackedBarsHost } from '../stacked-bars-events.directive';
 
 export class StackedBarsClickEmitTooltipDataPauseOtherActions<
   Datum,
-  TCategoricalValue extends DataValue,
+  TOrdinalValue extends DataValue,
 > implements EventAction<
-  StackedBarsHost<Datum, TCategoricalValue>,
+  StackedBarsHost<Datum, TOrdinalValue>,
   BarsInteractionOutput<Datum>
 > {
-  onStart(host: StackedBarsHost<Datum, TCategoricalValue>) {
+  onStart(host: StackedBarsHost<Datum, TOrdinalValue>) {
     const outputData = host.getInteractionOutput(EventType.Click);
     host.disableOtherActions(EventType.Click);
     host.emitInteractionOutput(outputData);
   }
 
-  onEnd(host: StackedBarsHost<Datum, TCategoricalValue>) {
+  onEnd(host: StackedBarsHost<Datum, TOrdinalValue>) {
     host.resumeOtherActions(EventType.Click);
     host.emitInteractionOutput(null);
   }

@@ -2,8 +2,8 @@ import { InternSet, ScaleBand, scaleBand, ScalePoint, scalePoint } from 'd3';
 import { DataValue } from '../../../core/types/values';
 
 /** What the user asked for of a dimension that positions string, number or Date values on a chart. */
-export interface CategoricalChartPositionSpec<Datum, Domain extends DataValue> {
-  readonly kind: 'categorical';
+export interface OrdinalChartPositionSpec<Datum, Domain extends DataValue> {
+  readonly kind: 'ordinal';
   readonly valueAccessor: (d: Datum, i: number) => Domain;
   readonly formatFunction: ((d: Datum) => string) | undefined;
   /** The domain the user set, or undefined to take it from the data. */
@@ -15,9 +15,9 @@ export interface CategoricalChartPositionSpec<Datum, Domain extends DataValue> {
   readonly paddingOuter: number;
 }
 
-/** What is derived from a `CategoricalChartPositionSpec` and data. */
-export interface ResolvedCategoricalChartPosition<Domain extends DataValue> {
-  readonly kind: 'categorical';
+/** What is derived from an `OrdinalChartPositionSpec` and data. */
+export interface ResolvedOrdinalChartPosition<Domain extends DataValue> {
+  readonly kind: 'ordinal';
   /** One value per row of the data, in data order. */
   readonly values: readonly Domain[];
   /** The unique values of the user's domain if set, otherwise of the data. */
@@ -28,20 +28,17 @@ export interface ResolvedCategoricalChartPosition<Domain extends DataValue> {
   ) => ScaleBand<Domain> | ScalePoint<Domain>;
 }
 
-export function resolveCategoricalChartPosition<
-  Datum,
-  Domain extends DataValue,
->(
-  spec: CategoricalChartPositionSpec<Datum, Domain>,
+export function resolveOrdinalChartPosition<Datum, Domain extends DataValue>(
+  spec: OrdinalChartPositionSpec<Datum, Domain>,
   data: readonly Datum[],
   options: { readonly reverseDomain: boolean }
-): ResolvedCategoricalChartPosition<Domain> {
+): ResolvedOrdinalChartPosition<Domain> {
   const values = data.map((d, i) => spec.valueAccessor(d, i));
   const domainSet = new InternSet<Domain>(spec.domain ?? values);
   const uniqueValues = [...domainSet.values()];
   const domain = options.reverseDomain ? uniqueValues.reverse() : uniqueValues;
   return {
-    kind: 'categorical',
+    kind: 'ordinal',
     values,
     domain,
     domainIncludes: (value) => domainSet.has(value),

@@ -6,8 +6,8 @@ import { Stroke } from '../../stroke/stroke';
 /** What the user asked for, as made by a dots config builder. Never changed after it is made. */
 export interface DotsSpec<
   Datum,
-  XCategoricalDomain extends DataValue = string,
-  YCategoricalDomain extends DataValue = string,
+  XOrdinalDomain extends DataValue = string,
+  YOrdinalDomain extends DataValue = string,
 > {
   readonly marksClass: string;
   readonly mixBlendMode: string;
@@ -18,6 +18,6 @@ export interface DotsSpec<
   readonly pointerDetectionRadius: number;
   readonly radius: VisualValueSpec<Datum, number>;
   readonly stroke: Stroke | undefined;
-  readonly x: ChartPositionSpec<Datum, XCategoricalDomain>;
-  readonly y: ChartPositionSpec<Datum, YCategoricalDomain>;
+  readonly x: ChartPositionSpec<Datum, XOrdinalDomain>;
+  readonly y: ChartPositionSpec<Datum, YOrdinalDomain>;
 }

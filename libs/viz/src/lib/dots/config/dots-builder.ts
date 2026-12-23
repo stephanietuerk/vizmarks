@@ -5,7 +5,7 @@ import { DataValue } from '../../core';
 import { DateChartPositionDimensionBuilder } from '../../data-dimensions/continuous/date-chart-position/date-chart-position-builder';
 import { QuantitativeChartPositionDimensionBuilder } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-builder';
 import { QuantitativeVisualValueDimensionBuilder } from '../../data-dimensions/continuous/quantitative-visual-value/quantitative-visual-value-builder';
-import { CategoricalChartPositionDimensionBuilder } from '../../data-dimensions/categorical/categorical-chart-position/categorical-chart-position-builder';
+import { OrdinalChartPositionDimensionBuilder } from '../../data-dimensions/ordinal/ordinal-chart-position/ordinal-chart-position-builder';
 import { CategoricalVisualValueDimensionBuilder } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-builder';
 import { PrimaryMarksBuilder } from '../../marks/primary-marks/config/primary-marks-builder';
 import { StrokeBuilder } from '../../stroke/stroke-builder';
@@ -20,8 +20,8 @@ const DEFAULT = {
 @Injectable()
 export class VicDotsConfigBuilder<
   Datum,
-  XCategoricalDomain extends DataValue = string,
-  YCategoricalDomain extends DataValue = string,
+  XOrdinalDomain extends DataValue = string,
+  YOrdinalDomain extends DataValue = string,
 > extends PrimaryMarksBuilder<Datum> {
   private _opacity: number;
   private _pointerDetectionRadius: number;
@@ -56,15 +56,15 @@ export class VicDotsConfigBuilder<
   private strokeBuilder: StrokeBuilder;
   private xBuilderQuantitative: QuantitativeChartPositionDimensionBuilder<Datum>;
   private xBuilderDate: DateChartPositionDimensionBuilder<Datum>;
-  private xBuilderCategorical: CategoricalChartPositionDimensionBuilder<
+  private xBuilderOrdinal: OrdinalChartPositionDimensionBuilder<
     Datum,
-    XCategoricalDomain
+    XOrdinalDomain
   >;
   private yBuilderQuantitative: QuantitativeChartPositionDimensionBuilder<Datum>;
   private yBuilderDate: DateChartPositionDimensionBuilder<Datum>;
-  private yBuilderCategorical: CategoricalChartPositionDimensionBuilder<
+  private yBuilderOrdinal: OrdinalChartPositionDimensionBuilder<
     Datum,
-    YCategoricalDomain
+    YOrdinalDomain
   >;
 
   constructor() {
@@ -293,28 +293,26 @@ export class VicDotsConfigBuilder<
   /**
    * REQUIRED. A config for the behavior of the chart's x dimension when using quantitative data.
    */
-  xCategorical(x: null): this;
-  xCategorical(
-    x: (
-      x: CategoricalChartPositionDimensionBuilder<Datum, XCategoricalDomain>
-    ) => void
+  xOrdinal(x: null): this;
+  xOrdinal(
+    x: (x: OrdinalChartPositionDimensionBuilder<Datum, XOrdinalDomain>) => void
   ): this;
-  xCategorical(
+  xOrdinal(
     x:
       | ((
-          x: CategoricalChartPositionDimensionBuilder<Datum, XCategoricalDomain>
+          x: OrdinalChartPositionDimensionBuilder<Datum, XOrdinalDomain>
         ) => void)
       | null
   ): this {
     if (x === null) {
-      this.xBuilderCategorical = undefined;
+      this.xBuilderOrdinal = undefined;
       return this;
     }
-    this.xBuilderCategorical = new CategoricalChartPositionDimensionBuilder<
+    this.xBuilderOrdinal = new OrdinalChartPositionDimensionBuilder<
       Datum,
-      XCategoricalDomain
+      XOrdinalDomain
     >();
-    x(this.xBuilderCategorical);
+    x(this.xBuilderOrdinal);
     return this;
   }
 
@@ -358,28 +356,26 @@ export class VicDotsConfigBuilder<
   /**
    * REQUIRED. A config for the behavior of the chart's x dimension when using quantitative data.
    */
-  yCategorical(y: null): this;
-  yCategorical(
-    y: (
-      y: CategoricalChartPositionDimensionBuilder<Datum, YCategoricalDomain>
-    ) => void
+  yOrdinal(y: null): this;
+  yOrdinal(
+    y: (y: OrdinalChartPositionDimensionBuilder<Datum, YOrdinalDomain>) => void
   ): this;
-  yCategorical(
+  yOrdinal(
     y:
       | ((
-          y: CategoricalChartPositionDimensionBuilder<Datum, YCategoricalDomain>
+          y: OrdinalChartPositionDimensionBuilder<Datum, YOrdinalDomain>
         ) => void)
       | null
   ): this {
     if (y === null) {
-      this.yBuilderCategorical = undefined;
+      this.yBuilderOrdinal = undefined;
       return this;
     }
-    this.yBuilderCategorical = new CategoricalChartPositionDimensionBuilder<
+    this.yBuilderOrdinal = new OrdinalChartPositionDimensionBuilder<
       Datum,
-      YCategoricalDomain
+      YOrdinalDomain
     >();
-    y(this.yBuilderCategorical);
+    y(this.yBuilderOrdinal);
     return this;
   }
 
@@ -388,7 +384,7 @@ export class VicDotsConfigBuilder<
    *
    * The user must call this at the end of the chain of methods to build the configuration object.
    */
-  getConfig(): DotsConfig<Datum, XCategoricalDomain, YCategoricalDomain> {
+  getConfig(): DotsConfig<Datum, XOrdinalDomain, YOrdinalDomain> {
     this.validateBuilder();
     const fillName = 'Dots Fill';
     const radiusName = 'Dots Radius';
@@ -421,12 +417,12 @@ export class VicDotsConfigBuilder<
         ? this.xBuilderDate._build(xName)
         : this.xBuilderQuantitative
           ? this.xBuilderQuantitative._build(xName)
-          : this.xBuilderCategorical._build('point', xName),
+          : this.xBuilderOrdinal._build('point', xName),
       y: this.yBuilderDate
         ? this.yBuilderDate._build(yName)
         : this.yBuilderQuantitative
           ? this.yBuilderQuantitative._build(yName)
-          : this.yBuilderCategorical._build('point', yName),
+          : this.yBuilderOrdinal._build('point', yName),
     });
   }
 
@@ -471,21 +467,21 @@ export class VicDotsConfigBuilder<
     if (
       +!!this.xBuilderQuantitative +
         +!!this.xBuilderDate +
-        +!!this.xBuilderCategorical !==
+        +!!this.xBuilderOrdinal !==
       1
     ) {
       throw new Error(
-        'Dots Builder: Exactly one X dimension is required. Please use one of `xDate`, `xQuantitative`, or `xCategorical` to set it.'
+        'Dots Builder: Exactly one X dimension is required. Please use one of `xDate`, `xQuantitative`, or `xOrdinal` to set it.'
       );
     }
     if (
       +!!this.yBuilderQuantitative +
         +!!this.yBuilderDate +
-        +!!this.yBuilderCategorical !==
+        +!!this.yBuilderOrdinal !==
       1
     ) {
       throw new Error(
-        'Dots Builder: Exactly one Y dimension is required. Please use one of `yDate`, `yQuantitative`, or `yCategorical` to set it.'
+        'Dots Builder: Exactly one Y dimension is required. Please use one of `yDate`, `yQuantitative`, or `yOrdinal` to set it.'
       );
     }
   }

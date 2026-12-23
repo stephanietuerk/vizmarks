@@ -134,7 +134,7 @@ describe('DotsComponent', () => {
       component.config = new VicDotsConfigBuilder<Datum>()
         .data(testData)
         .xQuantitative((x) => x.valueAccessor((d) => d.year))
-        .yCategorical((y) => y.valueAccessor((d) => d.state))
+        .yOrdinal((y) => y.valueAccessor((d) => d.state))
         .getConfig();
       Object.assign(component.scales, {
         x: scaleLinear(),
@@ -150,11 +150,11 @@ describe('DotsComponent', () => {
       });
       expect(component['scalesFitConfig']()).toBeFalse();
     });
-    it('is false if a categorical dimension has a continuous scale', () => {
+    it('is false if an ordinal dimension has a continuous scale', () => {
       Object.assign(component.scales, { y: scaleLinear() });
       expect(component['scalesFitConfig']()).toBeFalse();
     });
-    it('is false if a categorical scale has no position for a value in the domain', () => {
+    it('is false if an ordinal scale has no position for a value in the domain', () => {
       Object.assign(component.scales, { y: scalePoint(['AL', 'AK'], [0, 1]) });
       expect(component['scalesFitConfig']()).toBeFalse();
     });
@@ -311,14 +311,12 @@ describe('DotsComponent in a chart', () => {
       );
     });
 
-    it('does not draw rows whose categorical value is not in the domain', () => {
+    it('does not draw rows whose ordinal value is not in the domain', () => {
       draw(
         new VicDotsConfigBuilder<Row>()
           .data(rows)
           .xQuantitative((x) => x.valueAccessor((d) => d.x))
-          .yCategorical((y) =>
-            y.valueAccessor((d) => d.state).domain(['AL', 'AZ'])
-          )
+          .yOrdinal((y) => y.valueAccessor((d) => d.state).domain(['AL', 'AZ']))
           .datumClass((d) => d.state)
           .getConfig()
       );
@@ -335,7 +333,7 @@ describe('DotsComponent in a chart', () => {
           .xQuantitative((x) =>
             x.valueAccessor((d) => d.x).formatSpecifier('.1f')
           )
-          .yCategorical((y) => y.valueAccessor((d) => d.state))
+          .yOrdinal((y) => y.valueAccessor((d) => d.state))
           .fillQuantitative((fill) =>
             fill.valueAccessor((d) => d.value).range(['white', 'red'])
           )

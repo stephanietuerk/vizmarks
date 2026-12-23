@@ -45,18 +45,18 @@ describe('a resolved dots config', () => {
     expect(radius.domain).toEqual([1, 82]);
   });
 
-  it('reverses a categorical y domain, but not a categorical x domain', () => {
+  it('reverses an ordinal y domain, but not an ordinal x domain', () => {
     const { x, y } = getBuilder()
-      .xCategorical((x) => x.valueAccessor((d) => d.state))
-      .yCategorical((y) => y.valueAccessor((d) => d.state))
+      .xOrdinal((x) => x.valueAccessor((d) => d.state))
+      .yOrdinal((y) => y.valueAccessor((d) => d.state))
       .getConfig();
     expect(x.domain).toEqual(['AL', 'AK', 'AZ']);
     expect(y.domain).toEqual(['AZ', 'AK', 'AL']);
   });
 
-  it('positions categorical values on a point scale', () => {
+  it('positions ordinal values on a point scale', () => {
     const { x } = getBuilder()
-      .xCategorical((x) => x.valueAccessor((d) => d.state).paddingOuter(0))
+      .xOrdinal((x) => x.valueAccessor((d) => d.state).paddingOuter(0))
       .yQuantitative((y) => y.valueAccessor((d) => d.rain))
       .getConfig();
     const scale = x.scaleForRange([0, 100]);
@@ -81,9 +81,9 @@ describe('a resolved dots config', () => {
   });
 
   describe('valueIndices', () => {
-    it('holds every row that has a value on both axes, even if categorical values repeat', () => {
+    it('holds every row that has a value on both axes, even if ordinal values repeat', () => {
       const config = getBuilder()
-        .xCategorical((x) => x.valueAccessor((d) => d.state))
+        .xOrdinal((x) => x.valueAccessor((d) => d.state))
         .yQuantitative((y) => y.valueAccessor((d) => d.rain))
         .getConfig();
       expect(config.valueIndices).toEqual([0, 1, 2, 3]);
@@ -106,16 +106,14 @@ describe('a resolved dots config', () => {
       expect(config.valueIndices).toEqual([0, 6]);
     });
 
-    it('leaves out rows whose categorical value is not in the domain set by the user', () => {
+    it('leaves out rows whose ordinal value is not in the domain set by the user', () => {
       const onX = getBuilder()
-        .xCategorical((x) =>
-          x.valueAccessor((d) => d.state).domain(['AL', 'AZ'])
-        )
+        .xOrdinal((x) => x.valueAccessor((d) => d.state).domain(['AL', 'AZ']))
         .yQuantitative((y) => y.valueAccessor((d) => d.rain))
         .getConfig();
       const onY = getBuilder()
         .xQuantitative((x) => x.valueAccessor((d) => d.rain))
-        .yCategorical((y) => y.valueAccessor((d) => d.state).domain(['AK']))
+        .yOrdinal((y) => y.valueAccessor((d) => d.state).domain(['AK']))
         .getConfig();
       expect(onX.valueIndices).toEqual([0, 2]);
       expect(onY.valueIndices).toEqual([1, 3]);

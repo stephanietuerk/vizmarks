@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { DataValue } from '../../core/types/values';
 import { XyAxisBaseBuilder } from '../base/config/xy-axis-builder';
-import { VicYCategoricalAxisConfig } from '../categorical/categorical-axis-config';
+import { VicYOrdinalAxisConfig } from '../ordinal/ordinal-axis-config';
 import { YAxisSide } from '../side/axis-side';
 import { TicksBuilder } from '../ticks/ticks-builder';
 
@@ -10,7 +10,7 @@ const TICKS_DEFAULT = {
 };
 
 @Injectable()
-export class VicYCategoricalAxisConfigBuilder<
+export class VicYOrdinalAxisConfigBuilder<
   Tick extends DataValue,
 > extends XyAxisBaseBuilder<TicksBuilder<Tick>> {
   private _side: YAxisSide = 'left';
@@ -31,14 +31,14 @@ export class VicYCategoricalAxisConfigBuilder<
     return this;
   }
 
-  getConfig(): VicYCategoricalAxisConfig<Tick> {
+  getConfig(): VicYOrdinalAxisConfig<Tick> {
     return {
-      kind: 'categorical',
+      kind: 'ordinal',
       side: this._side,
-      marksClass: 'vic-axis-y-categorical',
+      marksClass: 'vic-axis-y-ordinal',
       mixBlendMode: this._mixBlendMode,
-      baseline: this.baselineBuilder._build('categorical'),
-      grid: this.gridBuilder?._build('categorical'),
+      baseline: this.baselineBuilder._build('ordinal'),
+      grid: this.gridBuilder?._build('ordinal'),
       label: this.labelBuilder?._build('y'),
       ticks: this.ticksBuilder._build('y'),
     };

@@ -7,12 +7,12 @@ styled according to four different dimensions of data that control the `cx`, `cy
 properties of the circles.
 
 While you can use the `DotsComponent` to create a scatterplot, it is not limited to that. Both the x
-and y dimensions can be categorical, quantitative or date dimensions. Using two quantitative
-dimensions will create a scatterplot, but you can also use a categorical dimension for one or both
-of the axes to create other types of charts that also feature circles.
+and y dimensions can be ordinal, quantitative or date dimensions. Using two quantitative dimensions
+will create a scatterplot, but you can also use an ordinal dimension for one or both of the axes to
+create other types of charts that also feature circles.
 
 A circle is drawn only for data that can be positioned on both axes. A datum is left out if it has
-no value for a quantitative or date dimension, or if its value for a categorical dimension is not in
+no value for a quantitative or date dimension, or if its value for an ordinal dimension is not in
 the domain that you set.
 
 ```custom-angular
@@ -93,12 +93,12 @@ methods:
       - name: x
         type: '(x: QuantitativeChartPositionDimensionBuilder<Datum>) => void'
         description: A callback that allows for specification of how number values will be transformed into x position values to be used for the cx attribute for circles.
-  - name: xCategorical
-    description: Create the specifications for the x position of the circles using categorical (string, number or Date) values.
+  - name: xOrdinal
+    description: Create the specifications for the x position of the circles using ordinal (string, number or Date) values.
     params:
       - name: x
-        type: '(x: CategoricalChartPositionDimensionBuilder<Datum, Domain>) => void'
-        description: A callback that allows for specification of how categorical values will be transformed into x position values to be used for the cx attribute for circles.
+        type: '(x: OrdinalChartPositionDimensionBuilder<Datum, Domain>) => void'
+        description: A callback that allows for specification of how ordinal values will be transformed into x position values to be used for the cx attribute for circles.
 ```
 
 ```builder-method
@@ -116,12 +116,12 @@ methods:
       - name: y
         type: '(y: QuantitativeChartPositionDimensionBuilder<Datum>) => void'
         description: A callback that allows for specification of how number values will be transformed into y position values to be used for the cy attribute for circles.
-  - name: yCategorical
-    description: Create the specifications for the y position of the circles using categorical (string, number or Date) values.
+  - name: yOrdinal
+    description: Create the specifications for the y position of the circles using ordinal (string, number or Date) values.
     params:
       - name: y
-        type: '(y: CategoricalChartPositionDimensionBuilder<Datum, Domain>) => void'
-        description: A callback that allows for specification of how categorical values will be transformed into y position values to be used for the cy attribute for circles.
+        type: '(y: OrdinalChartPositionDimensionBuilder<Datum, Domain>) => void'
+        description: A callback that allows for specification of how ordinal values will be transformed into y position values to be used for the cy attribute for circles.
 ```
 
 ### Optional Methods

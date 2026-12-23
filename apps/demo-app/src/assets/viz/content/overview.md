@@ -107,8 +107,7 @@ You may have noticed that we provide the builder with two types when we inject i
 represent vary from builder to builder.
 
 Here, the first generic is a type that represents one item in the data array that you will use to
-make the chart. For the bar chart, the second type is the type of the categorical value for each
-bar.
+make the chart. For the bar chart, the second type is the type of the ordinal value for each bar.
 
 Providing types to the builder to the library will ensure that any callback functions you provide to
 the library will have type safety.
@@ -156,7 +155,7 @@ To make this an actual data visualization, we will need to create some additiona
 particularly in the form of axes. Axes are separate components that you can add to the
 `svg-elements` container in your HTML, just like the bars component.
 
-For a horizontal bar chart, you'll want to use a `YCategoricalAxis` component as well as a
+For a horizontal bar chart, you'll want to use a `YOrdinalAxis` component as well as a
 `XQuantitativeAxisComponent`.
 
 You'll need to import and provide these modules as well as their respective config builders, just

@@ -4,9 +4,10 @@
 
 Viz Components provides a number of axis components that allow you add visual axes, ticks, and axis
 labels to charts that have x and y dimensions. Each axis shows one kind of data, which must match
-the kind of the dimension that it shows: categorical, quantitative, or date. A categorical axis
-shows discrete values, each in its own slot; a quantitative axis shows quantities, where zero means
-something; and a date axis shows `Date` values.
+the kind of the dimension that it shows: ordinal, quantitative, or date. An ordinal axis shows
+discrete values, such as names, in the order of the dimension's domain. Because a position always
+puts values in a sequence, discrete values on an axis are ordinal, not merely categorical. A
+quantitative axis shows numbers, and a date axis shows `Date` values.
 
 An axis whose kind does not match its dimension, such as a quantitative axis on a dimension of
 dates, is not drawn, and the library throws an error that names the axis to use.
@@ -18,15 +19,15 @@ small axis examples
 ## Configuration
 
 There are six builders for the axes components, one for each permutation of chart dimension (x or y)
-and kind of data in the dimension (categorical, quantitative or date):
+and kind of data in the dimension (ordinal, quantitative or date):
 
 | Kind of data | x axis builder and component                                   | y axis builder and component                                   |
 | ------------ | -------------------------------------------------------------- | -------------------------------------------------------------- |
-| Categorical  | `VicXCategoricalAxisConfigBuilder`, `vic-x-categorical-axis`   | `VicYCategoricalAxisConfigBuilder`, `vic-y-categorical-axis`   |
+| Ordinal      | `VicXOrdinalAxisConfigBuilder`, `vic-x-ordinal-axis`           | `VicYOrdinalAxisConfigBuilder`, `vic-y-ordinal-axis`           |
 | Quantitative | `VicXQuantitativeAxisConfigBuilder`, `vic-x-quantitative-axis` | `VicYQuantitativeAxisConfigBuilder`, `vic-y-quantitative-axis` |
 | Date         | `VicXDateAxisConfigBuilder`, `vic-x-date-axis`                 | `VicYDateAxisConfigBuilder`, `vic-y-date-axis`                 |
 
-The categorical builders take one generic type, the type of the tick value: `string`, `number`, or
+The ordinal builders take one generic type, the type of the tick value: `string`, `number`, or
 `Date`. The quantitative builders take an optional generic type, which defaults to `number`. The
 date builders take no generic type, because their ticks are always `Date` values.
 

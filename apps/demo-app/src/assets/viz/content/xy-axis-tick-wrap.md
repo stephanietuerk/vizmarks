@@ -16,12 +16,12 @@ small axis tick wrap examples
 
 ```ts
 // Wrapped y-axis tick labels
-const categoricalAxis = this.yCategoricalAxis
+const ordinalAxis = this.yOrdinalAxis
   .ticks((ticks) => wrap((wrap) => wrap.width(120)))
   .getConfig();
 
 // Wrapped x-axis tick labels
-const categoricalAxis = this,xCategoricalAxis
+const ordinalAxis = this,xOrdinalAxis
   .ticks((ticks) => wrap((wrap) => wrap.width(100)))
   .getConfig();
 ```

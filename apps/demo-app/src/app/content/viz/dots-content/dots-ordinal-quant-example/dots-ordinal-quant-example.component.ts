@@ -17,8 +17,8 @@ import {
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
   VicXyBackgroundModule,
-  VicYCategoricalAxisConfig,
-  VicYCategoricalAxisConfigBuilder,
+  VicYOrdinalAxisConfig,
+  VicYOrdinalAxisConfigBuilder,
 } from 'vizmarks';
 import {
   LocationCategoryDatum,
@@ -29,11 +29,11 @@ interface ViewModel {
   chartConfig: ChartConfig;
   dataConfig: DotsConfig<LocationCategoryDatum>;
   xAxisConfig: VicXQuantitativeAxisConfig<number>;
-  yAxisConfig: VicYCategoricalAxisConfig<number>;
+  yAxisConfig: VicYOrdinalAxisConfig<number>;
 }
 
 @Component({
-  selector: 'app-dots-categorical-quant-example',
+  selector: 'app-dots-ordinal-quant-example',
   imports: [
     CommonModule,
     VicChartModule,
@@ -41,17 +41,17 @@ interface ViewModel {
     VicXyBackgroundModule,
     VicXyAxisModule,
   ],
-  templateUrl: './dots-categorical-quant-example.component.html',
-  styleUrl: './dots-categorical-quant-example.component.scss',
+  templateUrl: './dots-ordinal-quant-example.component.html',
+  styleUrl: './dots-ordinal-quant-example.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     VicChartConfigBuilder,
     VicDotsConfigBuilder,
     VicXQuantitativeAxisConfigBuilder,
-    VicYCategoricalAxisConfigBuilder,
+    VicYOrdinalAxisConfigBuilder,
   ],
 })
-export class DotsCategoricalQuantExampleComponent implements OnInit {
+export class DotsOrdinalQuantExampleComponent implements OnInit {
   vm: ViewModel;
   margin: ElementSpacing = {
     top: 0,
@@ -62,7 +62,7 @@ export class DotsCategoricalQuantExampleComponent implements OnInit {
   private chart = inject(VicChartConfigBuilder);
   private dots = inject(VicDotsConfigBuilder<LocationCategoryDatum>);
   private xQuantitativeAxis = inject(VicXQuantitativeAxisConfigBuilder<number>);
-  private yCategoricalAxis = inject(VicYCategoricalAxisConfigBuilder<number>);
+  private yOrdinalAxis = inject(VicYOrdinalAxisConfigBuilder<number>);
 
   ngOnInit(): void {
     this.getViewModel();
@@ -80,7 +80,7 @@ export class DotsCategoricalQuantExampleComponent implements OnInit {
       .ticks((ticks) => ticks.format('.0%').marksDisplay(false).count(5))
       .baseline((baseline) => baseline.display(false))
       .getConfig();
-    const yAxisConfig = this.yCategoricalAxis
+    const yAxisConfig = this.yOrdinalAxis
       .ticks((ticks) => ticks.marksDisplay(false))
       .baseline((baseline) => baseline.display(false))
       .getConfig();
@@ -94,7 +94,7 @@ export class DotsCategoricalQuantExampleComponent implements OnInit {
           .domain([0.42, 0.52])
           .includeZeroInDomain(false)
       )
-      .yCategorical((y) => y.valueAccessor((d) => d.location))
+      .yOrdinal((y) => y.valueAccessor((d) => d.location))
       .fillCategorical((fill) =>
         fill.valueAccessor((d) => d.category).range(['royalblue', 'red'])
       )

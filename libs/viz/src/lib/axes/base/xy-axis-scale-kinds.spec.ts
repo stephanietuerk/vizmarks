@@ -17,7 +17,7 @@ import {
   VicXDateAxisConfigBuilder,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
-  VicYCategoricalAxisConfigBuilder,
+  VicYOrdinalAxisConfigBuilder,
   XyAxis,
   XyChartComponent,
   XyChartScalesService,
@@ -35,7 +35,7 @@ interface Datum {
       <ng-container svg-elements>
         <svg:g vic-primary-marks-bars [config]="barsConfig"></svg:g>
         <svg:g vic-x-quantitative-axis [config]="xAxis"></svg:g>
-        <svg:g vic-y-categorical-axis [config]="yAxis"></svg:g>
+        <svg:g vic-y-ordinal-axis [config]="yAxis"></svg:g>
       </ng-container>
     </vic-xy-chart>
   `,
@@ -61,7 +61,7 @@ class AxesComponent {
     )
     .getConfig();
   xAxis = new VicXQuantitativeAxisConfigBuilder<number>().getConfig();
-  yAxis = new VicYCategoricalAxisConfigBuilder<string>().getConfig();
+  yAxis = new VicYOrdinalAxisConfigBuilder<string>().getConfig();
 }
 
 interface LineDatum {
@@ -158,10 +158,7 @@ describe('axes given scales whose kinds the marks published', () => {
 
   it('publishes the kinds of the bars dimensions with the scales', async () => {
     await detectChanges();
-    expect(scales.scales().kinds).toEqual({
-      x: 'quantitative',
-      y: 'categorical',
-    });
+    expect(scales.scales().kinds).toEqual({ x: 'quantitative', y: 'ordinal' });
     expect(errors).toEqual([]);
   });
 
@@ -173,20 +170,15 @@ describe('axes given scales whose kinds the marks published', () => {
     expect(drawAxis).not.toHaveBeenCalled();
     const message = (axis: string) =>
       `The ${axis} axis was given scales without their kinds. Primary marks must publish \`kinds\` with their scales: the \`kind\` of the dimension that each scale is made from.`;
-    expect(errors).toEqual([
-      message('quantitative x'),
-      message('categorical y'),
-    ]);
+    expect(errors).toEqual([message('quantitative x'), message('ordinal y')]);
   });
 
   it('decides the kind from what the marks published, not from the scale', async () => {
     await detectChanges();
-    scales.updateScales({ kinds: { x: 'categorical', y: 'categorical' } });
+    scales.updateScales({ kinds: { x: 'ordinal', y: 'ordinal' } });
     await detectChanges();
     expect(errors).toEqual([
-      jasmine.stringMatching(
-        /^The quantitative x axis was given a categorical/
-      ),
+      jasmine.stringMatching(/^The quantitative x axis was given an ordinal/),
     ]);
   });
 });

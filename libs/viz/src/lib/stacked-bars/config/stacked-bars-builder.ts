@@ -19,13 +19,13 @@ const DEFAULT = {
  *
  * The first generic parameter, Datum, is the type of the data that will be used to create the stacked bars.
  *
- * The second generic parameter, TCategoricalValue, is the type of the categorical data that will be used to position the bars.
+ * The second generic parameter, TOrdinalValue, is the type of the ordinal data that will be used to position the bars.
  */
 @Injectable()
 export class VicStackedBarsConfigBuilder<
   Datum,
-  TCategoricalValue extends DataValue,
-> extends BarsBaseConfigBuilder<Datum, TCategoricalValue> {
+  TOrdinalValue extends DataValue,
+> extends BarsBaseConfigBuilder<Datum, TOrdinalValue> {
   private _stackOffset: StackedBarsLayoutSpec['offset'];
   private _stackOrder: StackedBarsLayoutSpec['order'];
 
@@ -62,7 +62,7 @@ export class VicStackedBarsConfigBuilder<
   stackOrder(stackOrder: null): this;
   stackOrder(
     stackOrder:
-      ((series: Series<Datum, TCategoricalValue>) => Iterable<number>) | null
+      ((series: Series<Datum, TOrdinalValue>) => Iterable<number>) | null
   ): this;
   stackOrder(
     stackOrder:
@@ -80,7 +80,7 @@ export class VicStackedBarsConfigBuilder<
     return this;
   }
 
-  getConfig(): StackedBarsConfig<Datum, TCategoricalValue> {
+  getConfig(): StackedBarsConfig<Datum, TOrdinalValue> {
     this.validateBuilder('Stacked Bars');
     return resolveStackedBars({
       ...this.buildSharedSpec(),

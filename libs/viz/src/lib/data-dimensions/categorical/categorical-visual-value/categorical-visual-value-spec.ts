@@ -18,7 +18,7 @@ export interface CategoricalVisualValueSpec<
   readonly scale: ((value: Domain) => Range) | undefined;
 }
 
-/** What is derived from a `CategoricalVisualValueSpec` and data. */
+/** What is derived from an `CategoricalVisualValueSpec` and data. */
 export interface ResolvedCategoricalVisualValue<
   Domain extends DataValue,
   Range extends VisualValue,

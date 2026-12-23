@@ -7,7 +7,7 @@ describe('XyChartScalesService', () => {
   let service: XyChartScalesService;
   const x = (() => 'x') as any;
   const y = (() => 'y') as any;
-  const kinds: XyChartScales['kinds'] = { x: 'categorical', y: 'quantitative' };
+  const kinds: XyChartScales['kinds'] = { x: 'ordinal', y: 'quantitative' };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -51,10 +51,7 @@ describe('XyChartScalesService', () => {
 
   it('replaces the kinds when an update sets them', () => {
     service.updateScales({ x, y, kinds, useTransition: false });
-    const swapped: XyChartScales['kinds'] = {
-      x: 'quantitative',
-      y: 'categorical',
-    };
+    const swapped: XyChartScales['kinds'] = { x: 'quantitative', y: 'ordinal' };
     service.updateScales({ x: y, y: x, kinds: swapped });
     expect(service.scales()).toEqual({
       x: y,

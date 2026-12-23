@@ -86,7 +86,7 @@ export function getZeroBaselineTranslate(
   scales: PositionScales
 ): string | null {
   const { crossDimension, crossRangeIndex } = PLACEMENTS[side];
-  // A categorical scale has no position for zero, and zero on a date scale is 1 January 1970.
+  // An ordinal scale has no position for zero, and zero on a date scale is 1 January 1970.
   if (scales.kinds[crossDimension] !== 'quantitative') return null;
   const crossScale = scales[crossDimension];
   if (!hasNumbersOnBothSidesOfZero(crossScale)) return null;

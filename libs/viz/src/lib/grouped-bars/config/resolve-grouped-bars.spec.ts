@@ -32,7 +32,7 @@ describe('a resolved grouped bars config', () => {
     });
   });
 
-  it('draws every datum whose categorical value and category are in their domains', () => {
+  it('draws every datum whose ordinal value and category are in their domains', () => {
     expect(getConfig().valueIndices).toEqual([0, 1, 2]);
   });
 
@@ -41,7 +41,7 @@ describe('a resolved grouped bars config', () => {
     expect(getConfig().hasNegativeValues).toBeTrue();
   });
 
-  it('uses the category and the categorical value as the key of a bar', () => {
+  it('uses the category and the ordinal value as the key of a bar', () => {
     expect(getConfig().barKey(1)).toBe('banana-2020');
   });
 

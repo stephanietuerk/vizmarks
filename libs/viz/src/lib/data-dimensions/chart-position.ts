@@ -14,28 +14,26 @@ import {
   ResolvedQuantitativeChartPosition,
 } from './continuous/quantitative-chart-position/quantitative-chart-position-spec';
 import {
-  CategoricalChartPositionSpec,
-  resolveCategoricalChartPosition,
-  ResolvedCategoricalChartPosition,
-} from './categorical/categorical-chart-position/categorical-chart-position-spec';
+  OrdinalChartPositionSpec,
+  resolveOrdinalChartPosition,
+  ResolvedOrdinalChartPosition,
+} from './ordinal/ordinal-chart-position/ordinal-chart-position-spec';
 
 /** What the user asked for of a dimension that positions number or Date values on a continuous scale. */
 export type ContinuousChartPositionSpec<Datum> =
   QuantitativeChartPositionSpec<Datum> | DateChartPositionSpec<Datum>;
 
 /** What the user asked for of a dimension that positions values of any kind. */
-export type ChartPositionSpec<Datum, Categorical extends DataValue> =
-  | ContinuousChartPositionSpec<Datum>
-  | CategoricalChartPositionSpec<Datum, Categorical>;
+export type ChartPositionSpec<Datum, Ordinal extends DataValue> =
+  ContinuousChartPositionSpec<Datum> | OrdinalChartPositionSpec<Datum, Ordinal>;
 
 /** What is derived from a `ContinuousChartPositionSpec` and data. */
 export type ResolvedContinuousChartPosition =
   ResolvedQuantitativeChartPosition | ResolvedDateChartPosition;
 
 /** What is derived from a `ChartPositionSpec` and data. */
-export type ResolvedChartPosition<Categorical extends DataValue> =
-  | ResolvedContinuousChartPosition
-  | ResolvedCategoricalChartPosition<Categorical>;
+export type ResolvedChartPosition<Ordinal extends DataValue> =
+  ResolvedContinuousChartPosition | ResolvedOrdinalChartPosition<Ordinal>;
 
 export function resolveContinuousChartPosition<Datum>(
   spec: ContinuousChartPositionSpec<Datum>,
@@ -46,24 +44,24 @@ export function resolveContinuousChartPosition<Datum>(
     : resolveQuantitativeChartPosition(spec, getNumberValues(spec, data));
 }
 
-export function resolveChartPosition<Datum, Categorical extends DataValue>(
-  spec: ChartPositionSpec<Datum, Categorical>,
+export function resolveChartPosition<Datum, Ordinal extends DataValue>(
+  spec: ChartPositionSpec<Datum, Ordinal>,
   data: readonly Datum[],
-  options: { readonly reverseCategoricalDomain: boolean }
-): ResolvedChartPosition<Categorical> {
-  return spec.kind === 'categorical'
-    ? resolveCategoricalChartPosition(spec, data, {
-        reverseDomain: options.reverseCategoricalDomain,
+  options: { readonly reverseOrdinalDomain: boolean }
+): ResolvedChartPosition<Ordinal> {
+  return spec.kind === 'ordinal'
+    ? resolveOrdinalChartPosition(spec, data, {
+        reverseDomain: options.reverseOrdinalDomain,
       })
     : resolveContinuousChartPosition(spec, data);
 }
 
 /**
  * Whether the row at an index can be placed. It can if its value is a number, a valid date, or
- *  a categorical value that is in the domain.
+ *  an ordinal value that is in the domain.
  */
-export function canPosition<Categorical extends DataValue>(
-  dimension: ResolvedChartPosition<Categorical>,
+export function canPosition<Ordinal extends DataValue>(
+  dimension: ResolvedChartPosition<Ordinal>,
   i: number
 ): boolean {
   switch (dimension.kind) {
@@ -71,21 +69,21 @@ export function canPosition<Categorical extends DataValue>(
       return isNumber(dimension.values[i]);
     case 'date':
       return isDate(dimension.values[i]);
-    case 'categorical':
+    case 'ordinal':
       return dimension.domainIncludes(dimension.values[i]);
   }
 }
 
 /**
  * Whether a chart's scale could have been made from a resolved position dimension. A
- *  continuous dimension needs a scale without bands. A categorical dimension needs a band or
+ *  continuous dimension needs a scale without bands. An ordinal dimension needs a band or
  *  point scale that has a position for every value of its domain.
  */
-export function scaleFitsPosition<Categorical extends DataValue>(
+export function scaleFitsPosition<Ordinal extends DataValue>(
   scale: PositionScale<DataValue>,
-  dimension: ResolvedChartPosition<Categorical>
+  dimension: ResolvedChartPosition<Ordinal>
 ): boolean {
-  return dimension.kind === 'categorical'
+  return dimension.kind === 'ordinal'
     ? hasBandwidth(scale) &&
         dimension.domain.every((value) => scale(value) !== undefined)
     : !hasBandwidth(scale);
@@ -98,8 +96,8 @@ export function scaleFitsPosition<Categorical extends DataValue>(
  *
  * @param i The index of the datum in the data.
  */
-export function formatPositionValue<Datum, Categorical extends DataValue>(
-  spec: ChartPositionSpec<Datum, Categorical>,
+export function formatPositionValue<Datum, Ordinal extends DataValue>(
+  spec: ChartPositionSpec<Datum, Ordinal>,
   datum: Datum,
   i: number
 ): string {
@@ -111,7 +109,7 @@ export function formatPositionValue<Datum, Categorical extends DataValue>(
       return formatNumber(spec.valueAccessor(datum), spec.formatSpecifier);
     case 'date':
       return formatDate(spec.valueAccessor(datum), spec.formatSpecifier);
-    case 'categorical':
+    case 'ordinal':
       return spec.valueAccessor(datum, i)?.toString() ?? '';
   }
 }

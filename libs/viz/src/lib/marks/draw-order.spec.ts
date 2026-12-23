@@ -6,8 +6,8 @@ import {
   XQuantitativeAxisComponent,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
-  YCategoricalAxisComponent,
-  VicYCategoricalAxisConfigBuilder,
+  YOrdinalAxisComponent,
+  VicYOrdinalAxisConfigBuilder,
 } from '../axes';
 import { BarsComponent, VicBarsConfigBuilder, VicBarsModule } from '../bars';
 import {
@@ -104,7 +104,7 @@ class WrappedAxisChartComponent {
         <svg:g vic-xy-background></svg:g>
         <svg:g vic-x-quantitative-axis [config]="xAxisConfig()"></svg:g>
         <svg:g vic-primary-marks-bars [config]="barsConfig()"></svg:g>
-        <svg:g vic-y-categorical-axis [config]="yAxisConfig"></svg:g>
+        <svg:g vic-y-ordinal-axis [config]="yAxisConfig"></svg:g>
       </ng-container>
     </vic-xy-chart>
   `,
@@ -120,7 +120,7 @@ class XyDrawOrderComponent {
   chartConfig = signal(chartConfig(600));
   barsConfig = signal(barsConfig(10));
   xAxisConfig = signal(xAxisConfig(5));
-  yAxisConfig = new VicYCategoricalAxisConfigBuilder<string>().getConfig();
+  yAxisConfig = new VicYOrdinalAxisConfigBuilder<string>().getConfig();
 }
 
 describe('draw order in an XyChart', () => {
@@ -156,7 +156,7 @@ describe('draw order in an XyChart', () => {
     draws = [];
     logDraws(BarsComponent, 'bars');
     logDraws(XQuantitativeAxisComponent, 'x-axis');
-    logDraws(YCategoricalAxisComponent, 'y-axis');
+    logDraws(YOrdinalAxisComponent, 'y-axis');
     fixture = TestBed.createComponent(XyDrawOrderComponent);
     host = fixture.componentInstance;
     fixture.detectChanges();

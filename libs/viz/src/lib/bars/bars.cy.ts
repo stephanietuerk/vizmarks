@@ -17,13 +17,13 @@ import {
   VicChartModule,
   VicHtmlTooltipConfigBuilder,
   VicHtmlTooltipModule,
-  VicXCategoricalAxisConfig,
-  VicXCategoricalAxisConfigBuilder,
+  VicXOrdinalAxisConfig,
+  VicXOrdinalAxisConfigBuilder,
   VicXQuantitativeAxisConfig,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
-  VicYCategoricalAxisConfig,
-  VicYCategoricalAxisConfigBuilder,
+  VicYOrdinalAxisConfig,
+  VicYOrdinalAxisConfigBuilder,
   VicYQuantitativeAxisConfig,
   VicYQuantitativeAxisConfigBuilder,
 } from 'vizmarks';
@@ -79,7 +79,7 @@ const labelSelector = '.vic-bars-label';
           vic-x-quantitative-axis
           [config]="xQuantitativeAxisConfig"
         ></svg:g>
-        <svg:g vic-y-categorical-axis [config]="yCategoricalAxisConfig"></svg:g>
+        <svg:g vic-y-ordinal-axis [config]="yOrdinalAxisConfig"></svg:g>
         <svg:g
           vic-primary-marks-bars
           [config]="barsConfig"
@@ -112,7 +112,7 @@ const labelSelector = '.vic-bars-label';
 })
 class TestHorizontalBarsComponent {
   @Input() barsConfig: BarsConfig<CountryFactsDatum, string>;
-  @Input() yCategoricalAxisConfig: VicYCategoricalAxisConfig<string>;
+  @Input() yOrdinalAxisConfig: VicYOrdinalAxisConfig<string>;
   @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<number>;
   tooltipConfig: BehaviorSubject<HtmlTooltipConfig> =
     new BehaviorSubject<HtmlTooltipConfig>(null);
@@ -158,13 +158,13 @@ const mountHorizontalBarsComponent = (
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format(',.0f'))
     .getConfig();
-  const yAxisConfig = new VicYCategoricalAxisConfigBuilder().getConfig();
+  const yAxisConfig = new VicYOrdinalAxisConfigBuilder().getConfig();
 
   cy.mount(TestHorizontalBarsComponent, {
     componentProperties: {
       barsConfig: barsConfig,
       xQuantitativeAxisConfig: xAxisConfig,
-      yCategoricalAxisConfig: yAxisConfig,
+      yOrdinalAxisConfig: yAxisConfig,
     },
   });
 };
@@ -177,7 +177,7 @@ const mountHorizontalBarsComponent = (
   template: `
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
-        <svg:g vic-x-categorical-axis [config]="xCategoricalAxisConfig"></svg:g>
+        <svg:g vic-x-ordinal-axis [config]="xOrdinalAxisConfig"></svg:g>
         <svg:g
           vic-y-quantitative-axis
           [config]="yQuantitativeAxisConfig"
@@ -211,7 +211,7 @@ const mountHorizontalBarsComponent = (
 })
 class TestVerticalBarsComponent {
   @Input() barsConfig: BarsConfig<CountryFactsDatum, string>;
-  @Input() xCategoricalAxisConfig: VicXCategoricalAxisConfig<string>;
+  @Input() xOrdinalAxisConfig: VicXOrdinalAxisConfig<string>;
   @Input() yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>;
   tooltipConfig: BehaviorSubject<HtmlTooltipConfig> =
     new BehaviorSubject<HtmlTooltipConfig>(null);
@@ -253,7 +253,7 @@ class TestVerticalBarsComponent {
 const mountVerticalBarsComponent = (
   barsConfig: BarsConfig<CountryFactsDatum, string>
 ): void => {
-  const xAxisConfig = new VicXCategoricalAxisConfigBuilder().getConfig();
+  const xAxisConfig = new VicXOrdinalAxisConfigBuilder().getConfig();
   const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
     .getConfig();
@@ -261,7 +261,7 @@ const mountVerticalBarsComponent = (
   cy.mount(TestVerticalBarsComponent, {
     componentProperties: {
       barsConfig: barsConfig,
-      xCategoricalAxisConfig: xAxisConfig,
+      xOrdinalAxisConfig: xAxisConfig,
       yQuantitativeAxisConfig: yAxisConfig,
     },
   });
@@ -307,8 +307,8 @@ describe('it creates the correct bars in the correct order for the data', () => 
   beforeEach(() => {
     barsConfig = undefined;
   });
-  describe('if a user does not provide an explicit categorical domain', () => {
-    it('creates one bar and one categorical axis tick per datum when data has no repeated categorical values', () => {
+  describe('if a user does not provide an explicit ordinal domain', () => {
+    it('creates one bar and one ordinal axis tick per datum when data has no repeated ordinal values', () => {
       barsConfig = getHorizontalConfig(countryFactsData);
       mountHorizontalBarsComponent(barsConfig);
       cy.wait(axisTickTextWaitTime);
@@ -316,14 +316,14 @@ describe('it creates the correct bars in the correct order for the data', () => 
       cy.get(barSelector).should('have.length', countryFactsData.length);
       // D3 draws the top axis tick first, so we need to reverse the data to match the order of the axis ticks
       const reversedData = countryFactsData.slice().reverse();
-      cy.get('.vic-axis-y-categorical .tick text').each(($tick, index) => {
+      cy.get('.vic-axis-y-ordinal .tick text').each(($tick, index) => {
         expect($tick.text()).to.equal(reversedData[index].country);
       });
       cy.get('.vic-bars-label').each(($label, index) => {
         expect($label.text()).to.equal(countryFactsData[index].area.toString());
       });
     });
-    it('creates one bar and one categorical axis tick per unique categorical value and uses the first of the repeated categorical values when data has datums with duplicate categorical values', () => {
+    it('creates one bar and one ordinal axis tick per unique ordinal value and uses the first of the repeated ordinal values when data has datums with duplicate ordinal values', () => {
       barsConfig = getHorizontalConfig([
         countryFactsData[0],
         countryFactsData.find((x) => x.country === 'Afghanistan'),
@@ -335,7 +335,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
       cy.get(barSelector).should('have.length', countryFactsData.length);
       // D3 draws the top axis tick first, so we need to reverse the data to match the order of the axis ticks
       const reversedData = countryFactsData.slice().reverse();
-      cy.get('.vic-axis-y-categorical .tick text').each(($tick, index) => {
+      cy.get('.vic-axis-y-ordinal .tick text').each(($tick, index) => {
         expect($tick.text()).to.equal(reversedData[index].country);
       });
       // Below tests that it did not use the second Afghanistan value
@@ -344,8 +344,8 @@ describe('it creates the correct bars in the correct order for the data', () => 
       });
     });
   });
-  describe('if a user provides an explicit categorical domain', () => {
-    const categoricalDomain = ['Afghanistan', 'Albania', 'Angola'];
+  describe('if a user provides an explicit ordinal domain', () => {
+    const ordinalDomain = ['Afghanistan', 'Albania', 'Angola'];
     beforeEach(() => {
       barsConfig = new VicBarsConfigBuilder<CountryFactsDatum, string>()
         .data(countryFactsData)
@@ -355,22 +355,20 @@ describe('it creates the correct bars in the correct order for the data', () => 
               dimension.valueAccessor((d) => d.area).domainPaddingPixels(50)
             )
             .x((dimension) =>
-              dimension
-                .valueAccessor((d) => d.country)
-                .domain(categoricalDomain)
+              dimension.valueAccessor((d) => d.country).domain(ordinalDomain)
             )
         )
         .labels((labels) => labels.display(true))
         .getConfig();
     });
-    it('creates one bar and one categorical axis tick per value in the provided domain and does not create bars for data not in domain', () => {
+    it('creates one bar and one ordinal axis tick per value in the provided domain and does not create bars for data not in domain', () => {
       mountVerticalBarsComponent(barsConfig);
       cy.wait(axisTickTextWaitTime);
-      cy.get(groupSelector).should('have.length', categoricalDomain.length);
-      cy.get(barSelector).should('have.length', categoricalDomain.length);
+      cy.get(groupSelector).should('have.length', ordinalDomain.length);
+      cy.get(barSelector).should('have.length', ordinalDomain.length);
       // D3 draws the top axis tick first, so we need to reverse the domain to match the order of the axis ticks
-      cy.get('.vic-axis-x-categorical .tick text').each(($tick, index) => {
-        expect($tick.text()).to.equal(categoricalDomain[index]);
+      cy.get('.vic-axis-x-ordinal .tick text').each(($tick, index) => {
+        expect($tick.text()).to.equal(ordinalDomain[index]);
       });
     });
     it('sets the quantitative domain according to all quantitative values in all of the data including those datums which are not drawn in the chart because of restricted domain', () => {
@@ -384,7 +382,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
         );
       });
     });
-    it('creates one bar and one categorical axis tick per categorical value in the domain and uses the first of the repeated categorical values when data has datums with duplicate categorical values', () => {
+    it('creates one bar and one ordinal axis tick per ordinal value in the domain and uses the first of the repeated ordinal values when data has datums with duplicate ordinal values', () => {
       barsConfig = new VicBarsConfigBuilder<CountryFactsDatum, string>()
         .data([
           ...countryFactsData,
@@ -396,20 +394,18 @@ describe('it creates the correct bars in the correct order for the data', () => 
               dimension.valueAccessor((d) => d.area).domainPaddingPixels()
             )
             .x((dimension) =>
-              dimension
-                .valueAccessor((d) => d.country)
-                .domain(categoricalDomain)
+              dimension.valueAccessor((d) => d.country).domain(ordinalDomain)
             )
         )
         .labels((labels) => labels.display(true))
         .getConfig();
       mountVerticalBarsComponent(barsConfig);
       cy.wait(axisTickTextWaitTime);
-      cy.get(groupSelector).should('have.length', categoricalDomain.length);
-      cy.get(barSelector).should('have.length', categoricalDomain.length);
+      cy.get(groupSelector).should('have.length', ordinalDomain.length);
+      cy.get(barSelector).should('have.length', ordinalDomain.length);
       // D3 draws the top axis tick first, so we need to reverse the data to match the order of the axis ticks
-      cy.get('.vic-axis-x-categorical .tick text').each(($tick, index) => {
-        expect($tick.text()).to.equal(categoricalDomain[index]);
+      cy.get('.vic-axis-x-ordinal .tick text').each(($tick, index) => {
+        expect($tick.text()).to.equal(ordinalDomain[index]);
       });
       cy.get(labelSelector).first().should('have.text', '252072');
     });
@@ -417,7 +413,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
 });
 
 // Note: We do not test the functionality of the D3 scale, per policy of not testing external libs
-// This means that we do not attempt to assert that the height/width is the correct height/width for the data value, not do we test the value of the categorical dimension of the bar.
+// This means that we do not attempt to assert that the height/width is the correct height/width for the data value, not do we test the value of the ordinal dimension of the bar.
 // Additionally, we test setting the quantitative domain under various conditions -- user-specified domain, user-specified includeZeroInDomain -- in the quantitative domain tests.
 // ***********************************************************
 // Bars are the correct size in the quantitative dimension
@@ -593,7 +589,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
       });
     });
   });
-  describe('bars all have the same size in the categorical dimension', () => {
+  describe('bars all have the same size in the ordinal dimension', () => {
     let barsConfig: BarsConfig<CountryFactsDatum, string>;
     beforeEach(() => {
       barsConfig = undefined;
@@ -847,8 +843,8 @@ describe('Vertical bars - Bar positioning with user-specified domain', () => {
       )
       .getConfig();
 
-    const xCategoricalAxisConfig =
-      new VicXCategoricalAxisConfigBuilder<string>().getConfig();
+    const xOrdinalAxisConfig =
+      new VicXOrdinalAxisConfigBuilder<string>().getConfig();
     const yQuantitativeAxisConfig =
       new VicYQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0f'))
@@ -857,7 +853,7 @@ describe('Vertical bars - Bar positioning with user-specified domain', () => {
     cy.mount(TestVerticalBarsComponent, {
       componentProperties: {
         barsConfig,
-        xCategoricalAxisConfig,
+        xOrdinalAxisConfig,
         yQuantitativeAxisConfig,
       },
     });
@@ -909,8 +905,8 @@ describe('Vertical bars - Bar positioning with user-specified domain', () => {
       )
       .getConfig();
 
-    const xCategoricalAxisConfig =
-      new VicXCategoricalAxisConfigBuilder<string>().getConfig();
+    const xOrdinalAxisConfig =
+      new VicXOrdinalAxisConfigBuilder<string>().getConfig();
     const yQuantitativeAxisConfig =
       new VicYQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0f'))
@@ -919,7 +915,7 @@ describe('Vertical bars - Bar positioning with user-specified domain', () => {
     cy.mount(TestVerticalBarsComponent, {
       componentProperties: {
         barsConfig,
-        xCategoricalAxisConfig,
+        xOrdinalAxisConfig,
         yQuantitativeAxisConfig,
       },
     });
@@ -975,14 +971,14 @@ describe('Horizontal bars - Bar positioning with user-specified domain', () => {
       new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0f'))
         .getConfig();
-    const yCategoricalAxisConfig =
-      new VicYCategoricalAxisConfigBuilder<string>().getConfig();
+    const yOrdinalAxisConfig =
+      new VicYOrdinalAxisConfigBuilder<string>().getConfig();
 
     cy.mount(TestHorizontalBarsComponent, {
       componentProperties: {
         barsConfig,
         xQuantitativeAxisConfig,
-        yCategoricalAxisConfig,
+        yOrdinalAxisConfig,
       },
     });
 
@@ -1032,14 +1028,14 @@ describe('Horizontal bars - Bar positioning with user-specified domain', () => {
       new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0f'))
         .getConfig();
-    const yCategoricalAxisConfig =
-      new VicYCategoricalAxisConfigBuilder<string>().getConfig();
+    const yOrdinalAxisConfig =
+      new VicYOrdinalAxisConfigBuilder<string>().getConfig();
 
     cy.mount(TestHorizontalBarsComponent, {
       componentProperties: {
         barsConfig,
         xQuantitativeAxisConfig,
-        yCategoricalAxisConfig,
+        yOrdinalAxisConfig,
       },
     });
 

@@ -15,12 +15,12 @@ import { StackDatum } from './config/stack-datum';
 import { StackedBarsConfig } from './config/stacked-bars-config';
 
 export type StackedBarGroupSelection<
-  TCategoricalValue extends DataValue = DataValue,
+  TOrdinalValue extends DataValue = DataValue,
 > = Selection<
   BaseType | SVGRectElement,
-  StackDatum<TCategoricalValue>,
+  StackDatum<TOrdinalValue>,
   SVGGElement | BaseType,
-  readonly StackDatum<TCategoricalValue>[]
+  readonly StackDatum<TOrdinalValue>[]
 >;
 
 // Ideally we would be able to use generic T with the component, but Angular doesn't yet support this, so we use "unknown"
@@ -46,10 +46,10 @@ export const STACKED_BARS = new InjectionToken<
 })
 export class StackedBarsComponent<
   Datum,
-  TCategoricalValue extends DataValue,
-> extends BarsComponent<Datum, TCategoricalValue> {
-  @Input() override config: StackedBarsConfig<Datum, TCategoricalValue>;
-  stackedBarGroups: StackedBarGroupSelection<TCategoricalValue>;
+  TOrdinalValue extends DataValue,
+> extends BarsComponent<Datum, TOrdinalValue> {
+  @Input() override config: StackedBarsConfig<Datum, TOrdinalValue>;
+  stackedBarGroups: StackedBarGroupSelection<TOrdinalValue>;
 
   override drawBars(transitionDuration: number): void {
     const t = select(this.layout.svgElement())
@@ -58,10 +58,10 @@ export class StackedBarsComponent<
       .duration(transitionDuration) as Transition<SVGSVGElement, any, any, any>;
 
     this.stackedBarGroups = select(this.elRef.nativeElement)
-      .selectAll<SVGGElement, readonly StackDatum<TCategoricalValue>[]>(
+      .selectAll<SVGGElement, readonly StackDatum<TOrdinalValue>[]>(
         `.${this.config.spec.marksClass}-category-group`
       )
-      .data<readonly StackDatum<TCategoricalValue>[]>(this.config.layout.series)
+      .data<readonly StackDatum<TOrdinalValue>[]>(this.config.layout.series)
       .join('g')
       .attr('class', `${this.config.spec.marksClass}-category-group`.trim())
       .attr('fill', (_, i) =>
@@ -112,13 +112,9 @@ export class StackedBarsComponent<
       );
   }
 
-  getStackElementX(datum: StackDatum<TCategoricalValue>): number {
-    if (this.config.dimensions.categorical === 'x') {
-      return requirePosition(
-        this.categoricalScale,
-        datum.categorical,
-        'Stacked Bars'
-      );
+  getStackElementX(datum: StackDatum<TOrdinalValue>): number {
+    if (this.config.dimensions.ordinal === 'x') {
+      return requirePosition(this.ordinalScale, datum.ordinal, 'Stacked Bars');
     } else {
       return Math.min(
         this.getStackPosition(datum[0]),
@@ -127,23 +123,19 @@ export class StackedBarsComponent<
     }
   }
 
-  getStackElementY(datum: StackDatum<TCategoricalValue>): number {
-    if (this.config.dimensions.categorical === 'x') {
+  getStackElementY(datum: StackDatum<TOrdinalValue>): number {
+    if (this.config.dimensions.ordinal === 'x') {
       return Math.min(
         this.getStackPosition(datum[0]),
         this.getStackPosition(datum[1])
       );
     } else {
-      return requirePosition(
-        this.categoricalScale,
-        datum.categorical,
-        'Stacked Bars'
-      );
+      return requirePosition(this.ordinalScale, datum.ordinal, 'Stacked Bars');
     }
   }
 
-  getStackElementWidth(datum: StackDatum<TCategoricalValue>): number {
-    if (this.config.dimensions.categorical === 'x') {
+  getStackElementWidth(datum: StackDatum<TOrdinalValue>): number {
+    if (this.config.dimensions.ordinal === 'x') {
       return getBandwidth(this.scales.x);
     } else {
       return Math.abs(
@@ -152,8 +144,8 @@ export class StackedBarsComponent<
     }
   }
 
-  getStackElementHeight(datum: StackDatum<TCategoricalValue>): number {
-    if (this.config.dimensions.categorical === 'x') {
+  getStackElementHeight(datum: StackDatum<TOrdinalValue>): number {
+    if (this.config.dimensions.ordinal === 'x') {
       return Math.abs(
         this.getStackPosition(datum[0]) - this.getStackPosition(datum[1])
       );
@@ -167,7 +159,7 @@ export class StackedBarsComponent<
   }
 
   /** Returns null if the bar has no custom fill options, so that it inherits its category's color. */
-  getStackElementFill(datum: StackDatum<TCategoricalValue>): string | null {
+  getStackElementFill(datum: StackDatum<TOrdinalValue>): string | null {
     if (!this.config.spec.customFills || datum.i === undefined) {
       return null;
     }

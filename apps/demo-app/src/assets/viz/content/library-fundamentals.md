@@ -44,7 +44,7 @@ export class MyCustomComponent {
 }
 ```
 
-Alongside `x` and `y`, the scales hold `kinds`, which says whether each scale positions categorical
+Alongside `x` and `y`, the scales hold `kinds`, which says whether each scale positions ordinal
 values, quantitative values or dates. The primary marks set the kinds from their dimensions, so you
 can read `kinds.x` instead of inspecting the x scale. If you write your own primary marks for an
 `XyChartComponent`, they must set `kinds` in the same call to `updateScales` as the scales; axes
@@ -76,10 +76,10 @@ correctly construct configs for the components. The library provides the followi
 #### For Axis Components
 
 - `VicXDateAxisConfigBuilder`
-- `VicXCategoricalAxisBuilder`
+- `VicXOrdinalAxisBuilder`
 - `VicXQuantitativeAxisBuilder`
 - `VicYDateAxisConfigBuilder`
-- `VicYCategoricalAxisBuilder`
+- `VicYOrdinalAxisBuilder`
 - `VicYQuantitativeAxisBuilder`
 
 #### Other
@@ -93,8 +93,8 @@ the chain to get the configuration object to pass to the Data Marks component.
 Methods on the builder that have the name of a property can be used to set that property though the
 method's argument. Methods that start with a verb such as `create` or `set` require the user to pass
 a function that will be called with the property as an argument. Many of these methods allow the
-user to configure data dimensions, such as a quantitative or categorical dimension, or for
-geographies, layers.
+user to configure data dimensions, such as a quantitative or ordinal dimension, or for geographies,
+layers.
 
 _Example_
 

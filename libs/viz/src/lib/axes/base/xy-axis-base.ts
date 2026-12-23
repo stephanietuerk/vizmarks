@@ -90,7 +90,7 @@ export abstract class XyAxis<
    *  does not draw, and throws after the next render if it still exists and has not received a
    *  matching scale.
    *
-   * The wait is for charts whose marks swap their categorical and quantitative dimensions. The marks
+   * The wait is for charts whose marks swap their ordinal and quantitative dimensions. The marks
    *  can publish the new scales before Angular removes the axes that matched the old ones.
    */
   private getMatchingScale(): PositionScale<Tick> | null {

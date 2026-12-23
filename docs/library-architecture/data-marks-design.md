@@ -130,7 +130,7 @@ Vic.barsHorizontal({
   categorical: Vic.dimensionCategorical<MetroUnemploymentDatum, string>({
     range: ['slategray'],
   }),
-  categorical: Vic.dimensionCategorical<MetroUnemploymentDatum, string>({
+  ordinal: Vic.dimensionOrdinal<MetroUnemploymentDatum, string>({
     valueAccessor: (d) => d.division,
   }),
   labels: Vic.barsLabels({
@@ -156,10 +156,9 @@ The library provides default values to be used in the case that the user does no
 value whenever possible.
 
 There is no default `valueAccessor` for a dimension that positions values on a chart, whether that
-dimension is quantitative, date or categorical, nor for one that maps quantitative values to a
-visual property. The color of `StackedArea` has no default either, since its categories may be of
-any type. In all of these cases, the builder throws an error if a user does not provide a
-`valueAccessor`.
+dimension is quantitative, date or ordinal, nor for one that maps quantitative values to a visual
+property. The color of `StackedArea` has no default either, since its categories may be of any type.
+In all of these cases, the builder throws an error if a user does not provide a `valueAccessor`.
 
 ### Configuration of primary marks: spec and resolved config
 
@@ -196,10 +195,13 @@ missing in `values`, an index into the data is always an index into `values`.
 
 Many marks accept more than one kind of dimension in the same place. For example, the x dimension of
 `Lines` can hold quantitative values or dates, and the fill of `Dots` can be categorical or
-quantitative. The specs and the resolved dimensions have a property `kind`, which is
-`'quantitative'`, `'date'` or `'categorical'`, and we combine them in union types such as
-`ResolvedChartPosition` and `ResolvedVisualValue`. Code that needs a property of one kind should
-check `kind` first, so that TypeScript can narrow the union and no cast is needed.
+quantitative. The specs and the resolved dimensions have a property `kind`. A dimension that
+positions values is `'ordinal'`, `'quantitative'` or `'date'`, and one that maps values to a visual
+property is `'categorical'` or `'quantitative'`. We use two words for discrete values because a
+position always puts values in a sequence, so a discrete position is ordinal, while a visual value
+such as a color has no sequence, so a discrete visual value is categorical. We combine the kinds in
+union types such as `ResolvedChartPosition` and `ResolvedVisualValue`. Code that needs a property of
+one kind should check `kind` first, so that TypeScript can narrow the union and no cast is needed.
 
 Any functionality that requires values from multiple dimensions, such as finding the `valueIndices`
 used to draw marks, should be located in the resolve function of the mark. Likewise, data dimensions
@@ -209,7 +211,7 @@ be used across a variety of marks.
 #### Layouts of bars
 
 The three kinds of bars share the type `BarsConfig`, and differ only in how bars that share an
-categorical value are arranged. `config.layout` describes that arrangement, and its `kind` is
+ordinal value are arranged. `config.layout` describes that arrangement, and its `kind` is
 `'simple'`, `'grouped'` or `'stacked'`. Code that needs a property of one layout, such as the
 `series` of a stacked layout, should check `kind` first.
 
@@ -240,7 +242,7 @@ when the config is resolved and is available as `scale` on the dimension. This i
 attribute data scale of a map, which the component passes to `MapChartScalesService` along with its
 dimension.
 
-In an XY chart, the component passes the `kind` of each position dimension (`'categorical'`,
+In an XY chart, the component passes the `kind` of each position dimension (`'ordinal'`,
 `'quantitative'` or `'date'`) to `XyChartScalesService` as `kinds`, in the same call to
 `updateScales` as the scales made from those dimensions. Components that show the scales, such as
 axes, read the kind there instead of inspecting the scale. Nothing else about a dimension, such as
