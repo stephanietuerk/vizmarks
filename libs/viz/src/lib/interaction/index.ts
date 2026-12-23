@@ -7,6 +7,7 @@ export type {
   ChartPointerListener,
   ChartPointerReceiver,
 } from './chart-pointer-listener';
+export type { ExternalAction } from './external-action';
 export * from './interaction-action';
 export * from './interaction-for';
 export { InteractionTemplateContext } from './interaction-template-context';

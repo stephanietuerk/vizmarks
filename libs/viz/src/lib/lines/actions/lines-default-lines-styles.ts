@@ -14,7 +14,10 @@ export class LinesDefaultLinesStyles<Datum> implements InteractionAction<
       .style('stroke', '#ddd');
     lines.lineGroups
       .filter(([category]) => category === point.values.color)
-      .raise();
+      .raise()
+      .selectAll('path')
+      // An external action can have set another stroke.
+      .style('stroke', null);
   }
 
   remove(lines: LinesComponent<Datum>): void {

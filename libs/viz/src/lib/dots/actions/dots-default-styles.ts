@@ -12,7 +12,12 @@ export class DotsDefaultStyles<Datum> implements InteractionAction<
       .filter((d) => d.index !== dot.index)
       .selectAll('circle')
       .style('fill', '#ccc');
-    dots.dotGroups.filter((d) => d.index === dot.index).raise();
+    dots.dotGroups
+      .filter((d) => d.index === dot.index)
+      .raise()
+      .selectAll('circle')
+      // An external action can have set another fill.
+      .style('fill', null);
   }
 
   remove(dots: DotsComponent<Datum>): void {

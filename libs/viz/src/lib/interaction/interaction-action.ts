@@ -16,7 +16,8 @@ export interface InteractionAction<
 > {
   /**
    * Runs when a datum of the mark becomes active, when the mark draws while one is active,
-   *  and when the state changes. If the action has already been applied, `remove` runs first.
+   *  when the state changes, and when the mark's `external` value changes while one is active.
+   *  If the action has already been applied, `remove` runs first.
    *
    * @param marks The mark component, for its selections and its config.
    */

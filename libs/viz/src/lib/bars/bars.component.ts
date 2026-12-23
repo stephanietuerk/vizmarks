@@ -25,6 +25,7 @@ import { isNumber } from '../core/utilities/type-guards';
 import { ValueUtilities } from '../core/utilities/values';
 import { formatNumber } from '../data-dimensions/chart-position';
 import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
+import { ExternalActionFor } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
 import { InteractiveMark } from '../interaction/interactive-mark';
 import { ChartPoint, ChartRect } from '../interaction/mark-interaction';
@@ -95,7 +96,13 @@ type BarsSvgElement = 'g' | 'bar' | 'label' | 'background';
     '[style.mixBlendMode]': 'config.spec.mixBlendMode',
   },
 })
-export class BarsComponent<Datum, TOrdinalValue extends DataValue>
+export class BarsComponent<
+  Datum,
+  TOrdinalValue extends DataValue,
+  // The type of `external`. `any` lets an action name the component without it.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  TExternal = any,
+>
   extends VicXyPrimaryMarks<
     Datum,
     BarsConfig<Datum, TOrdinalValue>,
@@ -105,12 +112,29 @@ export class BarsComponent<Datum, TOrdinalValue extends DataValue>
 {
   /** What happens to the bars while one of them is hovered or pinned. */
   readonly actions = input<
-    readonly InteractionAction<BarsInteraction<Datum, TOrdinalValue>, this>[]
+    readonly InteractionAction<
+      BarsInteraction<Datum, TOrdinalValue>,
+      NoInfer<this>
+    >[]
+  >([]);
+  /**
+   * A piece of state from outside the chart that changes how the bars look, for example, which
+   *  legend entry is hovered. `externalActions` say what it does. Null or undefined does nothing.
+   */
+  readonly external = input<TExternal | null | undefined>();
+  /** What happens to the bars while `external` has a value. */
+  readonly externalActions = input<
+    readonly ExternalActionFor<TExternal, this>[]
   >([]);
   private readonly interactions = connectInteractiveMark<
     BarsInteraction<Datum, TOrdinalValue>,
-    this
-  >(this, this.actions);
+    this,
+    TExternal
+  >(this, {
+    actions: this.actions,
+    external: this.external,
+    externalActions: this.externalActions,
+  });
   /**
    * Emits the interaction of the bar that the pointer is on, or null when it is on none of
    *  these bars. Emits again for the same bar if the bars are drawn while it is hovered.

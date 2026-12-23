@@ -1,6 +1,7 @@
 import { OutputRef, Type } from '@angular/core';
 import { ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { ExternalAction } from '../interaction/external-action';
 import { ChartInteractionService } from '../interaction/chart-interaction.service';
 import {
   InteractionAction,
@@ -24,6 +25,23 @@ export class LogAction implements InteractionAction<MarkInteraction, unknown> {
 
   remove(): void {
     this.log.push('remove');
+  }
+
+  takeLog(): string[] {
+    return this.log.splice(0);
+  }
+}
+
+/** Logs its calls as text. */
+export class LogExternalAction implements ExternalAction<string, unknown> {
+  constructor(readonly log: string[] = []) {}
+
+  apply(external: string): void {
+    this.log.push(`apply external ${external}`);
+  }
+
+  remove(): void {
+    this.log.push('remove external');
   }
 
   takeLog(): string[] {
@@ -63,11 +81,16 @@ export interface InteractiveMarkHarness<THost extends ListenedMarkHost> {
   renderListened(): ComponentFixture<THost>;
   /**
    * Draws two marks that share a config, with no output that is listened to. The actions
-   *  belong to the second. Marks that find their data by distance have configs that draw the
+   *  and external actions belong to the second. Marks that find their data by distance have configs that draw the
    *  same rows apart from each other, because a shared config puts both at the same distance.
    */
   renderTwo(): ComponentFixture<THost>;
   setActions(fixture: ComponentFixture<THost>, actions: LogAction[]): void;
+  setExternal(
+    fixture: ComponentFixture<THost>,
+    external: string | null,
+    externalActions: LogExternalAction[]
+  ): void;
 }
 
 interface PointerPlace {
@@ -311,9 +334,111 @@ export function describeInteractiveMark<THost extends ListenedMarkHost>(
     });
   });
 
+  describe('external actions', () => {
+    let action: LogExternalAction;
+    let actions: LogExternalAction[];
+    let fixture: ComponentFixture<THost>;
+
+    beforeEach(() => {
+      action = new LogExternalAction();
+      actions = [action];
+      fixture = harness.renderTwo();
+      setExternal(null);
+    });
+
+    function setExternal(external: string | null): void {
+      harness.setExternal(fixture, external, actions);
+      fixture.detectChanges();
+    }
+
+    it('follow the external value', () => {
+      expect(action.takeLog()).toEqual([]);
+      setExternal('a');
+      setExternal('a');
+      expect(action.takeLog()).toEqual(['apply external a']);
+      setExternal('b');
+      expect(action.takeLog()).toEqual(['remove external', 'apply external b']);
+      setExternal(null);
+      expect(action.takeLog()).toEqual(['remove external']);
+    });
+
+    it('get the value and the mark', () => {
+      const apply = spyOn(action, 'apply');
+      const remove = spyOn(action, 'remove');
+      const mark = getMarks(fixture)[1];
+      setExternal('a');
+      expect(apply.calls.allArgs()).toEqual([
+        ['a', mark] as unknown as [string],
+      ]);
+      setExternal(null);
+      expect(remove.calls.allArgs()).toEqual([[mark] as unknown as []]);
+    });
+
+    it('are applied again after a draw', () => {
+      setExternal('a');
+      action.takeLog();
+      harness.redraw(fixture);
+      expect(action.takeLog()).toEqual(['remove external', 'apply external a']);
+    });
+
+    it('wait for the first draw', () => {
+      harness.removeMarks(fixture);
+      setExternal('a');
+      expect(action.takeLog()).toEqual([]);
+      harness.redraw(fixture);
+      expect(action.takeLog()).toEqual(['apply external a']);
+    });
+
+    it('are removed when the list of external actions changes', () => {
+      const other = new LogExternalAction();
+      setExternal('a');
+      action.takeLog();
+      harness.setExternal(fixture, 'a', [other]);
+      fixture.detectChanges();
+      expect(action.takeLog()).toEqual(['remove external']);
+      expect(other.takeLog()).toEqual(['apply external a']);
+    });
+
+    it('are removed when the mark is destroyed', () => {
+      setExternal('a');
+      action.takeLog();
+      harness.removeMarks(fixture);
+      expect(action.takeLog()).toEqual(['remove external']);
+    });
+
+    it('are applied before the actions and removed after them', () => {
+      const interactionAction = new LogAction();
+      action = new LogExternalAction(interactionAction.log);
+      actions = [action];
+      harness.setActions(fixture, [interactionAction]);
+      setExternal('a');
+      moveTo(fixture, getPlace(fixture, 1, 0));
+      expect(action.takeLog()).toEqual([
+        'apply external a',
+        'remove external',
+        'apply external a',
+        'apply 0 hovered',
+      ]);
+      setExternal('b');
+      expect(action.takeLog()).toEqual([
+        'remove',
+        'remove external',
+        'apply external b',
+        'apply 0 hovered',
+      ]);
+      moveToNothing(fixture);
+      expect(action.takeLog()).toEqual([
+        'remove',
+        'remove external',
+        'apply external b',
+      ]);
+    });
+  });
+
   describe('laziness', () => {
     it('asks the marks nothing while nothing reads the interactions', () => {
       const fixture = harness.renderTwo();
+      harness.setExternal(fixture, 'a', [new LogExternalAction()]);
       const calls = getMarks(fixture).flatMap((mark) => [
         spyOn(mark, 'interactionAt').and.callThrough(),
         spyOn(mark, 'interactionFor').and.callThrough(),

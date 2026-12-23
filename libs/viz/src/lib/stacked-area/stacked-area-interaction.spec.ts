@@ -11,6 +11,7 @@ import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { NumberValue } from '../core/types/values';
 import { VicHtmlTooltipModule } from '../tooltips/html-tooltip/html-tooltip.module';
 import { VicHtmlTooltipTemplateConfigBuilder } from '../tooltips/html-tooltip/template/html-tooltip-template-builder';
+import { ExternalAction } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
 import { InteractionTemplateDirective } from '../interaction/interaction-template.directive';
 import { ChartPoint } from '../interaction/mark-interaction';
@@ -74,6 +75,10 @@ class ListenedAreasComponent {
     .transitionDuration(0)
     .getConfig();
   readonly actions = signal<Action[]>([]);
+  readonly external = signal<string | null | undefined>(null);
+  readonly externalActions = signal<
+    ExternalAction<string, StackedAreaComponent<Row, string>>[]
+  >([]);
   readonly areas = signal<StackedAreaConfig<Row, string> | null>(null);
   readonly hovered: (Interaction | null)[] = [];
   readonly pinned: (Interaction | null)[] = [];
@@ -91,6 +96,8 @@ class ListenedAreasComponent {
             vic-primary-marks-stacked-area
             [config]="config"
             [actions]="actions()"
+            [external]="external()"
+            [externalActions]="externalActions()"
           />
         }
       </ng-container>
@@ -455,6 +462,10 @@ describe('interactions of a stacked area', () => {
     renderTwo: () => render(undefined, UnlistenedAreasComponent),
     setActions: (fixture, actions) =>
       fixture.componentInstance.actions.set(actions),
+    setExternal: (fixture, external, externalActions) => {
+      fixture.componentInstance.external.set(external);
+      fixture.componentInstance.externalActions.set(externalActions);
+    },
   });
 
   it('show a tooltip and draw a template that are bound to the config', async () => {

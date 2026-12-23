@@ -4,12 +4,12 @@
 @use 'index' as hsi-adk;
 @use '../../styles/placeholders.scss' as *;
 
-.input-event-title {
+.external-title {
   @include hsi-adk.label-large;
   padding-top: grid(2);
 }
 
-.input-event-instruction {
+.external-instruction {
   @include hsi-adk.body-2xs;
   padding-bottom: grid(2);
 }

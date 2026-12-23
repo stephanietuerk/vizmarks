@@ -48,7 +48,10 @@ export const STACKED_BARS = new InjectionToken<
 export class StackedBarsComponent<
   Datum,
   TOrdinalValue extends DataValue,
-> extends BarsComponent<Datum, TOrdinalValue> {
+  // The type of `external`. `any` lets an action name the component without it.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  TExternal = any,
+> extends BarsComponent<Datum, TOrdinalValue, TExternal> {
   @Input() override config: StackedBarsConfig<Datum, TOrdinalValue>;
   stackedBarGroups: StackedBarGroupSelection<TOrdinalValue>;
 

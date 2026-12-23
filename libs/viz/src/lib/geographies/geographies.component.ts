@@ -15,6 +15,7 @@ import { GeoJsonProperties, Geometry, MultiPolygon, Polygon } from 'geojson';
 import { BehaviorSubject, filter, Observable } from 'rxjs';
 import { requireLayoutValue } from '../charts/chart/require-layout-value';
 import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
+import { ExternalActionFor } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
 import { InteractiveMark } from '../interaction/interactive-mark';
 import { ChartPoint } from '../interaction/mark-interaction';
@@ -65,6 +66,9 @@ export class GeographiesComponent<
   Datum,
   TProperties extends GeoJsonProperties = GeoJsonProperties,
   TGeometry extends Geometry = MultiPolygon | Polygon,
+  // The type of `external`. `any` lets an action name the component without it.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  TExternal = any,
 >
   extends MapPrimaryMarks<
     Datum,
@@ -74,12 +78,26 @@ export class GeographiesComponent<
 {
   /** What happens to the geographies while one of them is hovered or pinned. */
   readonly actions = input<
-    readonly InteractionAction<GeographiesInteraction<Datum>, this>[]
+    readonly InteractionAction<GeographiesInteraction<Datum>, NoInfer<this>>[]
+  >([]);
+  /**
+   * A piece of state from outside the chart that changes how the geographies look, for example, which
+   *  legend entry is hovered. `externalActions` say what it does. Null or undefined does nothing.
+   */
+  readonly external = input<TExternal | null | undefined>();
+  /** What happens to the geographies while `external` has a value. */
+  readonly externalActions = input<
+    readonly ExternalActionFor<TExternal, this>[]
   >([]);
   private readonly interactions = connectInteractiveMark<
     GeographiesInteraction<Datum>,
-    this
-  >(this, this.actions);
+    this,
+    TExternal
+  >(this, {
+    actions: this.actions,
+    external: this.external,
+    externalActions: this.externalActions,
+  });
   /**
    * Emits the interaction of the geography that the pointer is on, or null when it leaves.
    *  Emits again for the same geography if the geographies are drawn while it is hovered. Only

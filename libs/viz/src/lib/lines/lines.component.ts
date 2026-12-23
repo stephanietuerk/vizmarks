@@ -21,6 +21,7 @@ import {
   scaleFitsPosition,
 } from '../data-dimensions/chart-position';
 import { connectInteractiveMark } from '../interaction/connect-interactive-mark';
+import { ExternalActionFor } from '../interaction/external-action';
 import { InteractionAction } from '../interaction/interaction-action';
 import { InteractiveMark } from '../interaction/interactive-mark';
 import { ChartPoint } from '../interaction/mark-interaction';
@@ -102,18 +103,37 @@ interface LinesScales<Datum> extends XyMarkScales<
     fill: 'none',
   },
 })
-export class LinesComponent<Datum>
+export class LinesComponent<
+  Datum,
+  // The type of `external`. `any` lets an action name the component without it.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  TExternal = any,
+>
   extends VicXyPrimaryMarks<Datum, LinesConfig<Datum>, LinesScales<Datum>>
   implements InteractiveMark<LinesInteraction<Datum>>
 {
   /** What happens to the lines while a point of one of them is hovered or pinned. */
   readonly actions = input<
-    readonly InteractionAction<LinesInteraction<Datum>, this>[]
+    readonly InteractionAction<LinesInteraction<Datum>, NoInfer<this>>[]
+  >([]);
+  /**
+   * A piece of state from outside the chart that changes how the lines look, for example, which
+   *  legend entry is hovered. `externalActions` say what it does. Null or undefined does nothing.
+   */
+  readonly external = input<TExternal | null | undefined>();
+  /** What happens to the lines while `external` has a value. */
+  readonly externalActions = input<
+    readonly ExternalActionFor<TExternal, this>[]
   >([]);
   private readonly interactions = connectInteractiveMark<
     LinesInteraction<Datum>,
-    this
-  >(this, this.actions);
+    this,
+    TExternal
+  >(this, {
+    actions: this.actions,
+    external: this.external,
+    externalActions: this.externalActions,
+  });
   /**
    * Emits the interaction of the point that is closest to the pointer, or null when no point
    *  is close enough. Emits again for the same point if the lines are drawn while it is hovered.

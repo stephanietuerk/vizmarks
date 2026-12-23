@@ -6,13 +6,28 @@ import {
   computed,
   effect,
   inject,
+  signal,
   untracked,
 } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ChartInteractionService } from './chart-interaction.service';
+import { ExternalAction } from './external-action';
 import { InteractionAction } from './interaction-action';
 import { InteractiveMark } from './interactive-mark';
 import { MarkInteraction } from './mark-interaction';
+
+/** The inputs of a mark component that change how it looks without a new config. */
+export interface MarkActionInputs<
+  TInteraction extends MarkInteraction,
+  TMarks,
+  TExternal,
+> {
+  readonly actions: Signal<readonly InteractionAction<TInteraction, TMarks>[]>;
+  readonly external: Signal<TExternal | null | undefined>;
+  readonly externalActions: Signal<
+    readonly ExternalAction<TExternal, TMarks>[]
+  >;
+}
 
 /** What a mark component needs from its chart's interaction service. */
 export interface MarkConnection<TInteraction extends MarkInteraction> {
@@ -26,7 +41,7 @@ export interface MarkConnection<TInteraction extends MarkInteraction> {
 
 /**
  * Connects a mark component to its chart's `ChartInteractionService`: registers the mark until
- *  it is destroyed, runs its actions, and gives it the sources of its outputs. Must be called
+ *  it is destroyed, runs its actions and external actions, and gives it the sources of its outputs. Must be called
  *  in the component's injection context.
  *
  * The mark is asked for its interactions only if it has actions, if something listens to one
@@ -35,9 +50,10 @@ export interface MarkConnection<TInteraction extends MarkInteraction> {
 export function connectInteractiveMark<
   TInteraction extends MarkInteraction,
   TMarks extends InteractiveMark<TInteraction>,
+  TExternal,
 >(
   mark: TMarks,
-  actions: Signal<readonly InteractionAction<TInteraction, TMarks>[]>
+  inputs: MarkActionInputs<TInteraction, TMarks, TExternal>
 ): MarkConnection<TInteraction> {
   const service = inject(ChartInteractionService);
   const injector = inject(Injector);
@@ -54,35 +70,69 @@ export function connectInteractiveMark<
         : null;
     });
 
-  runActions(mark, actions, getOwn(service.active), service.pinned);
+  const drawCount = signal(0);
+  runActions(mark, inputs, getOwn(service.active), service.pinned, drawCount);
 
   return {
     hoveredChange$: getChanges(getOwn(service.hovered), injector),
     pinnedChange$: getChanges(getOwn(service.pinned), injector),
-    markDrawn: () => service.markDrawn(mark),
+    markDrawn: () => {
+      drawCount.update((count) => count + 1);
+      service.markDrawn(mark);
+    },
   };
 }
 
-function runActions<TInteraction extends MarkInteraction, TMarks>(
+/**
+ * Runs both kinds of actions in one effect, because either can undo a style that the other has
+ *  set. A change of either removes what is applied, the last applied first, and then applies
+ *  the external actions and after them the actions.
+ */
+function runActions<TInteraction extends MarkInteraction, TMarks, TExternal>(
   mark: TMarks,
-  actions: Signal<readonly InteractionAction<TInteraction, TMarks>[]>,
+  inputs: MarkActionInputs<TInteraction, TMarks, TExternal>,
   active: Signal<TInteraction | null>,
-  pinned: Signal<MarkInteraction | null>
+  pinned: Signal<MarkInteraction | null>,
+  drawCount: Signal<number>
 ): void {
   effect((onCleanup) => {
-    const currentActions = actions();
-    // Reading `active` makes the service ask the marks, so it is not read without actions.
-    if (!currentActions.length) return;
-    const interaction = active();
-    if (!interaction) return;
-    const state = pinned() ? 'pinned' : 'hovered';
+    const applied: { remove(marks: TMarks): void }[] = [];
     // Runs before the effect runs again, and when the mark is destroyed.
     onCleanup(() =>
-      untracked(() => currentActions.forEach((action) => action.remove(mark)))
+      untracked(() =>
+        applied.reverse().forEach((action) => action.remove(mark))
+      )
     );
-    untracked(() =>
-      currentActions.forEach((action) => action.apply(interaction, mark, state))
-    );
+
+    const externalActions = inputs.externalActions();
+    const external = inputs.external();
+    // There is nothing to select before the first draw.
+    if (
+      externalActions.length &&
+      external !== null &&
+      external !== undefined &&
+      drawCount()
+    ) {
+      untracked(() =>
+        externalActions.forEach((action) => {
+          applied.push(action);
+          action.apply(external, mark);
+        })
+      );
+    }
+
+    const actions = inputs.actions();
+    // Reading `active` makes the service ask the marks, so it is not read without actions.
+    const interaction = actions.length ? active() : null;
+    if (interaction) {
+      const state = pinned() ? 'pinned' : 'hovered';
+      untracked(() =>
+        actions.forEach((action) => {
+          applied.push(action);
+          action.apply(interaction, mark, state);
+        })
+      );
+    }
   });
 }
 

@@ -18,9 +18,9 @@
         <mat-button-toggle value="hover">On Hover</mat-button-toggle>
         <mat-button-toggle value="click">On Hover and Click</mat-button-toggle>
       </mat-button-toggle-group>
-      <div class="input-event-container">
-        <p class="input-event-title">Lines Input Event example</p>
-        <p class="input-event-instruction"
+      <div class="external-container">
+        <p class="external-title">Highlight a line from outside the chart</p>
+        <p class="external-instruction"
           >Hover any name to see chart interaction</p
         >
         <div class="line-labels-container">
@@ -28,8 +28,8 @@
             <p
               class="line-label"
               [style.paddingLeft.px]="margin.left"
-              (mouseenter)="highlightLine(label)"
-              (mouseleave)="highlightLine(null)"
+              (mouseenter)="hoveredLabel.set(label)"
+              (mouseleave)="hoveredLabel.set(null)"
               >{{ label }}</p
             >
           }
@@ -43,9 +43,8 @@
             vic-primary-marks-lines
             [config]="vm.dataConfig"
             [actions]="actions"
-            vicLinesEvents
-            [inputEventActions]="[highlightLineForLabelAction]"
-            [inputEvent$]="chartInputEvent$"
+            [external]="hoveredLabel()"
+            [externalActions]="externalActions"
           />
           <svg:g vic-x-date-axis [config]="vm.xAxisConfig"></svg:g>
           <svg:g vic-y-quantitative-axis [config]="vm.yAxisConfig"></svg:g>
