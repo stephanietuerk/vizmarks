@@ -2,24 +2,32 @@
 
 ## Overview
 
-You can respond to a pointer on a chart in several ways: show a tooltip, restyle the marks, draw an
-additional svg element at a mark, or pass the datum of a mark to another part of your application.
+A chart can respond to a user's pointer, for example by showing a tooltip for a bar that the user
+points at, or by fading the other bars.
 
-A _mark_ is what represents one datum in the chart, such as one bar or one dot. When the pointer is
-on a mark, we say that the mark is _hovered_. A mark can also be _pinned_, typically by a click,
-which keeps its tooltip open when the pointer moves away. The _active_ mark is the pinned mark if
-there is one, and otherwise the hovered mark.
+The library listens for pointer events on the chart, works out which mark the pointer is on, and
+stores the answer as state in the chart. A _mark_ is what represents one datum, such as one bar or
+one dot. A mark is _hovered_ while the pointer is on it, and it can also be _pinned_, typically by a
+click, so that it stays singled out when the pointer moves away. The _active_ mark is the pinned
+mark if there is one, and otherwise the hovered mark. The chart holds each of these as a
+[mark record](/viz/content/interaction#the-mark-record), which is an object that describes the mark.
 
-In each case, the library gives you a _mark record_, which is an object that describes one mark: the
-datum that it represents, the values of that datum, and where in the chart the mark is. When a bar
-is hovered, for example, you receive the record of that bar.
+A mark can [become active](/viz/content/interaction#how-a-mark-becomes-active) because a user hovers
+over it, because a user pins it, or because your own code pins it. You can then
+[use the active mark](/viz/content/interaction#what-you-can-do-with-the-active-mark) to show a
+tooltip, restyle the marks, draw additional svg elements, or update another part of your
+application. Marks can also respond to
+[state outside of the chart](/viz/content/interaction#changing-the-marks-from-state-outside-the-chart),
+which does not make any mark active.
 
-Every primary marks component provides mark records without any configuration. If you do not use
-them in one of the ways described on this page, nothing happens when a user hovers over the chart.
+The library does this work without any configuration. However, if you do not use the hovered or
+pinned mark in one of these ways, nothing happens when a user hovers over the chart.
 
-## What a mark record contains
+## The mark record
 
-A mark record has the same properties for every primary marks component:
+A mark record describes one mark: the datum that it represents, the values of that datum, and where
+in the chart the mark is. When a bar is hovered, for example, you receive the record of that bar. A
+mark record has the same properties for every primary marks component:
 
 - `datum`: the object from your data array that the mark represents
 - `index`: the index of `datum` in that array
@@ -63,11 +71,109 @@ The record of a geography also has a `feature`, which is the geojson feature tha
 drawn from. It is there whether or not the geography has a row in your data, so you can use it to
 show the properties of a feature that has no data, such as `geography.feature.properties.name`.
 
+## How a mark becomes active
+
+A chart has at most one active mark, even if it has more than one primary marks component.
+
+### Hovering
+
+A user hovers over a mark by moving the pointer onto it. It is then the active mark, unless another
+mark is pinned, until the pointer moves to another mark or leaves the marks.
+
 Lines are the only marks for which the pointer does not need to be on an element. Instead, the
 hovered mark is the closest point that is within the `pointerDetectionRadius` of the pointer, which
 is 80px by default.
 
-## Showing a tooltip
+### Pinning
+
+The tooltip of a hovered mark closes when the pointer leaves the mark. Pinning keeps the mark
+active, so its tooltip stays open and a user can move the pointer into it, for example to select its
+text or click a link. The [actions](/viz/content/interaction#changing-the-marks-with-actions) of the
+marks remain applied as well.
+
+To let users pin a mark by clicking it, call `pinOnClick(true)` on the builder of the mark's
+[tooltip configuration](/viz/content/interaction#configuring-the-tooltip).
+
+```ts
+tooltipOptions = inject(VicHtmlTooltipConfigBuilder).pinOnClick(true).getConfig();
+```
+
+While a mark is pinned, it is the active mark wherever the pointer moves. A user unpins it with the
+Escape key or a click on the tooltip's backdrop. If the tooltip has
+[no backdrop](/viz/content/interaction#hasBackdrop), a click on another mark pins that mark instead.
+
+A chart has at most one pinned mark. It stays pinned when the chart is drawn again, as long as the
+data contains the same object at the same index. Otherwise it is unpinned.
+
+### Pinning from your own code
+
+You can also make a mark active in response to something outside of the chart, such as a click on a
+row of a table. Pinning is the only way to do this, because the hovered mark always follows the
+pointer.
+
+To pin a mark, you need two objects from the chart: the primary marks component, whose
+`markRecordFor` method returns the record of the mark for an index in your data, and the chart's
+`ChartInteractionService`, which has the methods `pin` and `unpin`. Each chart provides its own
+instance of the service, so you cannot inject it in the component whose template contains the chart.
+Instead, query for the chart component and read the service from it.
+
+_Example_
+
+```ts
+import { Component, viewChild } from '@angular/core';
+import { BarsComponent, ChartInteractionService, XyChartComponent } from 'vizmarks';
+...
+interactionService = viewChild.required(XyChartComponent, { read: ChartInteractionService });
+bars = viewChild.required<BarsComponent<MetroUnemploymentDatum, string>>(BarsComponent);
+
+pinBar(index: number): void {
+  const bar = this.bars().markRecordFor(index);
+  if (bar) {
+    this.interactionService().pin(bar);
+  }
+}
+
+unpinBar(): void {
+  this.interactionService().unpin();
+}
+```
+
+```angular-html
+@for (row of data; track $index) {
+  <button type="button" (click)="pinBar($index)">{{ row.division }}</button>
+}
+<button type="button" (click)="unpinBar()">Clear</button>
+<vic-xy-chart [config]="chartConfig">
+  <ng-container svg-elements>
+    <svg:g vic-primary-marks-bars [config]="barsConfig" />
+  </ng-container>
+  <ng-template [vicHtmlTooltip]="barsConfig" let-bar>
+    <p>{{ bar.formatted.x }}</p>
+  </ng-template>
+</vic-xy-chart>
+```
+
+For a map, query for `MapChartComponent` instead. `markRecordFor` returns `null` if the datum has no
+mark, or if the marks have not been drawn yet. A component or directive that is inside of the chart
+can inject `ChartInteractionService` directly.
+
+A mark that your code pins stays pinned until your code calls `unpin`. If its tooltip has
+`pinOnClick(true)`, a user can also unpin it, as described above.
+
+Note that a record from `markRecordFor` has limits when you pin it. Its tooltip is shown, but
+`actions` are not applied and `pinnedMarkChange` does not emit. The library also does not update or
+unpin the mark when the marks are drawn again, so you should call `unpin` before you change their
+configuration. Otherwise the tooltip closes but the mark remains pinned, so tooltips and actions do
+not respond when a user hovers over other marks. These limits also apply to the other records in the
+`group` of a mark record. They do not apply to a record that you read from the `hoveredMark` signal
+of the service.
+
+## What you can do with the active mark
+
+Tooltips and actions follow the active mark, whether it is hovered or pinned. If your application
+should treat the two differently, you can also use the hovered mark and the pinned mark separately.
+
+### Showing a tooltip
 
 To show a tooltip, add an `<ng-template>` with the `vicHtmlTooltip` directive between the tags of
 the chart component, and give it the same configuration object that you give to the marks. The
@@ -123,15 +229,15 @@ The library positions the tooltip but does not style its content. The panel that
 content has the class `vic-html-tooltip-overlay`. It is outside of your component in the DOM, so
 styles that target the panel must be global.
 
-### Configuring the tooltip
+#### Configuring the tooltip
 
 By default, a tooltip is centered above the anchor of the mark, is as large as its content, and
 closes when the pointer leaves the mark. The `VicHtmlTooltipConfigBuilder` creates a configuration
-that changes this.
+that changes this, including whether a click [pins the mark](/viz/content/interaction#pinning).
 
-A user can also close a tooltip with the Escape key. The tooltip then stays hidden until the pointer
-moves to another mark, or leaves the mark and returns. The mark is hovered all the while, so actions
-and outputs are not affected.
+A user can also close the tooltip of a hovered mark with the Escape key. The tooltip then stays
+hidden until the pointer moves to another mark, or leaves the mark and returns. The mark is hovered
+all the while, so actions and outputs are not affected.
 
 **Minimal example of creating a tooltip configuration**
 
@@ -211,7 +317,7 @@ params:
     type: 'boolean'
     description:
       - '`true` to pin a mark when it is clicked, `false` to ignore clicks.'
-      - 'If not called, the default value is `false`.'
+      - 'If not called, the default value is `false`. See [Pinning](/viz/content/interaction#pinning) for what a pinned mark does.'
 ```
 
 ```builder-method
@@ -236,7 +342,7 @@ params:
       - 'If not called, the size is determined by the content of the tooltip.'
 ```
 
-### Attaching the tooltip to another point
+#### Attaching the tooltip to another point
 
 Provide a function to `anchor` when the tooltip should be somewhere other than at the mark or the
 pointer. The following configuration keeps the tooltip at the top of the chart, above the hovered
@@ -266,7 +372,7 @@ tooltipOptions = inject(VicHtmlTooltipConfigBuilder<BarRecord<MetroUnemploymentD
   .getConfig();
 ```
 
-### Configuring the tooltip for each mark
+#### Configuring the tooltip for each mark
 
 `vicHtmlTooltipOptions` also accepts a function, which the library will call with the record of the
 active mark and with its state, either `'hovered'` or `'pinned'`. Use a function when the
@@ -285,65 +391,11 @@ tooltipOptions = (bar: BarRecord<MetroUnemploymentDatum, string>) =>
 Declare the function as a property of your component, as in this example, rather than as a method,
 so that `this` refers to the component when the library calls it.
 
-## Pinning a mark
+### Changing the marks with actions
 
-The tooltip of a hovered mark closes when the pointer leaves the mark. Pinning the mark keeps its
-tooltip open, so that a user can move the pointer into the tooltip, for example to select its text
-or click a link. To let users pin a mark by clicking it, call `pinOnClick(true)` on the tooltip
-builder.
-
-```ts
-tooltipOptions = inject(VicHtmlTooltipConfigBuilder).pinOnClick(true).getConfig();
-```
-
-While a mark is pinned, its tooltip receives pointer events, and moving the pointer over other marks
-does not change it. A click on the backdrop or the Escape key unpins the mark. If the tooltip has no
-backdrop, a click on another mark pins that mark instead.
-
-A chart has at most one pinned mark. It stays pinned when the chart is drawn again, as long as the
-data contains the same object at the same index. Otherwise it is unpinned.
-
-## Drawing additional svg elements at a mark
-
-A tooltip is an HTML element on top of the page. To draw an svg element inside the chart while a
-mark is hovered, such as a vertical line at its `x` value, use the `vicActiveMark` directive on an
-`<ng-template>` among the chart's svg elements. The directive is not part of a module, so you will
-need to import `ActiveMarkTemplateDirective` from `vizmarks` in your component.
-
-```angular-html
-<ng-container svg-elements>
-  <svg:g vic-primary-marks-stacked-area [config]="stackedAreaConfig" />
-  <ng-template [vicActiveMark]="stackedAreaConfig" let-area>
-    <svg:line
-      class="hover-line"
-      [attr.x1]="area.bounds.x"
-      [attr.x2]="area.bounds.x"
-      [attr.y1]="area.bounds.y"
-      [attr.y2]="area.bounds.y + area.bounds.height"
-    />
-  </ng-template>
-</ng-container>
-```
-
-Svg elements are painted in the order in which they appear in the template, so place the
-`<ng-template>` after the marks that it should cover.
-
-Elements that you draw this way should have the style `pointer-events: none`. Without it, the
-pointer will be on the new element instead of the marks, and the element will flicker.
-
-```css
-.hover-line {
-  stroke: black;
-  pointer-events: none;
-}
-```
-
-Note that the template is shown for the hovered mark only, and not for a pinned mark.
-
-## Changing the marks with actions
-
-An _action_ is a class that changes how the marks look while one of them is hovered or pinned.
-Provide actions to a primary marks component as an array in its `actions` input.
+To restyle the marks while one of them is active, for example by fading the others, use an _action_.
+An action is a class that changes how the marks look, and undoes the change afterwards. Provide
+actions to a primary marks component as an array in its `actions` input.
 
 The library includes the following actions:
 
@@ -368,13 +420,13 @@ actions = [new LinesDefaultStyles<MetroUnemploymentDatum>()];
 Create the array once, as a property of your component. If you use a getter that creates it instead,
 the library will remove and apply the actions again each time that it receives a new array.
 
-### Creating a custom action
+#### Creating a custom action
 
 To create your own action, implement the `MarkAction` interface, which has two methods. The library
-calls `apply` with the mark record and the primary marks component when a mark becomes hovered or
-pinned, and calls `remove` when that ends.
+calls `apply` with the mark record and the primary marks component when a mark becomes active, and
+calls `remove` when that ends.
 
-The following action fades every bar except the one that is hovered or pinned.
+The following action fades every bar except the active one.
 
 ```ts
 import { select } from 'd3';
@@ -409,7 +461,7 @@ actions = [new FadeOtherBars()];
 ```
 
 When the pointer moves from one bar to another, the library calls `remove` and then `apply`. It does
-the same when the marks are drawn again while one of them is hovered, so `apply` can always assume
+the same when the marks are drawn again while one of them is active, so `apply` can always assume
 that the marks have their original styles. For this reason, `remove` must undo everything that
 `apply` does.
 
@@ -424,15 +476,91 @@ use the D3 selections `lineGroups`, `dotGroups` and `areas` instead.
 If an action should do something different for a pinned mark, `apply` receives the state, either
 `'hovered'` or `'pinned'`, as its third argument.
 
-## Changing the marks from outside the chart
+### Drawing additional svg elements
 
-Actions follow the pointer in the chart. However, you may want the marks to respond to something
-elsewhere in your application, such as a legend entry that a user hovers over. For this, primary
-marks components have an `external` input, which accepts a value of any type, and an
-`externalActions` input, which accepts an array of classes that say what the value does.
+A tooltip is an HTML element on top of the page. To draw an svg element inside the chart, such as a
+vertical line at the `x` value of a mark, use the `vicActiveMark` directive on an `<ng-template>`
+among the chart's svg elements. The template is shown for the hovered mark only, and not for a
+pinned mark.
 
-These classes implement the `ExternalAction` interface. It is similar to `MarkAction`, but `apply`
-receives the value in place of a mark record.
+The directive is not part of a module, so you will need to import `ActiveMarkTemplateDirective` from
+`vizmarks` in your component.
+
+```angular-html
+<ng-container svg-elements>
+  <svg:g vic-primary-marks-stacked-area [config]="stackedAreaConfig" />
+  <ng-template [vicActiveMark]="stackedAreaConfig" let-area>
+    <svg:line
+      class="mark-line"
+      [attr.x1]="area.bounds.x"
+      [attr.x2]="area.bounds.x"
+      [attr.y1]="area.bounds.y"
+      [attr.y2]="area.bounds.y + area.bounds.height"
+    />
+  </ng-template>
+</ng-container>
+```
+
+Svg elements are painted in the order in which they appear in the template, so place the
+`<ng-template>` after the marks that it should cover.
+
+Elements that you draw this way should have the style `pointer-events: none`. Without it, the
+pointer will be on the new element instead of the marks, and the element will flicker.
+
+```css
+.mark-line {
+  stroke: black;
+  pointer-events: none;
+}
+```
+
+### Using the mark record in your component
+
+To use the hovered or pinned mark elsewhere in your application, for example to show its values next
+to the chart, listen to the outputs of the primary marks component:
+
+- `hoveredMarkChange` emits the mark record when a mark is hovered, and `null` when no mark is
+- `pinnedMarkChange` emits the mark record when a mark is pinned, and `null` when it is unpinned
+
+_Example_
+
+```ts
+hoveredBar = signal<BarRecord<MetroUnemploymentDatum, string> | null>(null);
+```
+
+```angular-html
+<vic-xy-chart [config]="chartConfig">
+  <ng-container svg-elements>
+    <svg:g
+      vic-primary-marks-bars
+      [config]="barsConfig"
+      (hoveredMarkChange)="hoveredBar.set($event)"
+    />
+  </ng-container>
+</vic-xy-chart>
+<p>{{ hoveredBar()?.datum?.division ?? 'Hover over a bar' }}</p>
+```
+
+An output emits again for the same mark if the marks are drawn while it is hovered or pinned,
+because its position may have changed.
+
+Alternately, a component or directive that is inside of the chart can inject
+`ChartInteractionService`. The service has the signals `hoveredMark`, `pinnedMark` and `activeMark`.
+Each holds a mark record or `null`, and the mark can belong to any primary marks component in the
+chart. A component that contains the chart can read the same signals if it queries for the service,
+as in [Pinning from your own code](/viz/content/interaction#pinning-from-your-own-code).
+
+## Changing the marks from state outside the chart
+
+You may want the marks to respond to something elsewhere in your application, such as a legend entry
+that a user hovers over. For this, primary marks components have an `external` input, which accepts
+a value of any type, and an `externalActions` input, which accepts an array of classes that say what
+the value does. The value does not make any mark active, so it does not show a tooltip or apply
+`actions`, and it has an effect whether or not a mark is active.
+
+These classes implement the `ExternalAction` interface. It is similar to
+[`MarkAction`](/viz/content/interaction#creating-a-custom-action), but `apply` receives the value in
+place of a mark record.
 
 _Example_
 
@@ -484,44 +612,10 @@ External actions are applied while `external` has a value, and removed when it i
 `undefined`. Note that an empty string, `0` and `false` are values.
 
 A component can have both `actions` and `externalActions`. External actions are applied first, so
-where both set the same style of the same element, the action for the hovered or pinned mark is the
-one that is visible.
-
-## Using mark records in your component
-
-To use a mark record in your own code, listen to the outputs of the primary marks component:
-
-- `hoveredMarkChange` emits the mark record when a mark is hovered, and `null` when no mark is
-- `pinnedMarkChange` emits the mark record when a mark is pinned, and `null` when it is unpinned
-
-_Example_
-
-```ts
-hoveredBar = signal<BarRecord<MetroUnemploymentDatum, string> | null>(null);
-```
-
-```angular-html
-<vic-xy-chart [config]="chartConfig">
-  <ng-container svg-elements>
-    <svg:g
-      vic-primary-marks-bars
-      [config]="barsConfig"
-      (hoveredMarkChange)="hoveredBar.set($event)"
-    />
-  </ng-container>
-</vic-xy-chart>
-<p>{{ hoveredBar()?.datum?.division ?? 'Hover over a bar' }}</p>
-```
-
-An output emits again for the same mark if the marks are drawn while it is hovered or pinned,
-because its position may have changed.
-
-Alternately, a component or directive that is inside of the chart can inject
-`ChartInteractionService`. The service has the signals `hoveredMark`, `pinnedMark` and `activeMark`.
-Each holds a mark record or `null`, and the mark can belong to any primary marks component in the
-chart. The service also has `pin` and `unpin` methods, which you can use to pin a mark in response
-to something other than a click. Pass `pin` a record that you read from one of these signals, and
-not another record of its `group`.
+where both set the same style of the same element, the action for the active mark is the one that is
+visible. When the active mark or the value of `external` changes, the library removes both and
+applies them again in the same order, so an action and an external action can set the same styles
+without undoing each other.
 
 ## Replacing the pointer listener
 
