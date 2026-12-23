@@ -82,6 +82,7 @@ export class StackedAreaComponent<
   override scales: XyMarkScales<DataValue, DataValue> = {
     x: undefined,
     y: undefined,
+    kinds: undefined,
     useTransition: undefined,
   };
   protected elRef = inject<ElementRef<SVGGElement>>(ElementRef);
@@ -98,6 +99,7 @@ export class StackedAreaComponent<
     this.chartScales.updateScales({
       x,
       y,
+      kinds: { x: this.config.x.kind, y: this.config.y.kind },
       useTransition,
     });
   }

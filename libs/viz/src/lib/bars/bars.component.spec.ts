@@ -132,13 +132,14 @@ describe('BarsComponent', () => {
           [3, 4]
         );
       });
-      it('calls updateScales once with the correct value', () => {
+      it('calls updateScales once with the scales and their kinds', () => {
         component.setChartScalesFromRanges(false);
         expect(
           TestBed.inject(XyChartScalesService).updateScales
         ).toHaveBeenCalledOnceWith({
           x: 'quantitative scale',
           y: 'ordinal scale',
+          kinds: { x: 'number', y: 'ordinal' },
           useTransition: false,
         } as any);
       });
@@ -165,13 +166,14 @@ describe('BarsComponent', () => {
           component.config.quantitative.scaleForRange
         ).toHaveBeenCalledOnceWith([3, 4]);
       });
-      it('calls updateScales once with the correct value', () => {
+      it('calls updateScales once with the scales and their kinds', () => {
         component.setChartScalesFromRanges(false);
         expect(
           TestBed.inject(XyChartScalesService).updateScales
         ).toHaveBeenCalledOnceWith({
           x: 'ordinal scale',
           y: 'quantitative scale',
+          kinds: { x: 'ordinal', y: 'number' },
           useTransition: false,
         } as any);
       });

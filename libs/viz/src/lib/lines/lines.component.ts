@@ -98,6 +98,7 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
     x: undefined,
     y: undefined,
     color: undefined,
+    kinds: undefined,
     useTransition: undefined,
   };
   protected elRef = inject<ElementRef<SVGGElement>>(ElementRef);
@@ -119,6 +120,7 @@ export class LinesComponent<Datum> extends VicXyPrimaryMarks<
     this.chartScales.updateScales({
       x,
       y,
+      kinds: { x: this.config.x.kind, y: this.config.y.kind },
       useTransition,
     });
   }

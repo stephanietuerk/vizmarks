@@ -50,6 +50,15 @@ describe('StackedAreaComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('publishes the kinds of its x and y dimensions with the scales', () => {
+    component.ranges = { x: [0, 100], y: [100, 0] } as any;
+    component.setChartScalesFromRanges(false);
+    expect(TestBed.inject(XyChartScalesService).scales().kinds).toEqual({
+      x: 'date',
+      y: 'number',
+    });
+  });
 });
 
 @Component({
