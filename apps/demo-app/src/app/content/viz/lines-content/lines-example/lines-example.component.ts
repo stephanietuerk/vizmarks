@@ -234,7 +234,7 @@ export class LinesExampleComponent implements OnInit {
     ];
 
     const dataConfig = new VicDataExportConfig({
-      data: [...data],
+      data: data,
       includeAllKeysAsDefault: true,
     });
     const lineMetadataConfig = new VicDataExportConfig({
