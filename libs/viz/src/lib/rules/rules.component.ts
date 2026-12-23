@@ -5,26 +5,43 @@ import {
   inject,
 } from '@angular/core';
 import { select, Selection, Transition } from 'd3';
-import { PositionScale } from '../core/types/scale';
+import {
+  getBandwidth,
+  PositionScale,
+  requirePosition,
+} from '../core/types/scale';
 import { DataValue } from '../core/types/values';
-import { XyAuxMarks, XyMarkScales } from '../marks';
-import { QuantitativeRulesConfig } from './config/quantitative-rules-config';
+import { XyAuxMarks } from '../marks';
+import { RulesConfig } from './config/rules-config';
+import { RulesBandPosition } from './config/rules-options';
 
 type RulesSvgElements = 'g' | 'rule' | 'label';
 
+/** How far into the band of its value a rule on a band scale is drawn, as a share of the bandwidth. */
+const BAND_POSITION_SHARE: Record<RulesBandPosition, number> = {
+  start: 0,
+  center: 0.5,
+  end: 1,
+};
+
+/** The type of a value, with dates told apart from other objects. */
+function getValueType(value: unknown): string {
+  return value instanceof Date ? 'date' : typeof value;
+}
+
 @Component({
-  selector: '[vic-quantitative-rules]',
+  selector: '[vic-rules]',
   template: '',
-  styleUrl: './quantitative-rules.component.scss',
+  styleUrl: './rules.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class]': 'config.marksClass',
   },
 })
-export class QuantitativeRulesComponent<
-  Datum extends number | Date,
-> extends XyAuxMarks<Datum, QuantitativeRulesConfig<Datum>> {
-  override scales: XyMarkScales<Datum | DataValue, Datum | DataValue>;
+export class RulesComponent<Datum extends DataValue> extends XyAuxMarks<
+  Datum,
+  RulesConfig<Datum>
+> {
   rulesGroups: Selection<SVGGElement, Datum, SVGGElement, unknown>;
   protected elRef = inject<ElementRef<SVGGElement>>(ElementRef);
 
@@ -36,11 +53,14 @@ export class QuantitativeRulesComponent<
     };
   }
 
-  /** The scale that positions the rules, which crosses the direction in which they are drawn. */
+  /** The dimension whose scale positions the rules, which crosses the direction in which they are drawn. */
+  protected get ruleDimension(): 'x' | 'y' {
+    return this.config.dimensions.isHorizontal ? 'y' : 'x';
+  }
+
+  /** The scale that positions the rules. */
   protected get ruleScale(): PositionScale<Datum> {
-    return this.scales[
-      this.config.dimensions.isHorizontal ? 'y' : 'x'
-    ] as PositionScale<Datum>;
+    return this.scales[this.ruleDimension];
   }
 
   drawMarks(): void {
@@ -61,7 +81,7 @@ export class QuantitativeRulesComponent<
 
     this.rulesGroups = select(this.elRef.nativeElement)
       .selectAll<SVGGElement, Datum>(`.${this.class.g}`)
-      .data<Datum>(this.config.data, (d) => d.toString())
+      .data<Datum>(this.getDrawnData(), (d) => d.toString())
       .join(
         (enter) =>
           enter
@@ -147,10 +167,47 @@ export class QuantitativeRulesComponent<
       );
   }
 
-  // Intended to flag situations where both chart scales and the config are both updated
-  // and one goes before the other.
+  /**
+   * Whether the chart's scales and the config belong together. They do not when both are updated
+   *  and one arrives before the other, for example when a chart changes orientation; then nothing
+   *  is drawn until they match.
+   *
+   * A value that the rule scale has no position for, and whose type no value in the scale's domain
+   *  has, shows that they do not match. A value of a type that the domain holds, but that is not in
+   *  the domain, is a value that an ordinal scale does not have, and only its rule is left out.
+   */
   chartScalesMatchConfigOrientation(): boolean {
-    return this.config.data.every((d) => this.ruleScale(d) !== undefined);
+    const domainTypes = new Set(this.ruleScale.domain().map(getValueType));
+    return this.config.data.every(
+      (d) => this.ruleScale(d) !== undefined || domainTypes.has(getValueType(d))
+    );
+  }
+
+  /** The values that the rule scale has a position for. A rule is drawn for each of them. */
+  getDrawnData(): Datum[] {
+    return this.config.data.filter((d) => this.ruleScale(d) !== undefined);
+  }
+
+  /**
+   * The position of a rule on the rule scale. On a band scale, this is within the band of the
+   *  rule's value, at the config's band position.
+   */
+  getRulePosition(d: Datum): number {
+    return requirePosition(this.ruleScale, d, 'Rules') + this.getBandOffset();
+  }
+
+  /**
+   * The distance from the start of a band to the rule, which is 0 on scales that are not ordinal.
+   *  An ordinal point scale has a bandwidth of 0, so its rules sit on their values' points.
+   */
+  getBandOffset(): number {
+    if (this.scales.kinds[this.ruleDimension] !== 'ordinal') {
+      return 0;
+    }
+    return (
+      getBandwidth(this.ruleScale) *
+      BAND_POSITION_SHARE[this.config.bandPosition]
+    );
   }
 
   getRuleTransform(d: Datum): string {
@@ -170,12 +227,12 @@ export class QuantitativeRulesComponent<
     if (this.config.dimensions.isHorizontal) {
       return this.scales.x.range()[0];
     }
-    return this.ruleScale(d);
+    return this.getRulePosition(d);
   }
 
   getYStart(d: Datum): number {
     if (this.config.dimensions.isHorizontal) {
-      return this.ruleScale(d);
+      return this.getRulePosition(d);
     }
     return this.scales.y.range()[1] - this.scales.y.range()[0];
   }
@@ -214,12 +271,12 @@ export class QuantitativeRulesComponent<
     if (this.config.dimensions.isHorizontal) {
       return this.scales.x.range()[1] - this.scales.x.range()[0];
     }
-    return this.ruleScale(d);
+    return this.getRulePosition(d);
   }
 
   getYEnd(d: Datum): number {
     if (this.config.dimensions.isHorizontal) {
-      return this.ruleScale(d);
+      return this.getRulePosition(d);
     }
     return this.scales.y.range()[1];
   }

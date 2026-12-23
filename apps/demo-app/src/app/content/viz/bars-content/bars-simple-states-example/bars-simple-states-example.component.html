@@ -13,6 +13,9 @@
           <svg:g vic-x-ordinal-axis [config]="vm.axes.x" />
           <svg:g vic-y-quantitative-axis [config]="vm.axes.y" />
         }
+        @if (vm.rulesConfig) {
+          <svg:g vic-rules [config]="vm.rulesConfig"></svg:g>
+        }
       </ng-container>
     </vic-xy-chart>
   </div>

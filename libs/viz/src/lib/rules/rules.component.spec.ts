@@ -3,22 +3,22 @@ import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ChartLayoutService } from '../charts/chart/chart-layout.service';
 import { XyChartScalesService } from '../charts/xy-chart/xy-chart-scales.service';
-import { QuantitativeRulesComponent } from './quantitative-rules.component';
+import { RulesComponent } from './rules.component';
 
-describe('QuantitativeRulesComponent', () => {
-  let component: QuantitativeRulesComponent<any>;
-  let fixture: ComponentFixture<QuantitativeRulesComponent<any>>;
+describe('RulesComponent', () => {
+  let component: RulesComponent<any>;
+  let fixture: ComponentFixture<RulesComponent<any>>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
-      imports: [QuantitativeRulesComponent],
+      imports: [RulesComponent],
       providers: [ChartLayoutService, XyChartScalesService],
     }).compileComponents();
   });
 
   beforeEach(() => {
-    fixture = TestBed.createComponent(QuantitativeRulesComponent);
+    fixture = TestBed.createComponent(RulesComponent);
     component = fixture.componentInstance;
   });
 

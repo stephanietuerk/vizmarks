@@ -1,4 +1,4 @@
-export interface QuantitativeRulesLabelsOptions<Datum> {
+export interface RulesLabelsOptions<Datum> {
   color: (d: Datum) => string;
   display: (d: Datum) => boolean;
   dominantBaseline:
