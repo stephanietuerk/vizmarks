@@ -14,8 +14,9 @@ export abstract class OrdinalAxis<
 > extends XyAxis<Tick, VicOrdinalAxisConfig<Tick, Side>> {
   protected override setTicks(
     axis: Axis<Tick>,
-    format: TickFormat<Tick>
+    format: TickFormat<Tick> | undefined
   ): void {
+    if (!format) return;
     axis.tickFormat((d) => formatTick(d, format));
   }
 }

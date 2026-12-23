@@ -75,8 +75,10 @@ correctly construct configs for the components. The library provides the followi
 
 #### For Axis Components
 
+- `VicXDateAxisConfigBuilder`
 - `VicXOrdinalAxisBuilder`
 - `VicXQuantitativeAxisBuilder`
+- `VicYDateAxisConfigBuilder`
 - `VicYOrdinalAxisBuilder`
 - `VicYQuantitativeAxisBuilder`
 

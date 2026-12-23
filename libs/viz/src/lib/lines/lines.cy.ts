@@ -14,6 +14,8 @@ import {
   VicHtmlTooltipModule,
   VicLinesConfigBuilder,
   VicLinesModule,
+  VicXDateAxisConfig,
+  VicXDateAxisConfigBuilder,
   VicXQuantitativeAxisConfig,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
@@ -47,17 +49,18 @@ const lineSelector = '.vic-lines-line';
 const markerSelector = '.vic-lines-marker';
 
 // ***********************************************************
-// Set up Lines component -- can use with Date or numeric values for x axis
+// Set up Lines component -- can use with a date or a quantitative x axis
 // ***********************************************************
 @Component({
   selector: 'app-test-lines',
   template: `
     <vic-xy-chart [config]="chartConfig">
       <ng-container svg-elements>
-        <svg:g
-          vic-x-quantitative-axis
-          [config]="xQuantitativeAxisConfig"
-        ></svg:g>
+        @if (xAxisConfig.kind === 'date') {
+          <svg:g vic-x-date-axis [config]="xAxisConfig"></svg:g>
+        } @else {
+          <svg:g vic-x-quantitative-axis [config]="xAxisConfig"></svg:g>
+        }
         <svg:g
           vic-y-quantitative-axis
           [config]="yQuantitativeAxisConfig"
@@ -98,10 +101,10 @@ const markerSelector = '.vic-lines-marker';
     CommonModule,
   ],
 })
-class TestLinesComponent<Datum, QuantAxisType extends number | Date> {
+class TestLinesComponent<Datum> {
   @Input() linesConfig: LinesConfig<Datum>;
   @Input() yQuantitativeAxisConfig: VicYQuantitativeAxisConfig<number>;
-  @Input() xQuantitativeAxisConfig: VicXQuantitativeAxisConfig<QuantAxisType>;
+  @Input() xAxisConfig: VicXDateAxisConfig | VicXQuantitativeAxisConfig;
   tooltipConfig: BehaviorSubject<HtmlTooltipConfig> =
     new BehaviorSubject<HtmlTooltipConfig>(null);
   tooltipConfig$ = this.tooltipConfig.asObservable();
@@ -144,15 +147,15 @@ class TestLinesComponent<Datum, QuantAxisType extends number | Date> {
 function mountDateLinesComponent(
   linesConfig: LinesConfig<ContinentPopulationDateYearDatum>
 ): void {
-  const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<Date>()
+  const xAxisConfig = new VicXDateAxisConfigBuilder()
     .ticks((ticks) => ticks.format('%Y'))
     .getConfig();
   const yAxisConfig =
     new VicYQuantitativeAxisConfigBuilder<number>().getConfig();
-  cy.mount(TestLinesComponent<ContinentPopulationDateYearDatum, Date>, {
+  cy.mount(TestLinesComponent<ContinentPopulationDateYearDatum>, {
     componentProperties: {
       linesConfig: linesConfig,
-      xQuantitativeAxisConfig: xAxisConfig,
+      xAxisConfig: xAxisConfig,
       yQuantitativeAxisConfig: yAxisConfig,
     },
   });
@@ -166,10 +169,10 @@ function mountNumberLinesComponent(
     .getConfig();
   const yAxisConfig =
     new VicYQuantitativeAxisConfigBuilder<number>().getConfig();
-  cy.mount(TestLinesComponent<ContinentPopulationNumYearDatum, number>, {
+  cy.mount(TestLinesComponent<ContinentPopulationNumYearDatum>, {
     componentProperties: {
       linesConfig: linesConfig,
-      xQuantitativeAxisConfig: xAxisConfig,
+      xAxisConfig: xAxisConfig,
       yQuantitativeAxisConfig: yAxisConfig,
     },
   });

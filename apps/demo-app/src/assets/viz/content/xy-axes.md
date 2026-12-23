@@ -3,8 +3,12 @@
 ## Overview
 
 Viz Components provides a number of axis components that allow you add visual axes, ticks, and axis
-labels to charts that have x and y dimensions. The axes work with dimensions whose data is either
-ordinal or continuous-quantitative (`number` or `Date`).
+labels to charts that have x and y dimensions. Each axis shows one kind of data, which must match
+the kind of the dimension that it shows: ordinal values, numbers, or dates. A quantitative axis
+shows numbers, and a date axis shows `Date` values.
+
+An axis whose kind does not match its dimension, such as a quantitative axis on a dimension of
+dates, is not drawn, and the library throws an error that names the axis to use.
 
 ```custom-angular
 small axis examples
@@ -12,16 +16,33 @@ small axis examples
 
 ## Configuration
 
-There are four builders for the axes components, one for each permutation of chart dimensions (x or
-y) and data type for the dimension (ordinal and quantitative):
+There are six builders for the axes components, one for each permutation of chart dimension (x or y)
+and kind of data in the dimension (ordinal, number or date):
 
-- `VicXOrdinalAxisConfigBuilder`
-- `VicXQuantitativeAxisConfigBuilder`
-- `VicYOrdinalAxisConfigBuilder`
-- `VicYQuantitativeAxisConfigBuilder`
+| Kind of data | x axis builder and component                                   | y axis builder and component                                   |
+| ------------ | -------------------------------------------------------------- | -------------------------------------------------------------- |
+| Ordinal      | `VicXOrdinalAxisConfigBuilder`, `vic-x-ordinal-axis`           | `VicYOrdinalAxisConfigBuilder`, `vic-y-ordinal-axis`           |
+| Number       | `VicXQuantitativeAxisConfigBuilder`, `vic-x-quantitative-axis` | `VicYQuantitativeAxisConfigBuilder`, `vic-y-quantitative-axis` |
+| Date         | `VicXDateAxisConfigBuilder`, `vic-x-date-axis`                 | `VicYDateAxisConfigBuilder`, `vic-y-date-axis`                 |
 
-Each builder requires one generic type, which should be the type of the tick value, for example,
-`string`, `number`, or `Date`.
+The ordinal builders take one generic type, the type of the tick value: `string`, `number`, or
+`Date`. The quantitative builders take an optional generic type, which defaults to `number`. The
+date builders take no generic type, because their ticks are always `Date` values.
+
+A dimension of dates, such as one made with `xDate` on the lines builder, is shown with a date axis:
+
+```ts
+// example: an x axis of years, below the lines of a chart of dates.
+this.xDateAxis.ticks((ticks) => ticks.format('%Y')).getConfig();
+```
+
+```html
+<svg:g vic-x-date-axis [config]="xAxisConfig"></svg:g>
+```
+
+If you do not set a tick format on a date axis, D3 chooses the format of each label from the
+interval between the ticks, so that ticks a year apart read `1970` and ticks a month apart read
+`February`.
 
 **Required imports from vizmarks**
 

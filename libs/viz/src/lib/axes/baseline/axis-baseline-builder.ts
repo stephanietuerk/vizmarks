@@ -1,3 +1,4 @@
+import { AxisKind } from '../base/scale-mismatch';
 import { AxisBaseline } from './axis-baseline';
 
 const DEFAULT = {
@@ -56,9 +57,9 @@ export class AxisBaselineBuilder {
     return this;
   }
 
-  _build(dimension: 'ordinal' | 'quantitative'): AxisBaseline {
+  _build(kind: AxisKind): AxisBaseline {
     if (this._display === undefined) {
-      this._display = dimension === 'ordinal' ? false : true;
+      this._display = kind === 'ordinal' ? false : true;
     }
     return {
       display: this._display,

@@ -1,5 +1,6 @@
-import { scaleBand, scaleUtc } from 'd3';
+import { scaleBand, scaleUtc, utcYear } from 'd3';
 import { PositionScale } from '../core/types/scale';
+import { VicXDateAxisConfig } from './date/date-axis-config';
 import {
   VicXOrdinalAxisConfig,
   VicYOrdinalAxisConfig,
@@ -9,10 +10,13 @@ import {
   VicYQuantitativeAxisConfig,
 } from './quantitative/quantitative-axis-config';
 import { getAxisPlacement } from './side/axis-side';
+import { VicXDateAxisConfigBuilder } from './x-date/x-date-axis-builder';
+import { XDateAxisComponent } from './x-date/x-date-axis.component';
 import { VicXOrdinalAxisConfigBuilder } from './x-ordinal/x-ordinal-axis-builder';
 import { XOrdinalAxisComponent } from './x-ordinal/x-ordinal-axis.component';
 import { VicXQuantitativeAxisConfigBuilder } from './x-quantitative/x-quantitative-axis-builder';
 import { XQuantitativeAxisComponent } from './x-quantitative/x-quantitative-axis.component';
+import { VicYDateAxisConfigBuilder } from './y-date/y-date-axis-builder';
 import { VicYOrdinalAxisConfigBuilder } from './y-ordinal/y-ordinal-axis-builder';
 import { YOrdinalAxisComponent } from './y-ordinal/y-ordinal-axis.component';
 import { VicYQuantitativeAxisConfigBuilder } from './y-quantitative-axis/y-quantitative-axis-builder';
@@ -25,11 +29,14 @@ function refusedConfigs(): void {
   const yNames = new VicYOrdinalAxisConfigBuilder<string>().getConfig();
   const numbers = new VicXQuantitativeAxisConfigBuilder<number>().getConfig();
   const yNumbers = new VicYQuantitativeAxisConfigBuilder<number>().getConfig();
+  const dateConfig = new VicXDateAxisConfigBuilder().getConfig();
 
   // @ts-expect-error: ticks are strings, the config shows numbers
   const numberNames: VicXOrdinalAxisConfig<number> = names;
   // @ts-expect-error: ticks are numbers, the config shows dates
-  const dates: VicXQuantitativeAxisConfig<Date> = numbers;
+  const dates: VicXDateAxisConfig = numbers;
+  // @ts-expect-error: ticks are dates, the config shows numbers
+  const numbersFromDates: VicXQuantitativeAxisConfig = dateConfig;
   // @ts-expect-error: a config for a y axis is not a config for an x axis
   const xNames: VicXOrdinalAxisConfig<string> = yNames;
   // @ts-expect-error: a config for an x axis is not a config for a y axis
@@ -44,13 +51,28 @@ function refusedConfigs(): void {
     undefined;
   // @ts-expect-error: nor can its builder
   new VicXQuantitativeAxisConfigBuilder<string>();
-  new VicXQuantitativeAxisConfigBuilder<Date>().ticks((t) =>
+  // @ts-expect-error: a quantitative axis cannot show dates
+  const dateQuantitative: VicXQuantitativeAxisConfig<Date> | undefined =
+    undefined;
+  // @ts-expect-error: nor can its builder
+  new VicXQuantitativeAxisConfigBuilder<Date>();
+  // @ts-expect-error: nor can its component
+  const dateComponent: XQuantitativeAxisComponent<Date> | undefined = undefined;
+  new VicXDateAxisConfigBuilder().ticks((t) =>
     // @ts-expect-error: the format function receives a Date
     t.format((d: number) => d.toFixed(1))
   );
-  new VicXQuantitativeAxisConfigBuilder<Date>().ticks((t) =>
-    // @ts-expect-error: values must be of the tick type
+  new VicXDateAxisConfigBuilder().ticks((t) =>
+    // @ts-expect-error: values must be dates
     t.values([1, 2])
+  );
+  new VicXQuantitativeAxisConfigBuilder<number>().ticks((t) =>
+    // @ts-expect-error: values must be of the tick type
+    t.values([new Date()])
+  );
+  new VicXQuantitativeAxisConfigBuilder<number>().ticks((t) =>
+    // @ts-expect-error: a time interval counts only dates
+    t.count(utcYear)
   );
   // @ts-expect-error: an x axis is at the top or bottom
   new VicXOrdinalAxisConfigBuilder<string>().side('left');
@@ -64,6 +86,9 @@ function refusedConfigs(): void {
   return void [
     numberNames,
     dates,
+    numbersFromDates,
+    dateQuantitative,
+    dateComponent,
     xNames,
     yFromX,
     ordinal,
@@ -77,7 +102,8 @@ function refusedConfigs(): void {
 function refusedComponentConfigs(
   xOrdinal: XOrdinalAxisComponent<string>,
   xOrdinalOfNumbers: XOrdinalAxisComponent<number>,
-  xDates: XQuantitativeAxisComponent<Date>,
+  xNumbers: XQuantitativeAxisComponent<number>,
+  xDates: XDateAxisComponent,
   yNumbers: YQuantitativeAxisComponent<number>,
   yOrdinal: YOrdinalAxisComponent<string>
 ): void {
@@ -86,7 +112,8 @@ function refusedComponentConfigs(
 
   // The right config for each axis.
   xOrdinal.config = names;
-  xDates.config = new VicXQuantitativeAxisConfigBuilder<Date>().getConfig();
+  xNumbers.config = new VicXQuantitativeAxisConfigBuilder().getConfig();
+  xDates.config = new VicXDateAxisConfigBuilder().side('top').getConfig();
   yNumbers.config = new VicYQuantitativeAxisConfigBuilder<number>()
     .side('right')
     .getConfig();
@@ -94,8 +121,12 @@ function refusedComponentConfigs(
 
   // @ts-expect-error: ticks are strings, the axis shows numbers
   xOrdinalOfNumbers.config = names;
-  // @ts-expect-error: ticks are numbers, the axis shows dates
+  // @ts-expect-error: a quantitative config on a date axis
   xDates.config = new VicXQuantitativeAxisConfigBuilder<number>().getConfig();
+  // @ts-expect-error: a date config on a quantitative axis
+  xNumbers.config = new VicXDateAxisConfigBuilder().getConfig();
+  // @ts-expect-error: a config for a y axis on an x axis
+  xDates.config = new VicYDateAxisConfigBuilder().getConfig();
   // @ts-expect-error: a config for a y axis on an x axis
   xOrdinal.config = yNames;
   // @ts-expect-error: a config for an x axis on a y axis
@@ -104,6 +135,8 @@ function refusedComponentConfigs(
   xOrdinalOfNumbers.config =
     new VicXQuantitativeAxisConfigBuilder<number>().getConfig();
   // @ts-expect-error: an ordinal config on a quantitative axis
+  xNumbers.config = new VicXOrdinalAxisConfigBuilder<number>().getConfig();
+  // @ts-expect-error: an ordinal config on a date axis
   xDates.config = new VicXOrdinalAxisConfigBuilder<Date>().getConfig();
   // @ts-expect-error: what an axis draws with is private
   void xOrdinal.drawAxis;
@@ -139,6 +172,15 @@ describe('the axis config types', () => {
     expect(tickClass('North')).toBe('N');
   });
 
+  it('give the format function of a date axis a Date', () => {
+    const config = new VicXDateAxisConfigBuilder()
+      .ticks((t) => t.format((d) => String(d.getUTCFullYear())))
+      .getConfig();
+    const format = config.ticks.format;
+    if (typeof format !== 'function') throw new Error('Expected a function');
+    expect(format(new Date(Date.UTC(1975, 3, 1)))).toBe('1975');
+  });
+
   it('give each config the kind and side of its builder', () => {
     expect(new VicXOrdinalAxisConfigBuilder<string>().getConfig()).toEqual(
       jasmine.objectContaining({ kind: 'ordinal', side: 'bottom' })
@@ -151,6 +193,20 @@ describe('the axis config types', () => {
     );
     expect(new VicYQuantitativeAxisConfigBuilder<number>().getConfig()).toEqual(
       jasmine.objectContaining({ kind: 'quantitative', side: 'left' })
+    );
+    expect(new VicXDateAxisConfigBuilder().getConfig()).toEqual(
+      jasmine.objectContaining({
+        kind: 'date',
+        side: 'bottom',
+        marksClass: 'vic-axis-x-date',
+      })
+    );
+    expect(new VicYDateAxisConfigBuilder().getConfig()).toEqual(
+      jasmine.objectContaining({
+        kind: 'date',
+        side: 'left',
+        marksClass: 'vic-axis-y-date',
+      })
     );
   });
 });

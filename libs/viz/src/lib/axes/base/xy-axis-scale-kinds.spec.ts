@@ -12,6 +12,9 @@ import {
   VicBarsModule,
   VicChartConfigBuilder,
   VicChartModule,
+  VicLinesConfigBuilder,
+  VicLinesModule,
+  VicXDateAxisConfigBuilder,
   VicXQuantitativeAxisConfigBuilder,
   VicXyAxisModule,
   VicYOrdinalAxisConfigBuilder,
@@ -59,6 +62,65 @@ class AxesComponent {
     .getConfig();
   xAxis = new VicXQuantitativeAxisConfigBuilder<number>().getConfig();
   yAxis = new VicYOrdinalAxisConfigBuilder<string>().getConfig();
+}
+
+interface LineDatum {
+  date: Date;
+  year: number;
+  value: number;
+}
+
+const lineData: LineDatum[] = [1960, 1990].map((year, value) => ({
+  date: new Date(Date.UTC(year, 0, 1)),
+  year,
+  value,
+}));
+
+/** Lines of dates or of numbers on x, with an x axis of dates or of numbers. */
+@Component({
+  selector: 'vic-test-axes-date-scale-kinds',
+  template: `
+    <vic-xy-chart [config]="chartConfig">
+      <ng-container svg-elements>
+        <svg:g vic-primary-marks-lines [config]="linesConfig"></svg:g>
+        @if (dateAxis) {
+          <svg:g vic-x-date-axis [config]="dateAxisConfig"></svg:g>
+        } @else {
+          <svg:g vic-x-quantitative-axis [config]="numberAxisConfig"></svg:g>
+        }
+      </ng-container>
+    </vic-xy-chart>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [VicLinesModule, VicChartModule, VicXyAxisModule],
+})
+class LinesAxesComponent {
+  dateAxis = false;
+  chartConfig = new VicChartConfigBuilder()
+    .scalingStrategy('fixed')
+    .maxWidth(600)
+    .maxHeight(400)
+    .transitionDuration(0)
+    .getConfig();
+  linesConfig = linesOfDates();
+  dateAxisConfig = new VicXDateAxisConfigBuilder().getConfig();
+  numberAxisConfig = new VicXQuantitativeAxisConfigBuilder().getConfig();
+}
+
+function linesOfDates() {
+  return new VicLinesConfigBuilder<LineDatum>()
+    .data(lineData)
+    .xDate((x) => x.valueAccessor((d) => d.date))
+    .y((y) => y.valueAccessor((d) => d.value))
+    .getConfig();
+}
+
+function linesOfNumbers() {
+  return new VicLinesConfigBuilder<LineDatum>()
+    .data(lineData)
+    .xNumeric((x) => x.valueAccessor((d) => d.year))
+    .y((y) => y.valueAccessor((d) => d.value))
+    .getConfig();
 }
 
 describe('axes given scales whose kinds the marks published', () => {
@@ -115,5 +177,63 @@ describe('axes given scales whose kinds the marks published', () => {
     expect(errors).toEqual([
       jasmine.stringMatching(/^The quantitative x axis was given an ordinal/),
     ]);
+  });
+});
+
+describe('axes of numbers and of dates given the other kind of scale', () => {
+  const initialOnUnhandledError = rxjsConfig.onUnhandledError;
+  let errors: string[];
+
+  beforeEach(() => {
+    errors = [];
+    const handleError = (error: Error) => errors.push(error.message);
+    rxjsConfig.onUnhandledError = handleError;
+    TestBed.configureTestingModule({
+      providers: [{ provide: ErrorHandler, useValue: { handleError } }],
+    });
+  });
+
+  afterEach(() => {
+    rxjsConfig.onUnhandledError = initialOnUnhandledError;
+  });
+
+  // RxJS reports subscriber errors from a timeout.
+  async function draw(
+    dateAxis: boolean,
+    linesConfig: LinesAxesComponent['linesConfig']
+  ): Promise<void> {
+    const fixture = TestBed.createComponent(LinesAxesComponent);
+    fixture.componentInstance.dateAxis = dateAxis;
+    fixture.componentInstance.linesConfig = linesConfig;
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve));
+  }
+
+  it('a quantitative axis does not draw a scale of dates, and throws after render', async () => {
+    const drawAxis = spyOn(XyAxis.prototype as any, 'drawAxis');
+    await draw(false, linesOfDates());
+    expect(drawAxis).not.toHaveBeenCalled();
+    expect(errors).toEqual([
+      "The quantitative x axis was given a scale of dates. The axis must match the marks' x dimension: use a date x axis, or give the marks a number x dimension.",
+    ]);
+  });
+
+  it('a date axis does not draw a scale of numbers, and throws after render', async () => {
+    const drawAxis = spyOn(XyAxis.prototype as any, 'drawAxis');
+    await draw(true, linesOfNumbers());
+    expect(drawAxis).not.toHaveBeenCalled();
+    expect(errors).toEqual([
+      "The date x axis was given a scale of numbers. The axis must match the marks' x dimension: use a quantitative x axis, or give the marks a date x dimension.",
+    ]);
+  });
+
+  it('each axis draws the scale of its own kind', async () => {
+    const drawAxis = spyOn(XyAxis.prototype as any, 'drawAxis');
+    await draw(true, linesOfDates());
+    await draw(false, linesOfNumbers());
+    expect(drawAxis).toHaveBeenCalledTimes(2);
+    expect(errors).toEqual([]);
   });
 });

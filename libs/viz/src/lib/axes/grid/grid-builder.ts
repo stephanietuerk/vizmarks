@@ -1,4 +1,5 @@
 import { StrokeBuilder } from '../../stroke/stroke-builder';
+import { AxisKind } from '../base/scale-mismatch';
 import { Grid } from './grid-config';
 
 export class GridBuilder {
@@ -46,21 +47,19 @@ export class GridBuilder {
    * @internal
    * This function is for internal use only and should never be called by the user.
    */
-  _build(dimension: 'quantitative' | 'ordinal'): Grid {
+  _build(kind: AxisKind): Grid {
     return {
-      filter: this.getFilterForDimension(dimension),
+      filter: this.getFilterForKind(kind),
       stroke: (this.strokeBuilder ?? this.createStrokeBuilder())._build(),
     };
   }
 
-  private getFilterForDimension(
-    dimension: 'quantitative' | 'ordinal'
-  ): (i: number) => boolean {
+  private getFilterForKind(kind: AxisKind): (i: number) => boolean {
     if (this._filter) return this._filter;
-    if (dimension === 'quantitative') {
-      return (i) => i > 0;
-    } else {
+    if (kind === 'ordinal') {
       return () => true;
+    } else {
+      return (i) => i > 0;
     }
   }
 }

@@ -1,9 +1,9 @@
 import { AxisTimeInterval } from 'd3';
 import { TickWrapBuilder } from './tick-wrap/tick-wrap-builder';
 import { TickFormat } from './format-tick';
-import { QuantitativeTicks, Ticks } from './ticks';
+import { DateTicks, QuantitativeTicks, Ticks } from './ticks';
 
-/** The defaults that differ between ordinal and quantitative axes. */
+/** The defaults that differ between ordinal, quantitative and date axes. */
 export interface AxisSpecificTickBuilderOptions<Tick> {
   readonly _format: TickFormat<Tick>;
   readonly _sizeOuter: number;
@@ -16,7 +16,8 @@ const DEFAULT = {
   _labelsStrokeWidth: 3,
 };
 
-const QUANT_DEFAULT = {
+/** The defaults of quantitative and date axes. */
+const CONTINUOUS_DEFAULT = {
   _spacing: 40,
 };
 
@@ -80,9 +81,9 @@ export class TicksBuilder<Tick> {
   /**
    * OPTIONAL. Specifies how tick labels will be formatted. The format can be a string or a function.
    *
-   * @param value - Either a D3 format string, a function that takes a value and returns a string, or `null` to unset the format.
+   * @param value - Either a D3 format string, a function that takes a value and returns a string, or `null` to unset the format. On a date axis, the string is a D3 time format string, such as `'%Y'`, and dates are formatted in UTC.
    *
-   * If not called, the default value for quantitative axes is ',.1f'. If not called for an ordinal axis, tick labels will be the unformatted ordinal value.
+   * If not called, the default value for quantitative axes is ',.1f'. If not called for a date axis, D3 chooses the format of each label from the interval between ticks, for example years, months or days. If not called for an ordinal axis, tick labels will be the unformatted ordinal value.
    */
   format(format: string): this;
   format(format: (value: Tick) => string): this;
@@ -276,9 +277,11 @@ export class TicksBuilder<Tick> {
   }
 }
 
-export class QuantitativeTicksBuilder<Tick> extends TicksBuilder<Tick> {
-  private _count: number | AxisTimeInterval | undefined;
-  private _spacing = QUANT_DEFAULT._spacing;
+export class QuantitativeTicksBuilder<
+  Tick extends number = number,
+> extends TicksBuilder<Tick> {
+  private _count: number | undefined;
+  private _spacing = CONTINUOUS_DEFAULT._spacing;
   private _values: Tick[] | undefined;
 
   /**
@@ -290,9 +293,9 @@ export class QuantitativeTicksBuilder<Tick> extends TicksBuilder<Tick> {
    *
    * Note that this number will be passed to D3's `ticks()` method and therefore it can be an approximate number of ticks.
    *
-   * If this method is called, the passed in number of ticks will be validated against the data domain and the value formatter for the axis. If the number of ticks is not valid—for example, if the ticks are formatted with %Y and there are three years of values in the data, and this method is called with 10, a valid number will be used instead.
+   * If this method is called, the passed in number of ticks will be validated against the data domain and the value formatter for the axis. If the number of ticks is not valid—for example, if the ticks are formatted with ',.0f', the values run from 0 to 3, and this method is called with 10, a valid number will be used instead.
    */
-  count(value: number | AxisTimeInterval | null): this {
+  count(value: number | null): this {
     if (value === null) {
       this._count = undefined;
       return this;
@@ -310,7 +313,7 @@ export class QuantitativeTicksBuilder<Tick> extends TicksBuilder<Tick> {
    */
   spacing(value: number | null): this {
     if (value === null) {
-      this._spacing = QUANT_DEFAULT._spacing;
+      this._spacing = CONTINUOUS_DEFAULT._spacing;
       return this;
     }
     this._spacing = value;
@@ -350,6 +353,69 @@ export class QuantitativeTicksBuilder<Tick> extends TicksBuilder<Tick> {
       spacing: this._spacing,
       values: this._values,
       wrap: this.wrapBuilder?._build(dimension),
+    };
+  }
+}
+
+export class DateTicksBuilder extends TicksBuilder<Date> {
+  private _count: number | AxisTimeInterval | undefined;
+  private _spacing = CONTINUOUS_DEFAULT._spacing;
+  private _values: Date[] | undefined;
+
+  /**
+   * OPTIONAL. Specifies the number of ticks for the axis, or the time interval between them.
+   *
+   * @param value - The approximate number of ticks, or a D3 time interval such as `utcYear.every(10)`, to pass to D3's axis.ticks(), or null to unset the number of ticks.
+   *
+   * If not called, a reasonable and valid default will be used based on the size of the chart.
+   *
+   * If this method is called with a number and the format is a date format string, the number will be validated against the data domain. If the number of ticks is not valid—for example, if the ticks are formatted with %Y, there are three years of values in the data, and this method is called with 10—a valid number will be used instead.
+   */
+  count(value: number | AxisTimeInterval | null): this {
+    if (value === null) {
+      this._count = undefined;
+      return this;
+    }
+    this._count = value;
+    return this;
+  }
+
+  /**
+   * OPTIONAL. Specifies an approximate spacing between ticks, in pixels.
+   *
+   * @param value - The spacing between ticks in pixels, or null to restore the default.
+   *
+   * If not called, the default value is 40. If `count` is set, this value will be ignored.
+   */
+  spacing(value: number | null): this {
+    if (value === null) {
+      this._spacing = CONTINUOUS_DEFAULT._spacing;
+      return this;
+    }
+    this._spacing = value;
+    return this;
+  }
+
+  /**
+   * OPTIONAL. Determines the dates that will show up as ticks on the axis. Dates outside the domain of the axis are not drawn.
+   *
+   * @param values - An array of dates to pass to D3's axis.tickValues(), or null to unset the tick values.
+   */
+  values(values: Date[] | null): this {
+    if (values === null) {
+      this._values = undefined;
+      return this;
+    }
+    this._values = values;
+    return this;
+  }
+
+  override _build(dimension: 'x' | 'y'): DateTicks {
+    return {
+      ...super._build(dimension),
+      count: this._count,
+      spacing: this._spacing,
+      values: this._values,
     };
   }
 }
