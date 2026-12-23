@@ -417,6 +417,32 @@ describe('ng-template[vicHtmlTooltip]', () => {
       expect(getPanels()).toEqual([]);
     });
 
+    // B-232
+    describe('if the options turn it off while a datum is pinned', () => {
+      beforeEach(async () => {
+        await pin(1);
+        host.options.set(build().pinOnClick(false).getConfig());
+        await fixture.whenStable();
+      });
+
+      it('stays open until the backdrop is clicked, and does not pin again', async () => {
+        expect(getText()).toBe('AK 5.0');
+        getDefined(getBackdrop()).click();
+        await fixture.whenStable();
+        expect(service.pinned()).toBeNull();
+        expect(getPanels()).toEqual([]);
+        await dispatch('click', getBar(1));
+        expect(service.pinned()).toBeNull();
+      });
+
+      it('stays open until Escape is pressed', async () => {
+        expect(getText()).toBe('AK 5.0');
+        await press('Escape');
+        expect(service.pinned()).toBeNull();
+        expect(getPanels()).toEqual([]);
+      });
+    });
+
     it('does not pin a click on no datum or on another mark', async () => {
       host.second.set(getBarsConfig(rows, 'second'));
       await settle();

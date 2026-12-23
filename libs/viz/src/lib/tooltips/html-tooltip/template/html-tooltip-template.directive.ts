@@ -214,7 +214,10 @@ export class HtmlTooltipTemplateDirective<TConfig> {
     interaction,
     state,
   }: Shown<InteractionFor<TConfig>>): void {
-    const canUnpin = state === 'pinned' && config.pinOnClick;
+    // The options can change while a datum is pinned. A datum that this tooltip has pinned can be
+    //  unpinned whatever they are, because nothing else would unpin it.
+    const canUnpin =
+      state === 'pinned' && (config.pinOnClick || this.pinnedAt() !== null);
     const hasBackdrop = canUnpin && config.hasBackdrop;
     // What closes an overlay is set when it is created.
     if (
