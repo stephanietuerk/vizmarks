@@ -6,6 +6,7 @@ import { of, Subject } from 'rxjs';
 import { EventType } from '../../events';
 import { BARS } from '../bars.component';
 import { BarsEventsDirective } from './bars-events.directive';
+import { getDefined } from '../../testing/get-defined';
 
 describe('BarsEventsDirective', () => {
   let directive: BarsEventsDirective<any, any, any>;
@@ -191,7 +192,9 @@ describe('BarsEventsDirective', () => {
   it('has no interaction output if no row of the data matches the bar', () => {
     barsStub.getSourceDatumFromBarDatum = (): undefined => undefined;
     directive.initFromElement(
-      select(document.createElement('rect')).datum({ index: 0 }).node()
+      getDefined(
+        select(document.createElement('rect')).datum({ index: 0 }).node()
+      )
     );
     directive.setPositionsFromElement();
     expect(directive.getInteractionOutput(EventType.Hover)).toBeNull();

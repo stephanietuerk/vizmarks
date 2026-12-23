@@ -10,6 +10,7 @@ import { VicHtmlTooltipConfigBuilder } from './config/html-tooltip-builder';
 import { HtmlTooltipCdkManagedPosition } from './config/position/tooltip-position';
 import { TooltipPositionBuilder } from './config/position/tooltip-position-builder';
 import { HtmlTooltipDirective } from './html-tooltip.directive';
+import { getDefined } from '../../testing/get-defined';
 
 const fakeOuput = {
   anchor: { x: 2, y: 4 },
@@ -177,14 +178,15 @@ describe('HtmlTooltipDirective', () => {
         .applyEventsDisabledClass(true)
         .size((size) => size.width(100))
         .getConfig();
-      spyOn(directive.config.position, 'getPositionStrategy').and.returnValue(
-        'position' as any
-      );
+      spyOn(
+        getDefined(directive.config.position),
+        'getPositionStrategy'
+      ).and.returnValue('position' as any);
     });
     it('calls getPositionStrategy once with the correct value', () => {
       directive.setPositionStrategy();
       expect(
-        directive.config.position.getPositionStrategy
+        getDefined(directive.config.position).getPositionStrategy
       ).toHaveBeenCalledOnceWith(fakeOuput.origin, 'builder' as any);
     });
   });

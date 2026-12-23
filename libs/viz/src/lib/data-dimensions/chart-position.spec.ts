@@ -38,7 +38,8 @@ const dateSpec: DateChartPositionSpec<Datum> = {
 
 const ordinalSpec: OrdinalChartPositionSpec<Datum, string> = {
   kind: 'ordinal',
-  valueAccessor: (d) => d.name,
+  // The type does not allow a missing value, but data can hold one.
+  valueAccessor: (d) => d.name as string,
   formatFunction: undefined,
   domain: undefined,
   scaleType: 'band',
@@ -47,9 +48,10 @@ const ordinalSpec: OrdinalChartPositionSpec<Datum, string> = {
   paddingOuter: 0,
 };
 
+const days: [Date, Date] = [new Date('2020-01-01'), new Date('2020-01-03')];
 const data: Datum[] = [
-  { amount: 2, day: new Date('2020-01-01'), name: 'a' },
-  { amount: 4, day: new Date('2020-01-03'), name: 'b' },
+  { amount: 2, day: days[0], name: 'a' },
+  { amount: 4, day: days[1], name: 'b' },
 ];
 
 const notReversed = { reverseOrdinalDomain: false };
@@ -61,7 +63,7 @@ describe('resolveContinuousChartPosition()', () => {
     expect(resolve(quantitativeSpec).kind).toBe('quantitative');
     expect(resolve(quantitativeSpec).domain).toEqual([2, 4]);
     expect(resolve(dateSpec).kind).toBe('date');
-    expect(resolve(dateSpec).domain).toEqual([data[0].day, data[1].day]);
+    expect(resolve(dateSpec).domain).toEqual(days);
   });
 });
 
@@ -70,22 +72,14 @@ describe('resolveChartPosition()', () => {
     const domains = [quantitativeSpec, dateSpec, ordinalSpec].map(
       (spec) => resolveChartPosition(spec, data, notReversed).domain
     );
-    expect(domains).toEqual([
-      [2, 4],
-      [data[0].day, data[1].day],
-      ['a', 'b'],
-    ]);
+    expect(domains).toEqual([[2, 4], days, ['a', 'b']]);
   });
   it('reverses only an ordinal domain', () => {
     const domains = [quantitativeSpec, dateSpec, ordinalSpec].map(
       (spec) =>
         resolveChartPosition(spec, data, { reverseOrdinalDomain: true }).domain
     );
-    expect(domains).toEqual([
-      [2, 4],
-      [data[0].day, data[1].day],
-      ['b', 'a'],
-    ]);
+    expect(domains).toEqual([[2, 4], days, ['b', 'a']]);
   });
 });
 
@@ -151,7 +145,10 @@ describe('scaleFitsPosition()', () => {
   });
   it('is true for an ordinal dimension if a band or point scale holds its domain', () => {
     const dimension = resolveChartPosition(ordinalSpec, data, notReversed);
-    const bandWithoutB = scaleBand<DataValue>(['a', 'c'], [0, 100]);
+    const bandWithoutB: XyChartScales['x'] = scaleBand<DataValue>(
+      ['a', 'c'],
+      [0, 100]
+    );
     expect(
       [linear, time, band, point, bandWithoutB].map((scale) =>
         scaleFitsPosition(scale, dimension)
@@ -193,7 +190,7 @@ describe('formatPositionValue()', () => {
     expect(formatPositionValue(dateSpec, datum, 0)).toBe('2020-01-01');
     expect(
       formatPositionValue({ ...dateSpec, formatSpecifier: '' }, datum, 0)
-    ).toBe(datum.day.toString());
+    ).toBe(days[0].toString());
   });
   it('uses the value of an ordinal dimension, and passes the index to its accessor', () => {
     expect(formatPositionValue(ordinalSpec, datum, 0)).toBe('a');

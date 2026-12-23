@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 import { EventType } from '../../events';
 import { GEOGRAPHIES } from '../geographies.component';
 import { GeographiesEventsDirective } from './geographies-events.directive';
+import { getDefined } from '../../testing/get-defined';
 
 function createPath(layerIndex: number): HTMLElement {
   const path = document.createElement('path');
@@ -195,7 +196,7 @@ describe('GeographiesEventsDirective', () => {
     directive.initFromElement(el);
     expect(directive.path).toBe(el as any);
     expect(directive.layer).toBe(geographiesStub.config.layers[0]);
-    expect(directive.feature.id).toBe('feature');
+    expect(directive.feature?.id).toBe('feature');
     expect(directive.bounds).toEqual([
       [0, 0],
       [10, 20],
@@ -218,7 +219,7 @@ describe('GeographiesEventsDirective', () => {
     const tooltipData = spyOn(layer, 'tooltipData').and.callThrough();
     directive.initFromElement(createPath(1));
     directive.setPositionsFromElement();
-    const output = directive.getInteractionOutput(EventType.Hover);
+    const output = getDefined(directive.getInteractionOutput(EventType.Hover));
     expect(tooltipData).toHaveBeenCalledOnceWith({ id: 'feature' });
     expect('foo' in output && output.foo).toBe('baz');
   });

@@ -6,6 +6,7 @@ import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { MapChartScalesService } from '../charts/map-chart/map-chart-scales.service';
 import { VicGeographiesConfigBuilder } from './config/geographies-builder';
 import { GeographiesComponent } from './geographies.component';
+import { getDefined } from '../testing/get-defined';
 
 type Datum = { value: number; state: string };
 
@@ -112,8 +113,10 @@ describe('GeographiesComponent', () => {
       expect(
         TestBed.inject(MapChartScalesService).updateAttributeProperties
       ).toHaveBeenCalledOnceWith({
-        scale: component.config.attributeDataLayer.attributeDimension.scale,
-        config: component.config.attributeDataLayer.attributeDimension,
+        scale: getDefined(component.config.attributeDataLayer)
+          .attributeDimension.scale,
+        config: getDefined(component.config.attributeDataLayer)
+          .attributeDimension,
       });
     });
   });

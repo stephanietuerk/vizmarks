@@ -160,7 +160,7 @@ describe('StackedBarsEventsDirective', () => {
     spyOn(directive as any, 'setPositionsFromPointer');
     directive.onMove({} as any, barElement);
     expect((directive as any).setPositionsFromPointer).toHaveBeenCalled();
-    expect(directive.hoverMoveActions[0].onStart).toHaveBeenCalled();
+    expect(directive.hoverMoveActions?.[0].onStart).toHaveBeenCalled();
   });
 
   it('should handle onLeave for hover', () => {
@@ -169,7 +169,7 @@ describe('StackedBarsEventsDirective', () => {
     );
     spyOn(directive as any, 'resetDirective');
     directive.onLeave({} as any, barElement);
-    expect(directive.hoverActions[0].onEnd).toHaveBeenCalled();
+    expect(directive.hoverActions?.[0].onEnd).toHaveBeenCalled();
     expect((directive as any).resetDirective).toHaveBeenCalled();
   });
 
@@ -179,7 +179,7 @@ describe('StackedBarsEventsDirective', () => {
     );
     spyOn(directive as any, 'resetDirective');
     directive.onLeave({} as any, barElement);
-    expect(directive.hoverMoveActions[0].onEnd).toHaveBeenCalled();
+    expect(directive.hoverMoveActions?.[0].onEnd).toHaveBeenCalled();
     expect((directive as any).resetDirective).toHaveBeenCalled();
   });
 

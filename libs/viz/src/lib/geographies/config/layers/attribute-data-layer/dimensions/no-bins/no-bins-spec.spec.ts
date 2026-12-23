@@ -52,6 +52,7 @@ describe('resolveNoBins()', () => {
     });
     it("uses the spec's scale function", () => {
       const { fillAt } = resolveNoBins(
+        // @ts-expect-error The type accepts only linear scales if strictNullChecks is on.
         { ...spec, scale: () => scaleSqrt<string>() },
         [0, 25, 100]
       );
@@ -121,6 +122,7 @@ describe('NoBinsAttributeDataDimensionBuilder _build()', () => {
         .interpolator(interpolateRgb)
         .nullColor('gray')
         .range(['red', 'blue'])
+        // @ts-expect-error The type accepts only linear scales if strictNullChecks is on.
         .scale(scale)
         ._build()
     ).toEqual({
