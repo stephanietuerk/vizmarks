@@ -1,4 +1,5 @@
-import { ScaleLinear } from 'd3';
+import { InterpolatorFactory } from 'd3';
+import { AttributeScale } from '../../../../../../core/types/scale';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import {
   getNumberExtent,
@@ -8,7 +9,28 @@ import {
 } from '../attribute-data/attribute-dimension-base';
 
 /** Creates the scale for attribute data without bins. D3's linear, power, square root and log scale factories satisfy it. */
-export type NoBinsScaleFactory = () => ScaleLinear<string, string, string>;
+export type NoBinsScaleFactory = () => NoBinsScale;
+
+/**
+ * A continuous scale from numbers to colors, with the methods that set it up.
+ *
+ * Declares only what the library uses, because the types of D3's continuous scales are not
+ *  assignable to each other.
+ */
+interface NoBinsScale extends AttributeScale<number, string> {
+  domain: {
+    (): number[];
+    (domain: Iterable<number>): NoBinsScale;
+  };
+  range: {
+    (): string[];
+    (range: Iterable<string>): NoBinsScale;
+  };
+  interpolate: (
+    interpolator: InterpolatorFactory<string, string>
+  ) => NoBinsScale;
+  unknown: (value: string) => NoBinsScale;
+}
 
 /** What the user asked for of attribute data that is quantitative and does not have bins. */
 export interface NoBinsSpec<

@@ -1,8 +1,15 @@
-import { interpolateLab, interpolateRgb, scaleLinear, scaleSqrt } from 'd3';
+import {
+  interpolateLab,
+  interpolateRgb,
+  scaleLinear,
+  scaleLog,
+  scalePow,
+  scaleSqrt,
+} from 'd3';
 import { NumberValue } from '../../../../../../core/types/values';
 import { BinStrategy } from '../attribute-data-bin-enums';
 import { NoBinsAttributeDataDimensionBuilder } from './no-bins-builder';
-import { NoBinsSpec, resolveNoBins } from './no-bins-spec';
+import { NoBinsScaleFactory, NoBinsSpec, resolveNoBins } from './no-bins-spec';
 
 const spec: NoBinsSpec<NumberValue> = {
   binType: BinStrategy.none,
@@ -52,11 +59,34 @@ describe('resolveNoBins()', () => {
     });
     it("uses the spec's scale function", () => {
       const { fillAt } = resolveNoBins(
-        // @ts-expect-error The type accepts only linear scales if strictNullChecks is on.
         { ...spec, scale: () => scaleSqrt<string>() },
         [0, 25, 100]
       );
       expect(fillAt(1)).toBe('rgb(128, 128, 128)');
+    });
+    it("accepts each of D3's linear, power, square root and log scales", () => {
+      const scales: [string, NoBinsScaleFactory, number][] = [
+        ['linear', () => scaleLinear<string>(), 50.5],
+        ['power', () => scalePow<string>().exponent(2), Math.sqrt(5000.5)],
+        ['square root', () => scaleSqrt<string>(), 30.25],
+        ['log', () => scaleLog<string>(), 10],
+      ];
+      scales.forEach(([name, scale, middle]) => {
+        const { fillAt } = resolveNoBins({ ...spec, scale }, [1, middle, 100]);
+        expect([0, 1, 2].map(fillAt))
+          .withContext(name)
+          .toEqual([
+            'rgb(0, 0, 0)',
+            'rgb(128, 128, 128)',
+            'rgb(255, 255, 255)',
+          ]);
+      });
+    });
+    it('gives a missing value nullColor with a scale that is not linear', () => {
+      const scale = () => scaleSqrt<string>();
+      expect(resolveNoBins({ ...spec, scale }, [null, 1]).fillAt(0)).toBe(
+        spec.nullColor
+      );
     });
     it('uses only the first two colors of a longer range', () => {
       const { fillAt } = resolveNoBins(
@@ -122,7 +152,6 @@ describe('NoBinsAttributeDataDimensionBuilder _build()', () => {
         .interpolator(interpolateRgb)
         .nullColor('gray')
         .range(['red', 'blue'])
-        // @ts-expect-error The type accepts only linear scales if strictNullChecks is on.
         .scale(scale)
         ._build()
     ).toEqual({
