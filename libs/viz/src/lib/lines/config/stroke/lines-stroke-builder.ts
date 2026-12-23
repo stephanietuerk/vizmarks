@@ -12,11 +12,8 @@ const DEFAULT = {
 };
 
 export class LinesStrokeBuilder<Datum> {
-  private colorDimensionBuilder: CategoricalVisualValueDimensionBuilder<
-    Datum,
-    string,
-    string
-  >;
+  private colorDimensionBuilder:
+    CategoricalVisualValueDimensionBuilder<Datum, string, string> | undefined;
   private _dasharray: string;
   private _linecap: string;
   private _linejoin: string;
@@ -32,12 +29,6 @@ export class LinesStrokeBuilder<Datum> {
    *
    * If not provided, all lines will be colored with the first color in `d3.schemeTableau10`, the default `range` for the dimension.
    */
-  color(color: null): this;
-  color(
-    color: (
-      dimension: CategoricalVisualValueDimensionBuilder<Datum, string, string>
-    ) => void
-  ): this;
   color(
     color:
       | ((
@@ -53,13 +44,9 @@ export class LinesStrokeBuilder<Datum> {
       this.colorDimensionBuilder = undefined;
       return this;
     }
-    this.initColorDimensionBuilder();
+    this.colorDimensionBuilder = new CategoricalVisualValueDimensionBuilder();
     color(this.colorDimensionBuilder);
     return this;
-  }
-
-  private initColorDimensionBuilder() {
-    this.colorDimensionBuilder = new CategoricalVisualValueDimensionBuilder();
   }
 
   /**
@@ -121,9 +108,11 @@ export class LinesStrokeBuilder<Datum> {
    * @internal This function is for internal use only and should never be called by the user.
    */
   _build(): LinesStrokeSpec<Datum> {
-    this.validateBuilder();
+    const colorDimensionBuilder =
+      this.colorDimensionBuilder ??
+      new CategoricalVisualValueDimensionBuilder<Datum, string, string>();
     return {
-      color: this.colorDimensionBuilder._build('Lines Stroke Color', {
+      color: colorDimensionBuilder._build('Lines Stroke Color', {
         range: schemeTableau10,
         valueAccessor: () => '',
       }),
@@ -133,11 +122,5 @@ export class LinesStrokeBuilder<Datum> {
       opacity: this._opacity,
       width: this._width,
     };
-  }
-
-  validateBuilder(): void {
-    if (!this.colorDimensionBuilder) {
-      this.initColorDimensionBuilder();
-    }
   }
 }

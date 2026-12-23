@@ -13,7 +13,7 @@ export class RulesConfig<Datum extends DataValue>
   bandPosition: RulesBandPosition;
   color: (d: Datum) => string;
   readonly dimensions: RulesDimensions;
-  labels: RulesLabels<Datum>;
+  labels: RulesLabels<Datum> | undefined;
   stroke: Stroke;
 
   constructor(options: RulesOptions<Datum>) {

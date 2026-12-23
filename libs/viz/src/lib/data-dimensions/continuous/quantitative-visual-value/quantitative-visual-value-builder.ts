@@ -1,6 +1,6 @@
 import { safeAssign } from 'vizmarks-app-kit';
 import { ScaleContinuousNumeric, scaleLinear } from 'd3';
-import { VisualValue } from '../../../core';
+import { NumberValue, VisualValue } from '../../../core/types/values';
 import { DataDimensionBuilder } from '../../dimension-builder';
 import { QuantitativeVisualValueSpec } from './quantitative-visual-value-spec';
 
@@ -12,12 +12,12 @@ const DEFAULT = {
 export class QuantitativeVisualValueDimensionBuilder<
   Datum,
   Range extends VisualValue,
-> extends DataDimensionBuilder<Datum, number> {
-  private _domain: [number, number];
-  private _formatSpecifier: string;
+> extends DataDimensionBuilder<Datum, NumberValue> {
+  private _domain: [number, number] | undefined;
+  private _formatSpecifier: string | undefined;
   private _includeZeroInDomain: boolean;
-  private _range: [Range, Range];
-  private _scale: (value: number) => Range;
+  private _range: [Range, Range] | undefined;
+  private _scale: ((value: NumberValue) => Range | undefined) | undefined;
   private _scaleFn: (
     domain?: Iterable<number>,
     range?: Iterable<Range>
@@ -35,9 +35,7 @@ export class QuantitativeVisualValueDimensionBuilder<
    *
    * If not provided, the domain will be determined by the data.
    */
-  domain(domain: null): this;
-  domain(domain: [number, number]): this;
-  domain(domain: [number, number]): this {
+  domain(domain: [number, number] | null): this {
     if (domain === null) {
       this._domain = undefined;
       return this;
@@ -49,9 +47,7 @@ export class QuantitativeVisualValueDimensionBuilder<
   /**
    * OPTIONAL. Sets a format specifier that will be applied to the value of this dimension for display purposes.
    */
-  formatSpecifier(formatSpecifier: null): this;
-  formatSpecifier(formatSpecifier: string): this;
-  formatSpecifier(formatSpecifier: string): this {
+  formatSpecifier(formatSpecifier: string | null): this {
     if (formatSpecifier === null) {
       this._formatSpecifier = undefined;
       return this;
@@ -79,9 +75,7 @@ export class QuantitativeVisualValueDimensionBuilder<
    *
    * To have all marks use the same visual value, use an array with a single element.
    */
-  range(range: null): this;
-  range(range: [Range, Range]): this;
-  range(range: [Range, Range]): this {
+  range(range: [Range, Range] | null): this {
     if (range === null) {
       this._range = undefined;
       return this;
@@ -97,18 +91,13 @@ export class QuantitativeVisualValueDimensionBuilder<
    *
    * @default d3.scaleLinear
    */
-  scaleFn(scaleFn: null): this;
   scaleFn(
-    scaleFn: (
-      domain?: Iterable<number>,
-      range?: Iterable<Range>
-    ) => ScaleContinuousNumeric<Range, Range>
-  ): this;
-  scaleFn(
-    scaleFn: (
-      domain?: Iterable<number>,
-      range?: Iterable<Range>
-    ) => ScaleContinuousNumeric<Range, Range>
+    scaleFn:
+      | ((
+          domain?: Iterable<number>,
+          range?: Iterable<Range>
+        ) => ScaleContinuousNumeric<Range, Range>)
+      | null
   ): this {
     if (scaleFn === null) {
       this._scaleFn = DEFAULT._scaleFn;
@@ -121,13 +110,13 @@ export class QuantitativeVisualValueDimensionBuilder<
   /**
    * OPTIONAL. Allows a user to set a completely custom scale that transforms the value returned by this dimension's valueAccessor into a visual value (string or number).
    *
+   * The function is also called with the missing values, `null` and `undefined`, that `valueAccessor` returns.
+   *
    * If not provided, a range must be provided.
    *
    * If provided, this will override any values provided to domain, range, and scaleFn.
    */
-  scale(scale: null): this;
-  scale(scale: (value: number) => Range): this;
-  scale(scale: (value: number) => Range): this {
+  scale(scale: ((value: NumberValue) => Range | undefined) | null): this {
     if (scale === null) {
       this._scale = undefined;
       return this;
@@ -142,7 +131,8 @@ export class QuantitativeVisualValueDimensionBuilder<
    * @param dimensionName A user-intelligible name for the dimension being built. Used for error messages. Should be title cased.
    */
   _build(dimensionName: string): QuantitativeVisualValueSpec<Datum, Range> {
-    this.validateBuilder(dimensionName);
+    const valueAccessor = this.getRequiredValueAccessor(dimensionName);
+    this.validateRangeOrScale(dimensionName);
     return {
       kind: 'quantitative',
       domain: this._domain,
@@ -152,12 +142,11 @@ export class QuantitativeVisualValueDimensionBuilder<
       range: this._range,
       scale: this._scale,
       scaleFn: this._scaleFn,
-      valueAccessor: this._valueAccessor,
+      valueAccessor,
     };
   }
 
-  private validateBuilder(dimensionName: string): void {
-    this.validateValueAccessor(dimensionName);
+  private validateRangeOrScale(dimensionName: string): void {
     if (!this._range && !this._scale) {
       throw new Error(
         `${dimensionName} Dimension: Either a range or a scale must be provided.`

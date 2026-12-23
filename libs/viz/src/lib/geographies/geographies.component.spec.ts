@@ -39,6 +39,7 @@ describe('GeographiesComponent', () => {
             .equalValueRangesBins((dimension) =>
               dimension.valueAccessor((d) => d.value).numBins(5)
             )
+            .geographies([])
             .geographyIndexAccessor((d) => d.state)
             .data([
               { value: 1, state: 'AL' },
@@ -93,6 +94,7 @@ describe('GeographiesComponent', () => {
                 .numBins(5)
                 .nullColor('red')
             )
+            .geographies([])
             .geographyIndexAccessor((d) => d.state)
             .data([
               { value: 1, state: 'AL' },

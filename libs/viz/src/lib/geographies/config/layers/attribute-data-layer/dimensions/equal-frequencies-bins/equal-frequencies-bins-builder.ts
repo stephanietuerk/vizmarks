@@ -50,7 +50,9 @@ export class EqualFrequenciesAttributeDataDimensionBuilder<
    * @internal This method is not intended to be used by consumers of this library.
    */
   _build(): EqualFrequenciesBinsSpec<Datum> {
-    this.validateValueAccessor('Equal Frequencies Bins');
+    const valueAccessor = this.getRequiredValueAccessor(
+      'Equal Frequencies Bins'
+    );
     return {
       binType: BinStrategy.equalFrequencies,
       formatFunction: this._formatFunction,
@@ -60,7 +62,7 @@ export class EqualFrequenciesAttributeDataDimensionBuilder<
       numBins: this._numBins,
       range: this._range,
       scale: this._scale,
-      valueAccessor: this._valueAccessor,
+      valueAccessor,
     };
   }
 }

@@ -81,10 +81,6 @@ export class TickWrapBuilder {
    *
    * @default 'bandwidth'
    */
-  width(width: 'bandwidth'): this;
-  width(width: number): this;
-  width(width: (chartWidth: number, numOfTicks: number) => number): this;
-  width(width: null): this;
   width(
     width:
       | 'bandwidth'

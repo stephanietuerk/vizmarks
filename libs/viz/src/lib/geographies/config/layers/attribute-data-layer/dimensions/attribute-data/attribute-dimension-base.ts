@@ -83,7 +83,9 @@ export function resolveQuantitativeAttributeDimensionBase<Datum>(
   scale: AttributeScale<number, string>
 ): ResolvedQuantitativeAttributeDimensionBase {
   const formatValue = (value: number): string =>
-    ValueUtilities.d3Format(value, spec.formatSpecifier);
+    spec.formatSpecifier
+      ? ValueUtilities.d3Format(value, spec.formatSpecifier)
+      : value.toString();
   return {
     values,
     range,

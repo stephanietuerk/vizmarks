@@ -68,5 +68,7 @@ function getScaleFromRange<Datum, Range extends VisualValue>(
       `${dimensionName} Dimension: Either a range or a scale must be provided.`
     );
   }
-  return spec.scaleFn().domain(domain).range(spec.range);
+  const scale = spec.scaleFn().domain(domain).range(spec.range);
+  // A D3 scale returns its `unknown` for NaN, and its type accepts NaN but not null or undefined.
+  return (value) => scale(value ?? NaN);
 }

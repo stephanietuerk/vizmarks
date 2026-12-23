@@ -1,10 +1,11 @@
 import { InterpolatorFactory } from 'd3';
+import { NumberValue } from '../../../../../../core/types/values';
 import { AttributeDataDimensionBuilder } from '../attribute-data/attribute-data-dimension-builder';
 
 export abstract class CalculatedBinsAttributeDataDimensionBuilder<
   Datum,
-> extends AttributeDataDimensionBuilder<Datum, number> {
-  protected _formatSpecifier: string;
+> extends AttributeDataDimensionBuilder<Datum, NumberValue> {
+  protected _formatSpecifier: string | undefined;
   protected _interpolator: InterpolatorFactory<string, string>;
 
   /**

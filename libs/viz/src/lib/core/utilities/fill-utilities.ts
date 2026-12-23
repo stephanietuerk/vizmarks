@@ -7,7 +7,7 @@ export class FillUtilities {
   static getFill<Datum>(
     datum: Datum,
     defaultColor: string,
-    patterns: readonly FillDefinition<Datum>[]
+    patterns: readonly FillDefinition<Datum>[] | undefined
   ): string {
     if (patterns) {
       patterns.forEach((pattern: FillDefinition<Datum>) => {

@@ -4,9 +4,9 @@ import { HtmlTooltipSize } from './size/tooltip-size';
 
 export interface HtmlTooltipOptions {
   hasBackdrop: boolean;
-  origin: ElementRef<Element>;
+  origin: ElementRef<Element> | undefined;
   panelClass: string | string[];
-  position: HtmlTooltipCdkManagedPosition;
+  position: HtmlTooltipCdkManagedPosition | undefined;
   size: HtmlTooltipSize;
   show: boolean;
 }

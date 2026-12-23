@@ -13,11 +13,10 @@ import { BarsLabelsBuilder } from './labels/bars-labels-builder';
 import { resolveSimpleBars } from './resolve-bars';
 
 abstract class BaseDimensionsBuilder<Datum, TOrdinalValue extends DataValue> {
-  protected _ordinalDimensionBuilder: OrdinalChartPositionDimensionBuilder<
-    Datum,
-    TOrdinalValue
-  >;
-  protected _quantitativeDimensionBuilder: QuantitativeChartPositionDimensionBuilder<Datum>;
+  protected _ordinalDimensionBuilder:
+    OrdinalChartPositionDimensionBuilder<Datum, TOrdinalValue> | undefined;
+  protected _quantitativeDimensionBuilder:
+    QuantitativeChartPositionDimensionBuilder<Datum> | undefined;
 
   // Getter methods for VicBarsConfigBuilder to access the builders
   get ordinalDimensionBuilder() {
@@ -26,15 +25,6 @@ abstract class BaseDimensionsBuilder<Datum, TOrdinalValue extends DataValue> {
 
   get quantitativeDimensionBuilder() {
     return this._quantitativeDimensionBuilder;
-  }
-
-  protected initOrdinalDimensionBuilder() {
-    this._ordinalDimensionBuilder = new OrdinalChartPositionDimensionBuilder();
-  }
-
-  protected initQuantitativeDimensionBuilder() {
-    this._quantitativeDimensionBuilder =
-      new QuantitativeChartPositionDimensionBuilder();
   }
 }
 
@@ -48,7 +38,8 @@ export class HorizontalBarsDimensionsBuilder<
    * @param x - A function that specifies how the quantitative values that are mapped to the x dimension will be used in the chart.
    */
   x(x: (x: QuantitativeChartPositionDimensionBuilder<Datum>) => void): this {
-    this.initQuantitativeDimensionBuilder();
+    this._quantitativeDimensionBuilder =
+      new QuantitativeChartPositionDimensionBuilder();
     x(this._quantitativeDimensionBuilder);
     return this;
   }
@@ -61,7 +52,7 @@ export class HorizontalBarsDimensionsBuilder<
   y(
     y: (y: OrdinalChartPositionDimensionBuilder<Datum, TOrdinalValue>) => void
   ): this {
-    this.initOrdinalDimensionBuilder();
+    this._ordinalDimensionBuilder = new OrdinalChartPositionDimensionBuilder();
     y(this._ordinalDimensionBuilder);
     return this;
   }
@@ -79,7 +70,7 @@ export class VerticalBarsDimensionsBuilder<
   x(
     x: (x: OrdinalChartPositionDimensionBuilder<Datum, TOrdinalValue>) => void
   ): this {
-    this.initOrdinalDimensionBuilder();
+    this._ordinalDimensionBuilder = new OrdinalChartPositionDimensionBuilder();
     x(this._ordinalDimensionBuilder);
     return this;
   }
@@ -90,7 +81,8 @@ export class VerticalBarsDimensionsBuilder<
    * @param y - A function that specifies how the quantitative values that are mapped to the y dimension will be used in the chart.
    */
   y(y: (y: QuantitativeChartPositionDimensionBuilder<Datum>) => void): this {
-    this.initQuantitativeDimensionBuilder();
+    this._quantitativeDimensionBuilder =
+      new QuantitativeChartPositionDimensionBuilder();
     y(this._quantitativeDimensionBuilder);
     return this;
   }
@@ -109,18 +101,14 @@ export abstract class BarsBaseConfigBuilder<
   Datum,
   OrdinalDomain extends DataValue,
 > extends PrimaryMarksBuilder<Datum> {
-  protected _customFills: FillDefinition<Datum>[];
-  protected _orientation: 'horizontal' | 'vertical';
-  protected colorDimensionBuilder: CategoricalVisualValueDimensionBuilder<
-    Datum,
-    string,
-    string
-  >;
-  protected ordinalDimensionBuilder: OrdinalChartPositionDimensionBuilder<
-    Datum,
-    OrdinalDomain
-  >;
-  protected quantitativeDimensionBuilder: QuantitativeChartPositionDimensionBuilder<Datum>;
+  protected _customFills: FillDefinition<Datum>[] | undefined;
+  protected _orientation: 'horizontal' | 'vertical' | undefined;
+  protected colorDimensionBuilder:
+    CategoricalVisualValueDimensionBuilder<Datum, string, string> | undefined;
+  protected ordinalDimensionBuilder:
+    OrdinalChartPositionDimensionBuilder<Datum, OrdinalDomain> | undefined;
+  protected quantitativeDimensionBuilder:
+    QuantitativeChartPositionDimensionBuilder<Datum> | undefined;
 
   /**
    * OPTIONAL. Specifies how values derived from `Datum` (of type `string`) set the color of the bars, and how those values are displayed.
@@ -129,12 +117,6 @@ export abstract class BarsBaseConfigBuilder<
    *
    * If not called, all bars will be colored with the first color in `d3.schemeTableau10`, the default `range` color scale.
    */
-  color(
-    color: (
-      color: CategoricalVisualValueDimensionBuilder<Datum, string, string>
-    ) => void
-  ): this;
-  color(color: null): this;
   color(
     color:
       | ((
@@ -146,13 +128,9 @@ export abstract class BarsBaseConfigBuilder<
       this.colorDimensionBuilder = undefined;
       return this;
     }
-    this.initColorDimensionBuilder();
-    color?.(this.colorDimensionBuilder);
-    return this;
-  }
-
-  private initColorDimensionBuilder() {
     this.colorDimensionBuilder = new CategoricalVisualValueDimensionBuilder();
+    color(this.colorDimensionBuilder);
+    return this;
   }
 
   /**
@@ -177,10 +155,6 @@ export abstract class BarsBaseConfigBuilder<
    * @param bars - A function that specifies properties for the horizontal bars, or `null` to not set the horizontal orientation.
    */
   horizontal(
-    bars: (bars: HorizontalBarsDimensionsBuilder<Datum, OrdinalDomain>) => void
-  ): this;
-  horizontal(bars: null): this;
-  horizontal(
     bars:
       | ((bars: HorizontalBarsDimensionsBuilder<Datum, OrdinalDomain>) => void)
       | null
@@ -204,10 +178,6 @@ export abstract class BarsBaseConfigBuilder<
    * @param bars - A function that specifies properties for the vertical bars, or `null` to not set the vertical orientation.
    */
   vertical(
-    bars: (bars: VerticalBarsDimensionsBuilder<Datum, OrdinalDomain>) => void
-  ): this;
-  vertical(bars: null): this;
-  vertical(
     bars:
       | ((bars: VerticalBarsDimensionsBuilder<Datum, OrdinalDomain>) => void)
       | null
@@ -221,60 +191,54 @@ export abstract class BarsBaseConfigBuilder<
     return this;
   }
 
-  protected override validateBuilder(componentName: string): void {
-    super.validateBuilder(componentName);
-    if (!this.colorDimensionBuilder) {
-      this.initColorDimensionBuilder();
-    }
+  /**
+   * Builds the parts of the spec that every bars builder has. Throws an error that names the component if the user has not set a required part.
+   */
+  protected buildSharedSpec(
+    componentName: string
+  ): SharedBarsSpec<Datum, OrdinalDomain> {
+    const data = this.getRequiredData(componentName);
     if (!this._orientation) {
       // Technically we could make horizontal the default, but we want to make sure users are thinking about this.
       throw new Error(
         `${componentName} Builder: Orientation is required. Please use method 'horizontal' or 'vertical' to set orientation.`
       );
     }
+    const isHorizontal = this._orientation === 'horizontal';
+    const ordinalName = isHorizontal ? 'Y' : 'X';
+    const quantitativeName = isHorizontal ? 'X' : 'Y';
     if (!this.ordinalDimensionBuilder) {
       // Note that the chart will still build if there is not ordinal dimension provided but it will not be full featured/anything we imagine users wanting, so we make this required.
-      const dimension = this.getOrdinalDimensionName();
-      throw new Error(
-        `${componentName} Builder: ${dimension} dimension is required. Please use ${dimension.toLowerCase()} method to create dimension.`
-      );
+      throw this.getMissingDimensionError(componentName, ordinalName);
     }
     if (!this.quantitativeDimensionBuilder) {
-      const dimension = this.getQuantitativeDimensionName();
-      throw new Error(
-        `${componentName} Builder: ${dimension} dimension is required. Please use ${dimension.toLowerCase()} method to create dimension.`
-      );
+      throw this.getMissingDimensionError(componentName, quantitativeName);
     }
-  }
-
-  /** Must be called after `validateBuilder`. */
-  protected buildSharedSpec(): SharedBarsSpec<Datum, OrdinalDomain> {
+    const colorDimensionBuilder =
+      this.colorDimensionBuilder ??
+      new CategoricalVisualValueDimensionBuilder<Datum, string, string>();
     return {
-      color: this.colorDimensionBuilder._build('Color', {
+      color: colorDimensionBuilder._build('Color', {
         range: schemeTableau10,
         valueAccessor: () => '',
       }),
       customFills: this._customFills,
-      data: this._data,
+      data,
       datumClass: this._datumClass,
       mixBlendMode: this._mixBlendMode,
-      ordinal: this.ordinalDimensionBuilder._build(
-        'band',
-        this.getOrdinalDimensionName()
-      ),
+      ordinal: this.ordinalDimensionBuilder._build('band', ordinalName),
       orientation: this._orientation,
-      quantitative: this.quantitativeDimensionBuilder._build(
-        this.getQuantitativeDimensionName()
-      ),
+      quantitative: this.quantitativeDimensionBuilder._build(quantitativeName),
     };
   }
 
-  protected getOrdinalDimensionName(): string {
-    return this._orientation === 'horizontal' ? 'Y' : 'X';
-  }
-
-  protected getQuantitativeDimensionName(): string {
-    return this._orientation === 'horizontal' ? 'X' : 'Y';
+  private getMissingDimensionError(
+    componentName: string,
+    dimension: 'X' | 'Y'
+  ): Error {
+    return new Error(
+      `${componentName} Builder: ${dimension} dimension is required. Please use ${dimension.toLowerCase()} method to create dimension.`
+    );
   }
 }
 
@@ -292,8 +256,8 @@ export class VicBarsConfigBuilder<
   Datum,
   OrdinalDomain extends DataValue,
 > extends BarsBaseConfigBuilder<Datum, OrdinalDomain> {
-  protected backgroundsBuilder: BarsBackgroundsBuilder;
-  protected labelsBuilder: BarsLabelsBuilder<Datum>;
+  protected backgroundsBuilder: BarsBackgroundsBuilder | undefined;
+  protected labelsBuilder: BarsLabelsBuilder<Datum> | undefined;
 
   /**
    * OPTIONAL. Specifies properties of bars to be drawn behind the bars that represent data values. The background bars span the full width of the chart.
@@ -304,20 +268,15 @@ export class VicBarsConfigBuilder<
    *
    * If not called, no background bars will be created.
    */
-  backgrounds(backgrounds: (backgrounds: BarsBackgroundsBuilder) => void): this;
-  backgrounds(): this;
-  backgrounds(backgrounds: null): this;
   backgrounds(
-    backgrounds: ((backgrounds: BarsBackgroundsBuilder) => void) | null | void
+    backgrounds?: ((backgrounds: BarsBackgroundsBuilder) => void) | null
   ): this {
     if (backgrounds === null) {
       this.backgroundsBuilder = undefined;
       return this;
     }
     this.backgroundsBuilder = new BarsBackgroundsBuilder();
-    if (backgrounds) {
-      backgrounds?.(this.backgroundsBuilder);
-    }
+    backgrounds?.(this.backgroundsBuilder);
     return this;
   }
 
@@ -328,15 +287,13 @@ export class VicBarsConfigBuilder<
    *
    * If not called, no labels will be created.
    */
-  labels(labels: (labels: BarsLabelsBuilder<Datum>) => void): this;
-  labels(labels: null): this;
   labels(labels: ((labels: BarsLabelsBuilder<Datum>) => void) | null): this {
     if (labels === null) {
       this.labelsBuilder = undefined;
       return this;
     }
     this.labelsBuilder = new BarsLabelsBuilder<Datum>();
-    labels?.(this.labelsBuilder);
+    labels(this.labelsBuilder);
     return this;
   }
 
@@ -346,9 +303,8 @@ export class VicBarsConfigBuilder<
    * The user must call this at the end of the chain of methods to build the configuration object.
    */
   getConfig(): BarsConfig<Datum, OrdinalDomain> {
-    this.validateBuilder('Bars');
     return resolveSimpleBars({
-      ...this.buildSharedSpec(),
+      ...this.buildSharedSpec('Bars'),
       marksClass: 'vic-bars',
       backgrounds: this.backgroundsBuilder?._build(),
       labels: this.labelsBuilder?._build(),

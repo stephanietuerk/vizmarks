@@ -38,8 +38,6 @@ export class AxisLabelBuilder {
    *
    * @default { x: 0, y: 0 }
    */
-  offset(offset: null): this;
-  offset(offset: { x?: number; y?: number }): this;
   offset(offset: { x?: number; y?: number } | null): this {
     if (offset === null) {
       this._offset = DEFAULT._offset;
@@ -79,8 +77,6 @@ export class AxisLabelBuilder {
    *
    * To unset the wrap, call with null.
    */
-  wrap(wrap: null): this;
-  wrap(wrap: (wrap: SvgTextWrapBuilder) => void): this;
   wrap(wrap: ((wrap: SvgTextWrapBuilder) => void) | null): this {
     if (wrap === null) {
       this.textWrapFunction = undefined;

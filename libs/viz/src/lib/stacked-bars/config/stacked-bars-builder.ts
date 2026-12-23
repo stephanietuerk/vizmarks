@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { safeAssign } from 'vizmarks-app-kit';
-import { Series, stackOffsetDiverging, stackOrderNone } from 'd3';
+import { stackOffsetDiverging, stackOrderNone } from 'd3';
 import { BarsBaseConfigBuilder } from '../../bars/config/bars-builder';
 import { StackedBarsLayoutSpec } from '../../bars/config/bars-spec';
 import { DataValue } from '../../core/types/values';
@@ -34,23 +34,7 @@ export class VicStackedBarsConfigBuilder<
     safeAssign(this, DEFAULT);
   }
 
-  stackOffset(stackOffset: null): this;
-  stackOffset(
-    stackOffset: (
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      series: Series<any, any>[],
-      order: Iterable<number>
-    ) => void
-  ): this;
-  stackOffset(
-    stackOffset:
-      | ((
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          series: Series<any, any>[],
-          order: Iterable<number>
-        ) => void)
-      | null
-  ): this {
+  stackOffset(stackOffset: StackedBarsLayoutSpec['offset'] | null): this {
     if (stackOffset === null) {
       this._stackOffset = DEFAULT._stackOffset;
       return this;
@@ -59,19 +43,7 @@ export class VicStackedBarsConfigBuilder<
     return this;
   }
 
-  stackOrder(stackOrder: null): this;
-  stackOrder(
-    stackOrder:
-      ((series: Series<Datum, TOrdinalValue>) => Iterable<number>) | null
-  ): this;
-  stackOrder(
-    stackOrder:
-      | ((
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          series: Series<any, any>
-        ) => Iterable<number>)
-      | null
-  ): this {
+  stackOrder(stackOrder: StackedBarsLayoutSpec['order'] | null): this {
     if (stackOrder === null) {
       this._stackOrder = DEFAULT._stackOrder;
       return this;
@@ -81,9 +53,8 @@ export class VicStackedBarsConfigBuilder<
   }
 
   getConfig(): StackedBarsConfig<Datum, TOrdinalValue> {
-    this.validateBuilder('Stacked Bars');
     return resolveStackedBars({
-      ...this.buildSharedSpec(),
+      ...this.buildSharedSpec('Stacked Bars'),
       marksClass: 'vic-stacked-bars',
       backgrounds: undefined,
       labels: undefined,

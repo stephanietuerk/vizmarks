@@ -14,5 +14,6 @@ export interface RulesOptions<
   color: (d: Datum) => string;
   stroke: Stroke;
   dimensions: RulesDimensions;
-  labels: RulesLabels<Datum>;
+  /** Undefined if the rules have no labels. */
+  labels: RulesLabels<Datum> | undefined;
 }

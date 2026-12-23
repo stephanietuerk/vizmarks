@@ -46,9 +46,6 @@ export class TicksBuilder<Tick> {
    *
    * Note that if the resultant string has spaces in the name, multiple classes will be applied. For example, if the class is 'North Carolina', the element will have the classes 'North' and 'Carolina'.
    */
-  class(value: null): this;
-  class(value: string): this;
-  class(value: (d: Tick) => string): this;
   class(value: ((d: Tick) => string) | string | null): this {
     if (value === null) {
       this._class = DEFAULT._class;
@@ -85,9 +82,6 @@ export class TicksBuilder<Tick> {
    *
    * If not called, the default value for quantitative axes is ',.1f'. If not called for a date axis, D3 chooses the format of each label from the interval between ticks, for example years, months or days. If not called for an ordinal axis, tick labels will be the unformatted ordinal value.
    */
-  format(format: string): this;
-  format(format: (value: Tick) => string): this;
-  format(format: null): this;
   format(format: string | ((value: Tick) => string) | null): this {
     if (format === null) {
       this._format = undefined;
@@ -246,8 +240,6 @@ export class TicksBuilder<Tick> {
    *
    * If not called, the tick labels will not be wrapped.
    */
-  wrap(wrap: (wrap: TickWrapBuilder) => void): this;
-  wrap(wrap: null): this;
   wrap(wrap: ((wrap: TickWrapBuilder) => void) | null): this {
     if (wrap === null) {
       this.wrapBuilder = undefined;

@@ -1,5 +1,6 @@
 import { safeAssign } from 'vizmarks-app-kit';
 import { GeoJsonProperties, Geometry } from 'geojson';
+import { Stroke } from '../../../../stroke/stroke';
 import { StrokeBuilder } from '../../../../stroke/stroke-builder';
 import { GeographiesFeature } from '../../../geographies-feature';
 import { GeographiesLabelsBuilder } from '../labels/geographies-labels-builder';
@@ -17,10 +18,12 @@ export abstract class GeographiesLayerBuilder<
 > {
   protected _class: (d: TProperties) => string;
   protected _enableEventActions: boolean;
-  protected _geographies: Array<GeographiesFeature<TProperties, TGeometry>>;
-  protected labelsBuilder: GeographiesLabelsBuilder<TProperties, TGeometry>;
+  protected _geographies:
+    Array<GeographiesFeature<TProperties, TGeometry>> | undefined;
+  protected labelsBuilder:
+    GeographiesLabelsBuilder<TProperties, TGeometry> | undefined;
   protected _mixBlendMode: string;
-  protected strokeBuilder: StrokeBuilder;
+  protected strokeBuilder: StrokeBuilder | undefined;
 
   constructor() {
     safeAssign(this, DEFAULT);
@@ -33,9 +36,6 @@ export abstract class GeographiesLayerBuilder<
    *
    * Note that if the resultant string has spaces in the name, multiple classes will be applied. For example, if the class is 'North Carolina', the element will have the classes 'North' and 'Carolina'.
    */
-  class(value: null): this;
-  class(value: string): this;
-  class(value: (d: TProperties) => string): this;
   class(value: ((d: TProperties) => string) | string | null): this {
     if (value === null) {
       this._class = DEFAULT._class;
@@ -73,10 +73,6 @@ export abstract class GeographiesLayerBuilder<
   /**
    * OPTIONAL. Creates a configuration object for labels that will be drawn on the geographies.
    */
-  labels(labels: null): this;
-  labels(
-    labels: (labels: GeographiesLabelsBuilder<TProperties, TGeometry>) => void
-  ): this;
   labels(
     labels:
       | ((labels: GeographiesLabelsBuilder<TProperties, TGeometry>) => void)
@@ -105,12 +101,22 @@ export abstract class GeographiesLayerBuilder<
    * OPTIONAL. Sets the appearance of the stroke for the geographies in the layer.
    */
   stroke(setProperties?: (stroke: StrokeBuilder) => void): this {
-    this.initStrokeBuilder();
+    this.strokeBuilder = new StrokeBuilder();
     setProperties?.(this.strokeBuilder);
     return this;
   }
 
-  protected initStrokeBuilder(): void {
-    this.strokeBuilder = new StrokeBuilder();
+  /** Returns the geographies the user set, or throws an error. */
+  protected getRequiredGeographies(): Array<
+    GeographiesFeature<TProperties, TGeometry>
+  > {
+    if (!this._geographies) {
+      throw new Error('Geographies must be provided');
+    }
+    return this._geographies;
+  }
+
+  protected buildStroke(): Stroke {
+    return (this.strokeBuilder ?? new StrokeBuilder())._build();
   }
 }

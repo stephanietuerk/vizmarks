@@ -30,6 +30,17 @@ const DEFAULT = {
   _pointerEvents: 'none',
 };
 
+const OFF_MAP_MESSAGE =
+  'Geographies Labels: the feature cannot be positioned because the projection has no position for its points.';
+
+/** Returns null for a point that is outside of what the projection shows. */
+function projectPoint(
+  [longitude, latitude]: number[],
+  projection: GeoProjection
+): [number, number] | null {
+  return projection([longitude, latitude]);
+}
+
 export class GeographiesLabelsBuilder<
   TProperties extends GeoJsonProperties,
   TGeometry extends Geometry = MultiPolygon | Polygon,
@@ -43,15 +54,11 @@ export class GeographiesLabelsBuilder<
     GeographiesLabelsFontWeightOptions | CSSType.Property.FontWeight;
   private _fontScale: ScaleLinear<number, number, never>;
   private _pointerEvents: CSSType.Property.PointerEvents;
-  private _position: (
-    d: GeographiesFeature<TProperties, TGeometry>,
-    path: GeoPath,
-    projection?: GeoProjection
-  ) => Position;
+  private _position: GeographiesLabels<TProperties, TGeometry>['position'];
   private _textAnchor: CSSType.Property.TextAnchor;
-  private _valueAccessor: (
-    featureIndex: GeographiesFeature<TProperties, TGeometry>
-  ) => string;
+  private _valueAccessor:
+    | ((featureIndex: GeographiesFeature<TProperties, TGeometry>) => string)
+    | undefined;
 
   constructor() {
     safeAssign(this, DEFAULT);
@@ -221,24 +228,16 @@ export class GeographiesLabelsBuilder<
     feature: GeographiesFeature<TProperties, MultiPolygon>,
     projection: GeoProjection
   ): Position {
-    const startPolygon =
-      // we need to cast because Position can return two or three numbers but GeoProjection
-      // can only handle [number, number]
-      (feature.geometry.coordinates[0][0] as [number, number][]).map(
-        projection
-      );
-    const endPolygon = (
-      feature.geometry.coordinates[
-        feature.geometry.coordinates.length - 1
-      ][0] as [number, number][]
-    ).map(projection);
-
-    const approxStartCoords = startPolygon[0];
-    const approxEndCoords = endPolygon[0];
-    return {
-      x: approxStartCoords[0] + (approxEndCoords[0] - approxStartCoords[0]) / 2,
-      y: approxStartCoords[1],
-    };
+    const { coordinates } = feature.geometry;
+    const start = projectPoint(coordinates[0][0][0], projection);
+    const end = projectPoint(
+      coordinates[coordinates.length - 1][0][0],
+      projection
+    );
+    if (!start || !end) {
+      throw new Error(OFF_MAP_MESSAGE);
+    }
+    return { x: start[0] + (end[0] - start[0]) / 2, y: start[1] };
   }
 
   /**
@@ -266,7 +265,12 @@ export class GeographiesLabelsBuilder<
       const coords = feature.geometry.coordinates as [number, number][][];
       largestPolygon = coords[0];
     }
-    const projectedPoints = largestPolygon.map(projection);
+    const projectedPoints = largestPolygon
+      .map((point) => projectPoint(point, projection))
+      .filter((point) => point !== null);
+    if (!projectedPoints.length) {
+      throw new Error(OFF_MAP_MESSAGE);
+    }
     const adjustedPosition = polylabel([projectedPoints]);
     return { x: adjustedPosition[0], y: adjustedPosition[1] };
   }

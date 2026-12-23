@@ -12,6 +12,7 @@ import {
 } from '../core/types/scale';
 import { DataValue } from '../core/types/values';
 import { XyAuxMarks } from '../marks';
+import { RulesLabels } from './config/labels/rules-labels';
 import { RulesConfig } from './config/rules-config';
 import { RulesBandPosition } from './config/rules-options';
 
@@ -68,7 +69,7 @@ export class RulesComponent<Datum extends DataValue> extends XyAuxMarks<
       const transitionDuration = this.getTransitionDuration();
       this.drawRules(transitionDuration);
       if (this.config.labels) {
-        this.drawLabels(transitionDuration);
+        this.drawLabels(this.config.labels, transitionDuration);
       }
     }
   }
@@ -128,7 +129,7 @@ export class RulesComponent<Datum extends DataValue> extends XyAuxMarks<
       );
   }
 
-  drawLabels(transitionDuration: number): void {
+  drawLabels(labels: RulesLabels<Datum>, transitionDuration: number): void {
     const t = select(this.layout.svgElement())
       .transition()
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -142,27 +143,23 @@ export class RulesComponent<Datum extends DataValue> extends XyAuxMarks<
           enter
             .append('text')
             .attr('class', this.class.label)
-            .style('display', (d) =>
-              this.config.labels.display(d) ? null : 'none'
-            )
-            .attr('fill', (d) => this.config.labels.color(d))
-            .attr('text-anchor', this.config.labels.textAnchor)
-            .attr('dominant-baseline', this.config.labels.dominantBaseline)
-            .attr('x', (d) => this.getLabelX(d))
-            .attr('y', (d) => this.getLabelY(d))
-            .text((d) => this.config.labels.value(d)),
+            .style('display', (d) => (labels.display(d) ? null : 'none'))
+            .attr('fill', (d) => labels.color(d))
+            .attr('text-anchor', labels.textAnchor)
+            .attr('dominant-baseline', labels.dominantBaseline)
+            .attr('x', (d) => this.getLabelX(d, labels))
+            .attr('y', (d) => this.getLabelY(d, labels))
+            .text((d) => labels.value(d)),
         (update) =>
           update
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             .transition(t as any)
-            .style('display', (d) =>
-              this.config.labels.display(d) ? null : 'none'
-            )
-            .attr('fill', (d) => this.config.labels.color(d))
-            .attr('text-anchor', this.config.labels.textAnchor)
-            .attr('dominant-baseline', this.config.labels.dominantBaseline)
-            .attr('x', (d) => this.getLabelX(d))
-            .attr('y', (d) => this.getLabelY(d)),
+            .style('display', (d) => (labels.display(d) ? null : 'none'))
+            .attr('fill', (d) => labels.color(d))
+            .attr('text-anchor', labels.textAnchor)
+            .attr('dominant-baseline', labels.dominantBaseline)
+            .attr('x', (d) => this.getLabelX(d, labels))
+            .attr('y', (d) => this.getLabelY(d, labels)),
         (exit) => exit.remove()
       );
   }
@@ -253,18 +250,18 @@ export class RulesComponent<Datum extends DataValue> extends XyAuxMarks<
     }
   }
 
-  getLabelX(d: Datum): number {
+  getLabelX(d: Datum, labels: RulesLabels<Datum>): number {
     if (this.config.dimensions.isHorizontal) {
-      return this.config.labels.position(this.getXStart(d), this.getXEnd(d), d);
+      return labels.position(this.getXStart(d), this.getXEnd(d), d);
     }
-    return this.config.labels.offset;
+    return labels.offset;
   }
 
-  getLabelY(d: Datum): number {
+  getLabelY(d: Datum, labels: RulesLabels<Datum>): number {
     if (this.config.dimensions.isHorizontal) {
-      return this.config.labels.offset;
+      return labels.offset;
     }
-    return this.config.labels.position(this.getYStart(d), this.getYEnd(d), d);
+    return labels.position(this.getYStart(d), this.getYEnd(d), d);
   }
 
   getXEnd(d: Datum): number {
