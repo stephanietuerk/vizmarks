@@ -48,7 +48,7 @@ export function getBandwidth<Domain>(scale: PositionScale<Domain>): number {
  */
 export function requirePosition<Domain>(
   scale: PositionScale<Domain>,
-  value: NoInfer<Domain> | null | undefined,
+  value: NoInfer<Domain>,
   markName: string
 ): number {
   if ((value === null || value === undefined) && !hasBandwidth(scale)) {

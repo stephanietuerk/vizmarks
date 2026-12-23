@@ -252,6 +252,13 @@ For this reason, an update that replaces a scale with one of another kind must a
 Every XY primary marks component must publish `kinds` with its scales. If the scales arrive without
 them, an axis does not draw, and it throws an error after the next render.
 
+#### Reading the chart's scales
+
+Each time that the scales update, the base class, `VicXyPrimaryMarks`, passes them to
+`getMarkScales`, which every XY primary marks component must implement, and sets what it returns as
+the component's `scales`. A component that has scales of its own, such as the color of lines, adds
+them there. Reading `scales` before the chart has any throws an error.
+
 #### Skipping a draw when scales do not fit
 
 A chart should have only one primary marks component, since that component sets the chart's scales.
@@ -259,8 +266,8 @@ However, the library does not enforce this. If an XY chart has two, a mark can b
 scales that the other mark set from a newer config.
 
 To handle this case, every XY primary marks component must implement `scalesFitConfig`, which
-returns whether the chart's scales could have been made from the component's config. The base class,
-`VicXyPrimaryMarks`, calls it each time that the scales update, and skips the draw if it returns
-`false`. The mark then draws once its own new config has set the scales. Note that if the two
-configs never agree, the mark will not be redrawn, and no error is thrown. Note also that the check
-cannot tell two continuous scales apart, so it does not make two marks in one chart a supported use.
+returns whether the chart's scales could have been made from the component's config. The base class
+calls it each time that the scales update, and skips the draw if it returns `false`. The mark then
+draws once its own new config has set the scales. Note that if the two configs never agree, the mark
+will not be redrawn, and no error is thrown. Note also that the check cannot tell two continuous
+scales apart, so it does not make two marks in one chart a supported use.

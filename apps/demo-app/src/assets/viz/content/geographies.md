@@ -30,7 +30,7 @@ this.geographiesConfig = this.geographies
     layer
       .data(this.data)
       .geographies(this.basemap.states.features)
-      .geographyIndexAccessor((d) => d?.state)
+      .geographyIndexAccessor((d) => d.state)
       .equalValueRangesBins((bins) => bins.valueAccessor((d) => d.income).numBins(6))
   )
   .getConfig();
@@ -48,8 +48,9 @@ or when no datum matches it. The default `nullColor` is `whitesmoke`. A missing 
 of the map's categories, so it does not appear in the legend and does not use a color from the
 `range`.
 
-When no datum matches a geography, the library calls the functions that you provided with
+When no datum matches a geography, the library calls two of the functions that you provided with
 `undefined` in place of a datum. It calls `shouldApply` from `customFills` when it draws the
-geography, and it calls `geographyIndexAccessor` and `formatFunction` when a user hovers over or
-clicks on the geography. If any of your geographies might have no datum, these functions should
-allow for that, which is why the example above uses `d?.state`.
+geography, and it calls `formatFunction` when a user hovers over or clicks on the geography. If any
+of your geographies might have no datum, these functions should allow for that. The name of the
+geography in the tooltip data is what `featureIndexAccessor` returns, so it is there with or without
+a datum.

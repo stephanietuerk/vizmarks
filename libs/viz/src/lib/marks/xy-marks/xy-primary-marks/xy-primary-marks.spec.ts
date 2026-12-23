@@ -194,7 +194,9 @@ describe('XyPrimaryMarks abstract class', () => {
       });
       it('does not set scales', () => {
         abstractClass.subscribeToScales();
-        expect(abstractClass.scales).toBeUndefined();
+        expect(() => abstractClass.scales).toThrowError(
+          /read before the chart had any/
+        );
       });
     });
   });

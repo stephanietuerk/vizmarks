@@ -19,7 +19,7 @@ export class GeographiesAttributeDataLayerBuilder<
   TProperties extends GeoJsonProperties,
   TGeometry extends Geometry = MultiPolygon | Polygon,
 > extends GeographiesLayerBuilder<TProperties, TGeometry> {
-  private _customFills: FillDefinition<Datum>[] | undefined;
+  private _customFills: FillDefinition<Datum | undefined>[] | undefined;
   private _data: Datum[] | undefined;
   private _geographyIndexAccessor: ((d: Datum) => string) | undefined;
 
@@ -132,7 +132,12 @@ export class GeographiesAttributeDataLayerBuilder<
     return this;
   }
 
-  customFills(customFills: FillDefinition<Datum>[]): this {
+  /**
+   * OPTIONAL. Fills for geographies whose datum meets a condition, for example, a pattern. Win over the fills of the bins method.
+   *
+   * `shouldApply` is called with `undefined` for a geography that has no datum.
+   */
+  customFills(customFills: FillDefinition<Datum | undefined>[]): this {
     this._customFills = customFills;
     return this;
   }

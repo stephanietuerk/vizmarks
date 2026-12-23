@@ -1,6 +1,6 @@
 import { DestroyRef, Directive, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter } from 'rxjs';
+import { requireLayoutValue } from '../../../charts/chart/require-layout-value';
 import {
   MapChartAttributeProperties,
   MapChartScalesReader,
@@ -26,19 +26,22 @@ export abstract class VicMapAuxMarks<Datum, TMarksConfig extends MarksConfig>
 
   subscribeToAttributeDataProperties(): void {
     this.chartScales.attributeProperties$
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        filter((properties) => !!properties.scale && !!properties.config)
-      )
-      .subscribe((properties) => {
-        this.attributeDataConfig = properties.config;
-        this.attributeDataScale = properties.scale;
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ config, scale }) => {
+        if (!config || !scale) {
+          return;
+        }
+        this.attributeDataConfig = config;
+        this.attributeDataScale = scale;
         this.drawMarks();
         this.changeDetectorRef.markForCheck();
       });
   }
 
   getTransitionDuration(): number {
-    return this.layout.transitionDuration();
+    return requireLayoutValue(
+      this.layout.transitionDuration(),
+      'transition duration'
+    );
   }
 }

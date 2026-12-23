@@ -1,12 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Component, CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { scaleBand } from 'd3';
+import { scaleBand, scaleLinear } from 'd3';
 import { By } from '@angular/platform-browser';
 import { VicChartConfigBuilder } from '../charts/chart/config/chart-builder';
 import { VicChartModule } from '../charts/chart.module';
 import { ChartLayoutService } from '../charts/chart/chart-layout.service';
-import { XyChartScalesService } from '../charts/xy-chart/xy-chart-scales.service';
+import {
+  XyChartScales,
+  XyChartScalesService,
+} from '../charts/xy-chart/xy-chart-scales.service';
 import { ColorUtilities } from '../core/utilities/colors';
 import { FillUtilities } from '../core/utilities/fill-utilities';
 import { ValueUtilities } from '../core/utilities/values';
@@ -75,6 +78,16 @@ function withQuantitative(
   return {
     ...config,
     quantitative: { ...config.quantitative, ...quantitative },
+  };
+}
+
+/** Returns the scales of a chart with horizontal bars whose ordinal scale is the given one. */
+function getScales(y: XyChartScales['y']): XyChartScales {
+  return {
+    x: scaleLinear([0, 1], [0, 100]),
+    y,
+    kinds: { x: 'quantitative', y: 'ordinal' },
+    useTransition: false,
   };
 }
 
@@ -187,13 +200,9 @@ describe('BarsComponent', () => {
       spyOn(component, 'updateBarElements');
       spyOn(component, 'getTransitionDuration').and.returnValue(100);
       component.config = horizontalConfig();
-      component.scales = {
-        ...component.scales,
-        y: scaleBand<string | number>(
-          component.config.ordinal.domain,
-          [0, 100]
-        ),
-      };
+      component.scales = getScales(
+        scaleBand<string | number>(component.config.ordinal.domain, [0, 100])
+      );
     });
     it('calls drawBars once with the correct parameter', () => {
       component.drawMarks();
@@ -227,22 +236,19 @@ describe('BarsComponent', () => {
       component.config = horizontalConfig();
     });
     it('is true if the ordinal scale is a band scale with a position for every bar', () => {
-      component.scales.y = scaleBand<string | number>(
-        component.config.ordinal.domain,
-        [0, 100]
+      component.scales = getScales(
+        scaleBand<string | number>(component.config.ordinal.domain, [0, 100])
       );
       expect(component['scalesFitConfig']()).toBeTrue();
     });
     it('is false if the ordinal scale has no position for one of the bars', () => {
-      component.scales.y = scaleBand<string | number>(['AL'], [0, 100]);
+      component.scales = getScales(
+        scaleBand<string | number>(['AL'], [0, 100])
+      );
       expect(component['scalesFitConfig']()).toBeFalse();
     });
     it('is false if the ordinal scale is not a band scale', () => {
-      component.scales.y = Object.assign(() => 0, {
-        domain: () => [0, 1],
-        range: () => [0, 100],
-        copy: () => component.scales.y,
-      });
+      component.scales = getScales(scaleLinear([0, 1], [0, 100]));
       expect(component['scalesFitConfig']()).toBeFalse();
     });
   });
@@ -826,6 +832,22 @@ describe('BarsComponent', () => {
     it('returns the formatted value', () => {
       expect(component.getLabelText(datum)).toEqual('d3 formatted value');
     });
+  });
+
+  describe('getTooltipData()', () => {
+    const missingValues: (null | undefined)[] = [null, undefined];
+    for (const value of missingValues) {
+      it(`has an empty text for a value of ${value}`, () => {
+        component.config = withSpec(horizontalConfig(), {
+          quantitative: {
+            ...horizontalConfig().spec.quantitative,
+            valueAccessor: () => value,
+          },
+        });
+        const { values } = component.getTooltipData(data[2]);
+        expect(values.x).toBe('');
+      });
+    }
   });
 
   describe('getLabelTextAnchor()', () => {

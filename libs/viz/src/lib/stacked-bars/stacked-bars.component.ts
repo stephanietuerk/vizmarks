@@ -106,7 +106,7 @@ export class StackedBarsComponent<
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             .transition(t as any)
             .delay((_, i) => i * 20)
-            .attr('y', this.scales.y(0))
+            .attr('y', this.scales.y(0) ?? null)
             .attr('height', 0)
             .remove()
       );

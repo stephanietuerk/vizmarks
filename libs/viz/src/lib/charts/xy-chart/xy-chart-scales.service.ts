@@ -70,7 +70,10 @@ export class XyChartScalesService {
    */
   updateScales(scales: Partial<XyChartScales>): void {
     this.ngZone.run(() => {
-      this._scales.update((current) => ({ ...current, ...scales }));
+      // The type does not prevent a first update that leaves out an entry. Axes check for kinds.
+      this._scales.update(
+        (current) => ({ ...current, ...scales }) as XyChartScales
+      );
       // Untracked so that an effect calling this does not depend on what subscribers read.
       untracked(() => this.stateChanged.next());
     });
