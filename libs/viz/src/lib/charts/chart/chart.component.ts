@@ -12,6 +12,8 @@ import {
 } from '@angular/core';
 import { NgOnChangesUtilities } from 'vizmarks-app-kit';
 import { ElementSpacing } from '../../core/types/layout';
+import { ChartInteractionService } from '../../interaction/chart-interaction.service';
+import { chartPointerListenerProvider } from '../../interaction/chart-pointer-listener';
 import { ChartLayoutService } from './chart-layout.service';
 import { ScalingStrategy, VicChartConfigBuilder } from './config/chart-builder';
 import { ChartConfig } from './config/chart-config';
@@ -50,7 +52,11 @@ export interface ReactiveConfig {
   selector: 'vic-chart',
   templateUrl: './chart.component.html',
   styleUrls: ['./chart.component.scss'],
-  providers: [ChartLayoutService],
+  providers: [
+    ChartLayoutService,
+    ChartInteractionService,
+    chartPointerListenerProvider,
+  ],
   host: {
     class: 'vic-chart',
   },

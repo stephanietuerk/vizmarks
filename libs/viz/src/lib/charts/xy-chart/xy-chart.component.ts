@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChartInteractionService } from '../../interaction/chart-interaction.service';
+import { chartPointerListenerProvider } from '../../interaction/chart-pointer-listener';
 import { ChartLayoutService } from '../chart/chart-layout.service';
 import { ChartComponent } from '../chart/chart.component';
 import { XyChartScalesService } from './xy-chart-scales.service';
@@ -27,7 +29,12 @@ import { XyChartScalesService } from './xy-chart-scales.service';
   templateUrl: '../chart/chart.component.html',
   styleUrls: ['../chart/chart.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [ChartLayoutService, XyChartScalesService],
+  providers: [
+    ChartLayoutService,
+    XyChartScalesService,
+    ChartInteractionService,
+    chartPointerListenerProvider,
+  ],
   host: {
     class: 'vic-xy-chart',
   },
