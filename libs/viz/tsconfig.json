@@ -1,8 +1,6 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
-    "noImplicitAny": true,
-    "strictNullChecks": true,
     "allowJs": true,
     "outDir": "../../dist/out-tsc",
     "module": "esnext",

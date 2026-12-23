@@ -55,7 +55,7 @@ export abstract class ExampleDisplay implements OnInit {
   }
 
   getFileDisplayName(fullFilePath: string): string {
-    return fullFilePath.match(/([^/]+)$/)[0];
+    return fullFilePath.slice(fullFilePath.lastIndexOf('/') + 1);
   }
 
   onTabChange(index: number): void {

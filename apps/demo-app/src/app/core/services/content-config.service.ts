@@ -25,15 +25,13 @@ export interface FilesConfig {
   [key: string]: FilesItem;
 }
 
-export type FilesItem = string | null | FilesConfig;
+export type FilesItem = string | FilesConfig;
 
 @Injectable({
   providedIn: 'root',
 })
 export class ContentConfigService {
-  config: BehaviorSubject<SidebarConfig> = new BehaviorSubject<SidebarConfig>(
-    null
-  );
+  config = new BehaviorSubject<SidebarConfig | null>(null);
   config$ = this.config.asObservable();
   private assets = inject(AdkAssetsService);
 
@@ -44,9 +42,5 @@ export class ContentConfigService {
       .subscribe((config) => {
         this.config.next(config);
       });
-  }
-
-  getConfig(lib: Library): DocsConfig {
-    return this.config.value[lib];
   }
 }

@@ -67,14 +67,13 @@ interface ViewModel {
 export class GroupedBarsExampleComponent implements OnInit {
   vm$: Observable<ViewModel>;
   folderName = 'stacked-bars-example';
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig> =
-    new BehaviorSubject<HtmlTooltipConfig>(null);
+  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
+    new BehaviorSubject<HtmlTooltipConfig | null>(null);
   tooltipConfig$ = this.tooltipConfig.asObservable();
-  interactionOutput: BehaviorSubject<
-    GroupedBarsInteractionOutput<MetroUnemploymentDatum>
-  > = new BehaviorSubject<GroupedBarsInteractionOutput<MetroUnemploymentDatum>>(
-    null
-  );
+  interactionOutput: BehaviorSubject<GroupedBarsInteractionOutput<MetroUnemploymentDatum> | null> =
+    new BehaviorSubject<GroupedBarsInteractionOutput<MetroUnemploymentDatum> | null>(
+      null
+    );
   tooltipData$ = this.interactionOutput.asObservable();
   hoverMoveActions: HoverMoveAction<
     GroupedBarsHost<MetroUnemploymentDatum, Date>,

@@ -95,12 +95,13 @@ export class GeographiesExampleComponent implements OnInit {
   height = 400;
   margin: ElementSpacing = { top: 16, right: 40, bottom: 0, left: 40 };
   outlineColor = colors.base;
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig> =
-    new BehaviorSubject<HtmlTooltipConfig>(null);
+  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
+    new BehaviorSubject<HtmlTooltipConfig | null>(null);
   tooltipConfig$ = this.tooltipConfig.asObservable();
-  interactionOutput: BehaviorSubject<
-    GeographiesInteractionOutput<StateIncomeDatum>
-  > = new BehaviorSubject<GeographiesInteractionOutput<StateIncomeDatum>>(null);
+  interactionOutput: BehaviorSubject<GeographiesInteractionOutput<StateIncomeDatum> | null> =
+    new BehaviorSubject<GeographiesInteractionOutput<StateIncomeDatum> | null>(
+      null
+    );
   interactionOutput$ = this.interactionOutput.asObservable();
   hoverActions: EventAction<GeographiesHost<StateIncomeDatum>>[] = [
     new GeographiesHoverEmitTooltipData<StateIncomeDatum>(),
@@ -229,7 +230,8 @@ export class GeographiesExampleComponent implements OnInit {
     const customFills = [
       {
         defId: this.patternName,
-        shouldApply: (d) => !!d && d.population < 1000000,
+        shouldApply: (d: StateIncomeDatum | undefined) =>
+          !!d && d.population < 1000000,
       },
     ];
     return layer
@@ -310,7 +312,8 @@ export class GeographiesExampleComponent implements OnInit {
   ): GeographiesLabelsBuilder<MapGeometryProperties> {
     const darkColor = 'rgb(22,80,225)';
     const lightColor = '#FFFFFF';
-    const valueAccessor = (d) => d.properties.id;
+    const valueAccessor = (d: GeographiesFeature<MapGeometryProperties>) =>
+      d.properties.id;
     return labels
       .valueAccessor(valueAccessor)
       .display(
@@ -339,7 +342,7 @@ export class GeographiesExampleComponent implements OnInit {
   }
 
   updateTooltipForNewOutput(
-    output: GeographiesInteractionOutput<StateIncomeDatum>
+    output: GeographiesInteractionOutput<StateIncomeDatum> | null
   ): void {
     this.interactionOutput.next(output);
     this.updateTooltipConfig(output);

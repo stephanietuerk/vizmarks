@@ -39,7 +39,7 @@ export class HsiUiDirectoryComponent implements OnChanges {
   /**
    * Sets the activePath and selectedItem.
    */
-  @Input() selection: HsiUiDirectorySelection;
+  @Input() selection: HsiUiDirectorySelection | null;
   /**
    * Emits the activePath and selectedItem when a leaf item is selected.
    *
@@ -58,10 +58,13 @@ export class HsiUiDirectoryComponent implements OnChanges {
       selectedItem: '',
     });
   state$ = this.state.asObservable();
-  open = {};
+  open: Record<string, boolean> = {};
 
   ngOnChanges(changes: SimpleChanges) {
-    if (NgOnChangesUtilities.inputObjectChanged(changes, 'selection')) {
+    if (
+      this.selection &&
+      NgOnChangesUtilities.inputObjectChanged(changes, 'selection')
+    ) {
       this.state.next(this.selection);
     }
   }

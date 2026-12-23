@@ -99,7 +99,7 @@ export class AutomatedDocumentationDisplayComponent
     } else {
       Array.from(
         this.docsDiv.nativeElement.querySelectorAll('[role=tab]')
-      )[0].parentElement.classList.add('active');
+      )[0].parentElement?.classList.add('active');
     }
   }
 
@@ -111,24 +111,27 @@ export class AutomatedDocumentationDisplayComponent
       );
   }
 
-  activateTab(event): void {
-    this.activateTabUsingElement(event.target);
+  activateTab(event: Event): void {
+    this.activateTabUsingElement(event.target as Element);
   }
 
-  activateTabUsingElement(element): void {
+  activateTabUsingElement(element: Element): void {
     this.docsDiv.nativeElement
       .querySelectorAll('[role=tab]')
-      .forEach((element) => element.parentElement.classList.remove('active'));
+      .forEach((element) => element.parentElement?.classList.remove('active'));
     this.docsDiv.nativeElement
       .querySelectorAll('.tab-pane')
       .forEach((element) => element.classList.remove('active', 'in'));
-    element.parentElement.classList.add('active');
+    element.parentElement?.classList.add('active');
     const id = element.id.replace('-tab', '');
-    document.getElementById(id).classList.add('active', 'in');
+    document.getElementById(id)?.classList.add('active', 'in');
   }
 
-  activateCodeTab(event): void {
+  activateCodeTab(event: Event): void {
     event.preventDefault();
-    this.activateTabUsingElement(document.getElementById('source-tab'));
+    const sourceTab = document.getElementById('source-tab');
+    if (sourceTab) {
+      this.activateTabUsingElement(sourceTab);
+    }
   }
 }

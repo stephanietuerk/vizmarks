@@ -1,8 +1,6 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
-    "noImplicitAny": true,
-    "strictNullChecks": true,
     "outDir": "../../out-tsc/lib",
     "declaration": true,
     "declarationMap": true,

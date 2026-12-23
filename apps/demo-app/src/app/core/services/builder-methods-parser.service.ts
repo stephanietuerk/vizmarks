@@ -68,7 +68,11 @@ export class BuilderMethodsParserService {
       );
 
       const paramDescriptions$ = method.params?.map((param) =>
-        this.parseStringOrArrayValue(param.description, options, markdownParser)
+        this.parseStringOrArrayValue(
+          param.description ?? '',
+          options,
+          markdownParser
+        )
       );
 
       return combineLatest([
@@ -143,7 +147,11 @@ export class BuilderMethodsParserService {
     );
 
     const paramDescriptions$ = section.content.params?.map((param) =>
-      this.parseStringOrArrayValue(param.description, options, markdownParser)
+      this.parseStringOrArrayValue(
+        param.description ?? '',
+        options,
+        markdownParser
+      )
     );
 
     return combineLatest([

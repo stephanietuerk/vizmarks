@@ -36,7 +36,7 @@
 }
 
 <ng-template #htmlTooltip>
-  @if ((interactionOutput$ | async).hoveredAreaDatum; as interactionOutput) {
+  @if ((interactionOutput$ | async)?.hoveredAreaDatum; as interactionOutput) {
     <div
       [style.--color]="interactionOutput.color"
       class="stacked-area-example-tooltip-container"

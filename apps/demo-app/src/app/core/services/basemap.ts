@@ -6,7 +6,7 @@ export interface MapObjects extends Objects {
   states: GeometryCollection<MapGeometryProperties>;
 }
 
-export interface MapGeometryProperties extends GeoJsonProperties {
+export interface MapGeometryProperties extends NonNullable<GeoJsonProperties> {
   name: string;
   id: string;
 }

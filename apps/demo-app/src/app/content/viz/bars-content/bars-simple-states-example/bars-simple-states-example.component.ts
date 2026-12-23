@@ -207,7 +207,7 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
           : null
       )
       .backgrounds(this.useBackgrounds ? undefined : null)
-      .labels(this.useLabels ? undefined : null)
+      .labels(this.useLabels ? (labels) => labels.display(true) : null)
       .color((color) => color.range(['royalblue']))
       .getConfig();
 
@@ -231,6 +231,10 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
   }
 
   getStateAbbreviation(state: string): string {
-    return statesElectionData.find((d) => d.location === state).locationAbbrev;
+    const datum = statesElectionData.find((d) => d.location === state);
+    if (!datum) {
+      throw new Error(`No abbreviation found for the state "${state}".`);
+    }
+    return datum.locationAbbrev;
   }
 }

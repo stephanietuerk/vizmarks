@@ -8,6 +8,28 @@ import {
 } from '../models/data';
 import { DataResource } from '../resources/data.resource';
 
+interface MetroUnemploymentResponse {
+  division: string;
+  date: string;
+  unemployment: number;
+}
+
+interface IndustryUnemploymentResponse {
+  industry: string;
+  date: string;
+  unemployed: number;
+}
+
+interface WeatherResponse {
+  location: string;
+  date: string;
+  precipitation: number;
+  temp_max: number;
+  temp_min: number;
+  wind: number;
+  weather: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -28,7 +50,9 @@ export class DataService {
   setMetroUnemploymentData(): void {
     this.metroUnemploymentData$ = this.data.getMetroUnemploymentData().pipe(
       map((data) =>
-        data['data'].map((datum) => this.metroDatumTransform(datum))
+        data['data'].map((datum: MetroUnemploymentResponse) =>
+          this.metroDatumTransform(datum)
+        )
       ),
       shareReplay(1)
     );
@@ -39,7 +63,9 @@ export class DataService {
       .getIndustryUnemploymentData()
       .pipe(
         map((data) =>
-          data['data'].map((datum) => this.industryDatumTransform(datum))
+          data['data'].map((datum: IndustryUnemploymentResponse) =>
+            this.industryDatumTransform(datum)
+          )
         ),
         shareReplay(1)
       );
@@ -56,16 +82,16 @@ export class DataService {
 
   setWeatherData(): void {
     this.weatherData$ = this.data.getWeatherData().pipe(
-      map((data) => data.map((datum) => this.weatherDatumTransform(datum))),
+      map((data) =>
+        data.map((datum: WeatherResponse) => this.weatherDatumTransform(datum))
+      ),
       shareReplay(1)
     );
   }
 
-  private metroDatumTransform(datum: {
-    division: string;
-    date: string;
-    unemployment: number;
-  }): MetroUnemploymentDatum {
+  private metroDatumTransform(
+    datum: MetroUnemploymentResponse
+  ): MetroUnemploymentDatum {
     return {
       division: datum.division,
       date: new Date(datum.date),
@@ -73,11 +99,9 @@ export class DataService {
     };
   }
 
-  private industryDatumTransform(datum: {
-    industry: string;
-    date: string;
-    unemployed: number;
-  }): IndustryUnemploymentDatum {
+  private industryDatumTransform(
+    datum: IndustryUnemploymentResponse
+  ): IndustryUnemploymentDatum {
     return {
       industry: datum.industry,
       date: new Date(datum.date),
@@ -85,15 +109,7 @@ export class DataService {
     };
   }
 
-  private weatherDatumTransform(datum: {
-    location: string;
-    date: string;
-    precipitation: number;
-    temp_max: number;
-    temp_min: number;
-    wind: number;
-    weather: string;
-  }): WeatherDatum {
+  private weatherDatumTransform(datum: WeatherResponse): WeatherDatum {
     return {
       location: datum.location,
       date: new Date(datum.date),

@@ -96,12 +96,13 @@ interface LayoutProperties {
 export class BarsExampleComponent implements OnInit {
   vm$: Observable<ViewModel>;
   folderName = 'bars-example';
-  tooltipConfig: BehaviorSubject<HtmlTooltipConfig> =
-    new BehaviorSubject<HtmlTooltipConfig>(null);
+  tooltipConfig: BehaviorSubject<HtmlTooltipConfig | null> =
+    new BehaviorSubject<HtmlTooltipConfig | null>(null);
   tooltipConfig$ = this.tooltipConfig.asObservable();
-  interactionOutput: BehaviorSubject<
-    BarsInteractionOutput<MetroUnemploymentDatum>
-  > = new BehaviorSubject<BarsInteractionOutput<MetroUnemploymentDatum>>(null);
+  interactionOutput: BehaviorSubject<BarsInteractionOutput<MetroUnemploymentDatum> | null> =
+    new BehaviorSubject<BarsInteractionOutput<MetroUnemploymentDatum> | null>(
+      null
+    );
   interactionOutput$ = this.interactionOutput.asObservable();
   hoverMoveActions: HoverMoveAction<
     BarsHost<MetroUnemploymentDatum, string>,
