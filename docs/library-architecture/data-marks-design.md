@@ -390,9 +390,9 @@ set.
 #### Templates
 
 `ng-template[vicHtmlTooltip]` and `ng-template[vicActiveMark]` both take the config of a marks
-component and show their template for one of that component's marks: the tooltip for the active
-mark, and `vicActiveMark` for the hovered mark only. They compare the config by identity, so the
-user must pass the same object to the template and to the marks component.
+component and show their template for the active mark, if it is one of that component's. They
+compare the config by identity, so the user must pass the same object to the template and to the
+marks component.
 
 The tooltip is a CDK overlay whose origin is a point. The `anchor` of the tooltip's config decides
 which point: the `anchor` of the mark record, the pointer, or what a function returns for the
