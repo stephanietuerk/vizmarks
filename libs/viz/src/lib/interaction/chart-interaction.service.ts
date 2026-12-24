@@ -6,6 +6,7 @@ import {
   computed,
   effect,
   inject,
+  isDevMode,
   signal,
   untracked,
 } from '@angular/core';
@@ -180,15 +181,22 @@ export class ChartInteractionService implements ChartPointerReceiver {
    * Keeps a mark active until `unpin` is called, its marks component is unregistered, or that
    *  component draws no mark for the same datum.
    *
-   * Does nothing if no registered marks component currently draws the mark from the config of the
-   *  record. If the mark has moved since the record was made, `pinnedMark` is its current record.
+   * Ignores the record, and logs a warning in development mode, if no registered marks component
+   *  currently draws the mark from the config of the record. If the mark has moved since the record
+   *  was made, `pinnedMark` is its current record.
    *
    * @param markRecord A record from a signal of this service, from the `markRecordFor` method of a
    *  marks component in this chart, or from the `group` of either.
    */
   pin(markRecord: MarkRecord): void {
     const current = untracked(() => this.findCurrentRecord(markRecord));
-    if (current) this._pinnedMark.set(current);
+    if (current) {
+      this._pinnedMark.set(current);
+    } else if (isDevMode()) {
+      console.warn(
+        '[ChartInteractionService] The mark record passed to `pin` was ignored, because it does not describe a mark that is currently drawn in this chart. Either the record is outdated, for example because it was made before the marks were drawn from a new config, or it belongs to another chart. Get a current record from the `markRecordFor` method of a marks component in this chart, or from a signal of this service, each time you call `pin`.'
+      );
+    }
   }
 
   unpin(): void {
