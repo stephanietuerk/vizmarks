@@ -188,16 +188,16 @@ class TestVerticalBarsWithLabelsComponent {
     .maxHeight(400)
     .margin({ top: 20, right: 20, bottom: 0, left: 40 })
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 const mountVerticalBarsComponent = (
   barsConfig: BarsConfig<Datum, string>
 ): void => {
-  const xAxisConfig = new VicXOrdinalAxisConfigBuilder().getConfig();
+  const xAxisConfig = new VicXOrdinalAxisConfigBuilder().build();
   const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
-    .getConfig();
+    .build();
 
   cy.mount(TestVerticalBarsWithLabelsComponent, {
     componentProperties: {
@@ -225,7 +225,7 @@ describe('it correctly positions the vertical bar chart data labels', () => {
           dimension.valueAccessor(() => '').range(['#000080'])
         )
         .labels((labels) => labels.display(true).offset(labelOffset))
-        .getConfig();
+        .build();
       mountVerticalBarsComponent(barsConfig);
     });
     it('centers all data labels with respect to their x-axis tick', () => {
@@ -341,7 +341,7 @@ describe('it correctly positions the vertical bar chart data labels', () => {
           dimension.valueAccessor(() => '').range(['#000080'])
         )
         .labels((labels) => labels.display(true).offset(labelOffset))
-        .getConfig();
+        .build();
       mountVerticalBarsComponent(barsConfig);
     });
     it('offsets data label for zero and non-numerics value below scales.y(0)', () => {
@@ -375,7 +375,7 @@ describe('it correctly positions the vertical bar chart data labels', () => {
           dimension.valueAccessor(() => '').range(['#000080'])
         )
         .labels((labels) => labels.display(true).offset(labelOffset))
-        .getConfig();
+        .build();
       mountVerticalBarsComponent(barsConfig);
     });
     it('offsets data label for zero and non-numeric values above scales.y(0)', () => {
@@ -421,7 +421,7 @@ describe('it correctly positions the vertical bar chart data labels', () => {
               dimension.valueAccessor(() => '').range(['#000080'])
             )
             .labels((labels) => labels.display(true).offset(labelOffset))
-            .getConfig();
+            .build();
           mountVerticalBarsComponent(barsConfig);
         });
         it('offsets data label above scales.y(0)', () => {
@@ -456,7 +456,7 @@ describe('it correctly positions the vertical bar chart data labels', () => {
               dimension.valueAccessor(() => '').range(['#000080'])
             )
             .labels((labels) => labels.display(true).offset(labelOffset))
-            .getConfig();
+            .build();
           mountVerticalBarsComponent(barsConfig);
         });
         it('offsets data label below scales.y(0)', () => {
@@ -505,7 +505,7 @@ class TestHorizontalBarsWithLabelsComponent {
     .maxHeight(200)
     .margin({ top: 20, right: 20, bottom: 20, left: 60 })
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 const mountHorizontalBarsComponent = (
@@ -513,8 +513,8 @@ const mountHorizontalBarsComponent = (
 ): void => {
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
-    .getConfig();
-  const yAxisConfig = new VicYOrdinalAxisConfigBuilder().getConfig();
+    .build();
+  const yAxisConfig = new VicYOrdinalAxisConfigBuilder().build();
 
   cy.mount(TestHorizontalBarsWithLabelsComponent, {
     componentProperties: {
@@ -540,7 +540,7 @@ describe('it correctly positions the horizontal bar chart data labels', () => {
           dimension.valueAccessor(() => '').range(['#000080'])
         )
         .labels((labels) => labels.display(true).offset(labelOffset))
-        .getConfig();
+        .build();
       mountHorizontalBarsComponent(barsConfig);
     });
     it('centers all data labels with respect to their y-axis tick', () => {
@@ -656,7 +656,7 @@ describe('it correctly positions the horizontal bar chart data labels', () => {
           dimension.valueAccessor(() => '').range(['#000080'])
         )
         .labels((labels) => labels.display(true).offset(labelOffset))
-        .getConfig();
+        .build();
       mountHorizontalBarsComponent(barsConfig);
     });
     it('offsets data label for the non-numeric value to the left of scales.x(0)', () => {
@@ -690,7 +690,7 @@ describe('it correctly positions the horizontal bar chart data labels', () => {
           dimension.valueAccessor(() => '').range(['#000080'])
         )
         .labels((labels) => labels.display(true).offset(labelOffset))
-        .getConfig();
+        .build();
       mountHorizontalBarsComponent(barsConfig);
     });
     it('offsets data label for the non-numeric value to the right of scales.x(0)', () => {
@@ -736,7 +736,7 @@ describe('it correctly positions the horizontal bar chart data labels', () => {
               dimension.valueAccessor(() => '').range(['#000080'])
             )
             .labels((labels) => labels.display(true).offset(labelOffset))
-            .getConfig();
+            .build();
           mountHorizontalBarsComponent(barsConfig);
         });
         it('offsets data label to the right of scales.x(0)', () => {
@@ -771,7 +771,7 @@ describe('it correctly positions the horizontal bar chart data labels', () => {
               dimension.valueAccessor(() => '').range(['#000080'])
             )
             .labels((labels) => labels.display(true).offset(labelOffset))
-            .getConfig();
+            .build();
           mountHorizontalBarsComponent(barsConfig);
         });
         it('offsets data label to the left of scales.x(0)', () => {

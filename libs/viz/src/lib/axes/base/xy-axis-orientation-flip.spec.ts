@@ -59,7 +59,7 @@ function barsConfig(orientation: Orientation) {
         .y((y) => y.valueAccessor((d) => d.value))
     );
   }
-  return builder.getConfig();
+  return builder.build();
 }
 
 // The margins differ so that a flip also changes the chart's ranges.
@@ -75,15 +75,15 @@ function chartConfig(orientation: Orientation) {
       left: orientation === 'horizontal' ? 80 : 40,
     })
     .transitionDuration(0)
-    .getConfig();
+    .build();
 }
 
 @Component({ template: '', changeDetection: ChangeDetectionStrategy.OnPush })
 abstract class FlipComponent {
-  xOrdinal = new VicXOrdinalAxisConfigBuilder<string>().getConfig();
-  yOrdinal = new VicYOrdinalAxisConfigBuilder<string>().getConfig();
-  xQuantitative = new VicXQuantitativeAxisConfigBuilder<number>().getConfig();
-  yQuantitative = new VicYQuantitativeAxisConfigBuilder<number>().getConfig();
+  xOrdinal = new VicXOrdinalAxisConfigBuilder<string>().build();
+  yOrdinal = new VicYOrdinalAxisConfigBuilder<string>().build();
+  xQuantitative = new VicXQuantitativeAxisConfigBuilder<number>().build();
+  yQuantitative = new VicYQuantitativeAxisConfigBuilder<number>().build();
   /** Which axes are in the template, or null for none. */
   axes = signal<Orientation | null>('horizontal');
   chartConfig = signal(chartConfig('horizontal'));

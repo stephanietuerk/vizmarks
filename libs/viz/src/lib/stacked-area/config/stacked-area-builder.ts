@@ -204,7 +204,7 @@ export class VicStackedAreaConfigBuilder<
   /**
    * REQUIRED. Builds the configuration object for the stacked area chart.
    */
-  getConfig(): StackedAreaConfig<Datum, CategoricalDomain> {
+  build(): StackedAreaConfig<Datum, CategoricalDomain> {
     const data = this.getRequiredData('Stacked Area');
     if (!this.colorDimensionBuilder) {
       throw new Error(

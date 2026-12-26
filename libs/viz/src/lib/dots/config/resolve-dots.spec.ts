@@ -35,7 +35,7 @@ describe('a resolved dots config', () => {
       .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.snow).range([1, 82])
       )
-      .getConfig();
+      .build();
     expect(x.values).toEqual(data.map((d) => d.date));
     expect(x.domain).toEqual([
       getDefined(data[0].date),
@@ -53,7 +53,7 @@ describe('a resolved dots config', () => {
     const { x, y } = getBuilder()
       .xOrdinal((x) => x.valueAccessor((d) => d.state))
       .yOrdinal((y) => y.valueAccessor((d) => d.state))
-      .getConfig();
+      .build();
     expect(x.domain).toEqual(['AL', 'AK', 'AZ']);
     expect(y.domain).toEqual(['AZ', 'AK', 'AL']);
   });
@@ -62,7 +62,7 @@ describe('a resolved dots config', () => {
     const { x } = getBuilder()
       .xOrdinal((x) => x.valueAccessor((d) => d.state).paddingOuter(0))
       .yQuantitative((y) => y.valueAccessor((d) => d.rain))
-      .getConfig();
+      .build();
     const scale = x.scaleForRange([0, 100]);
     expect(scale.copy().domain().map(String)).toEqual(['AL', 'AK', 'AZ']);
     expect(scale.range()).toEqual([0, 100]);
@@ -78,7 +78,7 @@ describe('a resolved dots config', () => {
       .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.rain).range([1, 2])
       )
-      .getConfig();
+      .build();
     [x, y, fill, radius].forEach((dimension) =>
       expect(dimension.domain).toEqual([0, 0])
     );
@@ -89,7 +89,7 @@ describe('a resolved dots config', () => {
       const config = getBuilder()
         .xOrdinal((x) => x.valueAccessor((d) => d.state))
         .yQuantitative((y) => y.valueAccessor((d) => d.rain))
-        .getConfig();
+        .build();
       expect(config.valueIndices).toEqual([0, 1, 2, 3]);
     });
 
@@ -106,7 +106,7 @@ describe('a resolved dots config', () => {
       const config = getBuilder(rows)
         .xDate((x) => x.valueAccessor((d) => d.date))
         .yQuantitative((y) => y.valueAccessor((d) => d.rain))
-        .getConfig();
+        .build();
       expect(config.valueIndices).toEqual([0, 6]);
     });
 
@@ -114,11 +114,11 @@ describe('a resolved dots config', () => {
       const onX = getBuilder()
         .xOrdinal((x) => x.valueAccessor((d) => d.state).domain(['AL', 'AZ']))
         .yQuantitative((y) => y.valueAccessor((d) => d.rain))
-        .getConfig();
+        .build();
       const onY = getBuilder()
         .xQuantitative((x) => x.valueAccessor((d) => d.rain))
         .yOrdinal((y) => y.valueAccessor((d) => d.state).domain(['AK']))
-        .getConfig();
+        .build();
       expect(onX.valueIndices).toEqual([0, 2]);
       expect(onY.valueIndices).toEqual([1, 3]);
     });
@@ -133,7 +133,7 @@ describe('a resolved dots config', () => {
         .radiusQuantitative((radius) =>
           radius.valueAccessor((d) => d.snow).range([1, 2])
         )
-        .getConfig();
+        .build();
       expect(config.valueIndices).toEqual([0, 1]);
     });
   });
@@ -158,7 +158,7 @@ describe('a resolved dots config', () => {
             .range([1, 2])
             .scaleFn(radiusScaleFn)
         )
-        .getConfig();
+        .build();
       return [getVisualValue(fill, 0), getVisualValue(radius, 0)];
     };
     expect(
@@ -183,7 +183,7 @@ describe('a resolved dots config', () => {
       .mixBlendMode('multiply')
       .opacity(0.5)
       .stroke((stroke) => stroke.color('black').width(1))
-      .getConfig();
+      .build();
     expect(spec.data).toBe(data);
     expect(spec.marksClass).toBe('vic-dots');
     expect(spec.mixBlendMode).toBe('multiply');
@@ -204,8 +204,8 @@ describe('a resolved dots config', () => {
     const builder = getBuilder()
       .xQuantitative((x) => x.valueAccessor((d) => d.rain))
       .yQuantitative((y) => y.valueAccessor((d) => d.rain));
-    const config = builder.getConfig();
-    const nextConfig = builder.data(data.slice(0, 1)).opacity(0.5).getConfig();
+    const config = builder.build();
+    const nextConfig = builder.data(data.slice(0, 1)).opacity(0.5).build();
     expect(nextConfig.valueIndices).toEqual([0]);
     expect(config.valueIndices).toEqual([0, 1, 2, 3]);
     expect(config.spec.opacity).toBe(1);

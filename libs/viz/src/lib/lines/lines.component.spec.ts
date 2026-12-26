@@ -57,7 +57,7 @@ describe('LinesComponent', () => {
             dimension.valueAccessor(() => null as any)
           )
         )
-        .getConfig();
+        .build();
     });
     it('calls setLine once', () => {
       component.drawMarks();
@@ -82,7 +82,7 @@ describe('LinesComponent', () => {
           )
         )
         .pointMarkers()
-        .getConfig();
+        .build();
       component.drawMarks();
       expect(component.drawPointMarkers).toHaveBeenCalledOnceWith(duration);
     });
@@ -101,7 +101,7 @@ describe('LinesComponent', () => {
           )
         )
         .labelLines(true)
-        .getConfig();
+        .build();
       component.drawMarks();
       expect(component.drawLineLabels).toHaveBeenCalledTimes(1);
     });
@@ -135,7 +135,7 @@ const chartConfig = new VicChartConfigBuilder()
   .maxHeight(100)
   .margin({ top: 0, right: 0, bottom: 0, left: 0 })
   .transitionDuration(0)
-  .getConfig();
+  .build();
 
 @Component({
   selector: 'vic-test-rendered-lines',
@@ -198,7 +198,7 @@ describe('LinesComponent in a chart', () => {
           getRow(10, 0, 'b'),
         ])
           .datumClass((d) => `line-${d.category}`)
-          .getConfig()
+          .build()
       );
       expect(getAttributes(fixture, '.vic-lines-line', 'd')).toEqual([
         'M0,100L100,0',
@@ -225,7 +225,7 @@ describe('LinesComponent in a chart', () => {
         ])
           .areaFills()
           .pointMarkers()
-          .getConfig()
+          .build()
       );
       expect(getAttributes(fixture, '.vic-lines-line', 'd')).toEqual([
         'M0,50L100,50',
@@ -243,14 +243,14 @@ describe('LinesComponent in a chart', () => {
       const fixture = renderLines(
         getLinesBuilder([getRow(0, 5), getRow(8, 5), getRow(10, null)])
           .labelLines(true)
-          .getConfig()
+          .build()
       );
       expect(getAttributes(fixture, '.vic-lines-label', 'x')).toEqual(['76px']);
       expect(getAttributes(fixture, '.vic-lines-label', 'y')).toEqual(['38px']);
     });
 
     it('draws nothing and does not throw if there are no data', () => {
-      const fixture = renderLines(getLinesBuilder([]).getConfig());
+      const fixture = renderLines(getLinesBuilder([]).build());
       expect(getAttributes(fixture, '.vic-lines-line', 'd')).toEqual([]);
     });
   });
@@ -258,7 +258,7 @@ describe('LinesComponent in a chart', () => {
   describe('the kinds published with the scales', () => {
     it('are quantitative for quantitative x and y dimensions', () => {
       const lines = getLines(
-        renderLines(getLinesBuilder([getRow(0, 5), getRow(10, 5)]).getConfig())
+        renderLines(getLinesBuilder([getRow(0, 5), getRow(10, 5)]).build())
       );
       expect(lines['chartScales'].scales()?.kinds).toEqual({
         x: 'quantitative',
@@ -275,7 +275,7 @@ describe('LinesComponent in a chart', () => {
                 (d) => new Date(Date.UTC(2000 + getDefined(d.x), 0, 1))
               )
             )
-            .getConfig()
+            .build()
         )
       );
       expect(lines['chartScales'].scales()?.kinds).toEqual({
@@ -288,7 +288,7 @@ describe('LinesComponent in a chart', () => {
   describe('scales that do not fit the config', () => {
     it('skips the draw if either of the scales in the chart is a band scale', () => {
       const lines = getLines(
-        renderLines(getLinesBuilder([getRow(0, 5), getRow(10, 5)]).getConfig())
+        renderLines(getLinesBuilder([getRow(0, 5), getRow(10, 5)]).build())
       );
       const drawMarks = spyOn(lines, 'drawMarks');
       const linear = () => scaleLinear([0, 10], [0, 100]);
@@ -313,7 +313,7 @@ describe('LinesComponent in a chart', () => {
                 .domain([0, 10])
                 .formatSpecifier('.1f')
             )
-            .getConfig()
+            .build()
         )
       );
       const point = getDefined(lines.markRecordFor(0));
@@ -337,7 +337,7 @@ describe('LinesComponent in a chart', () => {
             .y((y) =>
               y.valueAccessor((d) => d.y).formatFunction((d) => `${d.y} units`)
             )
-            .getConfig()
+            .build()
         )
       );
       expect(lines.markRecordFor(0)?.formatted).toEqual({
@@ -368,7 +368,7 @@ describe('LinesComponent in a chart', () => {
 
     it('reports the closest point', () => {
       const fixture = renderLines(
-        getLinesBuilder([getRow(1, 5), getRow(9, 5)]).getConfig()
+        getLinesBuilder([getRow(1, 5), getRow(9, 5)]).build()
       );
       expect(hover(fixture, 80, 50)?.datum).toEqual(getRow(9, 5));
     });
@@ -383,7 +383,7 @@ describe('LinesComponent in a chart', () => {
               .scaleFn(() => scaleLinear().unknown(50))
           )
           .pointerDetectionRadius(200)
-          .getConfig()
+          .build()
       );
       expect(hover(fixture, 90, 50)?.datum).toEqual(getRow(1, 5));
     });
@@ -411,8 +411,8 @@ class BarsAndLinesComponent {
         .x((x) => x.valueAccessor((d) => d.category))
         .y((y) => y.valueAccessor((d) => d.y))
     )
-    .getConfig();
-  linesConfig = getLinesBuilder([getRow(0, 5), getRow(10, 5)]).getConfig();
+    .build();
+  linesConfig = getLinesBuilder([getRow(0, 5), getRow(10, 5)]).build();
 }
 
 describe('a lines component that shares a chart with bars', () => {

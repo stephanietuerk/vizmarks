@@ -187,7 +187,7 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
   /**
    * REQUIRED. Builds the configuration object for the LinesComponent.
    */
-  getConfig(): LinesConfig<Datum> {
+  build(): LinesConfig<Datum> {
     const data = this.getRequiredData('Lines');
     if (!this.xDimensionBuilder) {
       throw new Error(

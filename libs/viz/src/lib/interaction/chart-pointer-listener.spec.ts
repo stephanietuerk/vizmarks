@@ -17,7 +17,7 @@ import {
 const viewBoxConfig = new VicChartConfigBuilder()
   .scalingStrategy('viewbox')
   .aspectRatio(2)
-  .getConfig();
+  .build();
 
 /** Content of a chart that uses its interaction service. */
 @Component({

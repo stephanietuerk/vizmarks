@@ -52,7 +52,7 @@ export class VicStackedBarsConfigBuilder<
     return this;
   }
 
-  getConfig(): StackedBarsConfig<Datum, TOrdinalValue> {
+  build(): StackedBarsConfig<Datum, TOrdinalValue> {
     return resolveStackedBars({
       ...this.buildSharedSpec('Stacked Bars'),
       marksClass: 'vic-stacked-bars',

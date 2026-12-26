@@ -19,7 +19,7 @@ function getBuilder(
 describe('VicStackedAreaConfigBuilder', () => {
   it('throws if the color dimension has no valueAccessor', () => {
     const builder = getBuilder((color) => color.range(['red']));
-    expect(() => builder.getConfig()).toThrowError(
+    expect(() => builder.build()).toThrowError(
       'Stacked Area Color Dimension: a valueAccessor is required.'
     );
   });
@@ -27,7 +27,7 @@ describe('VicStackedAreaConfigBuilder', () => {
   it('uses schemeTableau10 if the user sets no range or scale', () => {
     const config = getBuilder((color) =>
       color.valueAccessor((d) => d.category)
-    ).getConfig();
+    ).build();
     expect(config.color.scale('a')).toBe(schemeTableau10[0]);
   });
 });

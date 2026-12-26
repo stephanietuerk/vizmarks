@@ -69,7 +69,7 @@ class TestGeographiesComponent {
     .maxWidth(chartWidth)
     .maxHeight(chartHeight)
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 const mountGeographiesComponent = (
@@ -133,7 +133,7 @@ describe('the Categorical Bins Attribute Data dimension', () => {
                 .range(rangeValues)
             )
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       let numStatesInBins = 0;
       rangeValues.forEach((color, i) => {
@@ -200,7 +200,7 @@ describe('the Categorical Bins Attribute Data dimension', () => {
                 .range(['red', 'violet', 'blue'])
             )
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       const lowStates = attributeData // first state in this group: Arkansas - uses third color
         .filter((d) => d.income < binValues[0])
@@ -270,7 +270,7 @@ describe('the Categorical Bins Attribute Data dimension', () => {
                 .range(rangeValues)
             )
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       range(binValues.length + 1).forEach((i) => {
         const statesInAttributeData = attributeData
@@ -355,7 +355,7 @@ describe('the Categorical Bins Attribute Data dimension', () => {
                 .nullColor(nullColor)
             )
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       cy.get(`.vic-geographies-group.Florida path`).then((path) => {
         expect(path.attr('fill')).to.eq(nullColor);
@@ -414,7 +414,7 @@ describe('the Categorical Bins Attribute Data dimension', () => {
                 .nullColor(nullColor)
             )
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       const geographiesNotInAttributeData = states.features
         .filter(

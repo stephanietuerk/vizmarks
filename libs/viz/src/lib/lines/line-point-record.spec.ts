@@ -76,7 +76,7 @@ class ListenedLinesComponent {
     .maxHeight(120)
     .margin({ top: 10, right: 10, bottom: 10, left: 20 })
     .transitionDuration(0)
-    .getConfig();
+    .build();
   readonly actions = signal<Action[]>([]);
   readonly external = signal<string | null | undefined>(null);
   readonly externalActions = signal<
@@ -119,7 +119,7 @@ class UnlistenedLinesComponent extends ListenedLinesComponent {
     this.lines()
       ? getMarkersBuilder()
           .y((y) => y.valueAccessor((d) => Number(d.y) - 1).domain([0, 10]))
-          .getConfig()
+          .build()
       : null
   );
 }
@@ -191,7 +191,7 @@ function getPoint(x: number, y: number): ChartPoint {
 
 /** Adds the marks to a chart that is already drawn, as in the specs of bars. */
 function render(
-  config: LinesConfig<Row> = getMarkersBuilder().getConfig(),
+  config: LinesConfig<Row> = getMarkersBuilder().build(),
   type: Type<ListenedLinesComponent> = ListenedLinesComponent
 ): ComponentFixture<ListenedLinesComponent> {
   const fixture = TestBed.createComponent(type);
@@ -253,12 +253,12 @@ describe('mark records of lines', () => {
     });
 
     it('has no element if the config has no point markers', () => {
-      const fixture = render(getBuilder().getConfig());
+      const fixture = render(getBuilder().build());
       expect(getMarks(fixture).markRecordFor(0)?.element).toBeNull();
-      fixture.componentInstance.lines.set(getMarkersBuilder().getConfig());
+      fixture.componentInstance.lines.set(getMarkersBuilder().build());
       fixture.detectChanges();
       expect(getMarks(fixture).markRecordFor(0)?.element).not.toBeNull();
-      fixture.componentInstance.lines.set(getBuilder().getConfig());
+      fixture.componentInstance.lines.set(getBuilder().build());
       fixture.detectChanges();
       expect(getMarks(fixture).markRecordFor(0)?.element).toBeNull();
     });
@@ -278,7 +278,7 @@ describe('mark records of lines', () => {
       getMarks(render(config)).markRecordAt(getPoint(x, y))?.index;
 
     it('is the closest of the points in all lines', () => {
-      const config = getBuilder().pointerDetectionRadius(80).getConfig();
+      const config = getBuilder().pointerDetectionRadius(80).build();
       expect(getIndexAt(config, 2.4, 3)).toBe(0);
       expect(getIndexAt(config, 2.4, 7)).toBe(1);
       expect(getIndexAt(config, 3.6, 3)).toBe(2);
@@ -286,7 +286,7 @@ describe('mark records of lines', () => {
     });
 
     it('is a point and not a place on a line, so nothing is found where two lines cross', () => {
-      expect(getIndexAt(getBuilder().getConfig(), 3, 5)).toBeUndefined();
+      expect(getIndexAt(getBuilder().build(), 3, 5)).toBeUndefined();
     });
 
     it('is the first in the data where two lines share a point', () => {
@@ -295,23 +295,23 @@ describe('mark records of lines', () => {
         { state: 'AK', x: 5, y: 5 },
         { state: 'AL', x: 5, y: 5 },
       ];
-      expect(getIndexAt(getBuilder(shared).getConfig(), 5, 5)).toBe(1);
+      expect(getIndexAt(getBuilder(shared).build(), 5, 5)).toBe(1);
     });
 
     it('is found only from closer than the detection radius', () => {
-      const config = getBuilder().getConfig();
+      const config = getBuilder().build();
       expect(getIndexAt(config, 1.51, 2)).toBe(0);
       expect(getIndexAt(config, 1.49, 2)).toBeUndefined();
     });
 
     it('is found from anywhere between the axes if the detection radius is 0', () => {
-      const config = getBuilder().pointerDetectionRadius(0).getConfig();
+      const config = getBuilder().pointerDetectionRadius(0).build();
       expect(getIndexAt(config, 9.9, 9.9)).toBe(3);
     });
 
     it('is not found from outside the area between the axes', () => {
       const edge: Row[] = [{ state: 'AL', x: 0, y: 0 }];
-      const config = getBuilder(edge).getConfig();
+      const config = getBuilder(edge).build();
       expect(getIndexAt(config, 0.1, 0.1)).toBe(0);
       expect(getIndexAt(config, -0.1, 0.1)).toBeUndefined();
       expect(getIndexAt(config, 0.1, -0.1)).toBeUndefined();
@@ -319,7 +319,7 @@ describe('mark records of lines', () => {
 
     it('tells apart rows that have the same values', () => {
       const same = [rows[0], { ...rows[0] }];
-      const marks = getMarks(render(getBuilder(same).getConfig()));
+      const marks = getMarks(render(getBuilder(same).build()));
       expect(marks.markRecordAt(getPoint(2, 2))?.datum).toBe(same[0]);
       expect(marks.markRecordFor(1)?.datum).toBe(same[1]);
     });
@@ -341,7 +341,7 @@ describe('mark records of lines', () => {
     cases.forEach(({ name, data }) =>
       it(`reports nothing and runs no action with ${name}`, () => {
         const fixture = render(
-          getMarkersBuilder(data).pointerDetectionRadius(0).getConfig()
+          getMarkersBuilder(data).pointerDetectionRadius(0).build()
         );
         const action = new LogAction();
         fixture.componentInstance.actions.set([
@@ -369,7 +369,7 @@ describe('mark records of lines', () => {
 
     beforeEach(() => {
       marks = getMarks(
-        render(getBuilder(data).pointerDetectionRadius(0).getConfig())
+        render(getBuilder(data).pointerDetectionRadius(0).build())
       );
     });
 
@@ -397,7 +397,7 @@ describe('mark records of lines', () => {
         { state: 'AK', x: 4.001, y: 4 },
         { state: 'AL', x: 4, y: 5 },
       ];
-      const marks = getMarks(render(getBuilder(data).getConfig()));
+      const marks = getMarks(render(getBuilder(data).build()));
       const markRecord = getDefined(marks.markRecordFor(1));
       const { group } = markRecord;
       expect(group.map((item) => item.index)).toEqual([2, 4, 1]);
@@ -422,7 +422,7 @@ describe('mark records of lines', () => {
     it('compares dates by their time', () => {
       const config = getBuilder()
         .xDate((x) => x.valueAccessor((d) => new Date(2020, Number(d.x))))
-        .getConfig();
+        .build();
       const point = getDefined(getMarks(render(config)).markRecordFor(3));
       expect(point.values.x).toEqual(new Date(2020, 4));
       expect(point.group.map(({ index }) => index)).toEqual([3, 2]);
@@ -444,7 +444,7 @@ describe('mark records of lines', () => {
       if (isElsewhere) {
         builder.y((y) => y.valueAccessor((d) => d.x).domain([0, 5]));
       }
-      fixture.componentInstance.lines.set(builder.getConfig());
+      fixture.componentInstance.lines.set(builder.build());
       fixture.detectChanges();
     },
     removeMarks: (fixture) => {
@@ -565,7 +565,7 @@ describe('the default styles of lines', () => {
   it('LinesDefaultMarkersStyles keeps the label of a line above its markers', () => {
     const fixture = renderWith(
       new LinesDefaultMarkersStyles<Row>(),
-      getMarkersBuilder().labelLines(true).getConfig()
+      getMarkersBuilder().labelLines(true).build()
     );
     const getNames = () =>
       getAll<Element>(fixture, '.vic-lines-group:first-child > *').map(
@@ -595,7 +595,7 @@ describe('the default styles of lines', () => {
   it('LinesDefaultStyles styles the lines if there are no point markers', () => {
     const fixture = renderWith(
       new LinesDefaultStyles<Row>(),
-      getBuilder().getConfig()
+      getBuilder().build()
     );
     moveTo(fixture, 2, 2);
     expect(getStrokes(fixture)).toEqual([
@@ -631,7 +631,7 @@ describe('the external actions of lines', () => {
     host.external.set(external);
     host.externalActions.set([new HighlightState()]);
     fixture.detectChanges();
-    host.lines.set(getMarkersBuilder().getConfig());
+    host.lines.set(getMarkersBuilder().build());
     fixture.detectChanges();
     return fixture;
   }
@@ -666,7 +666,7 @@ describe('the external actions of lines', () => {
   it('style the lines from the first draw on, and after another draw', () => {
     const fixture = renderHighlighted('AK');
     expect(getStrokes(fixture)).toEqual([GRAY, '']);
-    fixture.componentInstance.lines.set(getMarkersBuilder().getConfig());
+    fixture.componentInstance.lines.set(getMarkersBuilder().build());
     fixture.detectChanges();
     expect(getStrokes(fixture)).toEqual([GRAY, '']);
   });

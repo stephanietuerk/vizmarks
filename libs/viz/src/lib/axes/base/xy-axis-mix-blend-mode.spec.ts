@@ -38,33 +38,33 @@ function barsBuilder(): VicBarsConfigBuilder<Datum, string> {
   imports: [VicChartModule, VicBarsModule, VicXyAxisModule],
 })
 class AxisMixBlendModeComponent {
-  chartConfig = new VicChartConfigBuilder().getConfig();
+  chartConfig = new VicChartConfigBuilder().build();
   horizontalBars = barsBuilder()
     .horizontal((bars) =>
       bars
         .x((x) => x.valueAccessor((d) => d.value))
         .y((y) => y.valueAccessor((d) => d.name))
     )
-    .getConfig();
+    .build();
   verticalBars = barsBuilder()
     .vertical((bars) =>
       bars
         .x((x) => x.valueAccessor((d) => d.name))
         .y((y) => y.valueAccessor((d) => d.value))
     )
-    .getConfig();
+    .build();
   xQuantitative = new VicXQuantitativeAxisConfigBuilder<number>()
     .mixBlendMode('multiply')
-    .getConfig();
+    .build();
   yQuantitative = new VicYQuantitativeAxisConfigBuilder<number>()
     .mixBlendMode('multiply')
-    .getConfig();
+    .build();
   xOrdinal = new VicXOrdinalAxisConfigBuilder<string>()
     .mixBlendMode('multiply')
-    .getConfig();
+    .build();
   yOrdinal = new VicYOrdinalAxisConfigBuilder<string>()
     .mixBlendMode('multiply')
-    .getConfig();
+    .build();
 }
 
 describe('axis mix blend mode', () => {

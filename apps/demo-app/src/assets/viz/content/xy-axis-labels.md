@@ -20,10 +20,10 @@ small axis labels examples
 
 ```ts
 // x-axis label with default settings
-this.xQuantitativeAxis.label((label) => label.text('wind speed (mph)')).getConfig();
+this.xQuantitativeAxis.label((label) => label.text('wind speed (mph)')).build();
 
 // y-axis label with default settings
-this.yQuantitativeAxis.label((label) => label.text('precipitation (in)')).getConfig();
+this.yQuantitativeAxis.label((label) => label.text('precipitation (in)')).build();
 
 // x-axis label with custom positioning and wrapping
 this.xQuantitativeAxis
@@ -33,14 +33,14 @@ this.xQuantitativeAxis
       .position('end')
       .wrap((wrap) => wrap.width(60))
   )
-  .getConfig();
+  .build();
 
 // y-axis label with custom positioning
 this.yQuantitativeAxis
   .label((label) =>
     label.text('precipitation (in)').position('start').anchor('start').offset({ x: 8, y: 8 })
   )
-  .getConfig();
+  .build();
 ```
 
 ### Required Methods

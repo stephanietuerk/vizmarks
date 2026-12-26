@@ -116,7 +116,7 @@ function getConfig({
       layer.geographies([co]).fill('lime').enableEventActions(true)
     )
     .geojsonPropertiesLayer((layer) => layer.geographies([al]).fill('none'))
-    .getConfig();
+    .build();
 }
 
 @Component({
@@ -150,7 +150,7 @@ class ListenedGeographiesComponent {
     .maxHeight(120)
     .margin({ top: 10, right: 10, bottom: 10, left: 20 })
     .transitionDuration(0)
-    .getConfig();
+    .build();
   readonly actions = signal<Action[]>([]);
   readonly external = signal<string | null | undefined>(null);
   readonly externalActions = signal<ExternalAction<string, Marks>[]>([]);
@@ -329,7 +329,7 @@ describe('mark records of geographies', () => {
               bins.valueAccessor((d) => (Number(d.value) > 6 ? 'high' : 'low'))
             )
         )
-        .getConfig();
+        .build();
       const markRecord = getAt(render(config), 0, 0);
       expect(markRecord?.values.attribute).toBe('high');
       expect(markRecord?.formatted.attribute).toBe('high');
@@ -534,9 +534,7 @@ describe('mark records of geographies', () => {
 
     // B-203
     it('follows the pointer with the pointer anchor', async () => {
-      fixture.componentInstance.options.set(
-        build().anchor('pointer').getConfig()
-      );
+      fixture.componentInstance.options.set(build().anchor('pointer').build());
       const path = getPath(fixture.nativeElement, 0, 1);
       await dispatch('pointermove', path, { x: 48, y: 50 });
       expectAbove({ x: 48, y: 50 });
@@ -547,7 +545,7 @@ describe('mark records of geographies', () => {
     // B-203
     it('is at the click with the pointer anchor, if no pointer move came before', async () => {
       fixture.componentInstance.options.set(
-        build().anchor('pointer').pinOnClick(true).getConfig()
+        build().anchor('pointer').pinOnClick(true).build()
       );
       await fixture.whenStable();
       const path = getPath(fixture.nativeElement, 0, 2);
@@ -558,9 +556,7 @@ describe('mark records of geographies', () => {
 
     // B-203
     it('is above the center for a click that no pointer move came before', async () => {
-      fixture.componentInstance.options.set(
-        build().pinOnClick(true).getConfig()
-      );
+      fixture.componentInstance.options.set(build().pinOnClick(true).build());
       await fixture.whenStable();
       const path = getPath(fixture.nativeElement, 0, 1);
       await dispatch('click', path, { x: 48, y: 50 });
