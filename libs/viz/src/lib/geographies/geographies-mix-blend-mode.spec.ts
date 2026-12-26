@@ -44,7 +44,7 @@ const boundary: FeatureCollection<Polygon, Properties> = {
   imports: [VicChartModule, VicGeographiesModule],
 })
 class GeographiesMixBlendModeComponent {
-  chartConfig = new VicChartConfigBuilder().getConfig();
+  chartConfig = new VicChartConfigBuilder().build();
   geographiesConfig = new VicGeographiesConfigBuilder<
     { name: string; value: number },
     Properties,
@@ -60,7 +60,7 @@ class GeographiesMixBlendModeComponent {
         .noBins((bins) => bins.valueAccessor((d) => d.value))
     )
     .mixBlendMode('multiply')
-    .getConfig();
+    .build();
 }
 
 describe('GeographiesComponent in a chart', () => {

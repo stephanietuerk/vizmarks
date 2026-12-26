@@ -30,7 +30,7 @@ export class VicYQuantitativeAxisConfigBuilder<
     return this;
   }
 
-  getConfig(): VicYQuantitativeAxisConfig<Tick> {
+  build(): VicYQuantitativeAxisConfig<Tick> {
     return {
       kind: 'quantitative',
       side: this._side,

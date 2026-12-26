@@ -48,7 +48,7 @@ class AxesComponent {
     .maxWidth(600)
     .maxHeight(400)
     .transitionDuration(0)
-    .getConfig();
+    .build();
   barsConfig = new VicBarsConfigBuilder<Datum, string>()
     .data([
       { value: 1, name: 'a' },
@@ -59,9 +59,9 @@ class AxesComponent {
         .x((x) => x.valueAccessor((d) => d.value))
         .y((y) => y.valueAccessor((d) => d.name))
     )
-    .getConfig();
-  xAxis = new VicXQuantitativeAxisConfigBuilder<number>().getConfig();
-  yAxis = new VicYOrdinalAxisConfigBuilder<string>().getConfig();
+    .build();
+  xAxis = new VicXQuantitativeAxisConfigBuilder<number>().build();
+  yAxis = new VicYOrdinalAxisConfigBuilder<string>().build();
 }
 
 interface LineDatum {
@@ -104,10 +104,10 @@ class LinesAxesComponent {
     .maxWidth(600)
     .maxHeight(400)
     .transitionDuration(0)
-    .getConfig();
+    .build();
   linesConfig = linesOfDates();
-  dateAxisConfig = new VicXDateAxisConfigBuilder().getConfig();
-  quantitativeAxisConfig = new VicXQuantitativeAxisConfigBuilder().getConfig();
+  dateAxisConfig = new VicXDateAxisConfigBuilder().build();
+  quantitativeAxisConfig = new VicXQuantitativeAxisConfigBuilder().build();
 }
 
 function linesOfDates() {
@@ -115,7 +115,7 @@ function linesOfDates() {
     .data(lineData)
     .xDate((x) => x.valueAccessor((d) => d.date))
     .y((y) => y.valueAccessor((d) => d.value))
-    .getConfig();
+    .build();
 }
 
 function linesOfQuantities() {
@@ -123,7 +123,7 @@ function linesOfQuantities() {
     .data(lineData)
     .xQuantitative((x) => x.valueAccessor((d) => d.year))
     .y((y) => y.valueAccessor((d) => d.value))
-    .getConfig();
+    .build();
 }
 
 describe('axes given scales whose kinds the marks published', () => {

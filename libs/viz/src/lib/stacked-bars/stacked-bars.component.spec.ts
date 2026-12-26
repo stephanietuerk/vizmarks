@@ -59,7 +59,7 @@ class RenderedStackedBarsComponent {
     .scalingStrategy('fixed')
     .maxWidth(600)
     .maxHeight(400)
-    .getConfig();
+    .build();
   barsConfig = signal<StackedBarsConfig<Datum, string> | undefined>(undefined);
 }
 
@@ -86,7 +86,7 @@ describe('StackedBarsComponent category colors', () => {
             .domain(domain)
             .range(['red', 'yellow', 'purple', 'black'])
         )
-        .getConfig()
+        .build()
     );
     fixture.detectChanges();
     const groups: Element[] = Array.from(
@@ -141,7 +141,7 @@ describe('StackedBarsComponent rendered bars', () => {
     }
     options(builder);
     const fixture = TestBed.createComponent(RenderedStackedBarsComponent);
-    fixture.componentInstance.barsConfig.set(builder.getConfig());
+    fixture.componentInstance.barsConfig.set(builder.build());
     fixture.detectChanges();
     return Array.from(
       fixture.nativeElement.querySelectorAll('.vic-stacked-bars-bar')

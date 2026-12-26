@@ -103,7 +103,7 @@ class TestHorizontalBarsComponent {
     .maxWidth(chartWidth)
     .transitionDuration(0)
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 const mountHorizontalBarsComponent = (
@@ -111,8 +111,8 @@ const mountHorizontalBarsComponent = (
 ): void => {
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format(',.0f'))
-    .getConfig();
-  const yAxisConfig = new VicYOrdinalAxisConfigBuilder().getConfig();
+    .build();
+  const yAxisConfig = new VicYOrdinalAxisConfigBuilder().build();
 
   cy.mount(TestHorizontalBarsComponent, {
     componentProperties: {
@@ -161,16 +161,16 @@ class TestVerticalBarsComponent {
     .maxWidth(chartWidth)
     .transitionDuration(0)
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 const mountVerticalBarsComponent = (
   barsConfig: BarsConfig<CountryFactsDatum, string>
 ): void => {
-  const xAxisConfig = new VicXOrdinalAxisConfigBuilder().getConfig();
+  const xAxisConfig = new VicXOrdinalAxisConfigBuilder().build();
   const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
-    .getConfig();
+    .build();
 
   cy.mount(TestVerticalBarsComponent, {
     componentProperties: {
@@ -194,7 +194,7 @@ function getHorizontalConfig(
         .y((dimension) => dimension.valueAccessor((d) => d.country))
     )
     .labels((labels) => labels.display(true))
-    .getConfig();
+    .build();
 }
 
 function getVerticalConfig(
@@ -210,7 +210,7 @@ function getVerticalConfig(
         .x((dimension) => dimension.valueAccessor((d) => d.country))
     )
     .labels((labels) => labels.display(true))
-    .getConfig();
+    .build();
 }
 
 // ***********************************************************
@@ -270,7 +270,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
             )
         )
         .labels((labels) => labels.display(true))
-        .getConfig();
+        .build();
     });
     it('creates one bar and one ordinal axis tick per value in the provided domain and does not create bars for data not in domain', () => {
       mountVerticalBarsComponent(barsConfig);
@@ -309,7 +309,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
             )
         )
         .labels((labels) => labels.display(true))
-        .getConfig();
+        .build();
       mountVerticalBarsComponent(barsConfig);
       waitForAxisTicks();
       cy.get(groupSelector).should('have.length', ordinalDomain.length);
@@ -423,7 +423,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
                 )
                 .y((dimension) => dimension.valueAccessor((d) => d.country))
             )
-            .getConfig();
+            .build();
         } else {
           barsConfig = partialBuilder
             .vertical((bars) =>
@@ -436,7 +436,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
                 )
                 .x((dimension) => dimension.valueAccessor((d) => d.country))
             )
-            .getConfig();
+            .build();
         }
         mountFunction(barsConfig);
         cy.get(barSelector)
@@ -474,7 +474,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
                 )
                 .y((dimension) => dimension.valueAccessor((d) => d.country))
             )
-            .getConfig();
+            .build();
         } else {
           barsConfig = partialBuilder
             .vertical((bars) =>
@@ -487,7 +487,7 @@ describe('it creates the correct bars in the correct order for the data', () => 
                 )
                 .x((dimension) => dimension.valueAccessor((d) => d.country))
             )
-            .getConfig();
+            .build();
         }
         mountFunction(barsConfig);
         cy.get(barSelector).then(($bars) => {
@@ -680,7 +680,7 @@ describe('displays tooltips for correct data per hover position', () => {
           )
       )
       .labels((labels) => labels.display(true))
-      .getConfig();
+      .build();
     mountHorizontalBarsComponent(barsConfig);
   });
 
@@ -751,14 +751,14 @@ describe('Vertical bars - Bar positioning with user-specified domain', () => {
           .x((x) => x.valueAccessor((d) => d.country))
           .y((y) => y.valueAccessor((d) => d.area).domain([-50, 100]))
       )
-      .getConfig();
+      .build();
 
     const xOrdinalAxisConfig =
-      new VicXOrdinalAxisConfigBuilder<string>().getConfig();
+      new VicXOrdinalAxisConfigBuilder<string>().build();
     const yQuantitativeAxisConfig =
       new VicYQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0f'))
-        .getConfig();
+        .build();
 
     cy.mount(TestVerticalBarsComponent, {
       componentProperties: {
@@ -813,14 +813,14 @@ describe('Vertical bars - Bar positioning with user-specified domain', () => {
           .x((x) => x.valueAccessor((d) => d.country))
           .y((y) => y.valueAccessor((d) => d.area).domain([-100, 50]))
       )
-      .getConfig();
+      .build();
 
     const xOrdinalAxisConfig =
-      new VicXOrdinalAxisConfigBuilder<string>().getConfig();
+      new VicXOrdinalAxisConfigBuilder<string>().build();
     const yQuantitativeAxisConfig =
       new VicYQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0f'))
-        .getConfig();
+        .build();
 
     cy.mount(TestVerticalBarsComponent, {
       componentProperties: {
@@ -875,14 +875,14 @@ describe('Horizontal bars - Bar positioning with user-specified domain', () => {
           .x((x) => x.valueAccessor((d) => d.area).domain([-50, 100]))
           .y((y) => y.valueAccessor((d) => d.country))
       )
-      .getConfig();
+      .build();
 
     const xQuantitativeAxisConfig =
       new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0f'))
-        .getConfig();
+        .build();
     const yOrdinalAxisConfig =
-      new VicYOrdinalAxisConfigBuilder<string>().getConfig();
+      new VicYOrdinalAxisConfigBuilder<string>().build();
 
     cy.mount(TestHorizontalBarsComponent, {
       componentProperties: {
@@ -932,14 +932,14 @@ describe('Horizontal bars - Bar positioning with user-specified domain', () => {
           .x((x) => x.valueAccessor((d) => d.area).domain([-100, 50]))
           .y((y) => y.valueAccessor((d) => d.country))
       )
-      .getConfig();
+      .build();
 
     const xQuantitativeAxisConfig =
       new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0f'))
-        .getConfig();
+        .build();
     const yOrdinalAxisConfig =
-      new VicYOrdinalAxisConfigBuilder<string>().getConfig();
+      new VicYOrdinalAxisConfigBuilder<string>().build();
 
     cy.mount(TestHorizontalBarsComponent, {
       componentProperties: {

@@ -31,7 +31,7 @@ export class VicYOrdinalAxisConfigBuilder<
     return this;
   }
 
-  getConfig(): VicYOrdinalAxisConfig<Tick> {
+  build(): VicYOrdinalAxisConfig<Tick> {
     return {
       kind: 'ordinal',
       side: this._side,

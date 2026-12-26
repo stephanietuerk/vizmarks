@@ -46,7 +46,7 @@ function horizontalConfig(): BarsConfig<Datum, string> {
     )
     .color((dimension) => dimension.valueAccessor((d) => d.fruit))
     .labels((labels) => labels.noValueFunction(() => 'no value'))
-    .getConfig();
+    .build();
 }
 
 function verticalConfig(): BarsConfig<Datum, string> {
@@ -63,7 +63,7 @@ function verticalConfig(): BarsConfig<Datum, string> {
         .range(['red', 'blue', 'green', 'yellow', 'purple'])
     )
     .labels((labels) => labels.noValueFunction(() => 'no value'))
-    .getConfig();
+    .build();
 }
 
 /** Returns a copy of a config with some of its spec replaced. */
@@ -1587,7 +1587,7 @@ class RenderedBarsComponent {
     .maxWidth(600)
     .maxHeight(400)
     .margin({ top: 10, right: 20, bottom: 30, left: 40 })
-    .getConfig();
+    .build();
   barsConfig = signal<BarsConfig<BarValue, string> | undefined>(undefined);
 }
 
@@ -1625,7 +1625,7 @@ describe('BarsComponent in a chart', () => {
       );
     }
     const fixture = TestBed.createComponent(RenderedBarsComponent);
-    fixture.componentInstance.barsConfig.set(builder.getConfig());
+    fixture.componentInstance.barsConfig.set(builder.build());
     fixture.detectChanges();
     return fixture;
   }
@@ -1743,7 +1743,7 @@ describe('BarsComponent in a chart', () => {
             .y((y) => y.valueAccessor((d) => d.value))
         )
         .labels((labels) => labels.display(true))
-        .getConfig()
+        .build()
     );
     fixture.detectChanges();
     expect(measured).toEqual(['1000', '2000']);
@@ -1775,7 +1775,7 @@ class SharedChartComponent {
     .maxWidth(600)
     .maxHeight(400)
     .transitionDuration(0)
-    .getConfig();
+    .build();
   barsConfig = signal<BarsConfig<BarValue, string> | undefined>(undefined);
   stackedBarsConfig = signal<StackedBarsConfig<BarValue, string> | undefined>(
     undefined
@@ -1814,8 +1814,8 @@ describe('bars components that share a chart', () => {
         );
       }
     });
-    fixture.componentInstance.barsConfig.set(bars.getConfig());
-    fixture.componentInstance.stackedBarsConfig.set(stackedBars.getConfig());
+    fixture.componentInstance.barsConfig.set(bars.build());
+    fixture.componentInstance.stackedBarsConfig.set(stackedBars.build());
     fixture.detectChanges();
   }
 

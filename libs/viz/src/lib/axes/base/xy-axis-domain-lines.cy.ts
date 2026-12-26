@@ -66,7 +66,7 @@ class TestZeroAxisLinesComponent<Datum> {
     .margin(margin)
     .maxHeight(chartHeight)
     .maxWidth(chartWidth)
-    .getConfig();
+    .build();
 }
 
 function mountZeroAxisLinesComponent(
@@ -84,7 +84,7 @@ function mountZeroAxisLinesComponent(
       .stroke((stroke) =>
         stroke.color((color) => color.valueAccessor((d) => d.continent))
       )
-      .getConfig();
+      .build();
   cy.mount(TestZeroAxisLinesComponent<ContinentPopulationNumYearDatum>, {
     componentProperties: {
       linesConfig: linesConfig,
@@ -103,10 +103,10 @@ describe('Domain lines positioning, two quant dimensions', () => {
   beforeEach(() => {
     xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
-      .getConfig();
+      .build();
     yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.2s'))
-      .getConfig();
+      .build();
   });
   it('should have visible x and y domains at the edges of the charts when data is all positive', () => {
     mountZeroAxisLinesComponent(data, xAxisConfig, yAxisConfig);
@@ -183,7 +183,7 @@ class TestZeroAxisLinesWithChangesComponent {
     .margin(margin)
     .maxHeight(chartHeight)
     .maxWidth(chartWidth)
-    .getConfig();
+    .build();
   data = signal(data);
   linesConfig = signal(this.getLinesConfig());
   xQuantitativeAxisConfig = signal(this.getXAxisConfig());
@@ -200,19 +200,19 @@ class TestZeroAxisLinesWithChangesComponent {
       .stroke((stroke) =>
         stroke.color((color) => color.valueAccessor((d) => d.continent))
       )
-      .getConfig();
+      .build();
   }
 
   getXAxisConfig(): VicXQuantitativeAxisConfig<number> {
     return new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
-      .getConfig();
+      .build();
   }
 
   getYAxisConfig(): VicYQuantitativeAxisConfig<number> {
     return new VicYQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.2s'))
-      .getConfig();
+      .build();
   }
 
   changeData(): void {
@@ -320,7 +320,7 @@ class TestZeroAxisHorizontalBarsComponent<Datum> {
     .margin(margin)
     .maxHeight(chartHeight)
     .maxWidth(chartWidth)
-    .getConfig();
+    .build();
 }
 
 function mountZeroAxisHorizontalBarsComponent(
@@ -338,7 +338,7 @@ function mountZeroAxisHorizontalBarsComponent(
         .x((x) => x.valueAccessor((d) => d.population))
         .y((y) => y.valueAccessor((d) => d.continent))
     )
-    .getConfig();
+    .build();
   cy.mount(
     TestZeroAxisHorizontalBarsComponent<ContinentPopulationNumYearDatum>,
     {
@@ -361,8 +361,8 @@ describe('Domain lines positioning, one quant, one ordinal dimension - horizonta
   beforeEach(() => {
     xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f').count(5))
-      .getConfig();
-    yAxisConfig = new VicYOrdinalAxisConfigBuilder<string>().getConfig();
+      .build();
+    yAxisConfig = new VicYOrdinalAxisConfigBuilder<string>().build();
   });
   it('should have visible x domain at the bottom of the chart and no y domain when data is all positive', () => {
     mountZeroAxisHorizontalBarsComponent(dataForYear, xAxisConfig, yAxisConfig);
@@ -438,7 +438,7 @@ class TestZeroAxisVerticalBarsComponent<Datum> {
     .margin(margin)
     .maxHeight(chartHeight)
     .maxWidth(chartWidth)
-    .getConfig();
+    .build();
 }
 
 function mountZeroAxisVerticalBarsComponent(
@@ -456,7 +456,7 @@ function mountZeroAxisVerticalBarsComponent(
         .x((x) => x.valueAccessor((d) => d.continent))
         .y((y) => y.valueAccessor((d) => d.population))
     )
-    .getConfig();
+    .build();
 
   cy.mount(TestZeroAxisVerticalBarsComponent<ContinentPopulationNumYearDatum>, {
     componentProperties: {
@@ -475,10 +475,10 @@ describe('Domain lines positioning, one quant, one ordinal dimension - vertical 
   let yAxisConfig: VicYQuantitativeAxisConfig<number>;
   let dataForYear = data.filter((d) => d.year === 2024);
   beforeEach(() => {
-    xAxisConfig = new VicXOrdinalAxisConfigBuilder<string>().getConfig();
+    xAxisConfig = new VicXOrdinalAxisConfigBuilder<string>().build();
     yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f').count(5))
-      .getConfig();
+      .build();
   });
   it('should have visible y domain at left of chart and a x domain in the middle of the chart when data is pos and neg - vertical bar chart', () => {
     dataForYear = dataForYear.map((d) => ({

@@ -45,7 +45,7 @@ describe('XyPrimaryMarks abstract class', () => {
           .maxWidth(width)
           .maxHeight(100)
           .margin({ top: 0, right: 0, bottom: 0, left: 20 })
-          .getConfig()
+          .build()
       );
     beforeEach(() => {
       setWidth(400);
@@ -204,7 +204,7 @@ describe('XyPrimaryMarks abstract class', () => {
   describe('getTransitionDuration', () => {
     beforeEach(() => {
       TestBed.inject(ChartLayoutService).setConfig(
-        new VicChartConfigBuilder().transitionDuration(123).getConfig()
+        new VicChartConfigBuilder().transitionDuration(123).build()
       );
     });
     it("returns the chart's transitionDuration if useTransition is true", () => {

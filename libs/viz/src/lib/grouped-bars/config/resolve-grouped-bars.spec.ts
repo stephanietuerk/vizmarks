@@ -20,7 +20,7 @@ function getConfig(): GroupedBarsConfig<Datum, string> {
       color.valueAccessor((d) => d.fruit).domain(['apple', 'banana'])
     )
     .intraGroupPadding(0.2)
-    .getConfig();
+    .build();
 }
 
 describe('a resolved grouped bars config', () => {

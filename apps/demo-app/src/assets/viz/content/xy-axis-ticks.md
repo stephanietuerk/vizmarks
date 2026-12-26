@@ -13,10 +13,10 @@ If the `ticks` method is never called, the default settings will be applied.
 
 ```ts
 // example: to specify that the x-axis should have ~10 ticks, tick labels formatted as floating point numbers with one decimal place, and not show any tick marks.
-this.xQuantitativeAxis.ticks((ticks) => ticks.format('.1f').marksDisplay(false).count(10)).getConfig();
+this.xQuantitativeAxis.ticks((ticks) => ticks.format('.1f').marksDisplay(false).count(10)).build();
 
 // example: to specify the exact tick values to show on the y-axis.
-this.yQuantitativeAxis.ticks((ticks) => ticks.values([0, 10, 20, 30]).getConfig();
+this.yQuantitativeAxis.ticks((ticks) => ticks.values([0, 10, 20, 30]).build();
 ```
 
 ### Required Methods
@@ -221,7 +221,7 @@ values. A date axis also takes a D3 time interval as its count, and formats its 
 
 ```ts
 // example: to label a tick every ten years with the year.
-this.xDateAxis.ticks((ticks) => ticks.format('%Y').count(utcYear.every(10))).getConfig();
+this.xDateAxis.ticks((ticks) => ticks.format('%Y').count(utcYear.every(10))).build();
 ```
 
 ```builder-method

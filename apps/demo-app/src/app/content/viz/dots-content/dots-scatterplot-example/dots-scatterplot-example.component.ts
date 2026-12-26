@@ -89,7 +89,7 @@ export class DotsScatterplotExampleComponent implements OnInit {
       .maxHeight(160)
       .maxWidth(160)
       .scalingStrategy('responsive-width')
-      .getConfig();
+      .build();
 
     let xAxisConfig: VicXQuantitativeAxisConfig<number>;
     let yAxisConfig: VicYQuantitativeAxisConfig<number>;
@@ -98,14 +98,14 @@ export class DotsScatterplotExampleComponent implements OnInit {
     } else {
       xAxisConfig = this.xQuantitativeAxis
         .ticks((ticks) => ticks.format('.0f'))
-        .getConfig();
+        .build();
     }
     if (this.yAxisConfig) {
       yAxisConfig = this.yAxisConfig;
     } else {
       yAxisConfig = this.yQuantitativeAxis
         .ticks((ticks) => ticks.format('.0f'))
-        .getConfig();
+        .build();
     }
 
     const dataConfig = this.dots
@@ -119,7 +119,7 @@ export class DotsScatterplotExampleComponent implements OnInit {
       .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.radius).range([2, 7])
       )
-      .getConfig();
+      .build();
 
     this.vm = {
       chartConfig,

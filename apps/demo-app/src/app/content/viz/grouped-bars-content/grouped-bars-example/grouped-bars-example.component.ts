@@ -61,7 +61,7 @@ export class GroupedBarsExampleComponent implements OnInit {
   folderName = 'stacked-bars-example';
   tooltipOptions = inject(VicHtmlTooltipConfigBuilder)
     .anchor('pointer')
-    .getConfig();
+    .build();
   margin: ElementSpacing = {
     top: 8,
     right: 0,
@@ -93,13 +93,13 @@ export class GroupedBarsExampleComponent implements OnInit {
     const chartConfig = this.chart
       .margin(this.margin)
       .scalingStrategy('responsive-width')
-      .getConfig();
+      .build();
     const xAxisConfig = this.xAxisOrdinal
       .ticks((ticks) => ticks.format('%Y'))
-      .getConfig();
+      .build();
     const yAxisConfig = this.yAxisQuantitative
       .ticks((ticks) => ticks.format(',.0f'))
-      .getConfig();
+      .build();
     const dataConfig = this.groupedBars
       .data(filteredIndustryData)
       .vertical((bars) =>
@@ -112,7 +112,7 @@ export class GroupedBarsExampleComponent implements OnInit {
           .y((dimension) => dimension.valueAccessor((d) => d.value))
       )
       .color((dimension) => dimension.valueAccessor((d) => d.industry))
-      .getConfig();
+      .build();
 
     return {
       chartConfig,

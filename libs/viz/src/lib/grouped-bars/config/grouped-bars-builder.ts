@@ -43,7 +43,7 @@ export class VicGroupedBarsConfigBuilder<
   /**
    * REQUIRED. Builds the configuration object for a GroupedBarsComponent.
    */
-  override getConfig(): GroupedBarsConfig<Datum, TOrdinalValue> {
+  override build(): GroupedBarsConfig<Datum, TOrdinalValue> {
     return resolveGroupedBars({
       ...this.buildSharedSpec('Grouped Bars'),
       marksClass: 'vic-grouped-bars',

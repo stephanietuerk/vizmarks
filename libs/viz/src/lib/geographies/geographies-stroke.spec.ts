@@ -46,7 +46,7 @@ function geographiesConfig(linejoin: string) {
         .noBins((bins) => bins.valueAccessor((d) => d.value))
         .stroke((stroke) => stroke.linejoin(linejoin))
     )
-    .getConfig();
+    .build();
 }
 
 @Component({
@@ -68,7 +68,7 @@ class GeographiesStrokeComponent {
     .maxWidth(600)
     .maxHeight(400)
     .transitionDuration(0)
-    .getConfig();
+    .build();
   geographiesConfig = signal(geographiesConfig('bevel'));
 }
 

@@ -113,7 +113,7 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
       .maxHeight(this.height)
       .maxWidth(this.width)
       .scalingStrategy(this.useLongLabelsAndWrap ? 'fixed' : 'responsive-width')
-      .getConfig();
+      .build();
 
     if (this.orientation === 'horizontal') {
       this.yOrdinalAxis.ticks((ticks) => ticks.marksDisplay(false));
@@ -129,8 +129,8 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
         .label((label) =>
           label.text('Percentage of Population').offset({ y: 12 })
         )
-        .getConfig();
-      axes = { orientation: 'horizontal', x, y: this.yOrdinalAxis.getConfig() };
+        .build();
+      axes = { orientation: 'horizontal', x, y: this.yOrdinalAxis.build() };
     } else {
       this.xOrdinalAxis.ticks((ticks) => ticks.marksDisplay(false));
       if (!this.useLongLabelsAndWrap) {
@@ -147,8 +147,8 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
           ticks.format(this.usePosNegData ? '.1%' : '.0%').count(5)
         )
         .label((label) => label.text('Percentage of Population'))
-        .getConfig();
-      axes = { orientation: 'vertical', x: this.xOrdinalAxis.getConfig(), y };
+        .build();
+      axes = { orientation: 'vertical', x: this.xOrdinalAxis.build(), y };
     }
 
     let chartData = this.usePosNegData
@@ -209,7 +209,7 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
       .backgrounds(this.useBackgrounds ? undefined : null)
       .labels(this.useLabels ? (labels) => labels.display(true) : null)
       .color((color) => color.range(['royalblue']))
-      .getConfig();
+      .build();
 
     // example: a rule on the ordinal scale, across the band of one state
     const rulesConfig =
@@ -220,7 +220,7 @@ export class BarsSimpleStatesExampleComponent implements OnInit {
             .data([this.ordinalRule])
             .color('crimson')
             .stroke((stroke) => stroke.dasharray('4 2'))
-            .getConfig();
+            .build();
 
     this.vm = {
       chartConfig,

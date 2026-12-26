@@ -71,7 +71,7 @@ class TestGeographiesComponent {
     .maxWidth(chartWidth)
     .maxHeight(chartHeight)
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 const mountGeographiesComponent = (
@@ -135,7 +135,7 @@ describe('the Equal Frequencies Bins Attribute Data dimension', () => {
             .geographyIndexAccessor((d) => d.state)
             .equalFrequenciesBins((bins) => bins.valueAccessor((d) => d.income))
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       // see https://d3js.org/d3-scale/quantile#quantile_domain for how d3 quantile works
       const sortedAttributeData = attributeData
@@ -237,7 +237,7 @@ describe('the Equal Frequencies Bins Attribute Data dimension', () => {
                 .range(range)
             )
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       // see https://d3js.org/d3-scale/quantile#quantile_domain for how d3 quantile works
       const sortedAttributeData = attributeData
@@ -315,7 +315,7 @@ describe('the Equal Frequencies Bins Attribute Data dimension', () => {
                 .range(range)
             )
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       // see https://d3js.org/d3-scale/quantile#quantile_domain for how d3 quantile works
       const sortedAttributeData = attributeData

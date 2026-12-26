@@ -33,7 +33,7 @@ this.geographiesConfig = this.geographies
       .geographyIndexAccessor((d) => d.state)
       .equalValueRangesBins((bins) => bins.valueAccessor((d) => d.income).numBins(6))
   )
-  .getConfig();
+  .build();
 ```
 
 You must call `boundary` and `featureIndexAccessor` and create at least one layer, and the builder

@@ -44,7 +44,7 @@ function getBarsConfig(
         .x((x) => x.valueAccessor((d) => d.state))
         .y((y) => y.valueAccessor((d) => d.value).formatSpecifier('.1f'))
     )
-    .getConfig();
+    .build();
 }
 
 function getChartConfig(scalingStrategy: 'fixed' | 'viewbox') {
@@ -54,7 +54,7 @@ function getChartConfig(scalingStrategy: 'fixed' | 'viewbox') {
     .maxHeight(400)
     .margin({ top: 10, right: 20, bottom: 30, left: 40 })
     .transitionDuration(0)
-    .getConfig();
+    .build();
 }
 
 @Component({
@@ -330,7 +330,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
     });
 
     it('shows the tooltip when a click pins the mark', async () => {
-      host.options.set(build().pinOnClick(true).getConfig());
+      host.options.set(build().pinOnClick(true).build());
       await fixture.whenStable();
       await press('Escape');
       expect(getPanels()).toEqual([]);
@@ -376,7 +376,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
 
   describe('position', () => {
     it('follows the pointer with the pointer anchor', async () => {
-      host.options.set(build().anchor('pointer').getConfig());
+      host.options.set(build().anchor('pointer').build());
       const bar = getBar(0);
       await dispatch('pointermove', bar, getPlace(bar, 0.2, 0.3));
       expectAbove(getPlace(bar, 0.2, 0.3));
@@ -386,7 +386,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
 
     (['mark', 'pointer'] as const).forEach((anchor) => {
       it(`is correct in a chart that is scaled by its viewBox, with the ${anchor} anchor`, async () => {
-        host.options.set(build().anchor(anchor).getConfig());
+        host.options.set(build().anchor(anchor).build());
         host.chartConfig.set(getChartConfig('viewbox'));
         host.width.set(300);
         await settle();
@@ -410,7 +410,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
         host.options.set(
           build()
             .anchor(({ bounds }) => ({ x: bounds.x, y: bounds.y }))
-            .getConfig()
+            .build()
         );
         await dispatch('pointermove', getBar(1));
         expectAbove(getPlace(getBar(1), 0, 0));
@@ -422,7 +422,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
         host.options.set(
           new VicHtmlTooltipConfigBuilder<BarRecord<Row, string>>()
             .anchor((bar) => ({ x: 100, y: bar.datum.value * 20 }))
-            .getConfig()
+            .build()
         );
         await dispatch('pointermove', getBar(1));
         expectAbove(getSvgPlace(100, 100));
@@ -434,7 +434,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
         host.options.set(
           build()
             .anchor(({ anchor }) => anchor)
-            .getConfig()
+            .build()
         );
         host.chartConfig.set(getChartConfig('viewbox'));
         host.width.set(300);
@@ -448,7 +448,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
         host.options.set(
           build()
             .anchor(() => ({ x: 200, y: y() }))
-            .getConfig()
+            .build()
         );
         await dispatch('pointermove', getBar(0));
         expectAbove(getSvgPlace(200, 100));
@@ -462,7 +462,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
           build()
             .pinOnClick(true)
             .anchor(({ bounds }) => ({ x: bounds.x, y: bounds.y }))
-            .getConfig()
+            .build()
         );
         await dispatch('pointermove', getBar(1));
         await dispatch('click', getBar(1));
@@ -502,7 +502,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
         .attachTopLeft()
         .getPosition();
       host.options.set(
-        build().position(position).offset({ x: 5, y: -10 }).getConfig()
+        build().position(position).offset({ x: 5, y: -10 }).build()
       );
       await dispatch('pointermove', getBar(0));
       const corner = getPlace(getPanel(), 0, 0);
@@ -522,7 +522,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
           .pinOnClick(true)
           .panelClass(`panel-${bar.values.x}`)
           .size((size) => size.width(bar.datum.value * 20))
-          .getConfig();
+          .build();
       });
       await dispatch('pointermove', getBar(0));
       expect(calls).toEqual(['AL hovered']);
@@ -539,7 +539,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
 
     it('shows nothing for a mark that it returns null for', async () => {
       host.options.set((bar) =>
-        bar.datum.state === 'AK' ? null : build().getConfig()
+        bar.datum.state === 'AK' ? null : build().build()
       );
       await dispatch('pointermove', getBar(1));
       expect(getPanels()).toEqual([]);
@@ -551,7 +551,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
 
     it('does not leave a mark pinned if it returns null for the pinned state', async () => {
       host.options.set((_, state) =>
-        state === 'pinned' ? null : build().pinOnClick(true).getConfig()
+        state === 'pinned' ? null : build().pinOnClick(true).build()
       );
       await dispatch('pointermove', getBar(1));
       await dispatch('click', getBar(1));
@@ -562,7 +562,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
 
   describe('pinOnClick', () => {
     beforeEach(async () => {
-      host.options.set(build().pinOnClick(true).getConfig());
+      host.options.set(build().pinOnClick(true).build());
       await fixture.whenStable();
     });
 
@@ -607,7 +607,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
     describe('if the options turn it off while a mark is pinned', () => {
       beforeEach(async () => {
         await pin(1);
-        host.options.set(build().pinOnClick(false).getConfig());
+        host.options.set(build().pinOnClick(false).build());
         await fixture.whenStable();
       });
 
@@ -642,7 +642,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
     });
 
     it('stays where the click was with the pointer anchor', async () => {
-      host.options.set(build().pinOnClick(true).anchor('pointer').getConfig());
+      host.options.set(build().pinOnClick(true).anchor('pointer').build());
       const place = getPlace(getBar(0), 0.2, 0.3);
       await dispatch('pointermove', getBar(0), place);
       await dispatch('click', getBar(0), place);
@@ -651,7 +651,7 @@ describe('ng-template[vicHtmlTooltip]', () => {
     });
 
     it('has no backdrop if it is turned off, and pins another mark on a click', async () => {
-      host.options.set(build().pinOnClick(true).hasBackdrop(false).getConfig());
+      host.options.set(build().pinOnClick(true).hasBackdrop(false).build());
       await pin(1);
       expect(getBackdrop()).toBeNull();
       await dispatch('click', getBar(0));

@@ -53,7 +53,7 @@ class TestXQuantitativeAxisComponent implements OnInit {
       .maxHeight(800)
       .margin({ top: 20, right: 20, bottom: 20, left: 20 })
       .scalingStrategy('responsive-width')
-      .getConfig();
+      .build();
   }
 }
 
@@ -63,7 +63,7 @@ describe('it correctly sets ticks', () => {
   beforeEach(() => {
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
-      .getConfig();
+      .build();
     barsConfig = new VicBarsConfigBuilder<
       { state: string; value: number },
       string
@@ -79,7 +79,7 @@ describe('it correctly sets ticks', () => {
           .y((dimension) => dimension.valueAccessor((d) => d.state))
       )
       .labels((labels) => labels.display(true))
-      .getConfig();
+      .build();
   });
   describe('only tickFormat is specified by the user', () => {
     beforeEach(() => {
@@ -106,7 +106,7 @@ describe('it correctly sets ticks', () => {
     beforeEach(() => {
       axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0f').values([1, 2, 7, 21]))
-        .getConfig();
+        .build();
       cy.mount(TestXQuantitativeAxisComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -128,7 +128,7 @@ describe('it correctly sets ticks', () => {
     beforeEach(() => {
       axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0f').values([-1, 1, 2, 7, 21, 100]))
-        .getConfig();
+        .build();
       cy.mount(TestXQuantitativeAxisComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -166,10 +166,10 @@ describe('integer formatted ticks', () => {
           .y((dimension) => dimension.valueAccessor((d) => d.state))
       )
       .labels((labels) => labels.display(true))
-      .getConfig();
+      .build();
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f').count(2))
-      .getConfig();
+      .build();
     validFormatRegex = /^\d+$/;
   });
   describe('only tickFormat is specified by the user', () => {
@@ -204,7 +204,7 @@ describe('integer formatted ticks', () => {
             .y((dimension) => dimension.valueAccessor((d) => d.state))
         )
         .labels((labels) => labels.display(true))
-        .getConfig();
+        .build();
       cy.mount(TestXQuantitativeAxisComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -231,7 +231,7 @@ describe('integer formatted ticks', () => {
             .y((dimension) => dimension.valueAccessor((d) => d.state))
         )
         .labels((labels) => labels.display(true))
-        .getConfig();
+        .build();
       cy.mount(TestXQuantitativeAxisComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -249,7 +249,7 @@ describe('integer formatted ticks', () => {
     beforeEach(() => {
       axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0f').values([1.1, 2.2, 7.7, 21.21]))
-        .getConfig();
+        .build();
       cy.mount(TestXQuantitativeAxisComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -282,10 +282,10 @@ describe('integer formatted ticks', () => {
             .y((dimension) => dimension.valueAccessor((d) => d.state))
         )
         .labels((labels) => labels.display(true))
-        .getConfig();
+        .build();
       axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0f').count(100))
-        .getConfig();
+        .build();
       cy.mount(TestXQuantitativeAxisComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -325,10 +325,10 @@ describe('integer formatted ticks', () => {
             .y((dimension) => dimension.valueAccessor((d) => d.state))
         )
         .labels((labels) => labels.display(true))
-        .getConfig();
+        .build();
       axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0f').count(10))
-        .getConfig();
+        .build();
       cy.mount(TestXQuantitativeAxisComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -373,10 +373,10 @@ describe('float formatted ticks', () => {
           .y((dimension) => dimension.valueAccessor((d) => d.state))
       )
       .labels((labels) => labels.display(true))
-      .getConfig();
+      .build();
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.1f'))
-      .getConfig();
+      .build();
     validFormatRegex = /^(\d|[1-9]\d+)\.\d$/;
   });
   describe('only tickFormat is specified by the user', () => {
@@ -401,7 +401,7 @@ describe('float formatted ticks', () => {
     beforeEach(() => {
       axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.1f').values([1, 2.27, 7.0, 21.21]))
-        .getConfig();
+        .build();
       cy.mount(TestXQuantitativeAxisComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -435,10 +435,10 @@ describe('float formatted ticks', () => {
             .y((dimension) => dimension.valueAccessor((d) => d.state))
         )
         .labels((labels) => labels.display(true))
-        .getConfig();
+        .build();
       axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.1f').count(100))
-        .getConfig();
+        .build();
       const numDecimalPlaces = 1;
       possibleValues =
         getDefined(extent(barsConfig.spec.data.map((d) => d.value))[1]) *
@@ -490,10 +490,10 @@ describe('float formatted ticks', () => {
             .y((dimension) => dimension.valueAccessor((d) => d.state))
         )
         .labels((labels) => labels.display(true))
-        .getConfig();
+        .build();
       axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.1f').count(10))
-        .getConfig();
+        .build();
       cy.mount(TestXQuantitativeAxisComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -538,10 +538,10 @@ describe('percent formatted ticks', () => {
           .y((dimension) => dimension.valueAccessor((d) => d.state))
       )
       .labels((labels) => labels.display(true))
-      .getConfig();
+      .build();
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0%'))
-      .getConfig();
+      .build();
     validFormatRegex = /^(\d|[1-9]\d+)%$/;
   });
   describe('only tickFormat is specified by the user', () => {
@@ -568,7 +568,7 @@ describe('percent formatted ticks', () => {
         .ticks((ticks) =>
           ticks.format('.0%').values([0.01, 0.027, 0.07, 0.2121])
         )
-        .getConfig();
+        .build();
       cy.mount(TestXQuantitativeAxisComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -589,7 +589,7 @@ describe('percent formatted ticks', () => {
     beforeEach(() => {
       axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0%').count(100))
-        .getConfig();
+        .build();
       const numDecimalPlaces = 2;
       possibleValues =
         getDefined(extent(barsConfig.spec.data.map((d) => d.value))[1]) *
@@ -641,10 +641,10 @@ describe('percent formatted ticks', () => {
             .y((dimension) => dimension.valueAccessor((d) => d.state))
         )
         .labels((labels) => labels.display(true))
-        .getConfig();
+        .build();
       axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((ticks) => ticks.format('.0%').count(10))
-        .getConfig();
+        .build();
       cy.mount(TestXQuantitativeAxisComponent, {
         componentProperties: {
           barsConfig: barsConfig,
@@ -687,12 +687,10 @@ describe('grid lines', () => {
           .x((dimension) => dimension.valueAccessor((d) => d.value))
           .y((dimension) => dimension.valueAccessor((d) => d.state))
       )
-      .getConfig();
+      .build();
   });
   it('height matches chart area', () => {
-    axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
-      .grid()
-      .getConfig();
+    axisConfig = new VicXQuantitativeAxisConfigBuilder<number>().grid().build();
     cy.mount(TestXQuantitativeAxisComponent, {
       componentProperties: {
         barsConfig: barsConfig,
@@ -719,7 +717,7 @@ describe('grid lines', () => {
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.count(4))
       .grid()
-      .getConfig();
+      .build();
     cy.mount(TestXQuantitativeAxisComponent, {
       componentProperties: {
         barsConfig: barsConfig,
@@ -733,7 +731,7 @@ describe('grid lines', () => {
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.count(4))
       .grid((grid) => grid.filter((i) => i % 2 === 0))
-      .getConfig();
+      .build();
     cy.mount(TestXQuantitativeAxisComponent, {
       componentProperties: {
         barsConfig: barsConfig,

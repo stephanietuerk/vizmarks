@@ -13,7 +13,7 @@ export type ResolvedGeographiesLayer<
 
 /**
  * What a geographies component draws: the user's spec, and everything that is derived from the
- *  spec's data and geographies. Made in one step by `getConfig()` and never changed. To change a
+ *  spec's data and geographies. Made in one step by `build()` and never changed. To change a
  *  chart, make a new config.
  */
 export interface GeographiesConfig<

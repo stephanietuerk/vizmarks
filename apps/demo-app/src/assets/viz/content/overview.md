@@ -115,7 +115,7 @@ the library will have type safety.
 #### Using a builder
 
 Builders give users a set of chainable functions that allow for component specification. Functions
-can be called in any order, but `getConfig` must be called last.
+can be called in any order, but `build` must be called last.
 
 A minimal use of the bars builder may look like this:
 
@@ -133,7 +133,7 @@ this.barsConfig = this.bars
       .y((y) => y.valueAccessor((d) => d.division))
   )
   .color((color) => color.range(['teal']))
-  .getConfig();
+  .build();
 ```
 
 This configuration will create horizontal bars, with one bar per item in `this.data`. Each bar will
