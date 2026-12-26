@@ -52,7 +52,7 @@ describe('ChartComponent applies correct SVG attributes/styles by scalingStrateg
     .maxWidth(testWidth)
     .margin({ top: 20, right: 20, bottom: 20, left: 20 });
 
-  function mountWithStrategy(config: ChartConfig = baseConfig.getConfig()) {
+  function mountWithStrategy(config: ChartConfig = baseConfig.build()) {
     cy.mount(SvgAttrTestComponent, {
       componentProperties: { chartConfig: config },
     });
@@ -71,7 +71,7 @@ describe('ChartComponent applies correct SVG attributes/styles by scalingStrateg
   }
 
   it('applies fixed scaling with static width and aspect-ratio derived height', () => {
-    mountWithStrategy(baseConfig.scalingStrategy('fixed').getConfig());
+    mountWithStrategy(baseConfig.scalingStrategy('fixed').build());
     cy.get('svg')
       .should('have.css', 'width', `${testWidth}px`)
       .and('have.css', 'height', `${testWidth / CHART_SIZE.aspectRatio}px`)
@@ -80,7 +80,7 @@ describe('ChartComponent applies correct SVG attributes/styles by scalingStrateg
 
   it('applies fixed scaling with static width and user-speced height that overrides aspect ratio', () => {
     mountWithStrategy(
-      baseConfig.scalingStrategy('fixed').maxHeight(testHeight).getConfig()
+      baseConfig.scalingStrategy('fixed').maxHeight(testHeight).build()
     );
     cy.get('svg')
       .should('have.css', 'width', `${testWidth}px`)
@@ -92,7 +92,7 @@ describe('ChartComponent applies correct SVG attributes/styles by scalingStrateg
     const config = new VicChartConfigBuilder()
       .scalingStrategy('fixed')
       .maxWidth(200)
-      .getConfig();
+      .build();
     mountWithStrategy(config);
     cy.get('svg').should('have.css', 'width', '200px');
     cy.get('.vic-chart-container').should('have.css', 'width', '200px');
@@ -100,7 +100,7 @@ describe('ChartComponent applies correct SVG attributes/styles by scalingStrateg
 
   it('applies responsive-width scaling with dynamic width and aspect-ratio-derived height', () => {
     mountWithStrategy(
-      baseConfig.scalingStrategy('responsive-width').maxHeight(null).getConfig()
+      baseConfig.scalingStrategy('responsive-width').maxHeight(null).build()
     );
     cy.get('svg').should('not.have.attr', 'viewBox');
     checkSvgSize(CHART_SIZE.aspectRatio);
@@ -111,7 +111,7 @@ describe('ChartComponent applies correct SVG attributes/styles by scalingStrateg
       .scalingStrategy('responsive-width')
       .maxHeight(testHeight)
       .aspectRatio(2) // should ignore this
-      .getConfig();
+      .build();
 
     mountWithStrategy(config);
     checkSvgSize(testWidth / testHeight);
@@ -122,7 +122,7 @@ describe('ChartComponent applies correct SVG attributes/styles by scalingStrateg
       baseConfig
         .scalingStrategy('viewbox')
         .aspectRatio(testWidth / testHeight)
-        .getConfig()
+        .build()
     );
     const vbHeight = CHART_SIZE.viewBoxWidth / (testWidth / testHeight);
     cy.get('svg')
@@ -200,9 +200,8 @@ describe('ChartComponent correctly changes size of chart with scaling strategies
   ) {
     const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f').count(5))
-      .getConfig();
-    const yAxisConfig =
-      new VicYQuantitativeAxisConfigBuilder<number>().getConfig();
+      .build();
+    const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>().build();
     const dotsConfig = new VicDotsConfigBuilder<CountryFactsDatum>()
       .data(countryFactsData)
       .xQuantitative((x) => x.valueAccessor((d) => d.population))
@@ -211,7 +210,7 @@ describe('ChartComponent correctly changes size of chart with scaling strategies
         r.valueAccessor((d) => d.popGrowth).range([4, 10])
       )
       .datumClass((d) => d.country)
-      .getConfig();
+      .build();
 
     cy.mount(ScalingStrategyTestComponent, {
       componentProperties: {
@@ -230,7 +229,7 @@ describe('ChartComponent correctly changes size of chart with scaling strategies
       .scalingStrategy('fixed')
       .maxWidth(testWidth)
       .maxHeight(testHeight)
-      .getConfig();
+      .build();
     mountWithStrategy(config, testContainerWidth, null);
     cy.get('svg')
       .should('have.css', 'width', `${testWidth}px`)
@@ -243,7 +242,7 @@ describe('ChartComponent correctly changes size of chart with scaling strategies
       .scalingStrategy('fixed')
       .maxWidth(testWidth)
       .maxHeight(testHeight)
-      .getConfig();
+      .build();
     mountWithStrategy(config, testContainerWidth, null);
     cy.wait(100);
 
@@ -251,7 +250,7 @@ describe('ChartComponent correctly changes size of chart with scaling strategies
       .scalingStrategy('fixed')
       .maxWidth(testWidth)
       .maxHeight(testHeight + 100)
-      .getConfig();
+      .build();
     mountWithStrategy(newConfig, testContainerWidth, null);
     cy.get('svg')
       .should('have.css', 'width', `${testWidth}px`)
@@ -265,7 +264,7 @@ describe('ChartComponent correctly changes size of chart with scaling strategies
       .maxWidth(testWidth)
       .fixedHeight(true)
       .aspectRatio(2)
-      .getConfig();
+      .build();
     mountWithStrategy(config, testContainerWidth, null);
 
     getDotTransform().then((originalPosition) => {
@@ -295,7 +294,7 @@ describe('ChartComponent correctly changes size of chart with scaling strategies
       .maxWidth(testWidth)
       .fixedHeight(false)
       .aspectRatio(2)
-      .getConfig();
+      .build();
     mountWithStrategy(config, testContainerWidth, null);
 
     getDotTransform().then((originalPosition) => {

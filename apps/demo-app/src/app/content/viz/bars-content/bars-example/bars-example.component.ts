@@ -96,7 +96,7 @@ export class BarsExampleComponent implements OnInit {
   tooltipOptions = inject(VicHtmlTooltipConfigBuilder)
     .anchor('pointer')
     .pinOnClick(true)
-    .getConfig();
+    .build();
   layoutProperties: BehaviorSubject<LayoutProperties> =
     new BehaviorSubject<LayoutProperties>({
       orientation: Orientation.horizontal,
@@ -141,7 +141,7 @@ export class BarsExampleComponent implements OnInit {
       .maxWidth(layout.orientation === 'horizontal' ? 800 : 960)
       .maxHeight(layout.orientation === 'horizontal' ? 800 : 500)
       .scalingStrategy('responsive-width')
-      .getConfig();
+      .build();
 
     const axes: BarsAxes =
       layout.orientation === Orientation.horizontal
@@ -150,19 +150,19 @@ export class BarsExampleComponent implements OnInit {
             x: this.xQuantitativeAxis
               .side('top')
               .ticks((ticks) => ticks.format('.0f'))
-              .getConfig(),
+              .build(),
             y: this.yOrdinalAxis
               .ticks((ticks) => ticks.marksDisplay(false))
-              .getConfig(),
+              .build(),
           }
         : {
             orientation: 'vertical',
             x: this.xOrdinalAxis
               .ticks((ticks) => ticks.marksDisplay(false).rotate(30))
-              .getConfig(),
+              .build(),
             y: this.yQuantitativeAxis
               .ticks((ticks) => ticks.format('.0f'))
-              .getConfig(),
+              .build(),
           };
 
     const dataConfig = this.bars
@@ -196,7 +196,7 @@ export class BarsExampleComponent implements OnInit {
       .color((dimension) => dimension.range(['royalblue']))
       .backgrounds((backgrounds) => backgrounds.color('papayawhip'))
       .labels((labels) => labels.display(true))
-      .getConfig();
+      .build();
 
     return {
       chartConfig,

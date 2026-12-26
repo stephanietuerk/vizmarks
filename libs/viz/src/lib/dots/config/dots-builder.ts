@@ -314,7 +314,7 @@ export class VicDotsConfigBuilder<
    *
    * The user must call this at the end of the chain of methods to build the configuration object.
    */
-  getConfig(): DotsConfig<Datum, XOrdinalDomain, YOrdinalDomain> {
+  build(): DotsConfig<Datum, XOrdinalDomain, YOrdinalDomain> {
     return resolveDots({
       marksClass: 'vic-dots',
       data: this.getRequiredData('Dots'),

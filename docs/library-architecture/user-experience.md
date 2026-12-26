@@ -92,10 +92,10 @@ The configs of quantitative rules and charts are classes, which _implement_ an i
 (`[component-name]-options.ts`) that plays the part of the spec.
 
 We allow the user to provide values for the spec in the builder class (`config/my-viz-builder.ts` /
-`VicMyVizConfigBuilder`). Each builder class that a user interacts with should have a `getConfig`
-method that returns a new config for the component that a user must call. All properties on the
-builder class should be `private` or, in the case that we extend the builder class for another
-component type, for example, with Bars and Stacked Bars, `protected.`
+`VicMyVizConfigBuilder`). Each builder class that a user interacts with should have a `build` method
+that returns a new config for the component that a user must call. All properties on the builder
+class should be `private` or, in the case that we extend the builder class for another component
+type, for example, with Bars and Stacked Bars, `protected.`
 
 #### Sub-config configuration objects
 
@@ -119,11 +119,11 @@ default values for properties that can have defaults, and 2. validating the user
 To set defaults, we create a `DEFAULT` object that contains the default values that is assigned to
 the builder class in its constructor method.
 
-Validation should be run immediately before the creation of the config in the `getConfig` method.
-The validation method should new any sub-configs that it can in the case that a user did not
-manually configure (for example, if all properties on the sub-config have default values, we should
-make user configuration of that sub-config optional, and create it ourselves during validation), and
-should throw errors if required properties have not been set by the user.
+Validation should be run immediately before the creation of the config in the `build` method. The
+validation method should new any sub-configs that it can in the case that a user did not manually
+configure (for example, if all properties on the sub-config have default values, we should make user
+configuration of that sub-config optional, and create it ourselves during validation), and should
+throw errors if required properties have not been set by the user.
 
 ### Responding to the pointer
 

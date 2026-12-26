@@ -59,7 +59,7 @@ class TestXQuantitativeDomainComponent implements AfterViewInit {
     .maxHeight(800)
     .margin({ top: 20, right: 20, bottom: 20, left: 20 })
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 
   private destroyRef = inject(DestroyRef);
 
@@ -134,7 +134,7 @@ function getBarsConfig(
         .y((y) => y.valueAccessor((d) => d.state))
     )
     .labels((labels) => labels.display(true))
-    .getConfig();
+    .build();
 }
 
 /** Returns a copy of the data with new values for the given states. */
@@ -154,7 +154,7 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
     barsConfig = getBarsConfig(data);
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
-      .getConfig();
+      .build();
   });
   describe('X domain is the default: 0, max value', () => {
     beforeEach(() => {
@@ -278,7 +278,7 @@ describe('it correctly sets quantitative domain - all values are positive, 0 is 
     barsConfig = getBarsConfig(data, (x) => x.includeZeroInDomain(false));
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
-      .getConfig();
+      .build();
   });
   describe('X domain is default/not padded', () => {
     beforeEach(() => {
@@ -404,7 +404,7 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
     barsConfig = getBarsConfig(data);
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
-      .getConfig();
+      .build();
   });
   describe('X domain is the default: min value, 0', () => {
     beforeEach(() => {
@@ -545,7 +545,7 @@ describe('it correctly sets quantitative domain - all values are negative, 0 is 
     barsConfig = getBarsConfig(data, (x) => x.includeZeroInDomain(false));
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
-      .getConfig();
+      .build();
   });
   describe('X domain turns off including 0', () => {
     beforeEach(() => {
@@ -673,7 +673,7 @@ describe('it correctly sets quantitative domain - values are positive and negati
     barsConfig = getBarsConfig(data);
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
-      .getConfig();
+      .build();
   });
   describe('X domain is the default: min value, 0', () => {
     beforeEach(() => {
@@ -823,7 +823,7 @@ describe('it correctly sets quantitative domain - all values are positive and le
     barsConfig = getBarsConfig(data);
     axisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
-      .getConfig();
+      .build();
   });
   describe('X domain is the default: 0, max value', () => {
     beforeEach(() => {

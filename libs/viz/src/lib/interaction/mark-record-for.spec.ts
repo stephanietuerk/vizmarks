@@ -101,13 +101,13 @@ function refusedUses(
   const forOtherRows: Options<BarsConfig<{ year: number }, string>> = forBars;
   const byValue = new VicHtmlTooltipConfigBuilder<BarRecord<Row, string>>()
     .anchor(({ datum }) => ({ x: datum.value, y: 0 }))
-    .getConfig();
+    .build();
   // An anchor function for every type of mark record can be used for any of them.
   const forAll: HtmlTooltipConfig<BarRecord<Row, string>> = inject(
     VicHtmlTooltipConfigBuilder
   )
     .anchor(({ anchor }) => ({ ...anchor, y: 0 }))
-    .getConfig();
+    .build();
   // @ts-expect-error: the anchor function reads the row of bars
   const byDot: HtmlTooltipConfig<MarkRecordFor<DotsConfig<Row>>> = byValue;
   // @ts-expect-error: the type of the datum is not known

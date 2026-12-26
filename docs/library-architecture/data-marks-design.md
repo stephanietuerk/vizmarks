@@ -167,7 +167,7 @@ In all of these cases, the builder throws an error if a user does not provide a 
 The config of every primary marks component — `Bars`, `GroupedBars`, `StackedBars`, `Lines`,
 `StackedArea`, `Dots` and `Geographies` — handles all of the parsing of the user's data, so that the
 component never has to derive values from that data in order to draw its marks. The config is a
-plain, readonly object that is made in one step when the user calls `getConfig()`, and that is never
+plain, readonly object that is made in one step when the user calls `build()`, and that is never
 changed afterwards. It has two parts:
 
 1. The _spec_ holds what the user asked for: the data, the value accessors, any domains, and the

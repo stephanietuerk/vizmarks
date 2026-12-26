@@ -111,7 +111,7 @@ export class VicRulesConfigBuilder<
   /**
    * REQUIRED. Builds the configuration object for the RuleComponent.
    */
-  getConfig(): RulesConfig<Datum> {
+  build(): RulesConfig<Datum> {
     if (!this._data) {
       throw new Error('Data is required for the Rules component.');
     }

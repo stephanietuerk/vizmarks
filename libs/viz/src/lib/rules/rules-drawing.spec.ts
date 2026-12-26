@@ -60,7 +60,7 @@ class RulesHostComponent {
     .maxWidth(600)
     .maxHeight(400)
     .transitionDuration(0)
-    .getConfig();
+    .build();
   barsConfig = signal<BarsConfig<Datum, string> | null>(null);
   dotsConfig = signal<DotsConfig<Datum, string, string> | null>(null);
   rulesConfig = signal<RulesConfig<DataValue> | null>(null);
@@ -83,7 +83,7 @@ function dotsOf(
   } else {
     builder.yDate((d) => d.valueAccessor((r) => r.date));
   }
-  return builder.getConfig();
+  return builder.build();
 }
 
 function barsOf(
@@ -103,7 +103,7 @@ function barsOf(
         .y((y) => y.valueAccessor((d) => d.value))
     );
   }
-  return builder.getConfig();
+  return builder.build();
 }
 
 describe('RulesComponent drawing', () => {
@@ -188,7 +188,7 @@ describe('RulesComponent drawing', () => {
     if (bandPosition) {
       builder.bandPosition(bandPosition);
     }
-    return builder.getConfig();
+    return builder.build();
   }
 
   describe('on a quantitative scale', () => {
@@ -219,7 +219,7 @@ describe('RulesComponent drawing', () => {
           .orientation('vertical')
           .data([5])
           .labels()
-          .getConfig()
+          .build()
       );
       expect(
         fixture.nativeElement.querySelector('.vic-rules-label').textContent
@@ -255,7 +255,7 @@ describe('RulesComponent drawing', () => {
           .orientation('vertical')
           .data([middleDate])
           .labels()
-          .getConfig()
+          .build()
       );
       expect(
         fixture.nativeElement.querySelector('.vic-rules-label').textContent
@@ -318,7 +318,7 @@ describe('RulesComponent drawing', () => {
           .orientation('horizontal')
           .data(['beta'])
           .labels()
-          .getConfig()
+          .build()
       );
       expect(
         fixture.nativeElement.querySelector('.vic-rules-label').textContent

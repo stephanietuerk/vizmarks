@@ -52,7 +52,7 @@ describe('ChartLayoutService', () => {
           .maxWidth(600)
           .maxHeight(400)
           .margin(margin)
-          .getConfig()
+          .build()
       );
       const expected: Ranges = { x: [40, 580], y: [370, 10] };
       expect(ranges).toEqual([expected]);
@@ -66,7 +66,7 @@ describe('ChartLayoutService', () => {
           .maxWidth(600)
           .maxHeight(400)
           .margin(margin)
-          .getConfig()
+          .build()
       );
       const ranges = collect(service.ranges$);
       expect(ranges).toEqual([{ x: [40, 580], y: [370, 10] }]);
@@ -78,9 +78,9 @@ describe('ChartLayoutService', () => {
         .scalingStrategy('fixed')
         .maxWidth(600)
         .maxHeight(400);
-      service.setConfig(builder.margin(margin).getConfig());
+      service.setConfig(builder.margin(margin).build());
       service.setConfig(
-        builder.margin({ top: 0, right: 0, bottom: 0, left: 0 }).getConfig()
+        builder.margin({ top: 0, right: 0, bottom: 0, left: 0 }).build()
       );
       expect(ranges).toEqual([
         { x: [40, 580], y: [370, 10] },
@@ -98,7 +98,7 @@ describe('ChartLayoutService', () => {
           .maxWidth(600)
           .maxHeight(400)
           .margin({ ...margin })
-          .getConfig();
+          .build();
       const first = getConfig();
       service.setConfig(first);
       service.setConfig(getConfig());
@@ -115,8 +115,8 @@ describe('ChartLayoutService', () => {
         .maxWidth(600)
         .maxHeight(400)
         .margin(margin);
-      service.setConfig(builder.transitionDuration(250).getConfig());
-      service.setConfig(builder.transitionDuration(500).getConfig());
+      service.setConfig(builder.transitionDuration(250).build());
+      service.setConfig(builder.transitionDuration(500).build());
       expect(ranges.length).toBe(1);
       expect(service.transitionDuration()).toBe(500);
     });
@@ -129,7 +129,7 @@ describe('ChartLayoutService', () => {
           .maxWidth(600)
           .maxHeight(400)
           .margin(margin)
-          .getConfig()
+          .build()
       );
       service.setConfig({
         ...getDefined(service.config()),
@@ -148,7 +148,7 @@ describe('ChartLayoutService', () => {
           .maxWidth(500)
           .maxHeight(250)
           .margin(margin)
-          .getConfig()
+          .build()
       );
       expect(service.strategy()).toBe('fixed');
       expect(service.svgDimensions()).toEqual({ width: 500, height: 250 });
@@ -159,7 +159,7 @@ describe('ChartLayoutService', () => {
         .scalingStrategy('viewbox')
         .aspectRatio(2)
         .margin(margin)
-        .getConfig();
+        .build();
       service.setConfig(config);
       expect(service.configuredWidth()).toBeNull();
       expect(service.svgDimensions()).toEqual({
@@ -198,7 +198,7 @@ describe('ChartLayoutService', () => {
             .maxWidth(800)
             .maxHeight(400)
             .margin(margin)
-            .getConfig()
+            .build()
         );
         service.connectElements(container, svg);
         expect(service.svgDimensions()).toBeNull();
@@ -212,7 +212,7 @@ describe('ChartLayoutService', () => {
             .maxWidth(800)
             .maxHeight(400)
             .margin(margin)
-            .getConfig()
+            .build()
         );
         service.connectElements(container, svg);
         await firstMeasurement();
@@ -228,7 +228,7 @@ describe('ChartLayoutService', () => {
             .maxHeight(300)
             .fixedHeight(true)
             .margin(margin)
-            .getConfig()
+            .build()
         );
         service.connectElements(container, svg);
         await firstMeasurement();
@@ -242,7 +242,7 @@ describe('ChartLayoutService', () => {
             .maxWidth(800)
             .maxHeight(400)
             .margin(margin)
-            .getConfig()
+            .build()
         );
         service.connectElements(container, svg);
         await firstMeasurement();
@@ -276,7 +276,7 @@ describe('ChartLayoutService', () => {
         .maxWidth(600)
         .maxHeight(400)
         .transitionDuration(duration)
-        .getConfig();
+        .build();
     subscriptions.add(
       service.ranges$.subscribe(() => service.transitionDuration())
     );

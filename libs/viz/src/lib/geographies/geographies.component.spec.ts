@@ -58,7 +58,7 @@ describe('GeographiesComponent', () => {
               { value: 6, state: 'CO' },
             ])
         )
-        .getConfig();
+        .build();
     });
     it('calls setChartScalesFromRanges once', () => {
       component.initFromConfig();
@@ -113,7 +113,7 @@ describe('GeographiesComponent', () => {
               { value: 6, state: 'CO' },
             ])
         )
-        .getConfig();
+        .build();
     });
     it('calls updateAttributeProperties once with the correct value', () => {
       component.updateChartAttributeProperties();
@@ -133,7 +133,7 @@ describe('GeographiesComponent', () => {
       spyOn(component, 'drawMap');
       spyOn(component, 'updateGeographyElements');
       TestBed.inject(ChartLayoutService).setConfig(
-        new VicChartConfigBuilder().transitionDuration(200).getConfig()
+        new VicChartConfigBuilder().transitionDuration(200).build()
       );
     });
     it('calls drawMap with the correct value', () => {

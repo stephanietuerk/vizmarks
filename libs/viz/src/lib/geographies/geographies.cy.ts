@@ -86,13 +86,13 @@ class TestGeographiesComponent {
   >;
   tooltipOptions = new VicHtmlTooltipConfigBuilder()
     .size((size) => size.minWidth(80))
-    .getConfig();
+    .build();
   chartConfig: ChartConfig = new VicChartConfigBuilder()
     .margin(margin)
     .maxWidth(chartWidth)
     .maxHeight(chartHeight)
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 const mountGeographiesComponent = (
@@ -150,7 +150,7 @@ describe('drawing the geography paths for various layers', () => {
               )
               .stroke((stroke) => stroke.color('black').width(1))
           )
-          .getConfig();
+          .build();
         mountGeographiesComponent(geographiesConfig);
         cy.get('.vic-geographies-group path').then((paths) => {
           expect(paths).to.have.length(states.features.length);
@@ -197,7 +197,7 @@ describe('drawing the geography paths for various layers', () => {
               .class((d) => d.name.split(' ').join('-'))
               .stroke((stroke) => stroke.color('red').width(1))
           )
-          .getConfig();
+          .build();
         mountGeographiesComponent(geographiesConfig);
         cy.get('.vic-geographies-group path').should(
           'have.length',
@@ -260,7 +260,7 @@ describe('drawing the geography paths for various layers', () => {
               .geographies(usBoundary.features)
               .stroke((stroke) => stroke.color('red').width(1))
           )
-          .getConfig();
+          .build();
         mountGeographiesComponent(geographiesConfig);
         cy.get(
           '.vic-geographies-layer.vic-geographies-attribute-data-layer path'
@@ -356,7 +356,7 @@ describe('drawing the geography paths for various layers', () => {
               .class((d) => d.name.split(' ').join('-'))
               .stroke((stroke) => stroke.color('blue').width(1))
           )
-          .getConfig();
+          .build();
         mountGeographiesComponent(geographiesConfig);
         cy.get('.vic-geographies-group path').should(
           'have.length',
@@ -457,7 +457,7 @@ describe('drawing the geography labels various layers', () => {
                   .color('chartreuse')
               )
           )
-          .getConfig();
+          .build();
         mountGeographiesComponent(geographiesConfig);
         cy.get('.vic-geographies-group').then((groups) => {
           expect(groups).to.have.length(states.features.length);
@@ -521,7 +521,7 @@ const mountGeographiesForTooltipTests = (json: TestUsMapTopology) => {
         )
         .stroke((stroke) => stroke.color('black').width(1))
     )
-    .getConfig();
+    .build();
   mountGeographiesComponent(geographiesConfig);
 };
 describe('displays tooltips for correct data per hover position', () => {

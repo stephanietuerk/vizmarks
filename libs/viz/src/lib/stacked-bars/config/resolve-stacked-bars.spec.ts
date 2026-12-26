@@ -50,28 +50,28 @@ function getExtents(config: StackedBarsConfig<Datum, string>): number[][][] {
 describe('a resolved stacked bars config', () => {
   describe('valueIndices', () => {
     it('holds every index if the user sets no domains', () => {
-      expect(getBuilder().getConfig().valueIndices).toEqual([0, 1, 2, 3, 4, 5]);
+      expect(getBuilder().build().valueIndices).toEqual([0, 1, 2, 3, 4, 5]);
     });
     it('leaves out ordinal values that are not in the domain set by the user', () => {
-      const config = getBuilder({ ordinalDomain: ['Sweden'] }).getConfig();
+      const config = getBuilder({ ordinalDomain: ['Sweden'] }).build();
       expect(config.valueIndices).toEqual([0, 3, 5]);
     });
     it('leaves out categories that are not in the domain set by the user', () => {
-      const config = getBuilder({ colorDomain: ['a'] }).getConfig();
+      const config = getBuilder({ colorDomain: ['a'] }).build();
       expect(config.valueIndices).toEqual([0, 1, 2]);
     });
     it('leaves out a datum that is outside either domain', () => {
       const config = getBuilder({
         ordinalDomain: ['Sweden', 'Norway'],
         colorDomain: ['a'],
-      }).getConfig();
+      }).build();
       expect(config.valueIndices).toEqual([0, 2]);
     });
   });
 
   describe('layout.series', () => {
     it('stacks positive values up and negative values down from zero, and counts missing data and null as 0', () => {
-      expect(getExtents(getBuilder().getConfig())).toEqual([
+      expect(getExtents(getBuilder().build())).toEqual([
         [
           [0, 1],
           [0, 2],
@@ -90,19 +90,19 @@ describe('a resolved stacked bars config', () => {
       ]);
     });
     it('links each bar to its source datum and ordinal value', () => {
-      const [, b] = getBuilder().getConfig().layout.series;
+      const [, b] = getBuilder().build().layout.series;
       expect(b.map((d) => d.i)).toEqual([3, undefined, 4]);
       expect(b.map((d) => d.ordinal)).toEqual(['Sweden', 'Finland', 'Norway']);
     });
     it('is in the order of the color domain', () => {
-      const config = getBuilder({ colorDomain: ['b', 'a'] }).getConfig();
+      const config = getBuilder({ colorDomain: ['b', 'a'] }).build();
       expect(config.color.domain).toEqual(['b', 'a']);
       expect(config.layout.series.map(([bar]) => bar.i)).toEqual([3, 0]);
     });
     it('uses the stack order set by the user', () => {
       const config = getBuilder({ colorDomain: ['a', 'b'] })
         .stackOrder(stackOrderReverse)
-        .getConfig();
+        .build();
       expect(getExtents(config).map(([bar]) => bar)).toEqual([
         [4, 5],
         [0, 4],
@@ -113,7 +113,7 @@ describe('a resolved stacked bars config', () => {
         .stackOffset((series) =>
           series.forEach((bars) => bars.forEach((bar) => (bar[0] = -1)))
         )
-        .getConfig();
+        .build();
       expect(getExtents(config)[0]).toEqual([
         [-1, 1],
         [-1, 2],
@@ -124,10 +124,10 @@ describe('a resolved stacked bars config', () => {
 
   describe('quantitative.domain', () => {
     it('is the extent of the stack', () => {
-      expect(getBuilder().getConfig().quantitative.domain).toEqual([-6, 5]);
+      expect(getBuilder().build().quantitative.domain).toEqual([-6, 5]);
     });
     it("is the user's domain if set", () => {
-      const config = getBuilder({ quantitativeDomain: [-1, 20] }).getConfig();
+      const config = getBuilder({ quantitativeDomain: [-1, 20] }).build();
       expect(config.quantitative.domain).toEqual([-1, 20]);
     });
     it('is [0, 0] if the domains set by the user exclude all of the data', () => {
@@ -137,7 +137,7 @@ describe('a resolved stacked bars config', () => {
             const config = getBuilder({
               ...domains,
               includeZeroInDomain,
-            }).getConfig();
+            }).build();
             expect(config.quantitative.domain).toEqual([0, 0]);
           }
         );
@@ -146,6 +146,6 @@ describe('a resolved stacked bars config', () => {
   });
 
   it('uses the category and the ordinal value as the key of a bar', () => {
-    expect(getBuilder().getConfig().barKey(3)).toBe('b-Sweden');
+    expect(getBuilder().build().barKey(3)).toBe('b-Sweden');
   });
 });

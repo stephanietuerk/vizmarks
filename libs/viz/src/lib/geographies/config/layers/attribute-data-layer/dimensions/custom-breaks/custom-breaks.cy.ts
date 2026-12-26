@@ -68,7 +68,7 @@ class TestGeographiesComponent {
     .maxWidth(chartWidth)
     .maxHeight(chartHeight)
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 const mountGeographiesComponent = (
@@ -124,7 +124,7 @@ describe('the Custom Breaks Attribute Data dimension', () => {
                 .range(rangeValues)
             )
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       rangeValues.forEach((color, i) => {
         const statesInAttributeData = attributeData
@@ -175,7 +175,7 @@ describe('the Custom Breaks Attribute Data dimension', () => {
                 .range(rangeValues)
             )
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       const belowValues = attributeData
         .filter((d) => d.income < breakValues[0])
@@ -236,7 +236,7 @@ describe('the Custom Breaks Attribute Data dimension', () => {
                 .range(rangeValues)
             )
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       rangeValues.forEach((color, i) => {
         const statesInAttributeData = attributeData
@@ -300,7 +300,7 @@ describe('the Custom Breaks Attribute Data dimension', () => {
                 .nullColor(nullColor)
             )
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       cy.get(`.vic-geographies-group.Florida path`).then((path) => {
         expect(path.attr('fill')).to.eq(rangeValues[0]);
@@ -351,7 +351,7 @@ describe('the Custom Breaks Attribute Data dimension', () => {
                 .nullColor(nullColor)
             )
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       const geographiesNotInAttributeData = states.features
         .filter(

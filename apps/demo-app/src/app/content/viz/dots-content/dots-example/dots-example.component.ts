@@ -62,7 +62,7 @@ export class DotsExampleComponent implements OnInit {
   tooltipOptions = inject(VicHtmlTooltipConfigBuilder)
     .anchor('pointer')
     .pinOnClick(true)
-    .getConfig();
+    .build();
   private dataService = inject(DataService);
   private chart = inject(VicChartConfigBuilder);
   private dots = inject(VicDotsConfigBuilder<WeatherDatum>);
@@ -83,15 +83,15 @@ export class DotsExampleComponent implements OnInit {
         bottom: 32,
         left: 60,
       })
-      .getConfig();
+      .build();
 
     const xAxisConfig = this.xQuantitativeAxis
       .ticks((ticks) => ticks.format('.1f'))
-      .getConfig();
+      .build();
     const yAxisConfig = this.yQuantitativeAxis
       .ticks((ticks) => ticks.format('.1f'))
       .baseline((baseline) => baseline.zeroBaseline({ dasharray: 'none' }))
-      .getConfig();
+      .build();
 
     const dataConfig = this.dots
       .data(data.filter((x) => x.date.getFullYear() === 2012))
@@ -109,7 +109,7 @@ export class DotsExampleComponent implements OnInit {
       .yQuantitative((yQuantitative) =>
         yQuantitative.valueAccessor((d) => d.precipitation)
       )
-      .getConfig();
+      .build();
 
     return {
       chartConfig,

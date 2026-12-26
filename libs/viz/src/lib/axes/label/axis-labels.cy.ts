@@ -63,7 +63,7 @@ class TestAxisLabelsComponent<Datum> {
     .maxWidth(chartWidth)
     .margin(margin)
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 function mountAxisLabelsComponent(
@@ -80,7 +80,7 @@ function mountAxisLabelsComponent(
       .stroke((stroke) =>
         stroke.color((color) => color.valueAccessor((d) => d.continent))
       )
-      .getConfig();
+      .build();
 
   cy.mount(TestAxisLabelsComponent<ContinentPopulationNumYearDatum>, {
     componentProperties: {
@@ -99,11 +99,11 @@ describe('It creates axis labels that are visible when default values are used',
     const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
       .label((label) => label.text('Year'))
-      .getConfig();
+      .build();
     const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
       .label((label) => label.text('Population'))
       .ticks((ticks) => ticks.format('.2s'))
-      .getConfig();
+      .build();
     mountAxisLabelsComponent(xAxisConfig, yAxisConfig);
     cy.wait(axisTickTextWaitTime);
   });
@@ -143,11 +143,11 @@ describe('It creates axis labels that correctly positioned when positions are st
     const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
       .label((label) => label.text('Year').position('start'))
-      .getConfig();
+      .build();
     const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
       .label((label) => label.text('Population').position('start'))
       .ticks((ticks) => ticks.format('.2s'))
-      .getConfig();
+      .build();
     mountAxisLabelsComponent(xAxisConfig, yAxisConfig);
     cy.wait(axisTickTextWaitTime);
   });
@@ -174,11 +174,11 @@ describe('It creates axis labels that are correctly positioned when positions ar
     const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
       .ticks((ticks) => ticks.format('.0f'))
       .label((label) => label.text('Year').position('end'))
-      .getConfig();
+      .build();
     const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
       .label((label) => label.text('Population').position('end'))
       .ticks((ticks) => ticks.format('.2s'))
-      .getConfig();
+      .build();
     mountAxisLabelsComponent(xAxisConfig, yAxisConfig);
     cy.wait(axisTickTextWaitTime);
   });
@@ -214,7 +214,7 @@ describe('It creates axis labels that are visible when default values are used',
           .text('Years in which Mathematica operated')
           .wrap((wrap) => wrap.width(wrapWidth))
       )
-      .getConfig();
+      .build();
     const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
       .label((label) =>
         label
@@ -224,7 +224,7 @@ describe('It creates axis labels that are visible when default values are used',
           .wrap((wrap) => wrap.width(wrapWidth))
       )
       .ticks((ticks) => ticks.format('.2s'))
-      .getConfig();
+      .build();
     mountAxisLabelsComponent(xAxisConfig, yAxisConfig);
     cy.wait(axisTickTextWaitTime);
   });

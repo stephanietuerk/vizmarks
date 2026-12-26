@@ -7,40 +7,38 @@ import { VicYQuantitativeAxisConfigBuilder } from './y-quantitative-axis/y-quant
 describe('the axis config builders', () => {
   describe('ticks(null)', () => {
     it('restores the default ticks on the x ordinal builder', () => {
-      const defaults = new VicXOrdinalAxisConfigBuilder<string>().getConfig();
+      const defaults = new VicXOrdinalAxisConfigBuilder<string>().build();
       const config = new VicXOrdinalAxisConfigBuilder<string>()
         .ticks((t) => t.format((d) => d.toUpperCase()).sizeOuter(6))
         .ticks(null)
-        .getConfig();
+        .build();
       expect(config.ticks).toEqual(defaults.ticks);
     });
 
     it('restores the default ticks on the y ordinal builder', () => {
-      const defaults = new VicYOrdinalAxisConfigBuilder<string>().getConfig();
+      const defaults = new VicYOrdinalAxisConfigBuilder<string>().build();
       const config = new VicYOrdinalAxisConfigBuilder<string>()
         .ticks((t) => t.format((d) => d.toUpperCase()).sizeOuter(6))
         .ticks(null)
-        .getConfig();
+        .build();
       expect(config.ticks).toEqual(defaults.ticks);
     });
 
     it('restores the default ticks on the x quantitative builder', () => {
-      const defaults =
-        new VicXQuantitativeAxisConfigBuilder<number>().getConfig();
+      const defaults = new VicXQuantitativeAxisConfigBuilder<number>().build();
       const config = new VicXQuantitativeAxisConfigBuilder<number>()
         .ticks((t) => t.format('.0f').count(3).spacing(80))
         .ticks(null)
-        .getConfig();
+        .build();
       expect(config.ticks).toEqual(defaults.ticks);
     });
 
     it('restores the default ticks on the y quantitative builder', () => {
-      const defaults =
-        new VicYQuantitativeAxisConfigBuilder<number>().getConfig();
+      const defaults = new VicYQuantitativeAxisConfigBuilder<number>().build();
       const config = new VicYQuantitativeAxisConfigBuilder<number>()
         .ticks((t) => t.format('.0f').count(3).spacing(80))
         .ticks(null)
-        .getConfig();
+        .build();
       expect(config.ticks).toEqual(defaults.ticks);
     });
   });

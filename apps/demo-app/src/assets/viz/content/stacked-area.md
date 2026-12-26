@@ -23,7 +23,7 @@ this.stackedAreaConfig = this.stackedArea
   .xDate((x) => x.valueAccessor((d) => d.date))
   .y((y) => y.valueAccessor((d) => d.value))
   .color((color) => color.valueAccessor((d) => d.industry))
-  .getConfig();
+  .build();
 ```
 
 You must call `valueAccessor` on the `x`, `y` and `color` dimensions, and the builder will throw an

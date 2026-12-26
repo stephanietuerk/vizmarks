@@ -53,7 +53,7 @@ function getNewConfig(data: Datum[]): DotsConfig<Datum> {
         .valueAccessor((d) => d.state)
         .range(['red', 'blue', 'green', 'yellow', 'purple'])
     )
-    .getConfig();
+    .build();
 }
 
 describe('DotsComponent', () => {
@@ -158,7 +158,7 @@ describe('DotsComponent', () => {
         .data(testData)
         .xQuantitative((x) => x.valueAccessor((d) => d.year))
         .yOrdinal((y) => y.valueAccessor((d) => d.state))
-        .getConfig();
+        .build();
       component.scales = component['getMarksScales']({
         x: scaleLinear(),
         y: scalePoint(['AL', 'AK', 'AZ', 'CA', 'CO'], [0, 1]),
@@ -202,7 +202,7 @@ class RenderedDotsComponent<TDatum> {
     .scalingStrategy('fixed')
     .maxWidth(600)
     .maxHeight(400)
-    .getConfig();
+    .build();
   dotsConfig: DotsConfig<TDatum>;
 }
 
@@ -214,7 +214,7 @@ describe('DotsComponent in a chart', () => {
       .xQuantitative((x) => x.valueAccessor((d) => d.year))
       .yQuantitative((y) => y.valueAccessor((d) => d.rain))
       .mixBlendMode('multiply')
-      .getConfig();
+      .build();
     fixture.detectChanges();
     const marks: Element = fixture.nativeElement.querySelector(
       '[vic-primary-marks-dots]'
@@ -267,7 +267,7 @@ describe('DotsComponent in a chart', () => {
           .fillQuantitative((fill) =>
             fill.valueAccessor((d) => d.value).range(['white', 'red'])
           )
-          .getConfig()
+          .build()
       );
       expect(getAttributes('circle', 'fill')).toEqual([
         'rgb(255, 255, 255)',
@@ -285,7 +285,7 @@ describe('DotsComponent in a chart', () => {
               .range(['white', 'red'])
               .scaleFn(() => scaleLinear<string>().unknown('pink'))
           )
-          .getConfig()
+          .build()
       );
       expect(getAttributes('circle', 'fill')[1]).toBe('pink');
     });
@@ -298,7 +298,7 @@ describe('DotsComponent in a chart', () => {
               .valueAccessor((d) => d.value)
               .scale((value) => (value === null ? 'pink' : 'red'))
           )
-          .getConfig()
+          .build()
       );
       expect(getAttributes('circle', 'fill')).toEqual(['red', 'pink', 'red']);
     });
@@ -314,7 +314,7 @@ describe('DotsComponent in a chart', () => {
               .range([2, 4])
               .scaleFn(scaleFn)
           )
-          .getConfig();
+          .build();
       draw(getConfig(() => scaleLinear()));
       expect(getAttributes('circle', 'r')).toEqual(['2', '0', '4']);
       draw(getConfig(() => scaleLinear().unknown(7)));
@@ -330,7 +330,7 @@ describe('DotsComponent in a chart', () => {
           rows[2],
         ])
           .datumClass((d) => d.state)
-          .getConfig()
+          .build()
       );
       expect(getAttributes('.vic-dots-group', 'class')).toEqual([
         'vic-dots-group AL',
@@ -348,7 +348,7 @@ describe('DotsComponent in a chart', () => {
           .xQuantitative((x) => x.valueAccessor((d) => d.x))
           .yOrdinal((y) => y.valueAccessor((d) => d.state).domain(['AL', 'AZ']))
           .datumClass((d) => d.state)
-          .getConfig()
+          .build()
       );
       expect(getAttributes('.vic-dots-group', 'class')).toEqual([
         'vic-dots-group AL',
@@ -367,7 +367,7 @@ describe('DotsComponent in a chart', () => {
           .fillQuantitative((fill) =>
             fill.valueAccessor((d) => d.value).range(['white', 'red'])
           )
-          .getConfig()
+          .build()
       );
       const dots: DotsComponent<Row> = fixture.debugElement.query(
         By.directive(DotsComponent)

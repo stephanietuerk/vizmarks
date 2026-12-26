@@ -64,7 +64,7 @@ export interface ReactiveConfig {
   imports: [CommonModule],
 })
 export class ChartComponent implements OnInit, OnChanges {
-  @Input() config: ChartConfig = new VicChartConfigBuilder().getConfig();
+  @Input() config: ChartConfig = new VicChartConfigBuilder().build();
   @ViewChild('div', { static: true }) divRef: ElementRef<HTMLDivElement>;
   @ViewChild('svg', { static: true }) svgRef: ElementRef<SVGSVGElement>;
 

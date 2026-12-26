@@ -68,7 +68,7 @@ export class StackedBarsExampleComponent implements OnInit {
   tooltipOptions = inject(VicHtmlTooltipConfigBuilder)
     .anchor('pointer')
     .pinOnClick(true)
-    .getConfig();
+    .build();
   private dataService = inject(DataService);
   private chart = inject(VicChartConfigBuilder);
   private stackedBars = inject(
@@ -95,13 +95,13 @@ export class StackedBarsExampleComponent implements OnInit {
         bottom: 36,
         left: 64,
       })
-      .getConfig();
+      .build();
     const xAxisConfig = this.xAxisOrdinal
       .ticks((ticks) => ticks.format('%Y'))
-      .getConfig();
+      .build();
     const yAxisConfig = this.yAxisQuantitative
       .ticks((ticks) => ticks.format(',.0f'))
-      .getConfig();
+      .build();
     const dataConfig = this.stackedBars
       .data(yearlyData)
       .vertical((bars) =>
@@ -114,7 +114,7 @@ export class StackedBarsExampleComponent implements OnInit {
           .y((dimension) => dimension.valueAccessor((d) => d.value))
       )
       .color((dimension) => dimension.valueAccessor((d) => d.industry))
-      .getConfig();
+      .build();
 
     return {
       chartConfig,

@@ -86,13 +86,13 @@ class TestLinesComponent<Datum> {
   @Input() xAxisConfig: VicXDateAxisConfig | VicXQuantitativeAxisConfig;
   tooltipOptions = new VicHtmlTooltipConfigBuilder()
     .size((size) => size.minWidth(100))
-    .getConfig();
+    .build();
   chartConfig: ChartConfig = new VicChartConfigBuilder()
     .maxHeight(chartHeight)
     .maxWidth(chartWidth)
     .margin(margin)
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 
   getYearFromStringDate(dateString: string): number {
     return new Date(dateString).getFullYear();
@@ -104,9 +104,8 @@ function mountDateLinesComponent(
 ): void {
   const xAxisConfig = new VicXDateAxisConfigBuilder()
     .ticks((ticks) => ticks.format('%Y'))
-    .getConfig();
-  const yAxisConfig =
-    new VicYQuantitativeAxisConfigBuilder<number>().getConfig();
+    .build();
+  const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>().build();
   cy.mount(TestLinesComponent<ContinentPopulationDateYearDatum>, {
     componentProperties: {
       linesConfig: linesConfig,
@@ -121,9 +120,8 @@ function mountQuantitativeLinesComponent(
 ): void {
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
-    .getConfig();
-  const yAxisConfig =
-    new VicYQuantitativeAxisConfigBuilder<number>().getConfig();
+    .build();
+  const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>().build();
   cy.mount(TestLinesComponent<ContinentPopulationNumYearDatum>, {
     componentProperties: {
       linesConfig: linesConfig,
@@ -147,7 +145,7 @@ describe('it creates the correct marks - x axis values are Dates', () => {
         .stroke((stroke) =>
           stroke.color((color) => color.valueAccessor((d) => d.continent))
         )
-        .getConfig();
+        .build();
     mountDateLinesComponent(linesConfig);
     const categories: string[] = [];
     cy.get(lineSelector)
@@ -186,7 +184,7 @@ describe('it creates the correct marks - x axis values are Dates', () => {
         .pointMarkers((markers) =>
           markers.class((d) => d.continent.split(' ').join('-'))
         )
-        .getConfig();
+        .build();
     mountDateLinesComponent(linesConfig);
     cy.get('.vic-lines-marker')
       .each((marker) => {
@@ -227,7 +225,7 @@ describe('it creates the correct marks - x axis values are Dates', () => {
         .pointMarkers((markers) =>
           markers.class((d) => d.continent.split(' ').join('-'))
         )
-        .getConfig();
+        .build();
     mountDateLinesComponent(linesConfig);
     cy.get('.vic-lines-marker')
       .each((marker) => {
@@ -268,7 +266,7 @@ describe('it creates the correct marks - x axis values are Dates', () => {
         .pointMarkers((markers) =>
           markers.class((d) => d.continent.split(' ').join('-'))
         )
-        .getConfig();
+        .build();
     mountDateLinesComponent(linesConfig);
     cy.get('.vic-lines-marker')
       .each((marker) => {
@@ -298,7 +296,7 @@ describe('it creates the correct lines - x axis values are Numbers', () => {
         .stroke((stroke) =>
           stroke.color((color) => color.valueAccessor((d) => d.continent))
         )
-        .getConfig();
+        .build();
     mountQuantitativeLinesComponent(linesConfig);
     const categories: string[] = [];
     cy.get(lineSelector)
@@ -328,7 +326,7 @@ describe('it creates the correct lines - x axis values are Numbers', () => {
             stroke.color((color) => color.valueAccessor((d) => d.continent))
           )
           .areaFills()
-          .getConfig();
+          .build();
       mountQuantitativeLinesComponent(linesConfig);
       cy.get('.vic-lines-area').should(
         'have.length',
@@ -354,7 +352,7 @@ describe('if the user specifies a y domain that is smaller than max value', () =
         .stroke((stroke) =>
           stroke.color((color) => color.valueAccessor((d) => d.continent))
         )
-        .getConfig();
+        .build();
     mountDateLinesComponent(linesConfig);
     waitForAxisTicks();
     const categories: string[] = [];
@@ -401,7 +399,7 @@ describe('if the user specifies an x domain that is smaller than max value', () 
         .stroke((stroke) =>
           stroke.color((color) => color.valueAccessor((d) => d.continent))
         )
-        .getConfig();
+        .build();
     mountQuantitativeLinesComponent(linesConfig);
     waitForAxisTicks();
     const categories: string[] = [];
@@ -439,7 +437,7 @@ describe('it creates lines with the correct properties per config', () => {
         .stroke((stroke) =>
           stroke.color((color) => color.valueAccessor((d) => d.continent))
         )
-        .getConfig();
+        .build();
     mountDateLinesComponent(linesConfig);
     cy.get(lineSelector).each(($line, i) => {
       cy.wrap($line).should('have.attr', 'stroke', schemeTableau10[i]);
@@ -458,7 +456,7 @@ describe('it creates lines with the correct properties per config', () => {
         .stroke((stroke) =>
           stroke.color((color) => color.valueAccessor((d) => d.continent))
         )
-        .getConfig();
+        .build();
     mountDateLinesComponent(linesConfig);
     cy.get(lineSelector).should('have.length', 6);
   });
@@ -477,7 +475,7 @@ describe('it creates lines with the correct properties per config', () => {
             stroke.color((color) => color.valueAccessor((d) => d.continent))
           )
           .pointMarkers()
-          .getConfig();
+          .build();
       mountDateLinesComponent(linesConfig);
       cy.get(markerSelector).should('have.length', 24);
       cy.get(markerSelector)
@@ -500,7 +498,7 @@ describe('it creates lines with the correct properties per config', () => {
             stroke.color((color) => color.valueAccessor((d) => d.continent))
           )
           .pointMarkers((markers) => markers.display(false))
-          .getConfig();
+          .build();
       mountDateLinesComponent(linesConfig);
       cy.get(markerSelector).should('have.length', 24);
       cy.get(markerSelector)
@@ -531,7 +529,7 @@ describe('it creates lines with the correct properties per config', () => {
           .pointMarkers((markers) =>
             markers.display((d) => d.continent === 'Asia')
           )
-          .getConfig();
+          .build();
       mountDateLinesComponent(linesConfig);
       cy.get(markerSelector).should('have.length', 24);
       cy.get(markerSelector)
@@ -561,7 +559,7 @@ describe('it creates lines with the correct properties per config', () => {
             stroke.color((color) => color.valueAccessor((d) => d.continent))
           )
           .pointMarkers((markers) => markers.radius(radius))
-          .getConfig();
+          .build();
       mountDateLinesComponent(linesConfig);
       cy.get(markerSelector).each(($pointMarker) => {
         cy.wrap($pointMarker).should('have.attr', 'r', radius.toString());
@@ -586,7 +584,7 @@ describe('it creates lines with the correct properties per config', () => {
           .stroke((stroke) =>
             stroke.width(3).opacity(0.5).linecap('square').linejoin('miter')
           )
-          .getConfig();
+          .build();
       mountDateLinesComponent(linesConfig);
       cy.get('.vic-lines').should('have.attr', 'stroke-width', '3');
       cy.get('.vic-lines').should('have.attr', 'stroke-opacity', '0.5');
@@ -609,7 +607,7 @@ describe('it creates lines with the correct properties per config', () => {
             stroke.color((color) => color.valueAccessor((d) => d.continent))
           )
           .labelLines(true)
-          .getConfig();
+          .build();
       mountDateLinesComponent(linesConfig);
       const labels: string[] = [];
       cy.get('.vic-lines-label')
@@ -652,7 +650,7 @@ describe('displays tooltips for correct data per hover position', () => {
             .linejoin('miter')
         )
         .pointMarkers()
-        .getConfig();
+        .build();
     mountDateLinesComponent(linesConfig);
   });
 

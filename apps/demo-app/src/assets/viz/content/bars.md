@@ -55,7 +55,7 @@ this.barsConfig = this.bars
       .y((y) => y.valueAccessor((d) => d.division))
   )
   .color((color) => color.range(['teal']))
-  .getConfig();
+  .build();
 ```
 
 ### Required Methods

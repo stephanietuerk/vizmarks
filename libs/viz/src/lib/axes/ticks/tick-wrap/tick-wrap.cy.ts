@@ -89,7 +89,7 @@ class TestHorizontalBarsComponent {
     .maxHeight(600)
     .margin({ top: 20, right: 20, bottom: 20, left: 160 })
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 const mountHorizontalBarsComponent = (
@@ -98,7 +98,7 @@ const mountHorizontalBarsComponent = (
 ): void => {
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
-    .getConfig();
+    .build();
 
   cy.mount(TestHorizontalBarsComponent, {
     componentProperties: {
@@ -125,10 +125,10 @@ describe('horizontal bar chart tick labels', () => {
       .color((dimension) =>
         dimension.valueAccessor(() => '').range(['#000080'])
       )
-      .getConfig();
+      .build();
     yAxisConfig = new VicYOrdinalAxisConfigBuilder()
       .ticks((ticks) => ticks.wrap((wrap) => wrap.width(80)))
-      .getConfig();
+      .build();
     mountHorizontalBarsComponent(barsConfig, yAxisConfig);
     waitForAxisTicks();
   });
@@ -207,12 +207,12 @@ describe('horizontal bar chart tick labels', () => {
       .color((dimension) =>
         dimension.valueAccessor(() => '').range(['#000080'])
       )
-      .getConfig();
+      .build();
     yAxisConfig = new VicYOrdinalAxisConfigBuilder()
       .ticks((ticks) =>
         ticks.wrap((wrap) => wrap.width(80).breakOnChars(['/']))
       )
-      .getConfig();
+      .build();
     mountHorizontalBarsComponent(barsConfig, yAxisConfig);
     waitForAxisTicks();
     assertBeforeAndAfterWindowResize(() =>
@@ -268,7 +268,7 @@ class TestVerticalBarsComponent {
     .maxHeight(600)
     .margin({ top: 20, right: 20, bottom: 10, left: 20 })
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 const mountVerticalBarsComponent = (
@@ -277,7 +277,7 @@ const mountVerticalBarsComponent = (
 ): void => {
   const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
-    .getConfig();
+    .build();
 
   cy.mount(TestVerticalBarsComponent, {
     componentProperties: {
@@ -304,10 +304,10 @@ describe('vertical bar chart tick labels', () => {
       .color((dimension) =>
         dimension.valueAccessor(() => '').range(['#000080'])
       )
-      .getConfig();
+      .build();
     xAxisConfig = new VicXOrdinalAxisConfigBuilder()
       .ticks((ticks) => ticks.wrap((wrap) => wrap.width('bandwidth')))
-      .getConfig();
+      .build();
     mountVerticalBarsComponent(barsConfig, xAxisConfig);
     waitForAxisTicks();
   });

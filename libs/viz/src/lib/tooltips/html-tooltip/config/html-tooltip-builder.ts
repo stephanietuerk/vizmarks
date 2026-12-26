@@ -123,7 +123,7 @@ export class VicHtmlTooltipConfigBuilder<
   }
 
   /** Builds the configuration object. */
-  getConfig(): HtmlTooltipConfig<TMarkRecord> {
+  build(): HtmlTooltipConfig<TMarkRecord> {
     return {
       anchor: this._anchor,
       hasBackdrop: this._hasBackdrop,

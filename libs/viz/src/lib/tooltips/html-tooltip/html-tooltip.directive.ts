@@ -65,7 +65,7 @@ interface OpenTooltip<TMarkRecord> {
   readonly positionStrategy: FlexibleConnectedPositionStrategy;
 }
 
-const DEFAULT_CONFIG = new VicHtmlTooltipConfigBuilder().getConfig();
+const DEFAULT_CONFIG = new VicHtmlTooltipConfigBuilder().build();
 
 /**
  * Shows a template in a tooltip for the active mark of a marks component, which is the pinned mark

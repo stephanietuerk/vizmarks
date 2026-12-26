@@ -54,14 +54,14 @@ function getDateBuilder(rows = data): VicLinesConfigBuilder<Datum> {
 
 describe('a resolved lines config', () => {
   it('holds the values and domain of a quantitative x dimension', () => {
-    const { x } = getQuantitativeBuilder().getConfig();
+    const { x } = getQuantitativeBuilder().build();
     expect(x.kind).toBe('quantitative');
     expect(x.values).toEqual([2020, 2020, 2021, 2021, 2022]);
     expect(x.domain).toEqual([2020, 2022]);
   });
 
   it('holds the values and domain of a date x dimension', () => {
-    const { x } = getDateBuilder().getConfig();
+    const { x } = getDateBuilder().build();
     expect(x.kind).toBe('date');
     expect(x.values).toEqual(data.map((d) => d.date));
     expect(x.domain).toEqual([
@@ -71,7 +71,7 @@ describe('a resolved lines config', () => {
   });
 
   it('holds the values and domains of the y and color dimensions', () => {
-    const { y, color } = getQuantitativeBuilder().getConfig();
+    const { y, color } = getQuantitativeBuilder().build();
     expect(y.values).toEqual([1, 4, 2, 5, 3]);
     expect(y.domain).toEqual([0, 5]);
     expect(color.values).toEqual(['a', 'b', 'a', 'b', 'a']);
@@ -79,7 +79,7 @@ describe('a resolved lines config', () => {
   });
 
   it('has one line per category, with the indices of its data in data order', () => {
-    const { lines, valueIndices } = getQuantitativeBuilder().getConfig();
+    const { lines, valueIndices } = getQuantitativeBuilder().build();
     expect(valueIndices).toEqual([0, 1, 2, 3, 4]);
     expect(lines).toEqual([
       ['a', [0, 2, 4]],
@@ -94,7 +94,7 @@ describe('a resolved lines config', () => {
           color.valueAccessor((d) => d.category).domain(['b'])
         )
       )
-      .getConfig();
+      .build();
     expect(config.valueIndices).toEqual([1, 3]);
     expect(config.lines).toEqual([['b', [1, 3]]]);
   });
@@ -109,7 +109,7 @@ describe('a resolved lines config', () => {
       getRow(2022, null, 'only missing values'),
     ];
     [getQuantitativeBuilder(rows), getDateBuilder(rows)].forEach((builder) => {
-      const config = builder.getConfig();
+      const config = builder.build();
       expect(config.valueIndices).toEqual([0, 1, 2, 3, 4, 5]);
       expect(config.lines).toEqual([['a', [0, 4]]]);
     });
@@ -122,23 +122,21 @@ describe('a resolved lines config', () => {
       getRow(NaN, 2, 'a'),
       getRow(2022, 3, 'a'),
     ];
-    expect(getQuantitativeBuilder(rows).getConfig().lines).toEqual([
-      ['a', [0, 3]],
-    ]);
+    expect(getQuantitativeBuilder(rows).build().lines).toEqual([['a', [0, 3]]]);
   });
 
   it('has one line in the first default color if the user sets no color dimension', () => {
-    const config = getQuantitativeBuilder().stroke(null).getConfig();
+    const config = getQuantitativeBuilder().stroke(null).build();
     expect(config.lines).toEqual([['', [0, 1, 2, 3, 4]]]);
     expect(config.color.scale('')).toBe('#4e79a7');
   });
 
   it('has no lines, and domains of zero, if there are no data', () => {
-    const quantitative = getQuantitativeBuilder([]).getConfig();
+    const quantitative = getQuantitativeBuilder([]).build();
     expect(quantitative.lines).toEqual([]);
     expect(quantitative.x.domain).toEqual([0, 0]);
     expect(quantitative.y.domain).toEqual([0, 0]);
-    expect(getDateBuilder([]).getConfig().x.domain).toEqual([
+    expect(getDateBuilder([]).build().x.domain).toEqual([
       new Date(0),
       new Date(0),
     ]);
@@ -152,7 +150,7 @@ describe('a resolved lines config', () => {
       .pointMarkers((markers) => markers.radius(7))
       .areaFills((fills) => fills.opacity(0.4))
       .stroke((stroke) => stroke.width(5))
-      .getConfig();
+      .build();
     expect(spec.marksClass).toBe('vic-lines');
     expect(spec.data).toBe(data);
     expect(spec.curve).toBe(curveBasis);
@@ -165,7 +163,7 @@ describe('a resolved lines config', () => {
   });
 
   it('has default options if the user sets none', () => {
-    const { spec } = getQuantitativeBuilder().getConfig();
+    const { spec } = getQuantitativeBuilder().build();
     expect(spec.curve).toBe(curveLinear);
     expect(spec.pointerDetectionRadius).toBe(80);
     expect(spec.pointMarkers).toBeUndefined();
@@ -175,8 +173,8 @@ describe('a resolved lines config', () => {
 
   it('is not changed by later calls on the builder that made it', () => {
     const builder = getQuantitativeBuilder();
-    const first = builder.getConfig();
-    const second = builder.data(data.slice(0, 1)).getConfig();
+    const first = builder.build();
+    const second = builder.data(data.slice(0, 1)).build();
     expect(first.y.values.length).toBe(5);
     expect(second.y.values.length).toBe(1);
   });
@@ -184,13 +182,13 @@ describe('a resolved lines config', () => {
 
 describe('VicLinesConfigBuilder', () => {
   it('throws if there is no x dimension', () => {
-    expect(() => getBuilderWithoutX().getConfig()).toThrowError(
+    expect(() => getBuilderWithoutX().build()).toThrowError(
       /X dimension is required/
     );
   });
 
   it('throws if there is no y dimension', () => {
-    expect(() => getQuantitativeBuilder().y(null).getConfig()).toThrowError(
+    expect(() => getQuantitativeBuilder().y(null).build()).toThrowError(
       /Y dimension is required/
     );
   });
@@ -201,14 +199,14 @@ describe('getDataFromCategory()', () => {
     const config = getQuantitativeBuilder([
       ...data,
       getRow(2023, null, 'b'),
-    ]).getConfig();
+    ]).build();
     expect(getDataFromCategory(config, 'b')).toEqual([data[1], data[3]]);
   });
 
   it('returns an empty array if the category has no line', () => {
-    expect(
-      getDataFromCategory(getQuantitativeBuilder().getConfig(), 'z')
-    ).toEqual([]);
+    expect(getDataFromCategory(getQuantitativeBuilder().build(), 'z')).toEqual(
+      []
+    );
   });
 });
 
@@ -216,7 +214,7 @@ describe('getLinesMarkerData()', () => {
   it('returns the key, index, category and display of each marker', () => {
     const config = getQuantitativeBuilder()
       .pointMarkers((markers) => markers.display((d) => Number(d.value) > 1))
-      .getConfig();
+      .build();
     expect(
       getLinesMarkerData(config, getDefined(config.spec.pointMarkers), [0, 2])
     ).toEqual([

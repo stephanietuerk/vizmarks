@@ -141,7 +141,7 @@ export class MyAppLinesComponent {
   getConfig(): LinesConfig {
     const config = this.linesBuilder
       ...
-      .getConfig();
+      .build();
   }
 }
 ```
@@ -161,7 +161,7 @@ export class MyAppLinesComponent {
     const linesBuilder = new VicLinesConfigBuilder();
     const config = linesBuilder
       ...
-      .getConfig();
+      .build();
   }
 }
 ```

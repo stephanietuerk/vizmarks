@@ -36,7 +36,7 @@ function getBarsConfig(data = rows): BarsConfig<Row, string> {
         .x((x) => x.valueAccessor((d) => d.state))
         .y((y) => y.valueAccessor((d) => d.value))
     )
-    .getConfig();
+    .build();
 }
 
 @Component({
@@ -91,7 +91,7 @@ class RuleComponent {
     .maxWidth(600)
     .maxHeight(400)
     .transitionDuration(0)
-    .getConfig();
+    .build();
 }
 
 describe('ng-template[vicActiveMark]', () => {
@@ -167,7 +167,7 @@ describe('ng-template[vicActiveMark]', () => {
       fixture.componentInstance.tooltipOptions.set(
         new VicHtmlTooltipConfigBuilder<BarRecord<Row, string>>()
           .pinOnClick(true)
-          .getConfig()
+          .build()
       );
       await moveTo(getBars()[1]);
       const rule = getRule();

@@ -96,7 +96,7 @@ class TestHorizontalBarsComponent {
     .maxWidth(chartWidth)
     .margin(horizontalMargin)
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 const mountHorizontalBarsComponent = (
@@ -104,8 +104,8 @@ const mountHorizontalBarsComponent = (
 ): void => {
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
-    .getConfig();
-  const yAxisConfig = new VicYOrdinalAxisConfigBuilder().getConfig();
+    .build();
+  const yAxisConfig = new VicYOrdinalAxisConfigBuilder().build();
 
   cy.mount(TestHorizontalBarsComponent, {
     componentProperties: {
@@ -133,7 +133,7 @@ describe('marks have expected fill', () => {
         )
         .color((dimension) => dimension.range([color, 'red', 'yellow']))
         .labels((labels) => labels.display(true))
-        .getConfig();
+        .build();
       mountHorizontalBarsComponent(barsConfig);
       cy.get(barSelector).each(($bar) => {
         expect($bar.attr('fill')).to.equal(color);
@@ -151,7 +151,7 @@ describe('marks have expected fill', () => {
             .y((dimension) => dimension.valueAccessor((d) => d.country))
         )
         .labels((labels) => labels.display(true))
-        .getConfig();
+        .build();
       mountHorizontalBarsComponent(barsConfig);
       cy.get(barSelector).each(($bar) => {
         expect($bar.attr('fill')).to.equal(color);
@@ -172,7 +172,7 @@ describe('marks have expected fill', () => {
         )
         .color((dimension) => dimension.valueAccessor((d) => d.continent))
         .labels((labels) => labels.display(true))
-        .getConfig();
+        .build();
       mountHorizontalBarsComponent(barsConfig);
       cy.get(barSelector).each(($bar, i) => {
         switch (countryFactsData[i].continent) {
@@ -214,7 +214,7 @@ describe('marks have expected fill', () => {
             .scale(customCategoricalScale)
         )
         .labels((labels) => labels.display(true))
-        .getConfig();
+        .build();
       mountHorizontalBarsComponent(barsConfig);
       cy.get(barSelector).each(($bar, i) => {
         switch (countryFactsData[i].continent) {
@@ -250,7 +250,7 @@ describe('marks have expected fill', () => {
         )
         .color((dimension) => dimension.scale(customCategoricalScale))
         .labels((labels) => labels.display(true))
-        .getConfig();
+        .build();
       mountHorizontalBarsComponent(barsConfig);
       cy.get(barSelector).each(($bar) => {
         expect($bar.attr('fill')).to.equal('chartreuse');
@@ -281,7 +281,7 @@ describe('user provides a fill pattern', () => {
         },
       ])
       .labels((labels) => labels.display(true))
-      .getConfig();
+      .build();
     mountHorizontalBarsComponent(barsConfig);
     cy.get(barSelector).each(($bar, i) => {
       if (i === 2) {
@@ -313,7 +313,7 @@ describe('user provides a fill pattern', () => {
         },
       ])
       .labels((labels) => labels.display(true))
-      .getConfig();
+      .build();
     mountHorizontalBarsComponent(barsConfig);
     cy.get(barSelector).each(($bar, i) => {
       if (i === 2) {
@@ -363,7 +363,7 @@ describe('user provides a fill pattern', () => {
         },
       ])
       .labels((labels) => labels.display(true))
-      .getConfig();
+      .build();
     mountHorizontalBarsComponent(barsConfig);
     cy.get(barSelector).each(($bar, i) => {
       if (i === 2) {

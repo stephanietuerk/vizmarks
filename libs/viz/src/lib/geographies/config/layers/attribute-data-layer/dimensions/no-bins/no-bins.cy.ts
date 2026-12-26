@@ -69,7 +69,7 @@ class TestGeographiesComponent {
     .maxWidth(chartWidth)
     .maxHeight(chartHeight)
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 const mountGeographiesComponent = (
@@ -123,7 +123,7 @@ describe('the No Bins Attribute Data dimension', () => {
                 .range(['white', '#ff00ff'])
             )
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       const sortedData = attributeData
         .slice()
@@ -195,7 +195,7 @@ describe('the No Bins Attribute Data dimension', () => {
                 .nullColor(nullColor)
             )
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       cy.get(`.vic-geographies-group.Florida path`).then((path) => {
         expect(path.attr('fill')).to.eq(nullColor);
@@ -243,7 +243,7 @@ describe('the No Bins Attribute Data dimension', () => {
                 .nullColor(nullColor)
             )
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       const geographiesNotInAttributeData = states.features
         .filter(

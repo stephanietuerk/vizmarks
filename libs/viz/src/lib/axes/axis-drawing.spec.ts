@@ -59,7 +59,7 @@ function chartConfig(width = 600, transitionDuration = 0) {
     .maxHeight(400)
     .margin(margin)
     .transitionDuration(transitionDuration)
-    .getConfig();
+    .build();
 }
 
 function barsConfig(orientation: Orientation, datums: Datum[]) {
@@ -77,7 +77,7 @@ function barsConfig(orientation: Orientation, datums: Datum[]) {
         .y((y) => y.valueAccessor((d) => d.value))
     );
   }
-  return builder.getConfig();
+  return builder.build();
 }
 
 type XQuantitativeBuilder = VicXQuantitativeAxisConfigBuilder<number>;
@@ -98,22 +98,22 @@ const keep = <T>(axis: T): T => axis;
 function xQuantitativeConfig(options: AxisOptions) {
   return (options.xQuantitative ?? keep)(
     new VicXQuantitativeAxisConfigBuilder<number>()
-  ).getConfig();
+  ).build();
 }
 function yQuantitativeConfig(options: AxisOptions) {
   return (options.yQuantitative ?? keep)(
     new VicYQuantitativeAxisConfigBuilder<number>()
-  ).getConfig();
+  ).build();
 }
 function xOrdinalConfig(options: AxisOptions) {
   return (options.xOrdinal ?? keep)(
     new VicXOrdinalAxisConfigBuilder<string>()
-  ).getConfig();
+  ).build();
 }
 function yOrdinalConfig(options: AxisOptions) {
   return (options.yOrdinal ?? keep)(
     new VicYOrdinalAxisConfigBuilder<string>()
-  ).getConfig();
+  ).build();
 }
 
 /** Horizontal bars have a quantitative x axis and an ordinal y axis; vertical bars the reverse. */
@@ -184,9 +184,9 @@ class DatesComponent {
     .data(dates)
     .xDate((x) => x.valueAccessor((d) => d.date))
     .y((y) => y.valueAccessor((d) => d.value))
-    .getConfig();
-  x = signal(new VicXDateAxisConfigBuilder().getConfig());
-  y = new VicYQuantitativeAxisConfigBuilder<number>().getConfig();
+    .build();
+  x = signal(new VicXDateAxisConfigBuilder().build());
+  y = new VicYQuantitativeAxisConfigBuilder<number>().build();
 }
 
 /** Dates on the y axis, which dots can have and lines cannot. */
@@ -210,9 +210,9 @@ class YDatesComponent {
     .data(dates)
     .xQuantitative((x) => x.valueAccessor((d) => d.value))
     .yDate((y) => y.valueAccessor((d) => d.date))
-    .getConfig();
-  x = new VicXQuantitativeAxisConfigBuilder<number>().getConfig();
-  y = signal(new VicYDateAxisConfigBuilder().getConfig());
+    .build();
+  x = new VicXQuantitativeAxisConfigBuilder<number>().build();
+  y = signal(new VicYDateAxisConfigBuilder().build());
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -507,11 +507,11 @@ describe('drawing axes', () => {
           .data(dates.map((d) => ({ ...d, value: d.value - 1 })))
           .xDate((x) => x.valueAccessor((d) => d.date))
           .y((y) => y.valueAccessor((d) => d.value))
-          .getConfig();
+          .build();
       dateFixture.componentInstance.x.set(
         new VicXDateAxisConfigBuilder()
           .ticks((ticks) => ticks.format('%Y'))
-          .getConfig()
+          .build()
       );
       await render(dateFixture);
       const line = axisLine(dateFixture, 'x-date');
@@ -836,7 +836,7 @@ describe('drawing axes', () => {
     ): Promise<string[]> {
       dateFixture = TestBed.createComponent(DatesComponent);
       dateFixture.componentInstance.x.set(
-        new VicXDateAxisConfigBuilder().ticks(ticks).getConfig()
+        new VicXDateAxisConfigBuilder().ticks(ticks).build()
       );
       await render(dateFixture);
       return tickLabels(dateFixture, 'x-date');
@@ -846,7 +846,7 @@ describe('drawing axes', () => {
       it(`draws an x date axis on the ${side}`, async () => {
         dateFixture = TestBed.createComponent(DatesComponent);
         dateFixture.componentInstance.x.set(
-          new VicXDateAxisConfigBuilder().side(side).getConfig()
+          new VicXDateAxisConfigBuilder().side(side).build()
         );
         await render(dateFixture);
         const host = axisHost(dateFixture, 'x-date');
@@ -866,7 +866,7 @@ describe('drawing axes', () => {
           new VicYDateAxisConfigBuilder()
             .side(side)
             .ticks((ticks) => ticks.count(utcYear.every(10)))
-            .getConfig()
+            .build()
         );
         await render(yFixture);
         const host = axisHost(yFixture, 'y-date');
@@ -1049,17 +1049,17 @@ class SizedChartComponent {
       .maxHeight(400)
       .margin(margin)
       .transitionDuration(0)
-      .getConfig()
+      .build()
   );
   bars = signal(barsConfig('horizontal', data([20, 100, 60])));
   lines = new VicLinesConfigBuilder<DateDatum>()
     .data(dates)
     .xDate((x) => x.valueAccessor((d) => d.date))
     .y((y) => y.valueAccessor((d) => d.value))
-    .getConfig();
+    .build();
   xQuantitative = signal(xQuantitativeConfig({}));
   yQuantitative = signal(yQuantitativeConfig({}));
-  xDate = signal(new VicXDateAxisConfigBuilder().getConfig());
+  xDate = signal(new VicXDateAxisConfigBuilder().build());
 }
 
 describe('the default tick count', () => {
@@ -1149,7 +1149,7 @@ describe('the default tick count', () => {
       .scalingStrategy('viewbox')
       .margin(margin)
       .transitionDuration(0)
-      .getConfig();
+      .build();
 
     it('follows the length of an x axis in the viewBox', async () => {
       // A plot of 734 px asks for 18 ticks.
@@ -1198,7 +1198,7 @@ describe('the default tick count', () => {
           chart.xDate.set(
             new VicXDateAxisConfigBuilder()
               .ticks((ticks) => ticks.count(utcYear.every(10)))
-              .getConfig()
+              .build()
           )
         );
         expect(labelsOf('x-date')).toEqual(['1970', '1980', '1990']);

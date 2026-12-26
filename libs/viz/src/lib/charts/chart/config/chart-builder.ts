@@ -158,7 +158,7 @@ export class VicChartConfigBuilder {
     return this;
   }
 
-  getConfig(): ChartConfig {
+  build(): ChartConfig {
     const { aspectRatio, height, minWidth, width } = this.getResolvedSizing();
 
     return new ChartConfig({
@@ -179,7 +179,7 @@ export class VicChartConfigBuilder {
   /**
    * Applies defaults to, and derives missing values from, the sizes set by the user.
    *
-   * Does not change the builder, so that calculated values cannot affect later calls to getConfig.
+   * Does not change the builder, so that calculated values cannot affect later calls to build.
    */
   private getResolvedSizing(): Pick<
     ChartConfig,

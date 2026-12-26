@@ -19,7 +19,7 @@ export interface LinesMarkerDatum {
 
 /**
  * What a lines component draws: the user's spec, and everything that is derived from the
- *  spec's data. Made in one step by `getConfig()` and never changed. To change a chart, make
+ *  spec's data. Made in one step by `build()` and never changed. To change a chart, make
  *  a new config.
  */
 export interface LinesConfig<Datum> {

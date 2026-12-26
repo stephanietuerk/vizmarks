@@ -102,7 +102,7 @@ class TestDotsQuantQuantComponent<Datum extends { country: string }> {
     .maxWidth(chartWidth)
     .margin(margin)
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 function mountDotsXQuantYQuantComponent(
@@ -110,9 +110,8 @@ function mountDotsXQuantYQuantComponent(
 ): void {
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f').count(5))
-    .getConfig();
-  const yAxisConfig =
-    new VicYQuantitativeAxisConfigBuilder<number>().getConfig();
+    .build();
+  const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>().build();
   cy.mount(TestDotsQuantQuantComponent<CountryFactsDatum>, {
     componentProperties: {
       dotsConfig: dotsConfig,
@@ -159,7 +158,7 @@ class TestDotsXQuantYOrdinalComponent<Datum> {
     .maxWidth(chartWidth)
     .margin(margin)
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 function mountDotsXQuantYOrdinalComponent(
@@ -167,8 +166,8 @@ function mountDotsXQuantYOrdinalComponent(
 ): void {
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f').count(5))
-    .getConfig();
-  const yAxisConfig = new VicYOrdinalAxisConfigBuilder<string>().getConfig();
+    .build();
+  const yAxisConfig = new VicYOrdinalAxisConfigBuilder<string>().build();
   cy.mount(TestDotsXQuantYOrdinalComponent<CountryFactsDatum>, {
     componentProperties: {
       dotsConfig: dotsConfig,
@@ -212,7 +211,7 @@ class TestDotsXOrdinalYQuantComponent<Datum> {
     .maxWidth(chartWidth)
     .margin(margin)
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 function mountDotsXOrdinalYQuantComponent(
@@ -220,8 +219,8 @@ function mountDotsXOrdinalYQuantComponent(
 ): void {
   const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f').count(5))
-    .getConfig();
-  const xAxisConfig = new VicXOrdinalAxisConfigBuilder<string>().getConfig();
+    .build();
+  const xAxisConfig = new VicXOrdinalAxisConfigBuilder<string>().build();
   cy.mount(TestDotsXOrdinalYQuantComponent<CountryFactsDatum>, {
     componentProperties: {
       dotsConfig: dotsConfig,
@@ -248,7 +247,7 @@ describe('it creates one dot for each valid value in the data with the expected 
       .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.popGrowth).range([2, 10])
       )
-      .getConfig();
+      .build();
     mountDotsXQuantYQuantComponent(dotsConfig);
   });
   it('should draw one dot for each valid value in the data', () => {
@@ -323,7 +322,7 @@ describe('it handles negative y-dimension values', () => {
       .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.popGrowth).range([2, 10])
       )
-      .getConfig();
+      .build();
     mountDotsXQuantYQuantComponent(dotsConfig);
   });
   it('should draw one dot for each valid value in the data', () => {
@@ -358,7 +357,7 @@ describe('it handles negative x-dimension values', () => {
       .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.popGrowth).range([2, 10])
       )
-      .getConfig();
+      .build();
     mountDotsXQuantYQuantComponent(dotsConfig);
   });
   it('should draw one dot for each valid value in the data', () => {
@@ -394,7 +393,7 @@ describe('displays a tooltips with correct data on each dot', () => {
       .radiusQuantitative((radius) =>
         radius.valueAccessor((d) => d.popGrowth).range([4, 16])
       )
-      .getConfig();
+      .build();
     mountDotsXQuantYQuantComponent(dotsConfig);
     cy.wait(1000);
   });
@@ -439,7 +438,7 @@ describe('it creates one dot for each valid value in the data with the expected 
       )
       .stroke((stroke) => stroke.color('black').width(1))
       .datumClass((d) => d.country)
-      .getConfig();
+      .build();
     mountDotsXQuantYOrdinalComponent(dotsConfig);
     cy.wait(axisTickTextWaitTime);
   });
@@ -501,7 +500,7 @@ describe('it creates one dot for each valid value in the data with the expected 
       )
       .stroke((stroke) => stroke.color('black').width(1))
       .datumClass((d) => d.country)
-      .getConfig();
+      .build();
     mountDotsXOrdinalYQuantComponent(dotsConfig);
     cy.wait(axisTickTextWaitTime);
   });

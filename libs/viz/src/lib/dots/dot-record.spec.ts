@@ -67,7 +67,7 @@ class ListenedDotsComponent {
     .maxHeight(400)
     .margin({ top: 10, right: 20, bottom: 30, left: 40 })
     .transitionDuration(0)
-    .getConfig();
+    .build();
   readonly actions = signal<Action[]>([]);
   readonly external = signal<string | null | undefined>(null);
   readonly externalActions = signal<
@@ -145,7 +145,7 @@ function getBuilder(data: Row[] = rows): VicDotsConfigBuilder<Row> {
 
 /** Adds the marks to a chart that is already drawn, as in the specs of bars. */
 function render(
-  config: DotsConfig<Row> = getBuilder().getConfig(),
+  config: DotsConfig<Row> = getBuilder().build(),
   type: Type<ListenedDotsComponent> = ListenedDotsComponent
 ): ComponentFixture<ListenedDotsComponent> {
   const fixture = TestBed.createComponent(type);
@@ -241,7 +241,7 @@ describe('mark records of dots', () => {
         .yOrdinal((y) => y.valueAccessor((d) => d.state))
         .fill('green')
         .radius(5)
-        .getConfig();
+        .build();
       const [marks] = getMarksComponents(render(config));
       const dot = getDefined(marks.markRecordFor(1));
       expect(dot.values).toEqual({ fill: '', radius: '', x: 20, y: 'AK' });
@@ -252,7 +252,7 @@ describe('mark records of dots', () => {
 
     it('is null for a row that has no dot because it has no position', () => {
       const data = [rows[0], { ...rows[1], rain: null }, rows[2]];
-      const fixture = render(getBuilder(data).getConfig());
+      const fixture = render(getBuilder(data).build());
       const [marks] = getMarksComponents(fixture);
       [-1, 1, 3].forEach((i) => expect(marks.markRecordFor(i)).toBeNull());
       moveTo(fixture, getDot(fixture, 2));
@@ -266,7 +266,7 @@ describe('mark records of dots', () => {
         .fillQuantitative((fill) =>
           fill.valueAccessor((d) => d.population).range(['white', 'red'])
         )
-        .getConfig();
+        .build();
       const [marks] = getMarksComponents(render(config));
       const dot = getDefined(marks.markRecordFor(1));
       expect(dot.values.fill).toBeNull();
@@ -303,7 +303,7 @@ describe('mark records of dots', () => {
 
   it('tell apart rows that have the same values', () => {
     const data = [rows[0], { ...rows[0] }, rows[2]];
-    const fixture = render(getBuilder(data).getConfig());
+    const fixture = render(getBuilder(data).build());
     const service = getInteractionService(fixture);
     [1, 0].forEach((i) => {
       moveTo(fixture, getDot(fixture, i));
@@ -321,7 +321,7 @@ describe('mark records of dots', () => {
       if (isElsewhere) {
         builder.xQuantitative((x) => x.valueAccessor((d) => d.population));
       }
-      fixture.componentInstance.dots.set(builder.getConfig());
+      fixture.componentInstance.dots.set(builder.build());
       fixture.detectChanges();
     },
     removeMarks: (fixture) => {

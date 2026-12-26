@@ -96,7 +96,7 @@ To let users pin a mark by clicking it, call `pinOnClick(true)` on the builder o
 [tooltip configuration](/viz/content/interaction#configuring-the-tooltip).
 
 ```ts
-tooltipOptions = inject(VicHtmlTooltipConfigBuilder).pinOnClick(true).getConfig();
+tooltipOptions = inject(VicHtmlTooltipConfigBuilder).pinOnClick(true).build();
 ```
 
 While a mark is pinned, it is the active mark wherever the pointer moves. A user unpins it with the
@@ -253,7 +253,7 @@ import { VicHtmlTooltipConfigBuilder } from 'vizmarks';
 ...
 tooltipOptions = inject(VicHtmlTooltipConfigBuilder)
   .anchor('pointer')
-  .getConfig();
+  .build();
 ```
 
 Pass the configuration to the template with the `vicHtmlTooltipOptions` input.
@@ -358,7 +358,7 @@ margin = { top: 8, right: 12, bottom: 36, left: 64 };
 tooltipOptions = inject(VicHtmlTooltipConfigBuilder)
   // example: the area that the marks are drawn in starts below the top margin
   .anchor(({ anchor }) => ({ x: anchor.x, y: this.margin.top }))
-  .getConfig();
+  .build();
 ```
 
 If the function reads the `datum` or the `values` of the mark record, provide the type of the record
@@ -371,7 +371,7 @@ tooltipOptions = inject(VicHtmlTooltipConfigBuilder<BarRecord<MetroUnemploymentD
     x: values.x === null ? bounds.x : bounds.x + bounds.width,
     y: bounds.y,
   }))
-  .getConfig();
+  .build();
 ```
 
 #### Configuring the tooltip for each mark
@@ -387,7 +387,7 @@ private tooltip = inject(VicHtmlTooltipConfigBuilder);
 
 tooltipOptions = (bar: BarRecord<MetroUnemploymentDatum, string>) =>
   // example: shows no tooltip for a division that has no unemployment rate
-  bar.values.x === null ? null : this.tooltip.getConfig();
+  bar.values.x === null ? null : this.tooltip.build();
 ```
 
 Declare the function as a property of your component, as in this example, rather than as a method,

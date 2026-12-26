@@ -24,7 +24,7 @@ export class VicYDateAxisConfigBuilder extends XyAxisBaseBuilder<DateTicksBuilde
     return this;
   }
 
-  getConfig(): VicYDateAxisConfig {
+  build(): VicYDateAxisConfig {
     return {
       kind: 'date',
       side: this._side,

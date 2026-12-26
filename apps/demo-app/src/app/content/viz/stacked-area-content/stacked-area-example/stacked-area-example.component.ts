@@ -77,7 +77,7 @@ export class StackedAreaExampleComponent implements OnInit {
     .anchor(({ anchor }) => ({ x: anchor.x, y: this.margin.top }))
     .size((size) => size.minWidth(130))
     .offset({ y: 8 })
-    .getConfig();
+    .build();
 
   ngOnInit(): void {
     this.vm$ = this.dataService.industryUnemploymentData$.pipe(
@@ -87,19 +87,19 @@ export class StackedAreaExampleComponent implements OnInit {
   }
 
   getViewModel(data: IndustryUnemploymentDatum[]): ViewModel {
-    const chartConfig = this.chart.margin(this.margin).getConfig();
+    const chartConfig = this.chart.margin(this.margin).build();
     const xAxisConfig = this.xAxisDate
       .ticks((ticks) => ticks.format('%Y'))
-      .getConfig();
+      .build();
     const yAxisConfig = this.yAxisQuantitative
       .ticks((ticks) => ticks.format(',.0f'))
-      .getConfig();
+      .build();
     const dataConfig = this.stackedArea
       .data(data)
       .xDate((dimension) => dimension.valueAccessor((d) => d.date))
       .y((dimension) => dimension.valueAccessor((d) => d.value))
       .color((dimension) => dimension.valueAccessor((d) => d.industry))
-      .getConfig();
+      .build();
     return {
       chartConfig,
       dataConfig,

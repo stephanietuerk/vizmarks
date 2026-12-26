@@ -35,7 +35,7 @@ describe('VicDotsConfigBuilder', () => {
         it(`builds a config with ${x} x and ${y} y`, () => {
           setX[x]();
           setY[y]();
-          const config = builder.getConfig();
+          const config = builder.build();
           expect(config.x.kind).toBe(x);
           expect(config.y.kind).toBe(y);
         });
@@ -52,11 +52,11 @@ describe('VicDotsConfigBuilder', () => {
         .xOrdinal((x) => x.valueAccessor((d) => d.name))
         .xOrdinal(null)
         .xQuantitative((x) => x.valueAccessor((d) => d.value));
-      expect(builder.getConfig().x.kind).toBe('quantitative');
+      expect(builder.build().x.kind).toBe('quantitative');
     });
     it('does not unset the date x dimension', () => {
       builder.xDate((x) => x.valueAccessor((d) => d.date)).xOrdinal(null);
-      expect(builder.getConfig().x.kind).toBe('date');
+      expect(builder.build().x.kind).toBe('date');
     });
   });
 
@@ -70,7 +70,7 @@ describe('VicDotsConfigBuilder', () => {
       builder
         .fill('red')
         .fillQuantitative((fill) => fill.valueAccessor((d) => d.value));
-      expect(() => builder.getConfig()).toThrowError(
+      expect(() => builder.build()).toThrowError(
         'Dots Builder: Only one fill method can be called with a truthy value. Currently 2 are called.'
       );
     });
@@ -78,7 +78,7 @@ describe('VicDotsConfigBuilder', () => {
       builder
         .radius(2)
         .radiusQuantitative((radius) => radius.valueAccessor((d) => d.value));
-      expect(() => builder.getConfig()).toThrowError(
+      expect(() => builder.build()).toThrowError(
         'Dots Builder: Only one radius method can be called with a truthy value. Currently 2 are called.'
       );
     });
@@ -89,10 +89,10 @@ describe('VicDotsConfigBuilder', () => {
       builder
         .xQuantitative((x) => x.valueAccessor((d) => d.value))
         .yQuantitative((y) => y.valueAccessor((d) => d.value))
-        .getConfig();
+        .build();
     });
     it('can be given a fill and a radius', () => {
-      const { fill, radius } = builder.fill('red').radius(5).getConfig();
+      const { fill, radius } = builder.fill('red').radius(5).build();
       expect(getVisualValue(fill, 0)).toBe('red');
       expect(getVisualValue(radius, 0)).toBe(5);
     });
@@ -104,7 +104,7 @@ describe('VicDotsConfigBuilder', () => {
         .radiusQuantitative((radius) =>
           radius.valueAccessor((d) => d.value).range([1, 9])
         )
-        .getConfig();
+        .build();
       expect(fill.kind).toBe('quantitative');
       expect(radius.kind).toBe('quantitative');
     });
@@ -120,7 +120,7 @@ describe('VicDotsConfigBuilder', () => {
       builder.radiusCategorical((radius) =>
         radius.valueAccessor((d) => d.name)
       );
-      expect(() => builder.getConfig()).toThrowError(
+      expect(() => builder.build()).toThrowError(
         'Dots Radius Dimension: Either a range or a scale must be provided.'
       );
     });
@@ -131,7 +131,7 @@ describe('VicDotsConfigBuilder', () => {
           .range([1, 2])
           .range(null)
       );
-      expect(() => builder.getConfig()).toThrowError(
+      expect(() => builder.build()).toThrowError(
         'Dots Radius Dimension: Either a range or a scale must be provided.'
       );
     });
@@ -139,7 +139,7 @@ describe('VicDotsConfigBuilder', () => {
       builder.radiusCategorical((radius) =>
         radius.valueAccessor((d) => d.name).range([3, 6])
       );
-      const { spec, radius } = builder.getConfig();
+      const { spec, radius } = builder.build();
       expect(spec.radius.range).toEqual([3, 6]);
       expect([0, 1].map((i) => getVisualValue(radius, i))).toEqual([3, 6]);
     });
@@ -147,7 +147,7 @@ describe('VicDotsConfigBuilder', () => {
       builder.radiusCategorical((radius) =>
         radius.valueAccessor((d) => d.name).scale(() => 4)
       );
-      expect(() => builder.getConfig()).not.toThrow();
+      expect(() => builder.build()).not.toThrow();
     });
   });
 
@@ -158,11 +158,11 @@ describe('VicDotsConfigBuilder', () => {
         .yQuantitative((y) => y.valueAccessor((d) => d.value));
     });
     function getFills(): (string | undefined)[] {
-      const { fill } = builder.getConfig();
+      const { fill } = builder.build();
       return [0, 1].map((i) => getVisualValue(fill, i));
     }
     function getRadii(): (number | undefined)[] {
-      const { radius } = builder.getConfig();
+      const { radius } = builder.build();
       return [0, 1].map((i) => getVisualValue(radius, i));
     }
     it('are the same for every dot by default', () => {
@@ -191,7 +191,7 @@ describe('VicDotsConfigBuilder', () => {
     builder
       .xOrdinal(() => undefined)
       .yQuantitative((y) => y.valueAccessor((d) => d.value));
-    expect(() => builder.getConfig()).toThrowError(
+    expect(() => builder.build()).toThrowError(
       /^Dots X Dimension: valueAccessor is required/
     );
   });

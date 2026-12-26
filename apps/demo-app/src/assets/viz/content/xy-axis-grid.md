@@ -19,21 +19,21 @@ small axis grid examples
 
 ```ts
 // grid with default settings
-this.xQuantitativeAxis.grid().getConfig();
-this.yQuantitativeAxis.grid().getConfig();
+this.xQuantitativeAxis.grid().build();
+this.yQuantitativeAxis.grid().build();
 
 // grid with custom filtering and styling
 this.xQuantitativeAxis
   .grid((grid) =>
     grid.filter((i) => i % 2 !== 0).stroke((stroke) => stroke.dasharray('5').color('blue'))
   )
-  .getConfig();
+  .build();
 
 this.yQuantitativeAxis
   .grid((grid) =>
     grid.filter((i) => i % 2 !== 0).stroke((stroke) => stroke.dasharray('5').color('red'))
   )
-  .getConfig();
+  .build();
 ```
 
 ### Required Methods

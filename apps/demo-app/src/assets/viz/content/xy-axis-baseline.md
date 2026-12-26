@@ -22,7 +22,7 @@ small axis baseline examples
 // x-axis baseline that is solid when there are positive and negative values
 this.xOrdinalAxis
   .baseline((baseline) => baseline.display(true).zeroBaseline({ dasharray: 'none' }))
-  .getConfig();
+  .build();
 ```
 
 ### Required Methods

@@ -61,7 +61,7 @@ class RenderedGroupedBarsComponent {
     .maxWidth(600)
     .maxHeight(400)
     .margin({ top: 10, right: 20, bottom: 30, left: 40 })
-    .getConfig();
+    .build();
   barsConfig = signal<GroupedBarsConfig<Datum, string> | undefined>(undefined);
 }
 
@@ -90,7 +90,7 @@ describe('GroupedBarsComponent in a vertical chart', () => {
             )
         )
         .color((color) => color.valueAccessor((d) => d.fruit))
-        .getConfig()
+        .build()
     );
     fixture.detectChanges();
     const bars: Element[] = Array.from(

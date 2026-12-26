@@ -57,7 +57,7 @@ describe('VicGeographiesConfigBuilder', () => {
       addGeojsonPropertiesLayer('gray');
       addGeojsonPropertiesLayer('lime');
       addAttributeDataLayer();
-      const config = builder.getConfig();
+      const config = builder.build();
       expect(config.layers.map((layer) => layer.kind)).toEqual([
         'attributeData',
         'geojsonProperties',
@@ -70,30 +70,30 @@ describe('VicGeographiesConfigBuilder', () => {
     it('have ids from 0 if there is no attribute data layer', () => {
       addGeojsonPropertiesLayer('gray');
       addGeojsonPropertiesLayer('lime');
-      const config = builder.getConfig();
+      const config = builder.build();
       expect(config.attributeDataLayer).toBeUndefined();
       expect(config.layers.map((layer) => layer.id)).toEqual([0, 1]);
     });
     it('throws if there are none', () => {
-      expect(() => builder.getConfig()).toThrowError(
+      expect(() => builder.build()).toThrowError(
         'At least one layer is required'
       );
     });
   });
 
-  it('gives one geojson properties layer each time if it is reused and the layer is added before each getConfig()', () => {
+  it('gives one geojson properties layer each time if it is reused and the layer is added before each build()', () => {
     addGeojsonPropertiesLayer('gray');
-    expect(getFills(builder.getConfig())).toEqual(['gray']);
+    expect(getFills(builder.build())).toEqual(['gray']);
     addGeojsonPropertiesLayer('lime');
-    expect(getFills(builder.getConfig())).toEqual(['lime']);
+    expect(getFills(builder.build())).toEqual(['lime']);
   });
 
   describe('projection()', () => {
     beforeEach(() => addAttributeDataLayer());
 
     it('is a new default projection for every config if not called', () => {
-      const projection = builder.getConfig().spec.projection;
-      const other = builder.getConfig().spec.projection;
+      const projection = builder.build().spec.projection;
+      const other = builder.build().spec.projection;
       expect(projection).not.toBe(other);
       projection.scale(5);
       expect(other.scale()).not.toBe(5);
@@ -101,7 +101,7 @@ describe('VicGeographiesConfigBuilder', () => {
     it('sets the projection', () => {
       const projection = geoMercator();
       builder.projection(projection);
-      expect(builder.getConfig().spec.projection).toBe(projection);
+      expect(builder.build().spec.projection).toBe(projection);
     });
   });
 
@@ -112,7 +112,7 @@ describe('VicGeographiesConfigBuilder', () => {
         .fill('gray')
         .labels((labels) => labels.color('black'))
     );
-    expect(() => builder.getConfig()).toThrowError(
+    expect(() => builder.build()).toThrowError(
       'Geographies Labels: a valueAccessor is required.'
     );
   });
@@ -124,7 +124,7 @@ describe('VicGeographiesConfigBuilder', () => {
         .geographyIndexAccessor((d) => d.state)
         .noBins(() => undefined)
     );
-    expect(() => builder.getConfig()).toThrowError(
+    expect(() => builder.build()).toThrowError(
       /No Bins Dimension: valueAccessor is required/
     );
   });

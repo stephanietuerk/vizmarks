@@ -86,7 +86,7 @@ class TestRulesHorizontalBarsComponent {
     .maxWidth(barsChartWidth)
     .margin(barsHorizontalMargin)
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 const mountHorizontalBarsComponent = (
@@ -94,8 +94,8 @@ const mountHorizontalBarsComponent = (
 ): void => {
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format(',.0f'))
-    .getConfig();
-  const yAxisConfig = new VicYOrdinalAxisConfigBuilder().getConfig();
+    .build();
+  const yAxisConfig = new VicYOrdinalAxisConfigBuilder().build();
   const barsConfig = new VicBarsConfigBuilder<CountryFactsDatum, string>()
     .data(countryFactsData)
     .horizontal((bars) =>
@@ -106,7 +106,7 @@ const mountHorizontalBarsComponent = (
         .y((dimension) => dimension.valueAccessor((d) => d.country))
     )
     .labels((labels) => labels.display(true))
-    .getConfig();
+    .build();
 
   cy.mount(TestRulesHorizontalBarsComponent, {
     componentProperties: {
@@ -151,14 +151,14 @@ class TestVerticalBarsComponent {
     .maxWidth(barsChartWidth)
     .margin(barsVerticalMargin)
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 const mountVerticalBarsComponent = (rulesConfig: RulesConfig<number>): void => {
-  const xAxisConfig = new VicXOrdinalAxisConfigBuilder().getConfig();
+  const xAxisConfig = new VicXOrdinalAxisConfigBuilder().build();
   const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
-    .getConfig();
+    .build();
   const barsConfig = new VicBarsConfigBuilder<CountryFactsDatum, string>()
     .data(countryFactsData)
     .vertical((bars) =>
@@ -169,7 +169,7 @@ const mountVerticalBarsComponent = (rulesConfig: RulesConfig<number>): void => {
         )
     )
     .labels((labels) => labels.display(true))
-    .getConfig();
+    .build();
 
   cy.mount(TestVerticalBarsComponent, {
     componentProperties: {
@@ -223,7 +223,7 @@ class TestLinesComponent<Datum, RuleDatum extends number | Date> {
     .maxWidth(linesChartWidth)
     .margin(linesMargin)
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 function mountDateLinesComponent<RuleDatum extends number | Date>(
@@ -231,9 +231,8 @@ function mountDateLinesComponent<RuleDatum extends number | Date>(
 ): void {
   const xAxisConfig = new VicXDateAxisConfigBuilder()
     .ticks((ticks) => ticks.format('%Y'))
-    .getConfig();
-  const yAxisConfig =
-    new VicYQuantitativeAxisConfigBuilder<number>().getConfig();
+    .build();
+  const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>().build();
   const linesConfig =
     new VicLinesConfigBuilder<ContinentPopulationDateYearDatum>()
       .data(linesDateData)
@@ -242,7 +241,7 @@ function mountDateLinesComponent<RuleDatum extends number | Date>(
       .stroke((stroke) =>
         stroke.color((color) => color.valueAccessor((d) => d.continent))
       )
-      .getConfig();
+      .build();
   cy.mount(TestLinesComponent<ContinentPopulationDateYearDatum, RuleDatum>, {
     componentProperties: {
       linesConfig: linesConfig,
@@ -259,9 +258,8 @@ function mountQuantitativeLinesComponent(
 ): void {
   const xAxisConfig = new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.format('.0f'))
-    .getConfig();
-  const yAxisConfig =
-    new VicYQuantitativeAxisConfigBuilder<number>().getConfig();
+    .build();
+  const yAxisConfig = new VicYQuantitativeAxisConfigBuilder<number>().build();
   const linesConfig =
     new VicLinesConfigBuilder<ContinentPopulationNumYearDatum>()
       .data(linesQuantitativeData)
@@ -272,7 +270,7 @@ function mountQuantitativeLinesComponent(
       .stroke((stroke) =>
         stroke.color((color) => color.valueAccessor((d) => d.continent))
       )
-      .getConfig();
+      .build();
   cy.mount(TestLinesComponent<ContinentPopulationNumYearDatum, number>, {
     componentProperties: {
       linesConfig: linesConfig,
@@ -296,7 +294,7 @@ describe('it creates the correct rules and labels - vertical rules on horizontal
       .orientation('vertical')
       .data(ruleData)
       .color(ruleColor)
-      .getConfig();
+      .build();
     mountHorizontalBarsComponent(rulesConfig);
     cy.get(groupSelector).should('have.length', ruleData.length);
     cy.get(ruleSelector).should('have.length', ruleData.length);
@@ -311,7 +309,7 @@ describe('it creates the correct rules and labels - vertical rules on horizontal
       .orientation('vertical')
       .data(ruleData)
       .color(getColor)
-      .getConfig();
+      .build();
     mountHorizontalBarsComponent(rulesConfig);
     cy.get(ruleSelector).each(($rule, index) => {
       if (index === 0) {
@@ -329,7 +327,7 @@ describe('it creates the correct rules and labels - vertical rules on horizontal
       .data(ruleData)
       .color(getColor)
       .labels()
-      .getConfig();
+      .build();
     mountHorizontalBarsComponent(rulesConfig);
     cy.get(groupSelector).each(($group, index) => {
       if (index === 0) {
@@ -359,7 +357,7 @@ describe('it creates the correct rules and labels - vertical rules on horizontal
           .color((d) => (d < 300000 ? 'green' : 'hotpink'))
           .value((d) => (d < 300000 ? 'pretty big' : 'really big'))
       )
-      .getConfig();
+      .build();
     mountHorizontalBarsComponent(rulesConfig);
     cy.get(groupSelector).each(($group, index) => {
       if (index === 0) {
@@ -392,7 +390,7 @@ describe('it creates the correct rules and labels - horizontal rules on vertical
           .color((d) => (d < 300000 ? 'green' : 'hotpink'))
           .value((d) => (d < 300000 ? 'pretty big' : 'really big'))
       )
-      .getConfig();
+      .build();
     mountVerticalBarsComponent(rulesConfig);
     cy.get(groupSelector).each(($group, index) => {
       if (index === 0) {
@@ -424,7 +422,7 @@ describe('it creates the correct rules and labels on a date line chart', () => {
       .data(ruleData)
       .color(ruleColor)
       .labels()
-      .getConfig();
+      .build();
     mountDateLinesComponent<number>(rulesConfig);
     cy.get(groupSelector).should('have.length', ruleData.length);
     cy.get(ruleSelector).should('have.length', ruleData.length);
@@ -443,7 +441,7 @@ describe('it creates the correct rules and labels on a date line chart', () => {
       .data(ruleData)
       .color(ruleColor)
       .labels((labels) => labels.value(() => 'no return'))
-      .getConfig();
+      .build();
     mountDateLinesComponent<Date>(rulesConfig);
     cy.get(groupSelector).should('have.length', ruleData.length);
     cy.get(ruleSelector).should('have.length', ruleData.length);
@@ -468,7 +466,7 @@ describe('it creates the correct rules and labels on a number line chart', () =>
       .data(ruleData)
       .color(ruleColor)
       .labels()
-      .getConfig();
+      .build();
     mountQuantitativeLinesComponent(rulesConfig);
     cy.get(groupSelector).should('have.length', ruleData.length);
     cy.get(ruleSelector).should('have.length', ruleData.length);
@@ -487,7 +485,7 @@ describe('it creates the correct rules and labels on a number line chart', () =>
       .data(ruleData)
       .color(ruleColor)
       .labels((labels) => labels.value(() => 'no return'))
-      .getConfig();
+      .build();
     mountQuantitativeLinesComponent(rulesConfig);
     cy.get(groupSelector).should('have.length', ruleData.length);
     cy.get(ruleSelector).should('have.length', ruleData.length);

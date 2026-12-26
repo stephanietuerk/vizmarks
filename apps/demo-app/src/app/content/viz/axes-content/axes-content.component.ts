@@ -51,11 +51,11 @@ export class AxesContentComponent implements OnInit {
       x: this.xQuantitativeAxis
         .ticks((ticks) => ticks.format('.0f'))
         .label((label) => label.text('wind speed (mph)'))
-        .getConfig(),
+        .build(),
       y: this.yQuantitativeAxis
         .ticks((ticks) => ticks.format('.0f'))
         .label((label) => label.text('precipitation (in)'))
-        .getConfig(),
+        .build(),
     };
 
     this.customLabelAxes = {
@@ -67,7 +67,7 @@ export class AxesContentComponent implements OnInit {
             .position('end')
             .wrap((wrap) => wrap.width(60))
         )
-        .getConfig(),
+        .build(),
       y: this.yQuantitativeAxis
         .ticks((ticks) => ticks.format('.0f'))
         .label((label) =>
@@ -78,7 +78,7 @@ export class AxesContentComponent implements OnInit {
             .offset({ x: 8, y: 8 })
             .wrap((wrap) => wrap.width(60).maintainXPosition(true))
         )
-        .getConfig(),
+        .build(),
     };
 
     this.defaultGridAxes = {
@@ -86,12 +86,12 @@ export class AxesContentComponent implements OnInit {
         .label(null)
         .ticks((ticks) => ticks.format('.0f'))
         .grid()
-        .getConfig(),
+        .build(),
       y: this.yQuantitativeAxis
         .label(null)
         .ticks((ticks) => ticks.format('.0f'))
         .grid()
-        .getConfig(),
+        .build(),
     };
 
     this.customGridAxes = {
@@ -103,7 +103,7 @@ export class AxesContentComponent implements OnInit {
             .filter((i) => i % 2 !== 0)
             .stroke((stroke) => stroke.dasharray('5').color('blue'))
         )
-        .getConfig(),
+        .build(),
       y: this.yQuantitativeAxis
         .ticks((ticks) => ticks.format('.0f'))
         .label(null)
@@ -112,7 +112,7 @@ export class AxesContentComponent implements OnInit {
             .filter((i) => i % 2 !== 0)
             .stroke((stroke) => stroke.dasharray('5').color('red'))
         )
-        .getConfig(),
+        .build(),
     };
   }
 }

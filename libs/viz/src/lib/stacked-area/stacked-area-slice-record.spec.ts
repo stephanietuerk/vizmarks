@@ -73,7 +73,7 @@ class ListenedAreasComponent {
     .maxHeight(120)
     .margin({ top: 10, right: 10, bottom: 10, left: 20 })
     .transitionDuration(0)
-    .getConfig();
+    .build();
   readonly actions = signal<Action[]>([]);
   readonly external = signal<string | null | undefined>(null);
   readonly externalActions = signal<
@@ -148,7 +148,7 @@ class UnlistenedAreasComponent extends ListenedAreasComponent {}
 })
 class AreasTemplatesComponent extends ListenedAreasComponent {
   readonly options = signal(
-    new VicHtmlTooltipConfigBuilder<RowRecord>().pinOnClick(true).getConfig()
+    new VicHtmlTooltipConfigBuilder<RowRecord>().pinOnClick(true).build()
   );
 }
 
@@ -186,7 +186,7 @@ function getPoint(x: number, y: number): ChartPoint {
 
 /** Adds the marks to a chart that is already drawn, as in the specs of bars. */
 function render(
-  config: StackedAreaConfig<Row, string> = getBuilder().getConfig(),
+  config: StackedAreaConfig<Row, string> = getBuilder().build(),
   type: Type<ListenedAreasComponent> = ListenedAreasComponent
 ): ComponentFixture<ListenedAreasComponent> {
   const fixture = TestBed.createComponent(type);
@@ -257,7 +257,7 @@ describe('mark records of a stacked area', () => {
     it('has the domain value as text if the color dimension has no format', () => {
       const config = getBuilder()
         .color((color) => color.valueAccessor((d) => d.state))
-        .getConfig();
+        .build();
       expect(getMarks(render(config)).markRecordFor(0)?.formatted.color).toBe(
         'AK'
       );
@@ -290,7 +290,7 @@ describe('mark records of a stacked area', () => {
 
     it('is at the x value that is first in the data if two are equally close', () => {
       expect(getIndexAt(render(), 4, 1)).toBe(1);
-      const reversed = getBuilder([...rows].reverse()).getConfig();
+      const reversed = getBuilder([...rows].reverse()).build();
       const fixture = render(reversed);
       const index = getDefined(getIndexAt(fixture, 4, 1));
       expect(reversed.spec.data[index]).toBe(rows[2]);
@@ -310,7 +310,7 @@ describe('mark records of a stacked area', () => {
         getBuilder([
           { state: 'AL', x: 0, y: 5 },
           { state: 'AL', x: 10, y: 5 },
-        ]).getConfig()
+        ]).build()
       );
       expect(getIndexAt(fixture, 0.1, 1)).toBe(0);
       expect(getIndexAt(fixture, -0.1, 1)).toBeUndefined();
@@ -319,7 +319,7 @@ describe('mark records of a stacked area', () => {
 
     it('is found by its category if a categorical order is set', () => {
       const fixture = render(
-        getBuilder().categoricalOrder(['AL', 'AK']).getConfig()
+        getBuilder().categoricalOrder(['AL', 'AK']).build()
       );
       expect(getIndexAt(fixture, 2, 1)).toBe(0);
       expect(getIndexAt(fixture, 2, 5)).toBe(1);
@@ -335,7 +335,7 @@ describe('mark records of a stacked area', () => {
           { state: 'AL', x: 6, y: -4 },
         ])
           .y((y) => y.valueAccessor((d) => d.y).domain([-10, 0]))
-          .getConfig()
+          .build()
       );
       // The domain is 10 lower than that of `getPoint`.
       expect(getIndexAt(fixture, 2, 8)).toBe(0);
@@ -354,7 +354,7 @@ describe('mark records of a stacked area', () => {
         { state: 'AZ', x: 3, y: 1 },
         { state: 'AZ', x: 5, y: 1 },
         ...rows,
-      ]).getConfig()
+      ]).build()
     );
     expect(getIndexAt(fixture, 3, 1)).toBe(3);
     expect(getIndexAt(fixture, 5, 1)).toBe(4);
@@ -374,7 +374,7 @@ describe('mark records of a stacked area', () => {
 
   describe('rows', () => {
     const getGroup = (data: Row[], index: number) =>
-      getMarks(render(getBuilder(data).getConfig()))
+      getMarks(render(getBuilder(data).build()))
         .markRecordFor(index)
         ?.group.map((item) => item.index);
 
@@ -385,7 +385,7 @@ describe('mark records of a stacked area', () => {
         { state: 'AL', x: null, y: 1 },
         { state: 'AL', x: 2, y: 9 },
       ];
-      const marks = getMarks(render(getBuilder(data).getConfig()));
+      const marks = getMarks(render(getBuilder(data).build()));
       [-1, 4, 5, 6, 7].forEach((i) =>
         expect(marks.markRecordFor(i)).toBeNull()
       );
@@ -394,7 +394,7 @@ describe('mark records of a stacked area', () => {
 
     it('with no y value are in the group and have bounds with no height', () => {
       const data: Row[] = [...rows, { state: 'AL', x: 4, y: null }];
-      const marks = getMarks(render(getBuilder(data).getConfig()));
+      const marks = getMarks(render(getBuilder(data).build()));
       const missing = getDefined(marks.markRecordFor(4));
       expect(missing.values.y).toBeNull();
       expect(missing.formatted.y).toBe('');
@@ -412,7 +412,7 @@ describe('mark records of a stacked area', () => {
   });
 
   it('reports nothing if there are no data', () => {
-    const fixture = render(getBuilder([]).getConfig());
+    const fixture = render(getBuilder([]).build());
     expect(getIndexAt(fixture, 5, 5)).toBeUndefined();
     expect(getMarks(fixture).markRecordFor(0)).toBeNull();
   });
@@ -433,7 +433,7 @@ describe('mark records of a stacked area', () => {
     });
 
     it('is in the order of the areas if a categorical order is set', () => {
-      const config = getBuilder().categoricalOrder(['AL', 'AK']).getConfig();
+      const config = getBuilder().categoricalOrder(['AL', 'AK']).build();
       const { group } = getDefined(getMarks(render(config)).markRecordFor(0));
       expect(group.map(({ index }) => index)).toEqual([0, 1]);
     });
@@ -441,7 +441,7 @@ describe('mark records of a stacked area', () => {
     it('compares dates by their time', () => {
       const config = getBuilder()
         .xDate((x) => x.valueAccessor((d) => new Date(2020, Number(d.x))))
-        .getConfig();
+        .build();
       const { group, values } = getDefined(
         getMarks(render(config)).markRecordFor(3)
       );
@@ -463,7 +463,7 @@ describe('mark records of a stacked area', () => {
       if (isElsewhere) {
         builder.y((y) => y.valueAccessor((d) => d.y).domain([0, 20]));
       }
-      fixture.componentInstance.areas.set(builder.getConfig());
+      fixture.componentInstance.areas.set(builder.build());
       fixture.detectChanges();
     },
     removeMarks: (fixture) => {
@@ -529,7 +529,7 @@ describe('mark records of a stacked area', () => {
         new VicHtmlTooltipConfigBuilder<RowRecord>()
           .anchor(({ anchor }) => ({ x: anchor.x, y }))
           .offset({ y: 0 })
-          .getConfig()
+          .build()
       );
       for (const area of [0, 1]) {
         dispatchAt(

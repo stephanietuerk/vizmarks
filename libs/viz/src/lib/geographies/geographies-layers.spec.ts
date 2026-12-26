@@ -50,7 +50,7 @@ function getGeojsonOnlyConfig() {
     .geojsonPropertiesLayer((layer) =>
       layer.geographies([features[2]]).fill('lime').enableEventActions(true)
     )
-    .getConfig();
+    .build();
 }
 
 function getMissingCategoryConfig() {
@@ -71,7 +71,7 @@ function getMissingCategoryConfig() {
             .nullColor('black')
         )
     )
-    .getConfig();
+    .build();
 }
 
 @Component({
@@ -99,7 +99,7 @@ class GeographiesLayersComponent {
   chartConfig = new VicChartConfigBuilder()
     .scalingStrategy('fixed')
     .transitionDuration(0)
-    .getConfig();
+    .build();
   geographiesConfig = signal<
     GeographiesConfig<Datum, Properties, Polygon> | undefined
   >(undefined);

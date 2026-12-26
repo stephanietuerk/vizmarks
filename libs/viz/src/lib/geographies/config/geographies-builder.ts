@@ -175,7 +175,7 @@ export class VicGeographiesConfigBuilder<
   /**
    * REQUIRED. Builds the GeographiesConfig object.
    */
-  getConfig(): GeographiesConfig<Datum, TProperties, TGeometry> {
+  build(): GeographiesConfig<Datum, TProperties, TGeometry> {
     if (!this._boundary) {
       throw new Error('Boundary is required');
     }

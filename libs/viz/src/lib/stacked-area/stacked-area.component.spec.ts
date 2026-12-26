@@ -54,7 +54,7 @@ describe('StackedAreaComponent', () => {
       .y((dimension) => dimension.valueAccessor((d) => d.value))
       .xDate((dimension) => dimension.valueAccessor((d) => d.date))
       .color((dimension) => dimension.valueAccessor((d) => d.category))
-      .getConfig();
+      .build();
   });
 
   it('should create', () => {
@@ -90,7 +90,7 @@ class RenderedStackedAreaComponent {
     .maxWidth(600)
     .maxHeight(400)
     .transitionDuration(0)
-    .getConfig();
+    .build();
   areaConfig = signal<StackedAreaConfig<Datum, string> | undefined>(undefined);
 }
 
@@ -126,7 +126,7 @@ describe('StackedAreaComponent area colors', () => {
     if (options.categoricalOrder) {
       builder.categoricalOrder(options.categoricalOrder);
     }
-    fixture.componentInstance.areaConfig.set(builder.getConfig());
+    fixture.componentInstance.areaConfig.set(builder.build());
     fixture.detectChanges();
   }
 
@@ -176,7 +176,7 @@ describe('StackedAreaComponent rendered areas', () => {
       .color((color) => color.valueAccessor((d) => d.category));
     options(builder);
     const fixture = TestBed.createComponent(RenderedStackedAreaComponent);
-    fixture.componentInstance.areaConfig.set(builder.getConfig());
+    fixture.componentInstance.areaConfig.set(builder.build());
     fixture.detectChanges();
     return fixture;
   }
@@ -307,7 +307,7 @@ class HoveredStackedAreaComponent {
     .maxHeight(400)
     .margin(this.margin)
     .transitionDuration(0)
-    .getConfig();
+    .build();
   areaConfig = signal<StackedAreaConfig<Datum, string> | undefined>(undefined);
 }
 
@@ -337,7 +337,7 @@ describe('StackedAreaComponent hovered slice', () => {
       .color((color) => color.valueAccessor((d) => d.category));
     options(builder);
     fixture = TestBed.createComponent(HoveredStackedAreaComponent);
-    fixture.componentInstance.areaConfig.set(builder.getConfig());
+    fixture.componentInstance.areaConfig.set(builder.build());
     fixture.detectChanges();
   }
 

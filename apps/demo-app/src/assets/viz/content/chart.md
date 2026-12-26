@@ -36,7 +36,7 @@ constructor(private chart: VicChartConfigBuilder) {}
 ```ts
 chartConfig: ChartConfig;
 
-this.chartConfig = this.chart.getConfig();
+this.chartConfig = this.chart.build();
 ```
 
 ### Required Methods

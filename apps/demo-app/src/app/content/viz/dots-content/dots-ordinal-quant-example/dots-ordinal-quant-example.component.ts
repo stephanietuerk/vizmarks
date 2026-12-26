@@ -74,16 +74,16 @@ export class DotsOrdinalQuantExampleComponent implements OnInit {
       .maxHeight(160)
       .maxWidth(400)
       .scalingStrategy('responsive-width')
-      .getConfig();
+      .build();
 
     const xAxisConfig = this.xQuantitativeAxis
       .ticks((ticks) => ticks.format('.0%').marksDisplay(false).count(5))
       .baseline((baseline) => baseline.display(false))
-      .getConfig();
+      .build();
     const yAxisConfig = this.yOrdinalAxis
       .ticks((ticks) => ticks.marksDisplay(false))
       .baseline((baseline) => baseline.display(false))
-      .getConfig();
+      .build();
 
     const dataConfig = this.dots
       .data(statesElectionData)
@@ -99,7 +99,7 @@ export class DotsOrdinalQuantExampleComponent implements OnInit {
         fill.valueAccessor((d) => d.category).range(['royalblue', 'red'])
       )
       .radius(5)
-      .getConfig();
+      .build();
 
     this.vm = {
       chartConfig,

@@ -35,7 +35,7 @@ A dimension of dates, such as one made with `xDate` on the lines builder, is sho
 
 ```ts
 // example: an x axis of years, below the lines of a chart of dates.
-this.xDateAxis.ticks((ticks) => ticks.format('%Y')).getConfig();
+this.xDateAxis.ticks((ticks) => ticks.format('%Y')).build();
 ```
 
 ```html

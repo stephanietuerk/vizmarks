@@ -100,7 +100,7 @@ class ListenedBarsComponent {
     .maxHeight(400)
     .margin({ top: 10, right: 20, bottom: 30, left: 40 })
     .transitionDuration(0)
-    .getConfig();
+    .build();
   readonly actions = signal<Action[]>([]);
   readonly external = signal<string | null | undefined>(null);
   readonly externalActions = signal<
@@ -226,19 +226,19 @@ function setConfig(
     case 'bars': {
       const builder = new VicBarsConfigBuilder<Row, Ordinal>();
       setShared(builder, options);
-      host.bars.set(builder.getConfig());
+      host.bars.set(builder.build());
       break;
     }
     case 'grouped': {
       const builder = new VicGroupedBarsConfigBuilder<Row, Ordinal>();
       setShared(builder, options);
-      host.grouped.set(builder.getConfig());
+      host.grouped.set(builder.build());
       break;
     }
     case 'stacked': {
       const builder = new VicStackedBarsConfigBuilder<Row, Ordinal>();
       setShared(builder, options);
-      host.stacked.set(builder.getConfig());
+      host.stacked.set(builder.build());
     }
   }
 }
@@ -540,12 +540,12 @@ describe('mark records of a stack with a missing row', () => {
       const builder = new VicBarsConfigBuilder<Row, Ordinal>();
       setShared(builder, {});
       set(builder);
-      fixture.componentInstance.bars.set(builder.getConfig());
+      fixture.componentInstance.bars.set(builder.build());
     } else {
       const builder = new VicGroupedBarsConfigBuilder<Row, Ordinal>();
       setShared(builder, {});
       set(builder);
-      fixture.componentInstance.grouped.set(builder.getConfig());
+      fixture.componentInstance.grouped.set(builder.build());
     }
     fixture.detectChanges();
     return fixture;

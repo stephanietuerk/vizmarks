@@ -45,7 +45,7 @@ function chartConfig(width: number, duration = 250) {
     .maxHeight(400)
     .margin(margin)
     .transitionDuration(duration)
-    .getConfig();
+    .build();
 }
 
 function barsConfig(max: number) {
@@ -59,13 +59,13 @@ function barsConfig(max: number) {
         .x((x) => x.valueAccessor((d) => d.value))
         .y((y) => y.valueAccessor((d) => d.name))
     )
-    .getConfig();
+    .build();
 }
 
 function xAxisConfig(count: number) {
   return new VicXQuantitativeAxisConfigBuilder<number>()
     .ticks((ticks) => ticks.count(count))
-    .getConfig();
+    .build();
 }
 
 @Component({
@@ -120,7 +120,7 @@ class XyDrawOrderComponent {
   chartConfig = signal(chartConfig(600));
   barsConfig = signal(barsConfig(10));
   xAxisConfig = signal(xAxisConfig(5));
-  yAxisConfig = new VicYOrdinalAxisConfigBuilder<string>().getConfig();
+  yAxisConfig = new VicYOrdinalAxisConfigBuilder<string>().build();
 }
 
 describe('draw order in an XyChart', () => {
@@ -341,7 +341,7 @@ function geographiesConfig(max: number) {
           bins.valueAccessor((d) => d.value).numBins(2)
         )
     )
-    .getConfig();
+    .build();
 }
 
 @Component({

@@ -44,16 +44,16 @@ function getExtents(config: StackedAreaConfig<Datum, string>): number[][][] {
 describe('a resolved stacked area config', () => {
   describe('valueIndices', () => {
     it('holds every index if every datum has an x value and the user sets no color domain', () => {
-      expect(getBuilder().getConfig().valueIndices).toEqual([0, 1, 2, 3, 4]);
+      expect(getBuilder().build().valueIndices).toEqual([0, 1, 2, 3, 4]);
     });
     it('leaves out categories that are not in the domain set by the user', () => {
-      const config = getBuilder({ colorDomain: ['a'] }).getConfig();
+      const config = getBuilder({ colorDomain: ['a'] }).build();
       expect(config.valueIndices).toEqual([0, 1, 2]);
     });
     it('leaves out data with no date', () => {
       [null, undefined, new Date('not a date')].forEach((date) => {
         const rows = [{ date, value: 9, category: 'b' }, ...data];
-        const config = getBuilder({ rows }).getConfig();
+        const config = getBuilder({ rows }).build();
         expect(config.valueIndices).toEqual([1, 2, 3, 4, 5]);
       });
     });
@@ -63,7 +63,7 @@ describe('a resolved stacked area config', () => {
         .xQuantitative((x) => x.valueAccessor((d) => d))
         .y((y) => y.valueAccessor(() => 1))
         .color((color) => color.valueAccessor(() => 'a'))
-        .getConfig();
+        .build();
       expect(config.valueIndices).toEqual([0, 2]);
       expect(config.series[0].map((d) => d.data[0])).toEqual([0, 1]);
     });
@@ -71,7 +71,7 @@ describe('a resolved stacked area config', () => {
 
   describe('series', () => {
     it('stacks the categories, and counts missing data and null as 0', () => {
-      expect(getExtents(getBuilder().getConfig())).toEqual([
+      expect(getExtents(getBuilder().build())).toEqual([
         [
           [0, 1],
           [0, 2],
@@ -85,32 +85,32 @@ describe('a resolved stacked area config', () => {
       ]);
     });
     it('links each point to its x value and source datum', () => {
-      const [, b] = getBuilder().getConfig().series;
+      const [, b] = getBuilder().build().series;
       expect(b.map((d) => d.data[0])).toEqual([day(1), day(2), day(3)]);
       expect(b.map((d) => d.i)).toEqual([3, undefined, 4]);
     });
     it('is in order of x value if the data are not', () => {
       const rows = [data[2], data[0], data[1]];
-      const [a] = getBuilder({ rows }).getConfig().series;
+      const [a] = getBuilder({ rows }).build().series;
       expect(a.map((d) => d.data[0])).toEqual([day(1), day(2), day(3)]);
       expect(a.map((d) => d.i)).toEqual([1, 2, 0]);
     });
     it('is the same with and without data that have no x value', () => {
       const rows = [...data, { date: null, value: 100, category: 'a' }];
-      const config = getBuilder({ rows }).getConfig();
-      const expected = getBuilder().getConfig();
+      const config = getBuilder({ rows }).build();
+      const expected = getBuilder().build();
       expect(getExtents(config)).toEqual(getExtents(expected));
       expect(config.y.domain).toEqual(expected.y.domain);
     });
     it('uses the stack order set by the user', () => {
-      const config = getBuilder().stackOrder(stackOrderReverse).getConfig();
+      const config = getBuilder().stackOrder(stackOrderReverse).build();
       expect(getExtents(config).map(([point]) => point)).toEqual([
         [4, 5],
         [0, 4],
       ]);
     });
     it('uses the stack offset set by the user', () => {
-      const config = getBuilder().stackOffset(stackOffsetExpand).getConfig();
+      const config = getBuilder().stackOffset(stackOffsetExpand).build();
       expect(getExtents(config).map(([point]) => point)).toEqual([
         [0, 0.2],
         [0.2, 1],
@@ -120,13 +120,13 @@ describe('a resolved stacked area config', () => {
 
   describe('seriesCategories', () => {
     it('is the color domain if the user sets no categorical order', () => {
-      const config = getBuilder({ colorDomain: ['b', 'a'] }).getConfig();
+      const config = getBuilder({ colorDomain: ['b', 'a'] }).build();
       expect(config.seriesCategories).toEqual(['b', 'a']);
       expect(config.series.map(([point]) => point.i)).toEqual([3, 0]);
     });
     it('is the reverse of the categorical order, which is not changed', () => {
       const order = ['a', 'b'];
-      const config = getBuilder().categoricalOrder(order).getConfig();
+      const config = getBuilder().categoricalOrder(order).build();
       expect(config.seriesCategories).toEqual(['b', 'a']);
       expect(config.series.map(([point]) => point.i)).toEqual([3, 0]);
       expect(order).toEqual(['a', 'b']);
@@ -136,10 +136,10 @@ describe('a resolved stacked area config', () => {
 
   describe('y.domain', () => {
     it('is the extent of the stack', () => {
-      expect(getBuilder().getConfig().y.domain).toEqual([0, 5]);
+      expect(getBuilder().build().y.domain).toEqual([0, 5]);
     });
     it("is the user's domain if set", () => {
-      const config = getBuilder({ yDomain: [-1, 20] }).getConfig();
+      const config = getBuilder({ yDomain: [-1, 20] }).build();
       expect(config.y.domain).toEqual([-1, 20]);
     });
     it('is [0, 0] if nothing is stacked', () => {
@@ -148,7 +148,7 @@ describe('a resolved stacked area config', () => {
           const config = getBuilder({
             ...options,
             includeZeroInDomain,
-          }).getConfig();
+          }).build();
           expect(config.y.domain).toEqual([0, 0]);
         });
       });

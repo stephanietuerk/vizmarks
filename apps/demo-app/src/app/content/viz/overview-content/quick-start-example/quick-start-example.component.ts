@@ -55,7 +55,7 @@ export class QuickStartExampleComponent implements OnInit {
   ngOnInit() {
     this.chartConfig = this.chart
       .margin({ top: 24, right: 24, bottom: 24, left: 160 })
-      .getConfig();
+      .build();
     this.barsConfig = this.bars
       .data(this.data)
       .horizontal((bars) =>
@@ -64,15 +64,15 @@ export class QuickStartExampleComponent implements OnInit {
           .y((dimension) => dimension.valueAccessor((d) => d.division))
       )
       .color((dimension) => dimension.range(['teal']))
-      .getConfig();
+      .build();
 
-    this.xAxisConfig = this.xQuantitativeAxis.getConfig();
+    this.xAxisConfig = this.xQuantitativeAxis.build();
     this.yAxisConfig = this.yOrdinalAxis
       .ticks((ticks) =>
         ticks.wrap((wrap) =>
           wrap.width(140).maintainYPosition(true).maintainXPosition(true)
         )
       )
-      .getConfig();
+      .build();
   }
 }

@@ -102,8 +102,8 @@ export class LinesExampleComponent implements OnInit {
     size.minWidth(340)
   );
   tooltipOptions = {
-    hover: this.tooltip.pinOnClick(false).getConfig(),
-    click: this.tooltip.pinOnClick(true).getConfig(),
+    hover: this.tooltip.pinOnClick(false).build(),
+    click: this.tooltip.pinOnClick(true).build(),
   };
 
   ngOnInit(): void {
@@ -118,11 +118,11 @@ export class LinesExampleComponent implements OnInit {
   }
 
   getViewModel(data: MetroUnemploymentDatum[]): ViewModel {
-    const chartConfig = this.chart.margin(this.margin).getConfig();
+    const chartConfig = this.chart.margin(this.margin).build();
     const xAxisConfig = this.xAxisDate
       .ticks((ticks) => ticks.format('%Y'))
       .label((label) => label.position('middle').text('Year'))
-      .getConfig();
+      .build();
     const yAxisConfig = this.yAxisQuantitative
       .label((label) =>
         label
@@ -130,7 +130,7 @@ export class LinesExampleComponent implements OnInit {
           .wrap((wrap) => wrap.width(180).lineHeight(1.2))
       )
       .ticks((ticks) => ticks.format('.0%'))
-      .getConfig();
+      .build();
     const dataConfig = this.lines
       .data(data)
       .xDate((xDate) => xDate.valueAccessor((d) => d.date))
@@ -152,7 +152,7 @@ export class LinesExampleComponent implements OnInit {
       .areaFills((fills) =>
         fills.display((category) => category.includes('Bethesda-Rockville'))
       )
-      .getConfig();
+      .build();
 
     const labels = [...new Set(data.map((x) => x.division))].slice(0, 9);
 

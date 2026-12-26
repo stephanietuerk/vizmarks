@@ -302,7 +302,7 @@ export class VicBarsConfigBuilder<
    *
    * The user must call this at the end of the chain of methods to build the configuration object.
    */
-  getConfig(): BarsConfig<Datum, OrdinalDomain> {
+  build(): BarsConfig<Datum, OrdinalDomain> {
     return resolveSimpleBars({
       ...this.buildSharedSpec('Bars'),
       marksClass: 'vic-bars',

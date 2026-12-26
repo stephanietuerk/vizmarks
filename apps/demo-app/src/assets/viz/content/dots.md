@@ -61,7 +61,7 @@ this.dotsConfig = this.dots
   )
   .xQuantitative((xQuantitative) => xQuantitative.valueAccessor((d) => d.tempMax))
   .yQuantitative((yQuantitative) => yQuantitative.valueAccessor((d) => d.precipitation))
-  .getConfig();
+  .build();
 ```
 
 ### Required Methods

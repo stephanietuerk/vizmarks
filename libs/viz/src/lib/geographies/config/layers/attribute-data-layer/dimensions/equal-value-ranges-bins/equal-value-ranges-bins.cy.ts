@@ -71,7 +71,7 @@ class TestGeographiesComponent {
     .maxWidth(chartWidth)
     .maxHeight(chartHeight)
     .scalingStrategy('responsive-width')
-    .getConfig();
+    .build();
 }
 
 const mountGeographiesComponent = (
@@ -120,7 +120,7 @@ describe('the Equal Value Ranges Bins Attribute Data dimension', () => {
             .geographyIndexAccessor((d) => d.state)
             .equalValueRangesBins((bins) => bins.valueAccessor((d) => d.income))
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       const dimension = getDefined(
         geographiesConfig.attributeDataLayer
@@ -193,7 +193,7 @@ describe('the Equal Value Ranges Bins Attribute Data dimension', () => {
               bins.valueAccessor((d) => d.income).domain([50000, 80000])
             )
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       cy.get('.vic-geographies-group path').then((states) => {
         let numStatesMatched = 0;
@@ -252,7 +252,7 @@ describe('the Equal Value Ranges Bins Attribute Data dimension', () => {
                 .nullColor(nullColor)
             )
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       const colors: (string | null)[] = [];
       cy.get('.vic-geographies-group path').then((states) => {
@@ -300,7 +300,7 @@ describe('the Equal Value Ranges Bins Attribute Data dimension', () => {
                 .nullColor(nullColor)
             )
         )
-        .getConfig();
+        .build();
       mountGeographiesComponent(geographiesConfig);
       const colors: (string | null)[] = [];
       cy.get('.vic-geographies-group path').then((states) => {

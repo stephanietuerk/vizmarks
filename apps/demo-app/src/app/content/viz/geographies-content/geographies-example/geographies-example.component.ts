@@ -117,7 +117,7 @@ export class GeographiesExampleComponent implements OnInit {
     .size((size) => size.minWidth(130))
     .offset({ y: 12 })
     .pinOnClick(true)
-    .getConfig();
+    .build();
 
   ngOnInit(): void {
     const filteredData$ = combineLatest([
@@ -143,7 +143,7 @@ export class GeographiesExampleComponent implements OnInit {
       .margin(this.margin)
       .maxHeight(this.height)
       .maxWidth(this.width)
-      .getConfig();
+      .build();
   }
 
   getPrimaryMarksConfig(
@@ -155,7 +155,7 @@ export class GeographiesExampleComponent implements OnInit {
       .geojsonPropertiesLayer((layer) => this.getUsOutlineConfig(layer))
       .geojsonPropertiesLayer((layer) => this.getNoDataLayer(data, layer))
       .attributeDataLayer((layer) => this.getDataLayer(data, layer))
-      .getConfig();
+      .build();
     return config;
   }
 
