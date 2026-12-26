@@ -59,6 +59,17 @@ describe('ChartComponent applies correct SVG attributes/styles by scalingStrateg
     cy.wait(50);
   }
 
+  function checkSvgSize(aspectRatio: number) {
+    // Both sizes are read in one callback, so that Cypress retries them
+    // together until the chart is drawn
+    cy.get('svg').should(($svg) => {
+      const width = parseFloat($svg.css('width'));
+      const height = parseFloat($svg.css('height'));
+      expect(width).to.be.lte(testWidth);
+      expect(height).to.be.closeTo(width / aspectRatio, 0.1);
+    });
+  }
+
   it('applies fixed scaling with static width and aspect-ratio derived height', () => {
     mountWithStrategy(baseConfig.scalingStrategy('fixed').getConfig());
     cy.get('svg')
@@ -92,22 +103,7 @@ describe('ChartComponent applies correct SVG attributes/styles by scalingStrateg
       baseConfig.scalingStrategy('responsive-width').maxHeight(null).getConfig()
     );
     cy.get('svg').should('not.have.attr', 'viewBox');
-    cy.get('svg')
-      .invoke('css', 'width')
-      .then((w) => {
-        const wNum = parseFloat(String(w));
-        expect(Number.isFinite(wNum) ? wNum : 0).to.be.lte(testWidth);
-
-        cy.get('svg')
-          .invoke('css', 'height')
-          .then((h) => {
-            const hNum = parseFloat(String(h));
-            expect(Number.isFinite(hNum) ? hNum : 0).to.be.closeTo(
-              wNum / CHART_SIZE.aspectRatio,
-              0.1
-            );
-          });
-      });
+    checkSvgSize(CHART_SIZE.aspectRatio);
   });
 
   it('applies responsive-width scaling with dynamic width and max-height-derived height', () => {
@@ -118,21 +114,7 @@ describe('ChartComponent applies correct SVG attributes/styles by scalingStrateg
       .getConfig();
 
     mountWithStrategy(config);
-
-    cy.wait(50);
-    cy.get('svg')
-      .invoke('css', 'width')
-      .then((w) => {
-        const n = parseFloat(String(w));
-        const width = Number.isFinite(n) ? n : 0;
-        cy.get('svg')
-          .invoke('css', 'height')
-          .then((h) => {
-            const m = parseFloat(String(h));
-            const height = Number.isFinite(m) ? m : 0;
-            expect(height).to.be.closeTo(width / (testWidth / testHeight), 0.1);
-          });
-      });
+    checkSvgSize(testWidth / testHeight);
   });
 
   it('applies viewbox scaling with a viewBox attribute', () => {

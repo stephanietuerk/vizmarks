@@ -21,6 +21,7 @@ import {
   VicYQuantitativeAxisConfigBuilder,
 } from 'vizmarks';
 import { beforeEach, cy, describe, expect, it } from 'local-cypress';
+import { waitForAxisTicks } from '../../../testing/wait-for-axis-ticks';
 
 type Datum = { state: string; value: number };
 
@@ -50,7 +51,6 @@ const dataWithDelimeters = [
 ];
 
 const elementPositionDelta = 0.5;
-const initialRenderWaitTime = 1000;
 
 const assertBeforeAndAfterWindowResize = (assertions: () => void) => {
   assertions();
@@ -130,7 +130,7 @@ describe('horizontal bar chart tick labels', () => {
       .ticks((ticks) => ticks.wrap((wrap) => wrap.width(80)))
       .getConfig();
     mountHorizontalBarsComponent(barsConfig, yAxisConfig);
-    cy.wait(initialRenderWaitTime); // wait for initial render
+    waitForAxisTicks();
   });
   it('renders single-line ticks for short labels', () => {
     assertBeforeAndAfterWindowResize(() =>
@@ -214,7 +214,7 @@ describe('horizontal bar chart tick labels', () => {
       )
       .getConfig();
     mountHorizontalBarsComponent(barsConfig, yAxisConfig);
-    cy.wait(initialRenderWaitTime); // wait for initial render
+    waitForAxisTicks();
     assertBeforeAndAfterWindowResize(() =>
       cy.get('.vic-axis-y-ordinal .tick text').then((ticks) => {
         ticks.each((i, $tick) => {
@@ -309,7 +309,7 @@ describe('vertical bar chart tick labels', () => {
       .ticks((ticks) => ticks.wrap((wrap) => wrap.width('bandwidth')))
       .getConfig();
     mountVerticalBarsComponent(barsConfig, xAxisConfig);
-    cy.wait(initialRenderWaitTime); // wait for initial render
+    waitForAxisTicks();
   });
   it('correctly wraps long ticks', () => {
     cy.get('.vic-axis-x-ordinal .tick text').then((ticks) => {
