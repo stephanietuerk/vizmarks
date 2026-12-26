@@ -165,7 +165,9 @@ its tooltip has `pinOnClick(true)`, a user can also unpin it, as described above
 
 You can also pin a record that you read from the `hoveredMark` signal of the service, or another
 record in the `group` of a mark record. Get the record when you pin it, instead of storing it: `pin`
-does nothing if the marks have a different configuration than they had when the record was made.
+ignores a record that does not describe a mark currently drawn in the chart, and logs a warning in
+development mode. This happens if the marks have been drawn from a new configuration since the
+record was made, or if the record belongs to another chart.
 
 ## What you can do with the active mark
 

@@ -366,7 +366,8 @@ reads it, so a chart that does not respond to the pointer does no work to find i
 such as a record from `markRecordFor` or from the `group` of another record. A mark record does not
 say which marks component it came from, so the service asks each registered component for its mark
 at the same index, and compares the config, datum and element. If no component draws the mark, `pin`
-does nothing.
+ignores the record. It also logs a warning in development mode, because the record is either
+outdated or from another chart, and otherwise nothing would tell the user why no mark was pinned.
 
 `hoveredMark` keeps the same object while the pointer moves within one mark. A consumer that reads
 it therefore runs once per mark, and not once per pointer event.

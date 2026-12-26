@@ -441,8 +441,10 @@ describe('ChartInteractionService', () => {
   describe('pinning a record of a mark that is not drawn', () => {
     let marks: StubMarks;
     let pinned: MarkRecord;
+    let warn: jasmine.Spy;
 
     beforeEach(() => {
+      warn = spyOn(console, 'warn');
       marks = new StubMarks(['a', 'b']);
       register(marks);
       service.pointerMoved(inA, null);
@@ -451,32 +453,88 @@ describe('ChartInteractionService', () => {
       service.pointerMoved(inB, null);
     });
 
-    it('does nothing if its marks component is not registered', () => {
+    it('only warns if its marks component is not registered', () => {
       service.pin(getDefined(new StubMarks(['a']).markRecordFor(0)));
       expect(service.pinnedMark()).toBe(pinned);
+      expect(warn).toHaveBeenCalledOnceWith(
+        jasmine.stringContaining('[ChartInteractionService]')
+      );
     });
 
-    it('does nothing if its marks component has been unregistered', () => {
+    it('only warns if its marks component has been unregistered', () => {
       const other = new StubMarks(['other']);
       const unregister = register(other);
       service.pointerMoved(inA, null);
       const reported = getDefined(service.hoveredMark());
       expect(reported.datum).toBe('other');
       unregister();
+      expect(warn).not.toHaveBeenCalled();
       service.pin(reported);
       expect(service.pinnedMark()).toBe(pinned);
+      expect(warn).toHaveBeenCalledTimes(1);
     });
 
-    it('does nothing if the marks are drawn from another config', () => {
+    it('only warns if the marks are drawn from another config', () => {
       const reported = getDefined(service.hoveredMark());
       const notReported = getDefined(marks.markRecordFor(1));
       service.unpin();
       marks.config = {};
       service.marksDrawn(marks);
+      expect(warn).not.toHaveBeenCalled();
       service.pin(reported);
       expect(service.pinnedMark()).toBeNull();
+      expect(warn).toHaveBeenCalledTimes(1);
       service.pin(notReported);
       expect(service.pinnedMark()).toBeNull();
+      expect(warn).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not warn in production mode', () => {
+      const angularGlobal = globalThis as { ngDevMode?: unknown };
+      const { ngDevMode } = angularGlobal;
+      const record = getDefined(new StubMarks(['a']).markRecordFor(0));
+      angularGlobal.ngDevMode = false;
+      try {
+        service.pin(record);
+      } finally {
+        angularGlobal.ngDevMode = ngDevMode;
+      }
+      expect(service.pinnedMark()).toBe(pinned);
+      expect(warn).not.toHaveBeenCalled();
+      service.pin(record);
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('pinning and unpinning a mark that is drawn', () => {
+    let marks: StubMarks;
+    let warn: jasmine.Spy;
+
+    beforeEach(() => {
+      warn = spyOn(console, 'warn');
+      marks = new StubMarks(['a', 'b']);
+      register(marks);
+    });
+
+    it('does not warn when the mark is pinned, moved or not, or unpinned', () => {
+      service.pointerMoved(inA, null);
+      service.pin(getDefined(service.hoveredMark()));
+      const beforeMove = getDefined(marks.markRecordFor(1));
+      marks.width = 100;
+      service.marksDrawn(marks);
+      service.pin(beforeMove);
+      expect(service.pinnedMark()?.datum).toBe('b');
+      service.unpin();
+      service.unpin();
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('does not warn when a draw unpins the mark', () => {
+      service.pin(getDefined(marks.markRecordFor(1)));
+      marks.data = ['a'];
+      service.marksDrawn(marks);
+      expect(service.pinnedMark()).toBeNull();
+      expect(warn).not.toHaveBeenCalled();
     });
   });
 
