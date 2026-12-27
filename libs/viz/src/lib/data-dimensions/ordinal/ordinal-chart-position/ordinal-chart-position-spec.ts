@@ -1,5 +1,6 @@
-import { InternSet, ScaleBand, scaleBand, ScalePoint, scalePoint } from 'd3';
+import { ScaleBand, scaleBand, ScalePoint, scalePoint } from 'd3';
 import { DataValue } from '../../../core/types/values';
+import { resolveOrdinalValues } from '../ordinal-values';
 
 /** What the user asked for of a dimension that positions string, number or Date values on a chart. */
 export interface OrdinalChartPositionSpec<Datum, Domain extends DataValue> {
@@ -33,15 +34,19 @@ export function resolveOrdinalChartPosition<Datum, Domain extends DataValue>(
   data: readonly Datum[],
   options: { readonly reverseDomain: boolean }
 ): ResolvedOrdinalChartPosition<Domain> {
-  const values = data.map((d, i) => spec.valueAccessor(d, i));
-  const domainSet = new InternSet<Domain>(spec.domain ?? values);
-  const uniqueValues = [...domainSet.values()];
-  const domain = options.reverseDomain ? uniqueValues.reverse() : uniqueValues;
+  const {
+    values,
+    domain: uniqueValues,
+    domainIncludes,
+  } = resolveOrdinalValues(spec.valueAccessor, spec.domain, data);
+  const domain = options.reverseDomain
+    ? [...uniqueValues].reverse()
+    : uniqueValues;
   return {
     kind: 'ordinal',
     values,
     domain,
-    domainIncludes: (value) => domainSet.has(value),
+    domainIncludes,
     scaleForRange: (range) =>
       spec.scaleType === 'point'
         ? scalePoint<Domain>()
