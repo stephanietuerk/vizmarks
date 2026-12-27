@@ -1,6 +1,7 @@
 import { Series } from 'd3';
 import { DataValue } from '../../core/types/values';
 import { QuantitativeChartPositionSpec } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
+import { OrdinalChartMultipleSpec } from '../../data-dimensions/ordinal/ordinal-chart-multiple/ordinal-chart-multiple-spec';
 import { OrdinalChartPositionSpec } from '../../data-dimensions/ordinal/ordinal-chart-position/ordinal-chart-position-spec';
 import { CategoricalVisualValueSpec } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-spec';
 import { FillDefinition } from '../../fill-definitions/fill-definitions';
@@ -47,4 +48,9 @@ export interface BarsSpec<
   readonly labels: BarsLabels<Datum> | undefined;
   readonly backgrounds: BarsBackgrounds | undefined;
   readonly layout: TLayoutSpec;
+  /**
+   * The dimension that assigns each datum to one chart of a set, or undefined for one chart.
+   *  Stacked bars never set it.
+   */
+  readonly multiples: OrdinalChartMultipleSpec<Datum, DataValue> | undefined;
 }

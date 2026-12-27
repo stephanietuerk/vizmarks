@@ -3,6 +3,7 @@ import { schemeTableau10 } from 'd3';
 import { DataValue } from '../../core/types/values';
 import { FillDefinition } from '../../data-dimensions';
 import { QuantitativeChartPositionDimensionBuilder } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-builder';
+import { OrdinalChartMultipleDimensionBuilder } from '../../data-dimensions/ordinal/ordinal-chart-multiple/ordinal-chart-multiple-builder';
 import { OrdinalChartPositionDimensionBuilder } from '../../data-dimensions/ordinal/ordinal-chart-position/ordinal-chart-position-builder';
 import { CategoricalVisualValueDimensionBuilder } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-builder';
 import { PrimaryMarksBuilder } from '../../marks/primary-marks/config/primary-marks-builder';
@@ -91,7 +92,7 @@ export class VerticalBarsDimensionsBuilder<
 /** The parts of a bars spec that every bars builder sets in the same way. */
 type SharedBarsSpec<Datum, OrdinalDomain extends DataValue> = Omit<
   BarsSpec<Datum, OrdinalDomain>,
-  'marksClass' | 'labels' | 'backgrounds' | 'layout'
+  'marksClass' | 'labels' | 'backgrounds' | 'layout' | 'multiples'
 >;
 
 /**
@@ -258,6 +259,8 @@ export class VicBarsConfigBuilder<
 > extends BarsBaseConfigBuilder<Datum, OrdinalDomain> {
   protected backgroundsBuilder: BarsBackgroundsBuilder | undefined;
   protected labelsBuilder: BarsLabelsBuilder<Datum> | undefined;
+  protected multiplesDimensionBuilder:
+    OrdinalChartMultipleDimensionBuilder<Datum, DataValue> | undefined;
 
   /**
    * OPTIONAL. Specifies properties of bars to be drawn behind the bars that represent data values. The background bars span the full width of the chart.
@@ -298,6 +301,31 @@ export class VicBarsConfigBuilder<
   }
 
   /**
+   * OPTIONAL. Specifies how values derived from `Datum` (may be type `string`, `number`, or `Date`) assign each datum to one chart of a set of charts, for small multiples.
+   *
+   * Bind the config in every chart of the set, and give each chart the value whose datums it draws with `[multiple]` on the chart, for example `@for (value of config.multiples.domain; track value) { <vic-xy-chart [multiple]="value"> ... }`. Every chart has the same ordinal, quantitative and color domains, which come from the datums of all of the charts. Simple bars have one bar in each chart for each ordinal value: the first datum with that value among the chart's datums. Grouped bars have a bar for each of the chart's datums whose ordinal value and category are in their domains.
+   *
+   * @param multiples - A function that specifies how values derived from `Datum` assign datums to charts, or `null` to unset the multiples dimension.
+   *
+   * If not called, the bars draw all of the data in every chart.
+   */
+  multiples(
+    multiples:
+      | ((
+          multiples: OrdinalChartMultipleDimensionBuilder<Datum, DataValue>
+        ) => void)
+      | null
+  ): this {
+    if (multiples === null) {
+      this.multiplesDimensionBuilder = undefined;
+      return this;
+    }
+    this.multiplesDimensionBuilder = new OrdinalChartMultipleDimensionBuilder();
+    multiples(this.multiplesDimensionBuilder);
+    return this;
+  }
+
+  /**
    * REQUIRED. Validates and builds the configuration object for the bars that can be passed to BarsComponent.
    *
    * The user must call this at the end of the chain of methods to build the configuration object.
@@ -309,6 +337,7 @@ export class VicBarsConfigBuilder<
       backgrounds: this.backgroundsBuilder?._build(),
       labels: this.labelsBuilder?._build(),
       layout: { kind: 'simple' },
+      multiples: this.multiplesDimensionBuilder?._build('Multiples'),
     });
   }
 }

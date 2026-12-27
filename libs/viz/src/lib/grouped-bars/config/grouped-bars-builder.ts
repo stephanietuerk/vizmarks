@@ -50,6 +50,7 @@ export class VicGroupedBarsConfigBuilder<
       backgrounds: this.backgroundsBuilder?._build(),
       labels: this.labelsBuilder?._build(),
       layout: { kind: 'grouped', intraGroupPadding: this._intraGroupPadding },
+      multiples: this.multiplesDimensionBuilder?._build('Multiples'),
     });
   }
 }

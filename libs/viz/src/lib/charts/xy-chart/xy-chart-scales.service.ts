@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Injectable, NgZone, inject, signal, untracked } from '@angular/core';
-import { BehaviorSubject, Observable, filter, map } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, filter, map } from 'rxjs';
 import { PositionScale, PositionScaleKind } from '../../core';
+import { DataValue } from '../../core/types/values';
+import { isSameChartMultiple } from '../../data-dimensions/ordinal/ordinal-chart-multiple/chart-multiple-datums';
 
 export enum XyContentScale {
   x = 'x',
@@ -34,6 +36,10 @@ export interface XyChartScales {
  *  ranges and set them with `updateScales`, together with the `kind` of the dimensions they
  *  made them from; anything else in the chart reads them. Axes refuse scales that were set
  *  without kinds.
+ *
+ * Also holds the chart's `[multiple]`: the value of a `multiples` dimension whose datums the
+ *  chart's marks draw. It is here because it decides which datums a chart draws, and so
+ *  which datums its scales are for.
  */
 @Injectable()
 export class XyChartScalesService {
@@ -46,6 +52,23 @@ export class XyChartScalesService {
 
   /** The current scales, or null before the first update. */
   readonly scales = this._scales.asReadonly();
+
+  private readonly _multiple = signal<DataValue | undefined>(undefined);
+  private readonly multipleChanged = new Subject<void>();
+
+  /**
+   * The chart's `[multiple]`: the value of a `multiples` dimension whose datums the chart's
+   *  marks draw, or undefined for a chart that is not one of a set.
+   */
+  readonly multiple = this._multiple.asReadonly();
+
+  /**
+   * Emits synchronously when `multiple` changes to a different value. Values compare as in an
+   *  `InternSet`, so a new Date with the same time is not a change. Marks that draw the datums
+   *  of one chart redraw on it.
+   */
+  readonly multipleChanged$: Observable<void> =
+    this.multipleChanged.asObservable();
 
   /**
    * A synchronous view of `scales`, for marks and axes that must draw on each update.
@@ -68,6 +91,15 @@ export class XyChartScalesService {
    *  its current value, so an update without `kinds` keeps the kinds already set. An update
    *  that replaces a scale with one of another kind must also set `kinds`.
    */
+  /** Sets the chart's `[multiple]`. Called by the chart component. */
+  setMultiple(multiple: DataValue | undefined): void {
+    if (isSameChartMultiple(untracked(this._multiple), multiple)) {
+      return;
+    }
+    this._multiple.set(multiple);
+    this.multipleChanged.next();
+  }
+
   updateScales(scales: Partial<XyChartScales>): void {
     this.ngZone.run(() => {
       // The type does not prevent a first update that leaves out an entry. Axes check for kinds.
@@ -82,6 +114,9 @@ export class XyChartScalesService {
 
 /**
  * The parts of `XyChartScalesService` that auxiliary marks read. Leaves out `updateScales`,
- *  which only primary marks call.
+ *  which only primary marks call, and `setMultiple`, which only the chart calls.
  */
-export type XyChartScalesReader = Omit<XyChartScalesService, 'updateScales'>;
+export type XyChartScalesReader = Omit<
+  XyChartScalesService,
+  'updateScales' | 'setMultiple'
+>;

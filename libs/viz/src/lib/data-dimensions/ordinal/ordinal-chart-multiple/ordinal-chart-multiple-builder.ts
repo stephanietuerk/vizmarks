@@ -2,7 +2,7 @@ import { DataValue } from '../../../core/types/values';
 import { OrdinalChartMultipleSpec } from './ordinal-chart-multiple-spec';
 
 /**
- * Builds a dimension that assigns each row of the data to one chart of a set of charts.
+ * Builds a dimension that assigns each datum in the data to one chart of a set of charts.
  */
 export class OrdinalChartMultipleDimensionBuilder<
   Datum,

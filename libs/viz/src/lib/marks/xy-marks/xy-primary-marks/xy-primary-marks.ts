@@ -96,6 +96,20 @@ export abstract class VicXyPrimaryMarks<
       });
   }
 
+  /**
+   * Draws the chart's marks again whenever the chart's `[multiple]` changes, once the component
+   *  has ranges. Called in the constructor of marks that draw the datums of one chart.
+   */
+  protected redrawWhenChartMultipleChanges(): void {
+    this.chartScales.multipleChanged$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.ranges && this.config) {
+          this.initFromConfig();
+        }
+      });
+  }
+
   getTransitionDuration(): number {
     return this.scales.useTransition
       ? requireLayoutValue(

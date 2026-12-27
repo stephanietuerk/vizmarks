@@ -1,5 +1,7 @@
 import { CurveFactory } from 'd3';
 import { ContinuousChartPositionSpec } from '../../data-dimensions/chart-position';
+import { DataValue } from '../../core/types/values';
+import { OrdinalChartMultipleSpec } from '../../data-dimensions/ordinal/ordinal-chart-multiple/ordinal-chart-multiple-spec';
 import { QuantitativeChartPositionSpec } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
 import { PointMarkers } from '../../point-markers/point-markers';
 import { AreaFills } from './area-fills/area-fills';
@@ -20,4 +22,6 @@ export interface LinesSpec<Datum> {
   readonly stroke: LinesStrokeSpec<Datum>;
   readonly x: ContinuousChartPositionSpec<Datum>;
   readonly y: QuantitativeChartPositionSpec<Datum>;
+  /** The dimension that assigns each datum to one chart of a set, or undefined for one chart. */
+  readonly multiples: OrdinalChartMultipleSpec<Datum, DataValue> | undefined;
 }

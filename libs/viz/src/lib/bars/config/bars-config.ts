@@ -1,5 +1,6 @@
 import { DataValue } from '../../core/types/values';
 import { ResolvedQuantitativeChartPosition } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
+import { ResolvedOrdinalChartMultiple } from '../../data-dimensions/ordinal/ordinal-chart-multiple/ordinal-chart-multiple-spec';
 import { ResolvedOrdinalChartPosition } from '../../data-dimensions/ordinal/ordinal-chart-position/ordinal-chart-position-spec';
 import { ResolvedCategoricalVisualValue } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-spec';
 import { StackDatum } from '../../stacked-bars/config/stack-datum';
@@ -33,6 +34,10 @@ export type BarsLayout<TOrdinalValue extends DataValue> =
  *
  * What depends on which datums a chart draws is not on the config: the bars component holds
  *  the `valueIndices` of the datums that it draws.
+ *
+ * With a `multiples` dimension, the domains of `ordinal`, `quantitative` and `color`, and
+ *  `hasNegativeValues`, come from the datums that are in some chart of the set, so that every
+ *  chart has the same domains.
  */
 export interface BarsConfig<
   Datum,
@@ -49,4 +54,14 @@ export interface BarsConfig<
   readonly barKey: (i: number) => string;
   /** How bars that share an ordinal value are arranged. */
   readonly layout: TLayout;
+  /**
+   * The dimension that assigns each datum to one chart of a set, or undefined if the config
+   *  draws all of its data in every chart. Simple and grouped bars may have one; stacked bars never
+   *  do.
+   *
+   * `multiples.domain` has one value for each chart of the set. Give each chart one of them
+   *  with `[multiple]`, for example
+   *  `@for (value of config.multiples.domain; track value) { <vic-xy-chart [multiple]="value"> ... }`.
+   */
+  readonly multiples: ResolvedOrdinalChartMultiple<DataValue> | undefined;
 }

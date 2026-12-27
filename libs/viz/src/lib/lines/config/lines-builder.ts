@@ -1,7 +1,9 @@
 import { Injectable } from '@angular/core';
 import { safeAssign } from 'vizmarks-app-kit';
 import { CurveFactory, curveLinear } from 'd3';
+import { DataValue } from '../../core/types/values';
 import { DateChartPositionDimensionBuilder } from '../../data-dimensions/continuous/date-chart-position/date-chart-position-builder';
+import { OrdinalChartMultipleDimensionBuilder } from '../../data-dimensions/ordinal/ordinal-chart-multiple/ordinal-chart-multiple-builder';
 import { QuantitativeChartPositionDimensionBuilder } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-builder';
 import { PrimaryMarksBuilder } from '../../marks/primary-marks/config/primary-marks-builder';
 import { PointMarkersBuilder } from '../../point-markers/point-markers-builder';
@@ -38,6 +40,8 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
   private yDimensionBuilder:
     QuantitativeChartPositionDimensionBuilder<Datum> | undefined;
   private areaFillsBuilder: AreaFillsBuilder<Datum> | undefined;
+  private multiplesDimensionBuilder:
+    OrdinalChartMultipleDimensionBuilder<Datum, DataValue> | undefined;
 
   constructor() {
     super();
@@ -92,6 +96,31 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
    */
   lineLabelsFormat(lineLabelsFormat: (d: string) => string): this {
     this._lineLabelsFormat = lineLabelsFormat;
+    return this;
+  }
+
+  /**
+   * OPTIONAL. Specifies how values derived from `Datum` (may be type `string`, `number`, or `Date`) assign each datum to one chart of a set of charts, for small multiples.
+   *
+   * Bind the config in every chart of the set, and give each chart the value whose datums it draws with `[multiple]` on the chart, for example `@for (value of config.multiples.domain; track value) { <vic-xy-chart [multiple]="value"> ... }`. Every chart has the same x and y domains, which come from the datums of all of the charts.
+   *
+   * @param multiples - A function that specifies how values derived from `Datum` assign datums to charts, or `null` to unset the multiples dimension.
+   *
+   * If not called, the lines draw all of the data in every chart.
+   */
+  multiples(
+    multiples:
+      | ((
+          multiples: OrdinalChartMultipleDimensionBuilder<Datum, DataValue>
+        ) => void)
+      | null
+  ): this {
+    if (multiples === null) {
+      this.multiplesDimensionBuilder = undefined;
+      return this;
+    }
+    this.multiplesDimensionBuilder = new OrdinalChartMultipleDimensionBuilder();
+    multiples(this.multiplesDimensionBuilder);
     return this;
   }
 
@@ -214,6 +243,7 @@ export class VicLinesConfigBuilder<Datum> extends PrimaryMarksBuilder<Datum> {
       x: this.xDimensionBuilder._build('X'),
       y: this.yDimensionBuilder._build('Y'),
       areaFills: this.areaFillsBuilder?._build(),
+      multiples: this.multiplesDimensionBuilder?._build('Multiples'),
     });
   }
 }

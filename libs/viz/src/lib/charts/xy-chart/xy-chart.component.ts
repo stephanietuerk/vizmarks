@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  input,
+  OnChanges,
+  SimpleChanges,
+} from '@angular/core';
+import { DataValue } from '../../core/types/values';
 import { ChartInteractionService } from '../../interaction/chart-interaction.service';
 import { chartPointerListenerProvider } from '../../interaction/chart-pointer-listener';
 import { ChartLayoutService } from '../chart/chart-layout.service';
@@ -11,6 +19,9 @@ import { XyChartScalesService } from './xy-chart-scales.service';
  *
  * This component adds an `XyChartScalesService` to the base `ChartComponent`, through which
  *  components projected into the chart set and read its x and y scales.
+ *
+ * For small multiples, bind one marks config that has a `multiples` dimension in several
+ *  charts, and give each chart the value whose datums it draws with `[multiple]`.
  *
  * <p class="comment-slots">Content projection slots</p>
  *
@@ -40,4 +51,25 @@ import { XyChartScalesService } from './xy-chart-scales.service';
   },
   imports: [CommonModule],
 })
-export class XyChartComponent extends ChartComponent {}
+export class XyChartComponent extends ChartComponent implements OnChanges {
+  /**
+   * The value of a `multiples` dimension whose datums this chart draws, for one chart of a set
+   *  of small multiples. Marks whose config has a `multiples` dimension draw the datums whose
+   *  `multiples` value equals it; marks whose config has none draw all of their data.
+   *
+   * Leave it undefined for a chart that is not one of a set. A chart that leaves it undefined
+   *  draws nothing of a config with a `multiples` dimension, and a chart whose value is not in
+   *  the `multiples` domain draws no datums of it; both log a message in development mode.
+   */
+  readonly multiple = input<DataValue | undefined>(undefined);
+
+  private readonly scales = inject(XyChartScalesService);
+
+  override ngOnChanges(changes: SimpleChanges): void {
+    super.ngOnChanges(changes);
+    if (changes['multiple']) {
+      // In ngOnChanges, not an effect, so that marks have the value before their first draw.
+      this.scales.setMultiple(this.multiple());
+    }
+  }
+}

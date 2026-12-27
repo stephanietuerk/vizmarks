@@ -35,6 +35,7 @@ export function resolveStackedBars<Datum, TOrdinalValue extends DataValue>(
     hasNegativeValues,
     barKey: getCategoryBarKey(ordinal, color),
     layout: { kind: 'stacked', series },
+    multiples: undefined,
   };
 }
 

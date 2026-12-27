@@ -84,4 +84,32 @@ describe('XyChartScalesService', () => {
     );
     expect(inZone).toEqual([true]);
   });
+
+  describe('multiple', () => {
+    it('is undefined until the chart sets it', () => {
+      expect(service.multiple()).toBeUndefined();
+    });
+
+    it('holds the value that the chart sets, and emits when it changes', () => {
+      let changes = 0;
+      service.multipleChanged$.subscribe(() => changes++);
+      service.setMultiple('a');
+      expect(service.multiple()).toBe('a');
+      expect(changes).toBe(1);
+      service.setMultiple('b');
+      service.setMultiple(undefined);
+      expect(service.multiple()).toBeUndefined();
+      expect(changes).toBe(3);
+    });
+
+    it('does not emit for the same value, and compares Dates by time', () => {
+      let changes = 0;
+      service.multipleChanged$.subscribe(() => changes++);
+      service.setMultiple(new Date(1));
+      service.setMultiple(new Date(1));
+      service.setMultiple(undefined);
+      service.setMultiple(undefined);
+      expect(changes).toBe(2);
+    });
+  });
 });

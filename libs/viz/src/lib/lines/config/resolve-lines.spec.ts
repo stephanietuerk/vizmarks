@@ -265,3 +265,163 @@ describe('getLinesMarkerData()', () => {
     ]);
   });
 });
+
+describe('lines with a multiples dimension', () => {
+  type FieldDatum = {
+    year: number;
+    value: number;
+    category: string;
+    field: string;
+    period: Date;
+  };
+
+  const fieldData: FieldDatum[] = [
+    { year: 2020, value: 1, category: 'a', field: 'p', period: new Date(0) },
+    { year: 2021, value: 2, category: 'a', field: 'q', period: new Date(1) },
+    { year: 2022, value: 3, category: 'b', field: 'p', period: new Date(0) },
+    { year: 2023, value: 40, category: 'c', field: 'r', period: new Date(2) },
+    { year: 2024, value: 5, category: 'b', field: 'q', period: new Date(1) },
+  ];
+
+  function getFieldBuilder(): VicLinesConfigBuilder<FieldDatum> {
+    return new VicLinesConfigBuilder<FieldDatum>()
+      .data(fieldData)
+      .xQuantitative((x) =>
+        x.valueAccessor((d) => d.year).includeZeroInDomain(false)
+      )
+      .y((y) => y.valueAccessor((d) => d.value).includeZeroInDomain(false))
+      .stroke((stroke) =>
+        stroke.color((color) => color.valueAccessor((d) => d.category))
+      );
+  }
+
+  describe('the builder', () => {
+    it('resolves the multiples dimension onto the config', () => {
+      const { multiples } = getFieldBuilder()
+        .multiples((m) => m.valueAccessor((d) => d.field))
+        .build();
+      expect(getDefined(multiples).values).toEqual(['p', 'q', 'p', 'r', 'q']);
+      expect(getDefined(multiples).domain).toEqual(['p', 'q', 'r']);
+    });
+
+    it('has no multiples dimension if multiples is not called', () => {
+      expect(getFieldBuilder().build().multiples).toBeUndefined();
+    });
+
+    it('has no multiples dimension if multiples is reset with null', () => {
+      const config = getFieldBuilder()
+        .multiples((m) => m.valueAccessor((d) => d.field))
+        .multiples(null)
+        .build();
+      expect(config.multiples).toBeUndefined();
+      expect(config.spec.multiples).toBeUndefined();
+    });
+
+    it('requires a valueAccessor for the multiples dimension', () => {
+      expect(() =>
+        getFieldBuilder()
+          .multiples(() => undefined)
+          .build()
+      ).toThrowError(/^Multiples Dimension: valueAccessor is required/);
+    });
+  });
+
+  describe('the datums of one chart', () => {
+    const config = getFieldBuilder()
+      .multiples((m) => m.valueAccessor((d) => d.field))
+      .build();
+
+    it('are the datums whose multiples value is the chart value', () => {
+      expect(getLinesValueIndices(config, 'p')).toEqual([0, 2]);
+      expect(getLinesValueIndices(config, 'q')).toEqual([1, 4]);
+      expect(getLinesValueIndices(config, 'r')).toEqual([3]);
+    });
+
+    it('make the lines of the chart, with indices into all of the data', () => {
+      expect(getLines(config, 'p')).toEqual([
+        ['a', [0]],
+        ['b', [2]],
+      ]);
+      expect(getLines(config, 'q')).toEqual([
+        ['a', [1]],
+        ['b', [4]],
+      ]);
+    });
+
+    it('are none for a chart with no value', () => {
+      expect(getLinesValueIndices(config, undefined)).toEqual([]);
+      expect(getLines(config, undefined)).toEqual([]);
+    });
+
+    it('are none for a value that is not in the multiples domain', () => {
+      expect(getLinesValueIndices(config, 'z')).toEqual([]);
+      expect(getLines(config, 'z')).toEqual([]);
+    });
+
+    it('compare Date values by time', () => {
+      const dateConfig = getFieldBuilder()
+        .multiples((m) => m.valueAccessor((d) => d.period))
+        .build();
+      expect(getLinesValueIndices(dateConfig, new Date(1))).toEqual([1, 4]);
+      expect(getDefined(dateConfig.multiples).domain).toEqual([
+        new Date(0),
+        new Date(1),
+        new Date(2),
+      ]);
+    });
+  });
+
+  describe('domains', () => {
+    it('come from all of the data if the user sets no multiples domain', () => {
+      const config = getFieldBuilder()
+        .multiples((m) => m.valueAccessor((d) => d.field))
+        .build();
+      expect(config.x.domain).toEqual([2020, 2024]);
+      expect(config.y.domain).toEqual([1, 40]);
+      expect(config.color.domain).toEqual(['a', 'b', 'c']);
+    });
+
+    it('come from the datums whose multiples value is in a restricted multiples domain', () => {
+      const config = getFieldBuilder()
+        .multiples((m) => m.valueAccessor((d) => d.field).domain(['q', 'p']))
+        .build();
+      expect(getDefined(config.multiples).domain).toEqual(['q', 'p']);
+      expect(config.x.domain).toEqual([2020, 2024]);
+      expect(config.y.domain).toEqual([1, 5]);
+      expect(config.color.domain).toEqual(['a', 'b']);
+    });
+
+    it('come from the datums of a restricted multiples domain for a date x dimension', () => {
+      const config = getFieldBuilder()
+        .xDate((x) => x.valueAccessor((d) => d.period))
+        .multiples((m) => m.valueAccessor((d) => d.field).domain(['p', 'r']))
+        .build();
+      expect(config.x.domain).toEqual([new Date(0), new Date(2)]);
+      expect(config.y.domain).toEqual([1, 40]);
+    });
+
+    it('keep one value per datum in the data', () => {
+      const config = getFieldBuilder()
+        .multiples((m) => m.valueAccessor((d) => d.field).domain(['p']))
+        .build();
+      expect(config.x.values.length).toBe(fieldData.length);
+      expect(config.y.values.length).toBe(fieldData.length);
+      expect(config.color.values.length).toBe(fieldData.length);
+    });
+
+    it('do not include a datum whose multiples value is outside the domain in any chart', () => {
+      const config = getFieldBuilder()
+        .multiples((m) => m.valueAccessor((d) => d.field).domain(['p', 'q']))
+        .build();
+      expect(getLinesValueIndices(config, 'r')).toEqual([]);
+    });
+
+    it("are the user's domains if set, whatever the multiples domain", () => {
+      const config = getFieldBuilder()
+        .y((y) => y.valueAccessor((d) => d.value).domain([0, 100]))
+        .multiples((m) => m.valueAccessor((d) => d.field).domain(['p']))
+        .build();
+      expect(config.y.domain).toEqual([0, 100]);
+    });
+  });
+});
