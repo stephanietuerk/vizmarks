@@ -86,11 +86,31 @@ export function resolveSimpleBars<Datum, TOrdinalValue extends DataValue>(
       spec.quantitative,
       quantitativeValues
     ),
-    valueIndices: getFirstIndexPerOrdinalValue(ordinal),
     hasNegativeValues,
     barKey: (i) => `${ordinal.values[i]}`,
     layout: { kind: 'simple' },
   };
+}
+
+/**
+ * Returns the indices of the datums of one chart that have a bar. Indices are indices into the
+ *  config's data.
+ *
+ * Simple bars have one bar for each ordinal value: the first datum with that value. Grouped
+ *  and stacked bars have a bar for each datum whose ordinal value and category are both in
+ *  their domains.
+ *
+ * `multiple` is the chart's value, or undefined for all the data. A config has no `multiples`
+ *  dimension, so every chart has all of its data, whatever `multiple` is.
+ */
+export function getBarsValueIndices<Datum, TOrdinalValue extends DataValue>(
+  config: BarsConfig<Datum, TOrdinalValue>,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  multiple: DataValue | undefined
+): number[] {
+  return config.layout.kind === 'simple'
+    ? getFirstIndexPerOrdinalValue(config.ordinal)
+    : getIndicesInBothDomains(config.ordinal, config.color);
 }
 
 function getFirstIndexPerOrdinalValue<TOrdinalValue extends DataValue>(

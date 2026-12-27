@@ -18,8 +18,8 @@ import { scaleFitsPosition } from '../data-dimensions/chart-position';
 import { getVisualValue } from '../data-dimensions/visual-value';
 import { connectInteractiveMarks } from '../interaction/connect-interactive-marks';
 import { ExternalActionFor } from '../interaction/external-action';
-import { MarkAction } from '../interaction/mark-action';
 import { InteractiveMarks } from '../interaction/interactive-marks';
+import { MarkAction } from '../interaction/mark-action';
 import { ChartPoint } from '../interaction/mark-record';
 import { getGroup } from '../interaction/mark-record-parts';
 import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
@@ -289,7 +289,7 @@ export class DotsComponent<
     ) {
       return null;
     }
-    return this.markRecordFor(this.getRowIndex(target));
+    return this.markRecordFor(this.getDatumIndex(target));
   }
 
   markRecordFor(index: number): DotRecord<Datum> | null {
@@ -297,7 +297,7 @@ export class DotsComponent<
     const element = select<SVGGElement, unknown>(this.elRef.nativeElement)
       .selectAll<SVGCircleElement, unknown>(`.${this.class.dot}`)
       .nodes()
-      .find((dot) => this.getRowIndex(dot) === index);
+      .find((dot) => this.getDatumIndex(dot) === index);
     if (!element) return null;
     const dot = this.getDotDatumFromIndex(index);
     const x = requirePosition(this.scales.x, dot.x, 'Dots');
@@ -333,11 +333,11 @@ export class DotsComponent<
   }
 
   /**
-   * Returns the index of the row that a dot is drawn from. It is read from the group around the
+   * Returns the index of the datum that a dot is drawn from. It is read from the group around the
    *  dot, because a `select` from the groups, for example in an action, can replace what is
    *  bound to the dot.
    */
-  private getRowIndex(dot: Element): number {
+  private getDatumIndex(dot: Element): number {
     return select<Element | null, DotDatum>(dot.parentElement).datum().index;
   }
 

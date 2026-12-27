@@ -174,8 +174,8 @@ changed afterwards. It has two parts:
    options for features such as labels, strokes and fills, with default values filled in. Its type
    is named for the marks, for example `BarsSpec` or `LinesSpec`, and it is available on the config
    as `config.spec`.
-2. The _resolved_ properties hold everything that is derived from the spec and its data, such as
-   `config.x.domain`, `config.valueIndices` and, for lines, `config.lines`.
+2. The _resolved_ properties hold everything that is derived from the spec and all of its data, such
+   as `config.x.domain` and `config.color.scale`.
 
 We keep the two parts separate so that a reader can always tell whether a value came from the user
 or was computed by the library. For example, in a `LinesConfig`, `config.spec.x.domain` is the
@@ -205,10 +205,11 @@ such as a color has no sequence, so a discrete visual value is categorical. We c
 union types such as `ResolvedChartPosition` and `ResolvedVisualValue`. Code that needs a property of
 one kind should check `kind` first, so that TypeScript can narrow the union and no cast is needed.
 
-Any functionality that requires values from multiple dimensions, such as finding the `valueIndices`
-used to draw marks, should be located in the resolve function of the marks. Likewise, data
-dimensions should never handle functionality that is specific to one marks component, because
-dimensions are intended to be used across a variety of marks.
+Any functionality that requires values from multiple dimensions, such as finding the indices of the
+datums that have marks, should be located in the resolve function of the marks, or, for lines and
+bars, in the functions that find the datums of one chart. Likewise, data dimensions should never
+handle functionality that is specific to one marks component, because dimensions are intended to be
+used across a variety of marks.
 
 #### Layouts of bars
 
@@ -216,6 +217,28 @@ The three kinds of bars share the type `BarsConfig`, and differ only in how bars
 ordinal value are arranged. `config.layout` describes that arrangement, and its `kind` is
 `'simple'`, `'grouped'` or `'stacked'`. Code that needs a property of one layout, such as the
 `series` of a stacked layout, should check `kind` first.
+
+#### The datums of one chart
+
+A config of `Lines` or `Bars` can be bound in several charts, and each chart has its own marks
+component for that config. The config holds what comes from all of the data: the values of each
+dimension, the color scale and the domains. What depends on which datums a chart draws is held by
+the marks component instead, since the component is what exists once for each chart. A
+`LinesComponent` has `valueIndices` and `lines`, and a `BarsComponent` has `valueIndices`.
+
+A component finds these from its config with pure functions in the config's folder, such as
+`getLinesValueIndices`, `getLines` and `getBarsValueIndices`, and keeps them while its config is the
+same. Each function takes the config and the chart's value, or `undefined` for all of the data. A
+config has no dimension that divides its data between charts, so every chart draws all of the data
+of its config. Indices are indices into the config's whole data, so that `markRecordFor(index)`,
+keys and tooltips work in the same way in every chart.
+
+Grouped and stacked bars share `BarsConfig` and the bars component, so they have `valueIndices` in
+the same way. However, the `series` of a stacked layout is on the config, and is computed from all
+of the data.
+
+The configs of `Dots` and `StackedArea` hold their `valueIndices`, and these functions do not apply
+to them.
 
 #### Layers of geographies
 

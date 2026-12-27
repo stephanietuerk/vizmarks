@@ -173,7 +173,7 @@ export class StackedBarsComponent<
   }
 
   /** Returns undefined for a segment that stands in for a missing row. */
-  protected override getRowIndex(element: Element): number | undefined {
+  protected override getDatumIndex(element: Element): number | undefined {
     return this.getGroupDatum<StackDatum<TOrdinalValue>>(element).i;
   }
 

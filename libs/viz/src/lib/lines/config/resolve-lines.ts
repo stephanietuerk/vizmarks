@@ -9,8 +9,9 @@ import {
   resolveQuantitativeChartPosition,
 } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
 import { resolveCategoricalVisualValue } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-spec';
+import { DataValue } from '../../core/types/values';
 import { PointMarkers } from '../../point-markers/point-markers';
-import { LinesConfig, LinesMarkerDatum } from './lines-config';
+import { LineSeries, LinesConfig, LinesMarkerDatum } from './lines-config';
 import { LinesSpec } from './lines-spec';
 
 export function resolveLines<Datum>(
@@ -26,20 +27,43 @@ export function resolveLines<Datum>(
     spec.data,
     'Lines Stroke Color'
   );
-  const valueIndices = color.values
+  return { spec, x, y, color };
+}
+
+/**
+ * Returns the indices of the datums of one chart whose category is in the color domain. Some
+ *  may have no x or y value, and are not drawn; `getLines` returns the indices that are drawn.
+ *
+ * `multiple` is the chart's value, or undefined for all the data. A config has no `multiples`
+ *  dimension, so every chart has all of its data, whatever `multiple` is.
+ */
+export function getLinesValueIndices<Datum>(
+  config: LinesConfig<Datum>,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  multiple: DataValue | undefined
+): number[] {
+  const { color } = config;
+  return color.values
     .map((_, i) => i)
     .filter((i) => color.domainIncludes(color.values[i]));
-  const drawnIndices = valueIndices.filter(
+}
+
+/**
+ * Returns the lines of one chart: one entry for each category that has a datum among the
+ *  chart's datums with both an x and a y value. Indices are indices into the config's data.
+ *
+ * `multiple` is the chart's value, or undefined for all the data, as for
+ *  `getLinesValueIndices`.
+ */
+export function getLines<Datum>(
+  config: LinesConfig<Datum>,
+  multiple: DataValue | undefined
+): LineSeries[] {
+  const { x, y, color } = config;
+  const drawnIndices = getLinesValueIndices(config, multiple).filter(
     (i) => hasPosition(x, i) && hasPosition(y, i)
   );
-  return {
-    spec,
-    x,
-    y,
-    color,
-    valueIndices,
-    lines: [...group(drawnIndices, (i) => color.values[i])],
-  };
+  return [...group(drawnIndices, (i) => color.values[i])];
 }
 
 /**
@@ -53,12 +77,17 @@ function hasPosition(
   return canPosition(dimension, i) && !Number.isNaN(dimension.values[i]);
 }
 
-/** Returns the data that the line of a category joins, or an empty array if the category has no line. */
+/**
+ * Returns the datums that the line of a category joins, or an empty array if the category has
+ *  no line among `lines`. `lines` are the lines of one chart, such as the `lines` of a lines
+ *  component.
+ */
 export function getDataFromCategory<Datum>(
   config: LinesConfig<Datum>,
+  lines: readonly LineSeries[],
   category: string
 ): Datum[] {
-  const line = config.lines.find(([lineCategory]) => lineCategory === category);
+  const line = lines.find(([lineCategory]) => lineCategory === category);
   return line ? line[1].map((i) => config.spec.data[i]) : [];
 }
 

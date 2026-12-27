@@ -17,8 +17,11 @@ export function resolveStackedBars<Datum, TOrdinalValue extends DataValue>(
   const categories = resolveBarsCategories(spec);
   const { dimensions, ordinal, color, quantitativeValues, hasNegativeValues } =
     categories;
-  const valueIndices = getIndicesInBothDomains(ordinal, color);
-  const series = getStackSeries(spec.layout, categories, valueIndices);
+  const series = getStackSeries(
+    spec.layout,
+    categories,
+    getIndicesInBothDomains(ordinal, color)
+  );
   return {
     spec,
     dimensions,
@@ -29,7 +32,6 @@ export function resolveStackedBars<Datum, TOrdinalValue extends DataValue>(
       quantitativeValues,
       getStackExtent(series)
     ),
-    valueIndices,
     hasNegativeValues,
     barKey: getCategoryBarKey(ordinal, color),
     layout: { kind: 'stacked', series },
@@ -39,10 +41,10 @@ export function resolveStackedBars<Datum, TOrdinalValue extends DataValue>(
 function getStackSeries<TOrdinalValue extends DataValue>(
   layout: StackedBarsLayoutSpec,
   { ordinal, color, quantitativeValues }: BarsCategories<TOrdinalValue>,
-  valueIndices: readonly number[]
+  indices: readonly number[]
 ): StackDatum<TOrdinalValue>[][] {
   const rows = rollup(
-    valueIndices,
+    indices,
     ([i]) => i,
     (i) => ordinal.values[i],
     (i) => color.values[i]

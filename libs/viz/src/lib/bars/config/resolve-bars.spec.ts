@@ -4,6 +4,7 @@ import {
   HORIZONTAL_BARS_DIMENSIONS,
   VERTICAL_BARS_DIMENSIONS,
 } from './bars-dimensions';
+import { getBarsValueIndices } from './resolve-bars';
 
 type Datum = { value: NumberValue; state: string };
 
@@ -91,13 +92,15 @@ describe('a resolved simple bars config', () => {
 
   describe('valueIndices', () => {
     it('holds the first index of each ordinal value', () => {
-      expect(getBuilder().build().valueIndices).toEqual([0, 1, 2, 3, 4]);
+      expect(getBarsValueIndices(getBuilder().build(), undefined)).toEqual([
+        0, 1, 2, 3, 4,
+      ]);
     });
     it('leaves out ordinal values that are not in the domain set by the user', () => {
       const config = getBuilder('horizontal', {
         ordinalDomain: ['AL', 'AZ', 'CA'],
       }).build();
-      expect(config.valueIndices).toEqual([0, 2, 3]);
+      expect(getBarsValueIndices(config, undefined)).toEqual([0, 2, 3]);
     });
   });
 
@@ -136,8 +139,8 @@ describe('a resolved simple bars config', () => {
     builder.data(data.slice(0, 1)).mixBlendMode('multiply');
     const nextConfig = builder.build();
     expect(nextConfig).not.toBe(config);
-    expect(nextConfig.valueIndices).toEqual([0]);
-    expect(config.valueIndices).toEqual([0, 1, 2, 3, 4]);
+    expect(getBarsValueIndices(nextConfig, undefined)).toEqual([0]);
+    expect(getBarsValueIndices(config, undefined)).toEqual([0, 1, 2, 3, 4]);
     expect(config.spec.mixBlendMode).toBe('normal');
   });
 
@@ -149,6 +152,21 @@ describe('a resolved simple bars config', () => {
       );
     expect(() => builder.build()).toThrowError(
       /^Y Dimension: valueAccessor is required/
+    );
+  });
+});
+
+describe('getBarsValueIndices()', () => {
+  it('returns the first index of each ordinal value in all the data if the chart has no value', () => {
+    expect(getBarsValueIndices(getBuilder().build(), undefined)).toEqual([
+      0, 1, 2, 3, 4,
+    ]);
+  });
+
+  it('returns indices from all the data whatever the value, for a config with no multiples dimension', () => {
+    const config = getBuilder().build();
+    expect(getBarsValueIndices(config, 'AL')).toEqual(
+      getBarsValueIndices(config, undefined)
     );
   });
 });
