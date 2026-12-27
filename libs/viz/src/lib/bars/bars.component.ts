@@ -25,8 +25,8 @@ import { isNumber } from '../core/utilities/type-guards';
 import { ValueUtilities } from '../core/utilities/values';
 import { connectInteractiveMarks } from '../interaction/connect-interactive-marks';
 import { ExternalActionFor } from '../interaction/external-action';
-import { MarkAction } from '../interaction/mark-action';
 import { InteractiveMarks } from '../interaction/interactive-marks';
+import { MarkAction } from '../interaction/mark-action';
 import { ChartPoint, ChartRect } from '../interaction/mark-record';
 import {
   getGroup,
@@ -38,8 +38,8 @@ import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary
 import { BandSlots, getBandSlots } from './band-slots';
 import { BarRecord, getBarDescription } from './bar-record';
 import { BarsConfig } from './config/bars-config';
-import { getBarsValueIndices } from './config/resolve-bars';
 import { BarsLabels } from './config/labels/bars-labels';
+import { getBarsValueIndices } from './config/resolve-bars';
 
 // Ideally we would be able to use generic T with the component, but Angular doesn't yet support this, so we use "unknown"
 // https://github.com/angular/angular/issues/46815, https://github.com/angular/angular/pull/47461
@@ -798,7 +798,7 @@ export class BarsComponent<
     ) {
       return null;
     }
-    const index = this.getRowIndex(target);
+    const index = this.getDatumIndex(target);
     return index === undefined ? null : this.markRecordFor(index);
   }
 
@@ -859,16 +859,16 @@ export class BarsComponent<
       .selectAll<SVGRectElement, unknown>(`.${this.class.bar}`)
       .nodes()
       .flatMap((element) => {
-        const index = this.getRowIndex(element);
+        const index = this.getDatumIndex(element);
         return index === undefined ? [] : [{ element, index }];
       });
   }
 
   /**
-   * Returns the index of the row that a bar, label or background is drawn from, or undefined
-   *  if there is no such row.
+   * Returns the index of the datum that a bar, label or background is drawn from, or undefined
+   *  if there is no such datum.
    */
-  protected getRowIndex(element: Element): number | undefined {
+  protected getDatumIndex(element: Element): number | undefined {
     return this.getGroupDatum<number>(element);
   }
 
