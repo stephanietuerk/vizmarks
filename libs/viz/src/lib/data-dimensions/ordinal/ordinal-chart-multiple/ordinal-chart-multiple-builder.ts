@@ -26,7 +26,7 @@ export class OrdinalChartMultipleDimensionBuilder<
   }
 
   /**
-   * REQUIRED. Sets a user-provided method that extracts the value for this dimension from a datum. A row is drawn in the chart whose value equals the row's value.
+   * REQUIRED. Sets a user-provided method that determines which datums to include in this chart.
    */
   valueAccessor(valueAccessor: (d: Datum) => Domain): this {
     this._valueAccessor = valueAccessor;
