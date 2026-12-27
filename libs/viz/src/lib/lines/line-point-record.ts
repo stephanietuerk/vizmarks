@@ -3,7 +3,7 @@ import { formatPositionValue } from '../data-dimensions/chart-position';
 import { formatVisualValue } from '../data-dimensions/visual-value';
 import { MarkRecord } from '../interaction/mark-record';
 import { MarkDescription } from '../interaction/mark-record-parts';
-import { ChartLines, LinesConfig } from './config/lines-config';
+import { LineSeries, LinesConfig } from './config/lines-config';
 
 /**
  * The values of the dimensions of lines. `color` is the category of the line, or an empty
@@ -60,11 +60,11 @@ export function getLinePointDescription<Datum>(
  */
 export function getIndicesAtSameX<Datum>(
   config: LinesConfig<Datum>,
-  chartLines: ChartLines,
+  lines: readonly LineSeries[],
   index: number
 ): number[] {
   const x = Number(config.x.values[index]);
-  return chartLines.lines
+  return lines
     .flatMap(([, indices]) => indices)
     .filter((i) => Number(config.x.values[i]) === x);
 }

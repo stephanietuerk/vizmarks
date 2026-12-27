@@ -207,7 +207,7 @@ one kind should check `kind` first, so that TypeScript can narrow the union and 
 
 Any functionality that requires values from multiple dimensions, such as finding the indices of the
 datums that have marks, should be located in the resolve function of the marks, or, for lines and
-bars, in the function that returns the datums of one chart. Likewise, data dimensions should never
+bars, in the functions that find the datums of one chart. Likewise, data dimensions should never
 handle functionality that is specific to one marks component, because dimensions are intended to be
 used across a variety of marks.
 
@@ -220,28 +220,25 @@ ordinal value are arranged. `config.layout` describes that arrangement, and its 
 
 #### The datums of one chart
 
-A config of `Lines` or `Bars` can be bound in several charts. What depends on all of the data stays
-on the config: the values of each dimension, the color scale and the domains. What depends on which
-datums a chart draws is a pure function of the config and the chart's value, and is not on the
-config. `getChartLines` returns a `ChartLines`, with the `valueIndices` and the `lines` that one
-chart draws, and `getChartBars` returns a `ChartBars`, with the `valueIndices` of the bars that one
-chart draws.
+A config of `Lines` or `Bars` can be bound in several charts, and each chart has its own marks
+component for that config. The config holds what comes from all of the data: the values of each
+dimension, the color scale and the domains. What depends on which datums a chart draws is held by
+the marks component instead, since the component is what exists once for each chart. A
+`LinesComponent` has `valueIndices` and `lines`, and a `BarsComponent` has `valueIndices`.
 
-The second argument of both functions is the value of the chart, or `undefined` for all of the data.
-A config has no dimension that divides its data between charts, so every chart draws all of the data
-of its config. Indices in what the functions return are indices into the config's whole data, so
-that `markRecordFor(index)`, keys and tooltips work in the same way in every chart.
+A component finds these from its config with pure functions in the config's folder, such as
+`getLinesValueIndices`, `getLines` and `getBarsValueIndices`, and keeps them while its config is the
+same. Each function takes the config and the chart's value, or `undefined` for all of the data. A
+config has no dimension that divides its data between charts, so every chart draws all of the data
+of its config. Indices are indices into the config's whole data, so that `markRecordFor(index)`,
+keys and tooltips work in the same way in every chart.
 
-The components read what these functions return, and never compute it themselves. Both functions
-keep their result for each config and value outside the config, in a `ChartDatumsCache`, so that
-several charts that bind one config compute it once, and the config stays plain data.
-
-Grouped and stacked bars share `BarsConfig`, and `getChartBars` returns the indices of their bars in
+Grouped and stacked bars share `BarsConfig` and the bars component, so they have `valueIndices` in
 the same way. However, the `series` of a stacked layout is on the config, and is computed from all
 of the data.
 
-The configs of `Dots` and `StackedArea` hold their `valueIndices`, and these two functions do not
-apply to them.
+The configs of `Dots` and `StackedArea` hold their `valueIndices`, and these functions do not apply
+to them.
 
 #### Layers of geographies
 

@@ -1,5 +1,5 @@
 import { stackOrderReverse } from 'd3';
-import { getChartBars } from '../../bars/config/resolve-bars';
+import { getBarsValueIndices } from '../../bars/config/resolve-bars';
 import { NumberValue } from '../../core/types/values';
 import { VicStackedBarsConfigBuilder } from './stacked-bars-builder';
 import { StackedBarsConfig } from './stacked-bars-config';
@@ -51,24 +51,24 @@ function getExtents(config: StackedBarsConfig<Datum, string>): number[][][] {
 describe('a resolved stacked bars config', () => {
   describe('valueIndices', () => {
     it('holds every index if the user sets no domains', () => {
-      expect(
-        getChartBars(getBuilder().build(), undefined).valueIndices
-      ).toEqual([0, 1, 2, 3, 4, 5]);
+      expect(getBarsValueIndices(getBuilder().build(), undefined)).toEqual([
+        0, 1, 2, 3, 4, 5,
+      ]);
     });
     it('leaves out ordinal values that are not in the domain set by the user', () => {
       const config = getBuilder({ ordinalDomain: ['Sweden'] }).build();
-      expect(getChartBars(config, undefined).valueIndices).toEqual([0, 3, 5]);
+      expect(getBarsValueIndices(config, undefined)).toEqual([0, 3, 5]);
     });
     it('leaves out categories that are not in the domain set by the user', () => {
       const config = getBuilder({ colorDomain: ['a'] }).build();
-      expect(getChartBars(config, undefined).valueIndices).toEqual([0, 1, 2]);
+      expect(getBarsValueIndices(config, undefined)).toEqual([0, 1, 2]);
     });
     it('leaves out a datum that is outside either domain', () => {
       const config = getBuilder({
         ordinalDomain: ['Sweden', 'Norway'],
         colorDomain: ['a'],
       }).build();
-      expect(getChartBars(config, undefined).valueIndices).toEqual([0, 2]);
+      expect(getBarsValueIndices(config, undefined)).toEqual([0, 2]);
     });
   });
 

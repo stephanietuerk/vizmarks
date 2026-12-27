@@ -9,6 +9,5 @@ export * from './config/bars-builder';
 export * from './config/bars-config';
 export * from './config/bars-dimensions';
 export * from './config/bars-spec';
-export { getChartBars } from './config/resolve-bars';
 export * from './config/labels/bars-labels';
 export * from './config/labels/bars-labels-builder';

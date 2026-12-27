@@ -22,25 +22,12 @@ export interface LinesMarkerDatum {
  *  the spec's data. Made in one step by `build()` and never changed. To change a chart, make
  *  a new config.
  *
- * What depends on which datums a chart draws is not on the config: `getChartLines` returns it.
+ * What depends on which datums a chart draws is not on the config: the lines component holds
+ *  the `valueIndices` and the `lines` of the datums that it draws.
  */
 export interface LinesConfig<Datum> {
   readonly spec: LinesSpec<Datum>;
   readonly x: ResolvedContinuousChartPosition;
   readonly y: ResolvedQuantitativeChartPosition;
   readonly color: ResolvedCategoricalVisualValue<string, string>;
-}
-
-/**
- * What a lines component draws of a config in one chart: the datums of one chart, grouped into
- *  lines. Indices are indices into the config's whole data.
- */
-export interface ChartLines {
-  /**
-   * The indices of the chart's datums whose category is in the color domain. Some may have no x
-   *  or y value, and are not drawn. The indices that are drawn are in `lines`.
-   */
-  readonly valueIndices: readonly number[];
-  /** One entry for each category that has a datum among the chart's datums with both an x and a y value. */
-  readonly lines: readonly LineSeries[];
 }

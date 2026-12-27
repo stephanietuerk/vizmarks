@@ -4,7 +4,7 @@ import {
   HORIZONTAL_BARS_DIMENSIONS,
   VERTICAL_BARS_DIMENSIONS,
 } from './bars-dimensions';
-import { getChartBars } from './resolve-bars';
+import { getBarsValueIndices } from './resolve-bars';
 
 type Datum = { value: NumberValue; state: string };
 
@@ -92,15 +92,15 @@ describe('a resolved simple bars config', () => {
 
   describe('valueIndices', () => {
     it('holds the first index of each ordinal value', () => {
-      expect(
-        getChartBars(getBuilder().build(), undefined).valueIndices
-      ).toEqual([0, 1, 2, 3, 4]);
+      expect(getBarsValueIndices(getBuilder().build(), undefined)).toEqual([
+        0, 1, 2, 3, 4,
+      ]);
     });
     it('leaves out ordinal values that are not in the domain set by the user', () => {
       const config = getBuilder('horizontal', {
         ordinalDomain: ['AL', 'AZ', 'CA'],
       }).build();
-      expect(getChartBars(config, undefined).valueIndices).toEqual([0, 2, 3]);
+      expect(getBarsValueIndices(config, undefined)).toEqual([0, 2, 3]);
     });
   });
 
@@ -139,10 +139,8 @@ describe('a resolved simple bars config', () => {
     builder.data(data.slice(0, 1)).mixBlendMode('multiply');
     const nextConfig = builder.build();
     expect(nextConfig).not.toBe(config);
-    expect(getChartBars(nextConfig, undefined).valueIndices).toEqual([0]);
-    expect(getChartBars(config, undefined).valueIndices).toEqual([
-      0, 1, 2, 3, 4,
-    ]);
+    expect(getBarsValueIndices(nextConfig, undefined)).toEqual([0]);
+    expect(getBarsValueIndices(config, undefined)).toEqual([0, 1, 2, 3, 4]);
     expect(config.spec.mixBlendMode).toBe('normal');
   });
 
@@ -158,25 +156,17 @@ describe('a resolved simple bars config', () => {
   });
 });
 
-describe('getChartBars()', () => {
+describe('getBarsValueIndices()', () => {
   it('returns the first index of each ordinal value in all the data if the chart has no value', () => {
-    expect(getChartBars(getBuilder().build(), undefined)).toEqual({
-      valueIndices: [0, 1, 2, 3, 4],
-    });
+    expect(getBarsValueIndices(getBuilder().build(), undefined)).toEqual([
+      0, 1, 2, 3, 4,
+    ]);
   });
 
-  it('returns all the data whatever the value, for a config with no multiples dimension', () => {
+  it('returns indices from all the data whatever the value, for a config with no multiples dimension', () => {
     const config = getBuilder().build();
-    expect(getChartBars(config, 'AL')).toEqual(getChartBars(config, undefined));
-  });
-
-  it('returns the same object for a config and a value on every call', () => {
-    const config = getBuilder().build();
-    expect(getChartBars(config, undefined)).toBe(
-      getChartBars(config, undefined)
-    );
-    expect(getChartBars(getBuilder().build(), undefined)).not.toBe(
-      getChartBars(config, undefined)
+    expect(getBarsValueIndices(config, 'AL')).toEqual(
+      getBarsValueIndices(config, undefined)
     );
   });
 });

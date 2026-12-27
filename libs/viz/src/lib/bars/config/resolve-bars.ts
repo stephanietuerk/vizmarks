@@ -1,5 +1,4 @@
 import { DataValue, NumberValue } from '../../core/types/values';
-import { ChartDatumsCache } from '../../marks/config/chart-datums-cache';
 import { isNumber } from '../../core/utilities/type-guards';
 import {
   getNumberValues,
@@ -13,7 +12,7 @@ import {
   ResolvedCategoricalVisualValue,
   resolveCategoricalVisualValue,
 } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-spec';
-import { BarsConfig, ChartBars, SimpleBarsLayout } from './bars-config';
+import { BarsConfig, SimpleBarsLayout } from './bars-config';
 import {
   BarsDimensions,
   HORIZONTAL_BARS_DIMENSIONS,
@@ -93,29 +92,25 @@ export function resolveSimpleBars<Datum, TOrdinalValue extends DataValue>(
   };
 }
 
-const chartBarsCache = new ChartDatumsCache<ChartBars>();
-
 /**
- * Returns what a bars component draws of a config in one chart. `multiple` is the chart's
- *  value, or undefined for all the data. A config has no `multiples` dimension, so every chart
- *  draws all of its data, whatever `multiple` is.
+ * Returns the indices of the datums of one chart that have a bar. Indices are indices into the
+ *  config's data.
  *
  * Simple bars have one bar for each ordinal value: the first datum with that value. Grouped
  *  and stacked bars have a bar for each datum whose ordinal value and category are both in
  *  their domains.
  *
- * The result for a config and a value is computed once and is the same object on every call.
+ * `multiple` is the chart's value, or undefined for all the data. A config has no `multiples`
+ *  dimension, so every chart has all of its data, whatever `multiple` is.
  */
-export function getChartBars<Datum, TOrdinalValue extends DataValue>(
+export function getBarsValueIndices<Datum, TOrdinalValue extends DataValue>(
   config: BarsConfig<Datum, TOrdinalValue>,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   multiple: DataValue | undefined
-): ChartBars {
-  return chartBarsCache.get(config, multiple, () => ({
-    valueIndices:
-      config.layout.kind === 'simple'
-        ? getFirstIndexPerOrdinalValue(config.ordinal)
-        : getIndicesInBothDomains(config.ordinal, config.color),
-  }));
+): number[] {
+  return config.layout.kind === 'simple'
+    ? getFirstIndexPerOrdinalValue(config.ordinal)
+    : getIndicesInBothDomains(config.ordinal, config.color);
 }
 
 function getFirstIndexPerOrdinalValue<TOrdinalValue extends DataValue>(

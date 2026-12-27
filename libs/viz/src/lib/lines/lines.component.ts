@@ -28,15 +28,15 @@ import { VIC_PRIMARY_MARKS } from '../marks/primary-marks/primary-marks';
 import { XyMarksScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
 import {
-  ChartLines,
   LinesConfig,
   LineSeries,
   LinesMarkerDatum,
 } from './config/lines-config';
 import {
-  getChartLines,
   getDataFromCategory,
+  getLines,
   getLinesMarkerData,
+  getLinesValueIndices,
 } from './config/resolve-lines';
 import {
   getIndicesAtSameX,
@@ -139,9 +139,42 @@ export class LinesComponent<
   private drawnFrom: Pick<this, 'config' | 'scales'> | undefined;
   protected elRef = inject<ElementRef<SVGGElement>>(ElementRef);
 
-  /** What these lines draw of the config in this chart. Indices are indices into the config's data. */
-  protected get chartLines(): ChartLines {
-    return getChartLines(this.config, undefined);
+  /** The config that `valueIndices` and `lines` were found for, with what was found. */
+  private datumsFrom:
+    | {
+        readonly config: LinesConfig<Datum>;
+        readonly valueIndices: readonly number[];
+        readonly lines: readonly LineSeries[];
+      }
+    | undefined;
+
+  /**
+   * The indices of the datums of this chart whose category is in the color domain. Some may have
+   *  no x or y value, and are not drawn. Indices are indices into the config's data.
+   */
+  get valueIndices(): readonly number[] {
+    return this.getDatums().valueIndices;
+  }
+
+  /**
+   * The lines that this component draws: one for each category that has a datum among the
+   *  chart's datums with both an x and a y value.
+   */
+  get lines(): readonly LineSeries[] {
+    return this.getDatums().lines;
+  }
+
+  /** Finds the datums of this chart once for each config, and keeps them while the config is the same. */
+  private getDatums(): NonNullable<typeof this.datumsFrom> {
+    if (this.datumsFrom?.config !== this.config) {
+      const { config } = this;
+      this.datumsFrom = {
+        config,
+        valueIndices: getLinesValueIndices(config, undefined),
+        lines: getLines(config, undefined),
+      };
+    }
+    return this.datumsFrom;
   }
 
   get class(): Record<LinesSvgElements, string> {
@@ -209,12 +242,12 @@ export class LinesComponent<
       .y1((i) => this.getY(i));
   }
 
-  /** The x position of the point for the datum at an index in `chartLines.lines`. */
+  /** The x position of the point for the datum at an index in `lines`. */
   private getX(i: number): number {
     return requirePosition(this.scales.x, this.config.x.values[i], 'Lines');
   }
 
-  /** The y position of the point for the datum at an index in `chartLines.lines`. */
+  /** The y position of the point for the datum at an index in `lines`. */
   private getY(i: number): number {
     return requirePosition(this.scales.y, this.config.y.values[i], 'Lines');
   }
@@ -227,10 +260,7 @@ export class LinesComponent<
 
     this.lineGroups = select(this.elRef.nativeElement)
       .selectAll<SVGGElement, LinesGroupSelectionDatum>(`.${this.class.g}`)
-      .data<LinesGroupSelectionDatum>(
-        this.chartLines.lines,
-        ([category]) => category
-      )
+      .data<LinesGroupSelectionDatum>(this.lines, ([category]) => category)
       .join(
         (enter) => enter.append('g').attr('class', this.class.g),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -273,11 +303,7 @@ export class LinesComponent<
   }
 
   private getLineClass(category: string, i: number): string {
-    const [firstDatum] = getDataFromCategory(
-      this.config,
-      this.chartLines,
-      category
-    );
+    const [firstDatum] = getDataFromCategory(this.config, this.lines, category);
     return `${this.class.line} ${this.config.spec.datumClass(firstDatum, i)}`.trim();
   }
 
@@ -452,12 +478,12 @@ export class LinesComponent<
   markRecordFor(index: number): LinePointRecord<Datum> | null {
     if (
       !this.isDrawn() ||
-      !this.chartLines.lines.some(([, indices]) => indices.includes(index))
+      !this.lines.some(([, indices]) => indices.includes(index))
     ) {
       return null;
     }
     const group = getGroup<LinePointRecord<Datum>>(
-      getIndicesAtSameX(this.config, this.chartLines, index).map((i) =>
+      getIndicesAtSameX(this.config, this.lines, index).map((i) =>
         this.getUngroupedRecord(i)
       )
     );
@@ -499,7 +525,7 @@ export class LinesComponent<
   /** Returns undefined if no point is drawn. */
   private getClosestIndex(pointer: ChartPoint): number | undefined {
     // In data order, so that if two points are equally close, the first in the data is chosen.
-    const drawnIndices = sort(this.chartLines.lines.flatMap(([, i]) => i));
+    const drawnIndices = sort(this.lines.flatMap(([, i]) => i));
     return least(drawnIndices, (i) => this.getDistance(i, pointer));
   }
 

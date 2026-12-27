@@ -37,8 +37,8 @@ import { XyMarksScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
 import { BandSlots, getBandSlots } from './band-slots';
 import { BarRecord, getBarDescription } from './bar-record';
-import { BarsConfig, ChartBars } from './config/bars-config';
-import { getChartBars } from './config/resolve-bars';
+import { BarsConfig } from './config/bars-config';
+import { getBarsValueIndices } from './config/resolve-bars';
 import { BarsLabels } from './config/labels/bars-labels';
 
 // Ideally we would be able to use generic T with the component, but Angular doesn't yet support this, so we use "unknown"
@@ -163,9 +163,27 @@ export class BarsComponent<
     };
   }
 
-  /** What these bars draw of the config in this chart. Indices are indices into the config's data. */
-  protected get chartBars(): ChartBars {
-    return getChartBars(this.config, undefined);
+  /** The config that `valueIndices` were found for, with what was found. */
+  private datumsFrom:
+    | {
+        readonly config: BarsConfig<Datum, TOrdinalValue>;
+        readonly valueIndices: readonly number[];
+      }
+    | undefined;
+
+  /**
+   * The indices of the datums of this chart that have a bar. Indices are indices into the
+   *  config's data. Found once for each config, and kept while the config is the same.
+   */
+  get valueIndices(): readonly number[] {
+    if (this.datumsFrom?.config !== this.config) {
+      const { config } = this;
+      this.datumsFrom = {
+        config,
+        valueIndices: getBarsValueIndices(config, undefined),
+      };
+    }
+    return this.datumsFrom.valueIndices;
   }
 
   protected get ordinalScale(): PositionScale<TOrdinalValue> {
@@ -221,7 +239,7 @@ export class BarsComponent<
     const { ordinal } = this.config;
     return (
       this.ordinalScale.bandwidth !== undefined &&
-      this.chartBars.valueIndices.every(
+      this.valueIndices.every(
         (i) => this.ordinalScale(ordinal.values[i]) !== undefined
       )
     );
@@ -235,7 +253,7 @@ export class BarsComponent<
 
     this.barGroups = select(this.elRef.nativeElement)
       .selectAll<SVGGElement, number>(`.${this.class.g}`)
-      .data<number>(this.chartBars.valueIndices, this.config.barKey)
+      .data<number>(this.valueIndices, this.config.barKey)
       .join(
         (enter) =>
           enter

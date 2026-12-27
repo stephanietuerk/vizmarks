@@ -31,7 +31,8 @@ export type BarsLayout<TOrdinalValue extends DataValue> =
  *  the spec's data. Made in one step by `build()` and never changed. To change a chart, make
  *  a new config.
  *
- * What depends on which datums a chart draws is not on the config: `getChartBars` returns it.
+ * What depends on which datums a chart draws is not on the config: the bars component holds
+ *  the `valueIndices` of the datums that it draws.
  */
 export interface BarsConfig<
   Datum,
@@ -48,13 +49,4 @@ export interface BarsConfig<
   readonly barKey: (i: number) => string;
   /** How bars that share an ordinal value are arranged. */
   readonly layout: TLayout;
-}
-
-/**
- * What a bars component draws of a config in one chart. Indices are indices into the config's
- *  whole data.
- */
-export interface ChartBars {
-  /** The indices of the chart's datums that have a bar. */
-  readonly valueIndices: readonly number[];
 }

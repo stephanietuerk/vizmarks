@@ -7,7 +7,6 @@ export * from './config/lines-builder';
 export * from './config/lines-config';
 export * from './config/lines-spec';
 export {
-  getChartLines,
   getDataFromCategory,
   getLinesMarkerData,
 } from './config/resolve-lines';

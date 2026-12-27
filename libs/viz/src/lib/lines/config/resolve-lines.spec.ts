@@ -2,10 +2,12 @@ import { curveBasis, curveLinear } from 'd3';
 import { DateValue, NumberValue } from '../../core/types/values';
 import { VicLinesConfigBuilder } from './lines-builder';
 import {
-  getChartLines,
   getDataFromCategory,
+  getLines,
   getLinesMarkerData,
+  getLinesValueIndices,
 } from './resolve-lines';
+import { LinesConfig, LineSeries } from './lines-config';
 import { getDefined } from '../../testing/get-defined';
 
 type Datum = {
@@ -56,6 +58,17 @@ function getDateBuilder(rows = data): VicLinesConfigBuilder<Datum> {
   return getBuilderWithoutX(rows).xDate((x) => x.valueAccessor((d) => d.date));
 }
 
+/** The indices and the lines of all the data of a config. */
+function getDatums(config: LinesConfig<Datum>): {
+  valueIndices: number[];
+  lines: LineSeries[];
+} {
+  return {
+    valueIndices: getLinesValueIndices(config, undefined),
+    lines: getLines(config, undefined),
+  };
+}
+
 describe('a resolved lines config', () => {
   it('holds the values and domain of a quantitative x dimension', () => {
     const { x } = getQuantitativeBuilder().build();
@@ -83,10 +96,7 @@ describe('a resolved lines config', () => {
   });
 
   it('has one line per category, with the indices of its data in data order', () => {
-    const { lines, valueIndices } = getChartLines(
-      getQuantitativeBuilder().build(),
-      undefined
-    );
+    const { lines, valueIndices } = getDatums(getQuantitativeBuilder().build());
     expect(valueIndices).toEqual([0, 1, 2, 3, 4]);
     expect(lines).toEqual([
       ['a', [0, 2, 4]],
@@ -102,7 +112,7 @@ describe('a resolved lines config', () => {
         )
       )
       .build();
-    const { lines, valueIndices } = getChartLines(config, undefined);
+    const { lines, valueIndices } = getDatums(config);
     expect(valueIndices).toEqual([1, 3]);
     expect(lines).toEqual([['b', [1, 3]]]);
   });
@@ -117,7 +127,7 @@ describe('a resolved lines config', () => {
       getRow(2022, null, 'only missing values'),
     ];
     [getQuantitativeBuilder(rows), getDateBuilder(rows)].forEach((builder) => {
-      const { lines, valueIndices } = getChartLines(builder.build(), undefined);
+      const { lines, valueIndices } = getDatums(builder.build());
       expect(valueIndices).toEqual([0, 1, 2, 3, 4, 5]);
       expect(lines).toEqual([['a', [0, 4]]]);
     });
@@ -130,22 +140,20 @@ describe('a resolved lines config', () => {
       getRow(NaN, 2, 'a'),
       getRow(2022, 3, 'a'),
     ];
-    expect(
-      getChartLines(getQuantitativeBuilder(rows).build(), undefined).lines
-    ).toEqual([['a', [0, 3]]]);
+    expect(getDatums(getQuantitativeBuilder(rows).build()).lines).toEqual([
+      ['a', [0, 3]],
+    ]);
   });
 
   it('has one line in the first default color if the user sets no color dimension', () => {
     const config = getQuantitativeBuilder().stroke(null).build();
-    expect(getChartLines(config, undefined).lines).toEqual([
-      ['', [0, 1, 2, 3, 4]],
-    ]);
+    expect(getDatums(config).lines).toEqual([['', [0, 1, 2, 3, 4]]]);
     expect(config.color.scale('')).toBe('#4e79a7');
   });
 
   it('has no lines, and domains of zero, if there are no data', () => {
     const quantitative = getQuantitativeBuilder([]).build();
-    expect(getChartLines(quantitative, undefined).lines).toEqual([]);
+    expect(getDatums(quantitative).lines).toEqual([]);
     expect(quantitative.x.domain).toEqual([0, 0]);
     expect(quantitative.y.domain).toEqual([0, 0]);
     expect(getDateBuilder([]).build().x.domain).toEqual([
@@ -206,32 +214,22 @@ describe('VicLinesConfigBuilder', () => {
   });
 });
 
-describe('getChartLines()', () => {
-  it('returns the indices and lines of all the data if the chart has no value', () => {
-    expect(getChartLines(getQuantitativeBuilder().build(), undefined)).toEqual({
-      valueIndices: [0, 1, 2, 3, 4],
-      lines: [
-        ['a', [0, 2, 4]],
-        ['b', [1, 3]],
-      ],
-    });
+describe('getLinesValueIndices() and getLines()', () => {
+  it('return the indices and lines of all the data if the chart has no value', () => {
+    const config = getQuantitativeBuilder().build();
+    expect(getLinesValueIndices(config, undefined)).toEqual([0, 1, 2, 3, 4]);
+    expect(getLines(config, undefined)).toEqual([
+      ['a', [0, 2, 4]],
+      ['b', [1, 3]],
+    ]);
   });
 
-  it('returns all the data whatever the value, for a config with no multiples dimension', () => {
+  it('return all the data whatever the value, for a config with no multiples dimension', () => {
     const config = getQuantitativeBuilder().build();
-    expect(getChartLines(config, 'a')).toEqual(
-      getChartLines(config, undefined)
+    expect(getLinesValueIndices(config, 'a')).toEqual(
+      getLinesValueIndices(config, undefined)
     );
-  });
-
-  it('returns the same object for a config and a value on every call', () => {
-    const config = getQuantitativeBuilder().build();
-    expect(getChartLines(config, undefined)).toBe(
-      getChartLines(config, undefined)
-    );
-    expect(getChartLines(getQuantitativeBuilder().build(), undefined)).not.toBe(
-      getChartLines(config, undefined)
-    );
+    expect(getLines(config, 'a')).toEqual(getLines(config, undefined));
   });
 });
 
@@ -242,14 +240,14 @@ describe('getDataFromCategory()', () => {
       getRow(2023, null, 'b'),
     ]).build();
     expect(
-      getDataFromCategory(config, getChartLines(config, undefined), 'b')
+      getDataFromCategory(config, getLines(config, undefined), 'b')
     ).toEqual([data[1], data[3]]);
   });
 
   it('returns an empty array if the category has no line', () => {
     const config = getQuantitativeBuilder().build();
     expect(
-      getDataFromCategory(config, getChartLines(config, undefined), 'z')
+      getDataFromCategory(config, getLines(config, undefined), 'z')
     ).toEqual([]);
   });
 });
