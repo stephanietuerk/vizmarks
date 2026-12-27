@@ -5,14 +5,20 @@ import {
   BarsConfig,
   ChartConfig,
   DataValue,
+  GroupedBarsConfig,
   LinePointRecord,
   LinesConfig,
+  RulesConfig,
   VicBarsConfigBuilder,
   VicBarsModule,
   VicChartConfigBuilder,
   VicChartModule,
+  VicGroupedBarsConfigBuilder,
+  VicGroupedBarsModule,
   VicLinesConfigBuilder,
   VicLinesModule,
+  VicRulesConfigBuilder,
+  VicRulesModule,
   XyChartComponent,
   XyChartScalesService,
 } from 'vizmarks';
@@ -82,6 +88,20 @@ function getBarsConfig(): BarsConfig<FieldDatum, string> {
     .build();
 }
 
+function getGroupedBarsConfig(): GroupedBarsConfig<FieldDatum, string> {
+  return new VicGroupedBarsConfigBuilder<FieldDatum, string>()
+    .data(data)
+    .vertical((bars) =>
+      bars
+        .x((x) => x.valueAccessor((d) => `${d.year}`))
+        .y((y) => y.valueAccessor((d) => d.value))
+    )
+    .color((color) => color.valueAccessor((d) => d.category))
+    .datumClass((d) => `field-${d.field}`)
+    .multiples((m) => m.valueAccessor((d) => d.field))
+    .build();
+}
+
 /** The x and y domains of the scales of every chart, in DOM order. */
 function getChartDomains(
   fixture: ComponentFixture<unknown>
@@ -111,18 +131,18 @@ function getChartDomains(
             [config]="linesConfig"
             (hoveredMarkChange)="hovered = $event"
           ></svg:g>
-          @if (referenceConfig) {
-            <svg:g vic-primary-marks-lines [config]="referenceConfig"></svg:g>
+          @if (rulesConfig) {
+            <svg:g vic-rules [config]="rulesConfig"></svg:g>
           }
         </ng-container>
       </vic-xy-chart>
     }
   `,
-  imports: [VicChartModule, VicLinesModule],
+  imports: [VicChartModule, VicLinesModule, VicRulesModule],
 })
 class TestLinesMultiplesComponent {
   @Input() linesConfig: LinesConfig<FieldDatum>;
-  @Input() referenceConfig: LinesConfig<{ year: number; value: number }>;
+  @Input() rulesConfig: RulesConfig<number>;
   @Input() fields: DataValue[] = fields;
   chartConfig = chartConfig;
   hovered: LinePointRecord<FieldDatum> | null = null;
@@ -181,33 +201,25 @@ describe('a set of lines charts on one config', () => {
     });
   });
 
+  // A secondary marks component: a chart has one primary marks component.
   it('draws a second marks component with no multiples dimension in every chart', () => {
-    const linesConfig = new VicLinesConfigBuilder<FieldDatum>()
-      .data(data)
-      .xQuantitative((x) => x.valueAccessor((d) => d.year).domain([2020, 2024]))
-      .y((y) => y.valueAccessor((d) => d.value).domain([0, 50]))
-      .multiples((m) => m.valueAccessor((d) => d.field))
-      .build();
-    const referenceConfig = new VicLinesConfigBuilder<{
-      year: number;
-      value: number;
-    }>()
-      .data([
-        { year: 2020, value: 25 },
-        { year: 2024, value: 25 },
-      ])
-      .datumClass(() => 'reference')
-      .xQuantitative((x) => x.valueAccessor((d) => d.year).domain([2020, 2024]))
-      .y((y) => y.valueAccessor((d) => d.value).domain([0, 50]))
+    const rulesConfig = new VicRulesConfigBuilder<number>()
+      .orientation('horizontal')
+      .data([25])
+      .color('gray')
       .build();
     cy.mount(TestLinesMultiplesComponent, {
-      componentProperties: { linesConfig, referenceConfig },
+      componentProperties: { linesConfig: getLinesConfig(), rulesConfig },
     });
-    fields.forEach((_, i) => {
+    fields.forEach((field, i) => {
       cy.get('vic-xy-chart')
         .eq(i)
-        .find(`${lineSelector}.reference`)
+        .find('.vic-rules-rule')
         .should('have.length', 1);
+      cy.get('vic-xy-chart')
+        .eq(i)
+        .find(`${lineSelector}.field-${field}`)
+        .should('have.length', 2);
     });
   });
 
@@ -255,6 +267,84 @@ describe('a set of bars charts on one config', () => {
             expect(domain.y).to.deep.equal([...barsConfig.quantitative.domain]);
           });
           expect(barsConfig.ordinal.domain).to.have.length(5);
+        });
+    });
+  });
+});
+
+@Component({
+  selector: 'app-test-grouped-bars-multiples',
+  template: `
+    @for (field of fields; track field) {
+      <vic-xy-chart [config]="chartConfig" [multiple]="field">
+        <ng-container svg-elements>
+          <svg:g vic-primary-grouped-bars [config]="groupedBarsConfig"></svg:g>
+        </ng-container>
+      </vic-xy-chart>
+    }
+  `,
+  imports: [VicChartModule, VicGroupedBarsModule],
+})
+class TestGroupedBarsMultiplesComponent {
+  @Input() groupedBarsConfig: GroupedBarsConfig<FieldDatum, string>;
+  fields = fields;
+  chartConfig = chartConfig;
+}
+
+describe('a bars config with no multiples dimension in charts that have a multiple', () => {
+  it('draws all of its data in every chart, and logs no error', () => {
+    cy.window().then((win) => {
+      cy.spy(win.console, 'error').as('consoleError');
+      cy.spy(win.console, 'warn').as('consoleWarn');
+    });
+    const barsConfig = new VicBarsConfigBuilder<FieldDatum, string>()
+      .data(data)
+      .vertical((bars) =>
+        bars
+          .x((x) => x.valueAccessor((d) => `${d.year}`))
+          .y((y) => y.valueAccessor((d) => d.value))
+      )
+      .build();
+    cy.mount(TestBarsMultiplesComponent, {
+      componentProperties: { barsConfig },
+    });
+    fields.forEach((_, i) => {
+      cy.get('vic-xy-chart').eq(i).find(barSelector).should('have.length', 5);
+    });
+    cy.get('@consoleError').should('not.have.been.called');
+    cy.get('@consoleWarn').should('not.have.been.called');
+  });
+});
+
+describe('a set of grouped bars charts on one config', () => {
+  it('draws only the datums of each chart, and every chart has the same x and y domains', () => {
+    const groupedBarsConfig = getGroupedBarsConfig();
+    cy.mount(TestGroupedBarsMultiplesComponent, {
+      componentProperties: { groupedBarsConfig },
+    }).then(({ fixture }) => {
+      fields.forEach((field, i) => {
+        cy.get('vic-xy-chart')
+          .eq(i)
+          .find('.vic-grouped-bars-group')
+          .should('have.length', 6)
+          .each(($group) => {
+            expect($group.hasClass(`field-${field}`)).to.equal(true);
+          });
+      });
+      cy.get('.vic-grouped-bars-bar')
+        .should('have.length', 18)
+        .then(() => {
+          const domains = getChartDomains(fixture);
+          expect(domains).to.have.length(3);
+          domains.forEach((domain) => {
+            expect(domain.x).to.deep.equal([
+              ...groupedBarsConfig.ordinal.domain,
+            ]);
+            expect(domain.y).to.deep.equal([
+              ...groupedBarsConfig.quantitative.domain,
+            ]);
+          });
+          expect(groupedBarsConfig.ordinal.domain).to.have.length(5);
         });
     });
   });

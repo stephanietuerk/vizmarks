@@ -140,13 +140,13 @@ export function resolveSimpleBars<Datum, TOrdinalValue extends DataValue>(
  *
  * Simple bars have one bar for each ordinal value: the first datum with that value among the
  *  chart's datums. Ordinal values compare as in an `InternSet`, so Dates compare by time.
- *  Grouped and stacked bars have a bar for each datum whose ordinal value and category are
- *  both in their domains.
+ *  Grouped and stacked bars have a bar for each of the chart's datums whose ordinal value and
+ *  category are both in their domains.
  *
  * `multiple` is the chart's value. With a `multiples` dimension, the chart's datums are those
  *  whose `multiples` value equals it, and there are none if it is undefined or not in the
- *  `multiples` domain. With no `multiples` dimension, which grouped and stacked bars never
- *  have, every chart has all of the data, whatever `multiple` is.
+ *  `multiples` domain. With no `multiples` dimension, which stacked bars never have, every
+ *  chart has all of the data, whatever `multiple` is.
  */
 export function getBarsValueIndices<Datum, TOrdinalValue extends DataValue>(
   config: BarsConfig<Datum, TOrdinalValue>,

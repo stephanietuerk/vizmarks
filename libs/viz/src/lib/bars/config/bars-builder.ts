@@ -244,14 +244,23 @@ export abstract class BarsBaseConfigBuilder<
 }
 
 /**
- * The builder methods that simple and grouped bar configs share: backgrounds and labels.
+ * Builds a configuration object for a BarsComponent.
+ *
+ * Must be added to a providers array in or above the component that consumes it if it is injected via the constructor. (e.g. `providers: [VicBarsConfigBuilder]` in the component decorator)
+ *
+ * The first generic parameter, Datum, is the type of the data that will be used to create the bars.
+ *
+ * The second generic parameter, TOrdinalValue, is the type of the ordinal data that will be used to position the bars.
  */
-export abstract class BarsWithLabelsConfigBuilder<
+@Injectable()
+export class VicBarsConfigBuilder<
   Datum,
   OrdinalDomain extends DataValue,
 > extends BarsBaseConfigBuilder<Datum, OrdinalDomain> {
   protected backgroundsBuilder: BarsBackgroundsBuilder | undefined;
   protected labelsBuilder: BarsLabelsBuilder<Datum> | undefined;
+  protected multiplesDimensionBuilder:
+    OrdinalChartMultipleDimensionBuilder<Datum, DataValue> | undefined;
 
   /**
    * OPTIONAL. Specifies properties of bars to be drawn behind the bars that represent data values. The background bars span the full width of the chart.
@@ -290,29 +299,11 @@ export abstract class BarsWithLabelsConfigBuilder<
     labels(this.labelsBuilder);
     return this;
   }
-}
-
-/**
- * Builds a configuration object for a BarsComponent.
- *
- * Must be added to a providers array in or above the component that consumes it if it is injected via the constructor. (e.g. `providers: [VicBarsConfigBuilder]` in the component decorator)
- *
- * The first generic parameter, Datum, is the type of the data that will be used to create the bars.
- *
- * The second generic parameter, TOrdinalValue, is the type of the ordinal data that will be used to position the bars.
- */
-@Injectable()
-export class VicBarsConfigBuilder<
-  Datum,
-  OrdinalDomain extends DataValue,
-> extends BarsWithLabelsConfigBuilder<Datum, OrdinalDomain> {
-  protected multiplesDimensionBuilder:
-    OrdinalChartMultipleDimensionBuilder<Datum, DataValue> | undefined;
 
   /**
    * OPTIONAL. Specifies how values derived from `Datum` (may be type `string`, `number`, or `Date`) assign each datum to one chart of a set of charts, for small multiples.
    *
-   * Bind the config in every chart of the set, and give each chart the value whose datums it draws with `[multiple]` on the chart, for example `@for (value of config.multiples.domain; track value) { <vic-xy-chart [multiple]="value"> ... }`. Every chart has the same ordinal and quantitative domains, which come from the datums of all of the charts. Each chart has one bar for each ordinal value: the first datum with that value among the chart's datums.
+   * Bind the config in every chart of the set, and give each chart the value whose datums it draws with `[multiple]` on the chart, for example `@for (value of config.multiples.domain; track value) { <vic-xy-chart [multiple]="value"> ... }`. Every chart has the same ordinal, quantitative and color domains, which come from the datums of all of the charts. Simple bars have one bar in each chart for each ordinal value: the first datum with that value among the chart's datums. Grouped bars have a bar for each of the chart's datums whose ordinal value and category are in their domains.
    *
    * @param multiples - A function that specifies how values derived from `Datum` assign datums to charts, or `null` to unset the multiples dimension.
    *

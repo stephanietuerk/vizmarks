@@ -309,18 +309,22 @@ describe('simple bars with a multiples dimension', () => {
   });
 });
 
-describe('grouped and stacked bars', () => {
+describe('stacked bars', () => {
   it('do not offer a multiples dimension', () => {
-    const grouped = new VicGroupedBarsConfigBuilder<Datum, string>();
     const stacked = new VicStackedBarsConfigBuilder<Datum, string>();
-    // @ts-expect-error Grouped bars do not draw the datums of one chart.
-    expect(grouped.multiples).toBeUndefined();
     // @ts-expect-error Stacked bars do not draw the datums of one chart.
     expect(stacked.multiples).toBeUndefined();
+    // Not called: the check is that the call does not compile.
+    const buildWithMultiples = () =>
+      stacked
+        // @ts-expect-error A stacked config cannot be built with a multiples dimension.
+        .multiples(null)
+        .build();
+    expect(buildWithMultiples).toBeDefined();
   });
 
   it('draw all of their data whatever the chart value', () => {
-    const config = new VicGroupedBarsConfigBuilder<Datum, string>()
+    const config = new VicStackedBarsConfigBuilder<Datum, string>()
       .data(data)
       .vertical((bars) =>
         bars
@@ -332,5 +336,113 @@ describe('grouped and stacked bars', () => {
     expect(getBarsValueIndices(config, 'AL')).toEqual(
       getBarsValueIndices(config, undefined)
     );
+  });
+});
+
+describe('grouped bars with a multiples dimension', () => {
+  type FieldDatum = {
+    value: number;
+    state: string;
+    party: string;
+    field: string;
+  };
+
+  const fieldData: FieldDatum[] = [
+    { value: 1, state: 'AL', party: 'x', field: 'p' },
+    { value: 2, state: 'AL', party: 'y', field: 'p' },
+    { value: 3, state: 'AK', party: 'x', field: 'q' },
+    { value: -40, state: 'CA', party: 'z', field: 'r' },
+    { value: 5, state: 'AK', party: 'y', field: 'p' },
+    { value: 6, state: 'AL', party: 'x', field: 'q' },
+  ];
+
+  function getFieldBuilder(): VicGroupedBarsConfigBuilder<FieldDatum, string> {
+    return new VicGroupedBarsConfigBuilder<FieldDatum, string>()
+      .data(fieldData)
+      .vertical((bars) =>
+        bars
+          .x((x) => x.valueAccessor((d) => d.state))
+          .y((y) => y.valueAccessor((d) => d.value).includeZeroInDomain(false))
+      )
+      .color((color) => color.valueAccessor((d) => d.party));
+  }
+
+  describe('the builder', () => {
+    it('resolves the multiples dimension onto the config', () => {
+      const { multiples } = getFieldBuilder()
+        .multiples((m) => m.valueAccessor((d) => d.field))
+        .build();
+      expect(multiples?.domain).toEqual(['p', 'q', 'r']);
+    });
+
+    it('has no multiples dimension if multiples is not called', () => {
+      expect(getFieldBuilder().build().multiples).toBeUndefined();
+    });
+
+    it('has no multiples dimension if multiples is reset with null', () => {
+      const config = getFieldBuilder()
+        .multiples((m) => m.valueAccessor((d) => d.field))
+        .multiples(null)
+        .build();
+      expect(config.multiples).toBeUndefined();
+      expect(config.spec.multiples).toBeUndefined();
+    });
+
+    it('requires a valueAccessor for the multiples dimension', () => {
+      expect(() =>
+        getFieldBuilder()
+          .multiples(() => undefined)
+          .build()
+      ).toThrowError(/^Multiples Dimension: valueAccessor is required/);
+    });
+  });
+
+  describe('the datums of one chart', () => {
+    const config = getFieldBuilder()
+      .multiples((m) => m.valueAccessor((d) => d.field))
+      .build();
+
+    it('are every datum of the chart whose ordinal value and category are in their domains', () => {
+      expect(getBarsValueIndices(config, 'p')).toEqual([0, 1, 4]);
+      expect(getBarsValueIndices(config, 'q')).toEqual([2, 5]);
+      expect(getBarsValueIndices(config, 'r')).toEqual([3]);
+    });
+
+    it('leave out a datum of the chart whose category is not in the color domain', () => {
+      const withColorDomain = getFieldBuilder()
+        .color((color) => color.valueAccessor((d) => d.party).domain(['x']))
+        .multiples((m) => m.valueAccessor((d) => d.field))
+        .build();
+      expect(getBarsValueIndices(withColorDomain, 'p')).toEqual([0]);
+    });
+
+    it('are none for a chart with no value, or a value that is not in the multiples domain', () => {
+      expect(getBarsValueIndices(config, undefined)).toEqual([]);
+      expect(getBarsValueIndices(config, 'z')).toEqual([]);
+    });
+  });
+
+  describe('domains', () => {
+    it('come from all of the data if the user sets no multiples domain', () => {
+      const config = getFieldBuilder()
+        .multiples((m) => m.valueAccessor((d) => d.field))
+        .build();
+      expect(config.ordinal.domain).toEqual(['AL', 'AK', 'CA']);
+      expect(config.quantitative.domain).toEqual([-40, 6]);
+      expect(config.color.domain).toEqual(['x', 'y', 'z']);
+      expect(config.layout.groups).toEqual(['x', 'y', 'z']);
+    });
+
+    it('come from the datums whose multiples value is in a restricted multiples domain', () => {
+      const config = getFieldBuilder()
+        .multiples((m) => m.valueAccessor((d) => d.field).domain(['p', 'q']))
+        .build();
+      expect(config.ordinal.domain).toEqual(['AL', 'AK']);
+      expect(config.quantitative.domain).toEqual([1, 6]);
+      expect(config.color.domain).toEqual(['x', 'y']);
+      expect(config.layout.groups).toEqual(['x', 'y']);
+      expect(config.hasNegativeValues).toBeFalse();
+      expect(config.quantitative.values.length).toBe(fieldData.length);
+    });
   });
 });

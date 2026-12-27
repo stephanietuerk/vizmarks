@@ -50,7 +50,7 @@ export interface BarsSpec<
   readonly layout: TLayoutSpec;
   /**
    * The dimension that assigns each datum to one chart of a set, or undefined for one chart.
-   *  Only simple bars set it.
+   *  Stacked bars never set it.
    */
   readonly multiples: OrdinalChartMultipleSpec<Datum, DataValue> | undefined;
 }

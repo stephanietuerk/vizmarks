@@ -56,7 +56,8 @@ export interface BarsConfig<
   readonly layout: TLayout;
   /**
    * The dimension that assigns each datum to one chart of a set, or undefined if the config
-   *  draws all of its data in every chart. Only simple bars have one.
+   *  draws all of its data in every chart. Simple and grouped bars may have one; stacked bars never
+   *  do.
    *
    * `multiples.domain` has one value for each chart of the set. Give each chart one of them
    *  with `[multiple]`, for example

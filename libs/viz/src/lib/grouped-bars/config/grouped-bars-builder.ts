@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { safeAssign } from 'vizmarks-app-kit';
-import { BarsWithLabelsConfigBuilder } from '../../bars/config/bars-builder';
+import { VicBarsConfigBuilder } from '../../bars/config/bars-builder';
 import { DataValue } from '../../core/types/values';
 import { GroupedBarsConfig } from './grouped-bars-config';
 import { resolveGroupedBars } from './resolve-grouped-bars';
@@ -22,7 +22,7 @@ const DEFAULT = {
 export class VicGroupedBarsConfigBuilder<
   Datum,
   TOrdinalValue extends DataValue,
-> extends BarsWithLabelsConfigBuilder<Datum, TOrdinalValue> {
+> extends VicBarsConfigBuilder<Datum, TOrdinalValue> {
   private _intraGroupPadding: number;
 
   constructor() {
@@ -43,14 +43,14 @@ export class VicGroupedBarsConfigBuilder<
   /**
    * REQUIRED. Builds the configuration object for a GroupedBarsComponent.
    */
-  build(): GroupedBarsConfig<Datum, TOrdinalValue> {
+  override build(): GroupedBarsConfig<Datum, TOrdinalValue> {
     return resolveGroupedBars({
       ...this.buildSharedSpec('Grouped Bars'),
       marksClass: 'vic-grouped-bars',
       backgrounds: this.backgroundsBuilder?._build(),
       labels: this.labelsBuilder?._build(),
       layout: { kind: 'grouped', intraGroupPadding: this._intraGroupPadding },
-      multiples: undefined,
+      multiples: this.multiplesDimensionBuilder?._build('Multiples'),
     });
   }
 }

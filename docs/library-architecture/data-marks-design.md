@@ -226,10 +226,10 @@ dimension, the color scale and the domains. What depends on which datums a chart
 the marks component instead, since the component is what exists once for each chart. A
 `LinesComponent` has `valueIndices` and `lines`, and a `BarsComponent` has `valueIndices`.
 
-A config of `Lines` or of simple `Bars` may have a `multiples` dimension, which the user sets with
-`.multiples()` on the builder and which assigns each datum to one chart of a set. The user binds the
-config in every chart of the set, and gives each chart the value whose datums it draws with
-`[multiple]` on `vic-xy-chart`. The chart holds that value in its `XyChartScalesService` as the
+A config of `Lines`, `Bars` or `GroupedBars` may have a `multiples` dimension, which the user sets
+with `.multiples()` on the builder and which assigns each datum to one chart of a set. The user
+binds the config in every chart of the set, and gives each chart the value whose datums it draws
+with `[multiple]` on `vic-xy-chart`. The chart holds that value in its `XyChartScalesService` as the
 signal `multiple`, so that every marks component in the chart reads the same value.
 
 A component finds what it draws from its config with pure functions in the config's folder, such as
@@ -238,8 +238,9 @@ Each function takes the config and the chart's value. With a `multiples` dimensi
 chart are those whose `multiples` value equals the chart's value, compared as in an `InternSet`, so
 that Dates compare by time. With no `multiples` dimension, every chart draws all of the data of its
 config, whatever its value. For simple bars, the one bar for each ordinal value is the first datum
-with that value among the chart's datums. Indices are indices into the config's whole data, so that
-`markRecordFor(index)`, keys and tooltips work in the same way in every chart.
+with that value among the chart's datums. Grouped bars have a bar for each of the chart's datums
+whose ordinal value and category are in their domains. Indices are indices into the config's whole
+data, so that `markRecordFor(index)`, keys and tooltips work in the same way in every chart.
 
 The component keeps what it found while its config and its chart's value are the same, and draws
 again when the chart's value changes. A config with a `multiples` dimension in a chart that has no
@@ -256,9 +257,10 @@ resolved dimension holds one value per datum in the data, and only its domain co
 datums. The color scale follows the same rule, so a category has the same color in every chart.
 
 Grouped and stacked bars share `BarsConfig` and the bars component, so they have `valueIndices` in
-the same way. Their builders have no `multiples` method, so their configs have no `multiples`
-dimension and they draw all of their data in every chart. The `series` of a stacked layout is on the
-config, and is computed from all of the data.
+the same way. The grouped bars builder extends the bars builder, and has its `multiples` method. The
+stacked bars builder does not, so a stacked config has no `multiples` dimension and draws all of its
+data in every chart. The `series` of a stacked layout is on the config, and is computed from all of
+the data.
 
 The configs of `Dots` and `StackedArea` hold their `valueIndices`, and these functions do not apply
 to them. They have no `multiples` dimension, so they draw all of their data in every chart.
