@@ -3,8 +3,6 @@ import { OrdinalChartMultipleSpec } from './ordinal-chart-multiple-spec';
 
 /**
  * Builds a dimension that assigns each row of the data to one chart of a set of charts.
- *
- * It does not extend `DataDimensionBuilder`, because a multiple has no value to format.
  */
 export class OrdinalChartMultipleDimensionBuilder<
   Datum,
