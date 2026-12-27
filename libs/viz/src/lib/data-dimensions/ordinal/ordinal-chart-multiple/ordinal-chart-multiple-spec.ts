@@ -1,7 +1,7 @@
 import { DataValue } from '../../../core/types/values';
 import { resolveOrdinalValues } from '../ordinal-values';
 
-/** What the user asked for of a dimension that assigns each row of the data to one chart of a set of charts. */
+/** What the user asked for of a dimension that assigns each datum in the data to one chart of a set of charts. */
 export interface OrdinalChartMultipleSpec<Datum, Domain extends DataValue> {
   readonly kind: 'ordinal';
   readonly valueAccessor: (d: Datum, i: number) => Domain;
@@ -11,7 +11,7 @@ export interface OrdinalChartMultipleSpec<Datum, Domain extends DataValue> {
 
 /** What is derived from an `OrdinalChartMultipleSpec` and data. */
 export interface ResolvedOrdinalChartMultiple<Domain extends DataValue> {
-  /** One value per row of the data, in data order. */
+  /** One value per datum in the data, in data order. */
   readonly values: readonly Domain[];
   /** The unique values of the user's domain if set, otherwise of the data, in order of first appearance. */
   readonly domain: readonly Domain[];

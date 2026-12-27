@@ -63,6 +63,7 @@ export class VicStackedBarsConfigBuilder<
         offset: this._stackOffset,
         order: this._stackOrder,
       },
+      multiples: undefined,
     });
   }
 }

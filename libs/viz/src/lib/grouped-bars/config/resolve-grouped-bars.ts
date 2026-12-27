@@ -28,5 +28,6 @@ export function resolveGroupedBars<Datum, TOrdinalValue extends DataValue>(
       groups: color.domain,
       intraGroupPadding: spec.layout.intraGroupPadding,
     },
+    multiples: undefined,
   };
 }

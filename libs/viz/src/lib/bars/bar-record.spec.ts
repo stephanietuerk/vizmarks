@@ -28,7 +28,10 @@ import { BarsShowLabels } from './actions/bars-show-labels';
 import { BarRecord } from './bar-record';
 import { BarsComponent } from './bars.component';
 import { VicBarsModule } from './bars.module';
-import { VicBarsConfigBuilder } from './config/bars-builder';
+import {
+  BarsWithLabelsConfigBuilder,
+  VicBarsConfigBuilder,
+} from './config/bars-builder';
 import { BarsConfig } from './config/bars-config';
 
 interface Row {
@@ -533,7 +536,7 @@ describe('mark records of a stack with a missing row', () => {
 
 (['bars', 'grouped'] as const).forEach((kind) => {
   function renderWith(
-    set: (builder: VicBarsConfigBuilder<Row, Ordinal>) => void
+    set: (builder: BarsWithLabelsConfigBuilder<Row, Ordinal>) => void
   ): ComponentFixture<ListenedBarsComponent> {
     const fixture = TestBed.createComponent(ListenedBarsComponent);
     if (kind === 'bars') {

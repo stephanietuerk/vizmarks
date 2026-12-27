@@ -1,6 +1,7 @@
 import { max, min, ScaleContinuousNumeric } from 'd3';
 import { NumberValue } from '../../../core/types/values';
 import { isNumber } from '../../../core/utilities/type-guards';
+import { getValuesForDomain } from '../../values-for-domain';
 import { ConcreteDomainPadding } from './domain-padding/concrete-domain-padding';
 
 /** What the user asked for of a dimension that positions number values on a chart. */
@@ -64,13 +65,23 @@ export function resolveQuantitativeDomain(
     : [low, high];
 }
 
-/** `resolveQuantitativeDomain` describes how the domain is found, and `derivedExtent`. */
+/**
+ * `resolveQuantitativeDomain` describes how the domain is found, and `derivedExtent`.
+ *
+ * @param countsForDomain Whether the value of the datum at an index counts for a domain taken
+ *  from the values. Undefined counts every datum. Has no effect on `derivedExtent`.
+ */
 export function resolveQuantitativeChartPosition<Datum>(
   spec: QuantitativeChartPositionSpec<Datum>,
   values: readonly NumberValue[],
-  derivedExtent?: readonly [number, number]
+  derivedExtent?: readonly [number, number],
+  countsForDomain?: (i: number) => boolean
 ): ResolvedQuantitativeChartPosition {
-  const domain = resolveQuantitativeDomain(spec, values, derivedExtent);
+  const domain = resolveQuantitativeDomain(
+    spec,
+    getValuesForDomain(values, countsForDomain),
+    derivedExtent
+  );
   return {
     kind: 'quantitative',
     values,

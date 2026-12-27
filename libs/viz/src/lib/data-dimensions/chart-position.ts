@@ -35,13 +35,23 @@ export type ResolvedContinuousChartPosition =
 export type ResolvedChartPosition<Ordinal extends DataValue> =
   ResolvedContinuousChartPosition | ResolvedOrdinalChartPosition<Ordinal>;
 
+/**
+ * @param countsForDomain Whether the value of the datum at an index counts for a domain taken
+ *  from the data. Undefined counts every datum.
+ */
 export function resolveContinuousChartPosition<Datum>(
   spec: ContinuousChartPositionSpec<Datum>,
-  data: readonly Datum[]
+  data: readonly Datum[],
+  countsForDomain?: (i: number) => boolean
 ): ResolvedContinuousChartPosition {
   return spec.kind === 'date'
-    ? resolveDateChartPosition(spec, data)
-    : resolveQuantitativeChartPosition(spec, getNumberValues(spec, data));
+    ? resolveDateChartPosition(spec, data, countsForDomain)
+    : resolveQuantitativeChartPosition(
+        spec,
+        getNumberValues(spec, data),
+        undefined,
+        countsForDomain
+      );
 }
 
 export function resolveChartPosition<Datum, Ordinal extends DataValue>(

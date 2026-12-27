@@ -2,7 +2,7 @@ import { DataValue } from '../../../core/types/values';
 import { OrdinalChartMultipleSpec } from './ordinal-chart-multiple-spec';
 
 /**
- * Builds a dimension that assigns each row of the data to one chart of a set of charts.
+ * Builds a dimension that assigns each datum in the data to one chart of a set of charts.
  *
  * It does not extend `DataDimensionBuilder`, because a multiple has no value to format.
  */
@@ -28,7 +28,7 @@ export class OrdinalChartMultipleDimensionBuilder<
   }
 
   /**
-   * REQUIRED. Sets a user-provided method that extracts the value for this dimension from a datum. A row is drawn in the chart whose value equals the row's value.
+   * REQUIRED. Sets a user-provided method that extracts the value for this dimension from a datum. A datum is drawn in the chart whose value equals the datum's value.
    */
   valueAccessor(valueAccessor: (d: Datum) => Domain): this {
     this._valueAccessor = valueAccessor;

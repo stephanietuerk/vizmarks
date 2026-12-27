@@ -29,16 +29,28 @@ export interface ResolvedOrdinalChartPosition<Domain extends DataValue> {
   ) => ScaleBand<Domain> | ScalePoint<Domain>;
 }
 
+/**
+ * @param options.countsForDomain Whether the value of the datum at an index counts for a domain
+ *  taken from the data. Undefined counts every datum.
+ */
 export function resolveOrdinalChartPosition<Datum, Domain extends DataValue>(
   spec: OrdinalChartPositionSpec<Datum, Domain>,
   data: readonly Datum[],
-  options: { readonly reverseDomain: boolean }
+  options: {
+    readonly reverseDomain: boolean;
+    readonly countsForDomain?: (i: number) => boolean;
+  }
 ): ResolvedOrdinalChartPosition<Domain> {
   const {
     values,
     domain: uniqueValues,
     domainIncludes,
-  } = resolveOrdinalValues(spec.valueAccessor, spec.domain, data);
+  } = resolveOrdinalValues(
+    spec.valueAccessor,
+    spec.domain,
+    data,
+    options.countsForDomain
+  );
   const domain = options.reverseDomain
     ? [...uniqueValues].reverse()
     : uniqueValues;

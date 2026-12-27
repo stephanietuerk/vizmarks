@@ -226,19 +226,42 @@ dimension, the color scale and the domains. What depends on which datums a chart
 the marks component instead, since the component is what exists once for each chart. A
 `LinesComponent` has `valueIndices` and `lines`, and a `BarsComponent` has `valueIndices`.
 
-A component finds these from its config with pure functions in the config's folder, such as
-`getLinesValueIndices`, `getLines` and `getBarsValueIndices`, and keeps them while its config is the
-same. Each function takes the config and the chart's value, or `undefined` for all of the data. A
-config has no dimension that divides its data between charts, so every chart draws all of the data
-of its config. Indices are indices into the config's whole data, so that `markRecordFor(index)`,
-keys and tooltips work in the same way in every chart.
+A config of `Lines` or of simple `Bars` may have a `multiples` dimension, which the user sets with
+`.multiples()` on the builder and which assigns each datum to one chart of a set. The user binds the
+config in every chart of the set, and gives each chart the value whose datums it draws with
+`[multiple]` on `vic-xy-chart`. The chart holds that value in its `XyChartScalesService` as the
+signal `multiple`, so that every marks component in the chart reads the same value.
+
+A component finds what it draws from its config with pure functions in the config's folder, such as
+`getLinesValueIndices`, `getLines` and `getBarsValueIndices`, which are not part of the public API.
+Each function takes the config and the chart's value. With a `multiples` dimension, the datums of a
+chart are those whose `multiples` value equals the chart's value, compared as in an `InternSet`, so
+that Dates compare by time. With no `multiples` dimension, every chart draws all of the data of its
+config, whatever its value. For simple bars, the one bar for each ordinal value is the first datum
+with that value among the chart's datums. Indices are indices into the config's whole data, so that
+`markRecordFor(index)`, keys and tooltips work in the same way in every chart.
+
+The component keeps what it found while its config and its chart's value are the same, and draws
+again when the chart's value changes. A config with a `multiples` dimension in a chart that has no
+`[multiple]` draws nothing, and a chart value that is not in the `multiples` domain gives a chart
+with no datums. Neither can be caught at compile time, so in development mode the first logs an
+error and the second a warning.
+
+Every chart of a set has the same domains. These come from the config, and the resolve function
+finds them from the datums whose `multiples` value is in the `multiples` domain. Without a
+`multiples` domain set by the user that is all of the data. A user who restricts the `multiples`
+domain gets domains from the datums of the charts that exist. The resolve functions of the data
+dimensions take an optional `countsForDomain`, a function of a datum's index, for this purpose. A
+resolved dimension holds one value per datum in the data, and only its domain comes from fewer
+datums. The color scale follows the same rule, so a category has the same color in every chart.
 
 Grouped and stacked bars share `BarsConfig` and the bars component, so they have `valueIndices` in
-the same way. However, the `series` of a stacked layout is on the config, and is computed from all
-of the data.
+the same way. Their builders have no `multiples` method, so their configs have no `multiples`
+dimension and they draw all of their data in every chart. The `series` of a stacked layout is on the
+config, and is computed from all of the data.
 
 The configs of `Dots` and `StackedArea` hold their `valueIndices`, and these functions do not apply
-to them.
+to them. They have no `multiples` dimension, so they draw all of their data in every chart.
 
 #### Layers of geographies
 

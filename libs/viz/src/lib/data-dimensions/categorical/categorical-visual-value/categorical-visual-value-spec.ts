@@ -1,5 +1,6 @@
 import { InternSet, scaleOrdinal } from 'd3';
 import { DataValue, VisualValue } from '../../../core/types/values';
+import { getValuesForDomain } from '../../values-for-domain';
 
 /** What the user asked for of a dimension that maps categorical values to a visual property. */
 export interface CategoricalVisualValueSpec<
@@ -34,6 +35,8 @@ export interface ResolvedCategoricalVisualValue<
 
 /**
  * @param dimensionName A user-intelligible name for the dimension. Used for error messages. Should be title cased.
+ * @param countsForDomain Whether the value of the datum at an index counts for a domain taken
+ *  from the data. Undefined counts every datum.
  */
 export function resolveCategoricalVisualValue<
   Datum,
@@ -42,10 +45,13 @@ export function resolveCategoricalVisualValue<
 >(
   spec: CategoricalVisualValueSpec<Datum, Domain, Range>,
   data: readonly Datum[],
-  dimensionName: string
+  dimensionName: string,
+  countsForDomain?: (i: number) => boolean
 ): ResolvedCategoricalVisualValue<Domain, Range> {
   const values = data.map((d) => spec.valueAccessor(d));
-  const domainSet = new InternSet<Domain>(spec.domain ?? values);
+  const domainSet = new InternSet<Domain>(
+    spec.domain ?? getValuesForDomain(values, countsForDomain)
+  );
   const domain = [...domainSet.values()];
   return {
     kind: 'categorical',

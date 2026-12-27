@@ -10,50 +10,66 @@ import {
 } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
 import { resolveCategoricalVisualValue } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-spec';
 import { DataValue } from '../../core/types/values';
+import {
+  getIsInChart,
+  getIsInSomeChart,
+} from '../../data-dimensions/ordinal/ordinal-chart-multiple/chart-multiple-datums';
+import { resolveOrdinalChartMultiple } from '../../data-dimensions/ordinal/ordinal-chart-multiple/ordinal-chart-multiple-spec';
 import { PointMarkers } from '../../point-markers/point-markers';
 import { LineSeries, LinesConfig, LinesMarkerDatum } from './lines-config';
 import { LinesSpec } from './lines-spec';
 
+/**
+ * With a `multiples` dimension, the domains that come from the data come from the datums that
+ *  are in some chart of the set.
+ */
 export function resolveLines<Datum>(
   spec: LinesSpec<Datum>
 ): LinesConfig<Datum> {
-  const x = resolveContinuousChartPosition(spec.x, spec.data);
+  const multiples =
+    spec.multiples && resolveOrdinalChartMultiple(spec.multiples, spec.data);
+  const isInSomeChart = getIsInSomeChart(spec.multiples, multiples);
+  const x = resolveContinuousChartPosition(spec.x, spec.data, isInSomeChart);
   const y = resolveQuantitativeChartPosition(
     spec.y,
-    getNumberValues(spec.y, spec.data)
+    getNumberValues(spec.y, spec.data),
+    undefined,
+    isInSomeChart
   );
   const color = resolveCategoricalVisualValue(
     spec.stroke.color,
     spec.data,
-    'Lines Stroke Color'
+    'Lines Stroke Color',
+    isInSomeChart
   );
-  return { spec, x, y, color };
+  return { spec, x, y, color, multiples };
 }
 
 /**
  * Returns the indices of the datums of one chart whose category is in the color domain. Some
  *  may have no x or y value, and are not drawn; `getLines` returns the indices that are drawn.
  *
- * `multiple` is the chart's value, or undefined for all the data. A config has no `multiples`
- *  dimension, so every chart has all of its data, whatever `multiple` is.
+ * `multiple` is the chart's value. With a `multiples` dimension, the chart's datums are those
+ *  whose `multiples` value equals it, and there are none if it is undefined or not in the
+ *  `multiples` domain. With no `multiples` dimension, every chart has all of the data,
+ *  whatever `multiple` is.
  */
 export function getLinesValueIndices<Datum>(
   config: LinesConfig<Datum>,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   multiple: DataValue | undefined
 ): number[] {
   const { color } = config;
+  const isInChart = getIsInChart(config.multiples, multiple);
   return color.values
     .map((_, i) => i)
-    .filter((i) => color.domainIncludes(color.values[i]));
+    .filter((i) => isInChart(i) && color.domainIncludes(color.values[i]));
 }
 
 /**
  * Returns the lines of one chart: one entry for each category that has a datum among the
  *  chart's datums with both an x and a y value. Indices are indices into the config's data.
  *
- * `multiple` is the chart's value, or undefined for all the data, as for
- *  `getLinesValueIndices`.
+ * `multiple` is the chart's value, as for `getLinesValueIndices`.
  */
 export function getLines<Datum>(
   config: LinesConfig<Datum>,

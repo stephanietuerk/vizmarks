@@ -5,6 +5,7 @@ import {
   inject,
   InjectionToken,
   input,
+  untracked,
   OutputRef,
   ViewEncapsulation,
 } from '@angular/core';
@@ -15,6 +16,10 @@ import { XyChartScales } from '../charts/xy-chart/xy-chart-scales.service';
 import { requirePosition } from '../core/types/scale';
 import { DataValue } from '../core/types/values';
 import { scaleFitsPosition } from '../data-dimensions/chart-position';
+import {
+  isSameChartMultiple,
+  reportChartMultipleMistakes,
+} from '../data-dimensions/ordinal/ordinal-chart-multiple/chart-multiple-datums';
 import { connectInteractiveMarks } from '../interaction/connect-interactive-marks';
 import { ExternalActionFor } from '../interaction/external-action';
 import { MarkAction } from '../interaction/mark-action';
@@ -139,18 +144,30 @@ export class LinesComponent<
   private drawnFrom: Pick<this, 'config' | 'scales'> | undefined;
   protected elRef = inject<ElementRef<SVGGElement>>(ElementRef);
 
-  /** The config that `valueIndices` and `lines` were found for, with what was found. */
+  /**
+   * The config and chart value that `valueIndices` and `lines` were found for, with what was
+   *  found.
+   */
   private datumsFrom:
     | {
         readonly config: LinesConfig<Datum>;
+        readonly multiple: DataValue | undefined;
         readonly valueIndices: readonly number[];
         readonly lines: readonly LineSeries[];
       }
     | undefined;
 
+  constructor() {
+    super();
+    this.redrawWhenChartMultipleChanges();
+  }
+
   /**
    * The indices of the datums of this chart whose category is in the color domain. Some may have
    *  no x or y value, and are not drawn. Indices are indices into the config's data.
+   *
+   * With a `multiples` dimension, the datums of this chart are those whose `multiples` value is
+   *  the chart's `[multiple]`. With none, they are all of the data.
    */
   get valueIndices(): readonly number[] {
     return this.getDatums().valueIndices;
@@ -164,14 +181,23 @@ export class LinesComponent<
     return this.getDatums().lines;
   }
 
-  /** Finds the datums of this chart once for each config, and keeps them while the config is the same. */
+  /**
+   * Finds the datums of this chart once for each config and chart value, and keeps them while
+   *  both are the same.
+   */
   private getDatums(): NonNullable<typeof this.datumsFrom> {
-    if (this.datumsFrom?.config !== this.config) {
-      const { config } = this;
+    const { config } = this;
+    const multiple = untracked(this.chartScales.multiple);
+    if (
+      this.datumsFrom?.config !== config ||
+      !isSameChartMultiple(this.datumsFrom.multiple, multiple)
+    ) {
+      reportChartMultipleMistakes('LinesComponent', config.multiples, multiple);
       this.datumsFrom = {
         config,
-        valueIndices: getLinesValueIndices(config, undefined),
-        lines: getLines(config, undefined),
+        multiple,
+        valueIndices: getLinesValueIndices(config, multiple),
+        lines: getLines(config, multiple),
       };
     }
     return this.datumsFrom;

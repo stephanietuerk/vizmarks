@@ -3,6 +3,7 @@ import { schemeTableau10 } from 'd3';
 import { DataValue } from '../../core/types/values';
 import { FillDefinition } from '../../data-dimensions';
 import { QuantitativeChartPositionDimensionBuilder } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-builder';
+import { OrdinalChartMultipleDimensionBuilder } from '../../data-dimensions/ordinal/ordinal-chart-multiple/ordinal-chart-multiple-builder';
 import { OrdinalChartPositionDimensionBuilder } from '../../data-dimensions/ordinal/ordinal-chart-position/ordinal-chart-position-builder';
 import { CategoricalVisualValueDimensionBuilder } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-builder';
 import { PrimaryMarksBuilder } from '../../marks/primary-marks/config/primary-marks-builder';
@@ -91,7 +92,7 @@ export class VerticalBarsDimensionsBuilder<
 /** The parts of a bars spec that every bars builder sets in the same way. */
 type SharedBarsSpec<Datum, OrdinalDomain extends DataValue> = Omit<
   BarsSpec<Datum, OrdinalDomain>,
-  'marksClass' | 'labels' | 'backgrounds' | 'layout'
+  'marksClass' | 'labels' | 'backgrounds' | 'layout' | 'multiples'
 >;
 
 /**
@@ -243,16 +244,9 @@ export abstract class BarsBaseConfigBuilder<
 }
 
 /**
- * Builds a configuration object for a BarsComponent.
- *
- * Must be added to a providers array in or above the component that consumes it if it is injected via the constructor. (e.g. `providers: [VicBarsConfigBuilder]` in the component decorator)
- *
- * The first generic parameter, Datum, is the type of the data that will be used to create the bars.
- *
- * The second generic parameter, TOrdinalValue, is the type of the ordinal data that will be used to position the bars.
+ * The builder methods that simple and grouped bar configs share: backgrounds and labels.
  */
-@Injectable()
-export class VicBarsConfigBuilder<
+export abstract class BarsWithLabelsConfigBuilder<
   Datum,
   OrdinalDomain extends DataValue,
 > extends BarsBaseConfigBuilder<Datum, OrdinalDomain> {
@@ -296,6 +290,49 @@ export class VicBarsConfigBuilder<
     labels(this.labelsBuilder);
     return this;
   }
+}
+
+/**
+ * Builds a configuration object for a BarsComponent.
+ *
+ * Must be added to a providers array in or above the component that consumes it if it is injected via the constructor. (e.g. `providers: [VicBarsConfigBuilder]` in the component decorator)
+ *
+ * The first generic parameter, Datum, is the type of the data that will be used to create the bars.
+ *
+ * The second generic parameter, TOrdinalValue, is the type of the ordinal data that will be used to position the bars.
+ */
+@Injectable()
+export class VicBarsConfigBuilder<
+  Datum,
+  OrdinalDomain extends DataValue,
+> extends BarsWithLabelsConfigBuilder<Datum, OrdinalDomain> {
+  protected multiplesDimensionBuilder:
+    OrdinalChartMultipleDimensionBuilder<Datum, DataValue> | undefined;
+
+  /**
+   * OPTIONAL. Specifies how values derived from `Datum` (may be type `string`, `number`, or `Date`) assign each datum to one chart of a set of charts, for small multiples.
+   *
+   * Bind the config in every chart of the set, and give each chart the value whose datums it draws with `[multiple]` on the chart, for example `@for (value of config.multiples.domain; track value) { <vic-xy-chart [multiple]="value"> ... }`. Every chart has the same ordinal and quantitative domains, which come from the datums of all of the charts. Each chart has one bar for each ordinal value: the first datum with that value among the chart's datums.
+   *
+   * @param multiples - A function that specifies how values derived from `Datum` assign datums to charts, or `null` to unset the multiples dimension.
+   *
+   * If not called, the bars draw all of the data in every chart.
+   */
+  multiples(
+    multiples:
+      | ((
+          multiples: OrdinalChartMultipleDimensionBuilder<Datum, DataValue>
+        ) => void)
+      | null
+  ): this {
+    if (multiples === null) {
+      this.multiplesDimensionBuilder = undefined;
+      return this;
+    }
+    this.multiplesDimensionBuilder = new OrdinalChartMultipleDimensionBuilder();
+    multiples(this.multiplesDimensionBuilder);
+    return this;
+  }
 
   /**
    * REQUIRED. Validates and builds the configuration object for the bars that can be passed to BarsComponent.
@@ -309,6 +346,7 @@ export class VicBarsConfigBuilder<
       backgrounds: this.backgroundsBuilder?._build(),
       labels: this.labelsBuilder?._build(),
       layout: { kind: 'simple' },
+      multiples: this.multiplesDimensionBuilder?._build('Multiples'),
     });
   }
 }

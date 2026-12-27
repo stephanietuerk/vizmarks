@@ -6,6 +6,7 @@ import {
   InjectionToken,
   input,
   OutputRef,
+  untracked,
   ViewEncapsulation,
 } from '@angular/core';
 import { outputFromObservable } from '@angular/core/rxjs-interop';
@@ -19,6 +20,10 @@ import {
   requirePosition,
 } from '../core/types/scale';
 import { DataValue, NumberValue } from '../core/types/values';
+import {
+  isSameChartMultiple,
+  reportChartMultipleMistakes,
+} from '../data-dimensions/ordinal/ordinal-chart-multiple/chart-multiple-datums';
 import { ColorUtilities } from '../core/utilities/colors';
 import { FillUtilities } from '../core/utilities/fill-utilities';
 import { isNumber } from '../core/utilities/type-guards';
@@ -163,24 +168,40 @@ export class BarsComponent<
     };
   }
 
-  /** The config that `valueIndices` were found for, with what was found. */
+  /** The config and chart value that `valueIndices` were found for, with what was found. */
   private datumsFrom:
     | {
         readonly config: BarsConfig<Datum, TOrdinalValue>;
+        readonly multiple: DataValue | undefined;
         readonly valueIndices: readonly number[];
       }
     | undefined;
 
+  constructor() {
+    super();
+    this.redrawWhenChartMultipleChanges();
+  }
+
   /**
    * The indices of the datums of this chart that have a bar. Indices are indices into the
-   *  config's data. Found once for each config, and kept while the config is the same.
+   *  config's data. Found once for each config and chart value, and kept while both are the
+   *  same.
+   *
+   * With a `multiples` dimension, the datums of this chart are those whose `multiples` value is
+   *  the chart's `[multiple]`. With none, they are all of the data.
    */
   get valueIndices(): readonly number[] {
-    if (this.datumsFrom?.config !== this.config) {
-      const { config } = this;
+    const { config } = this;
+    const multiple = untracked(this.chartScales.multiple);
+    if (
+      this.datumsFrom?.config !== config ||
+      !isSameChartMultiple(this.datumsFrom.multiple, multiple)
+    ) {
+      reportChartMultipleMistakes('BarsComponent', config.multiples, multiple);
       this.datumsFrom = {
         config,
-        valueIndices: getBarsValueIndices(config, undefined),
+        multiple,
+        valueIndices: getBarsValueIndices(config, multiple),
       };
     }
     return this.datumsFrom.valueIndices;
