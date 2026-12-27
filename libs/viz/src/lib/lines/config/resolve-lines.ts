@@ -9,8 +9,10 @@ import {
   resolveQuantitativeChartPosition,
 } from '../../data-dimensions/continuous/quantitative-chart-position/quantitative-chart-position-spec';
 import { resolveCategoricalVisualValue } from '../../data-dimensions/categorical/categorical-visual-value/categorical-visual-value-spec';
+import { DataValue } from '../../core/types/values';
+import { ChartDatumsCache } from '../../marks/config/chart-datums-cache';
 import { PointMarkers } from '../../point-markers/point-markers';
-import { LinesConfig, LinesMarkerDatum } from './lines-config';
+import { ChartLines, LinesConfig, LinesMarkerDatum } from './lines-config';
 import { LinesSpec } from './lines-spec';
 
 export function resolveLines<Datum>(
@@ -26,20 +28,35 @@ export function resolveLines<Datum>(
     spec.data,
     'Lines Stroke Color'
   );
-  const valueIndices = color.values
-    .map((_, i) => i)
-    .filter((i) => color.domainIncludes(color.values[i]));
-  const drawnIndices = valueIndices.filter(
-    (i) => hasPosition(x, i) && hasPosition(y, i)
-  );
-  return {
-    spec,
-    x,
-    y,
-    color,
-    valueIndices,
-    lines: [...group(drawnIndices, (i) => color.values[i])],
-  };
+  return { spec, x, y, color };
+}
+
+const chartLinesCache = new ChartDatumsCache<ChartLines>();
+
+/**
+ * Returns what a lines component draws of a config in one chart. `multiple` is the chart's
+ *  value, or undefined for all the data. A config has no `multiples` dimension, so every chart
+ *  draws all of its data, whatever `multiple` is.
+ *
+ * The result for a config and a value is computed once and is the same object on every call.
+ */
+export function getChartLines<Datum>(
+  config: LinesConfig<Datum>,
+  multiple: DataValue | undefined
+): ChartLines {
+  return chartLinesCache.get(config, multiple, () => {
+    const { x, y, color } = config;
+    const valueIndices = color.values
+      .map((_, i) => i)
+      .filter((i) => color.domainIncludes(color.values[i]));
+    const drawnIndices = valueIndices.filter(
+      (i) => hasPosition(x, i) && hasPosition(y, i)
+    );
+    return {
+      valueIndices,
+      lines: [...group(drawnIndices, (i) => color.values[i])],
+    };
+  });
 }
 
 /**
@@ -53,12 +70,18 @@ function hasPosition(
   return canPosition(dimension, i) && !Number.isNaN(dimension.values[i]);
 }
 
-/** Returns the data that the line of a category joins, or an empty array if the category has no line. */
+/**
+ * Returns the datums that the line of a category joins in one chart, or an empty array if the
+ *  category has no line there. `chartLines` is what `getChartLines` returns for the chart.
+ */
 export function getDataFromCategory<Datum>(
   config: LinesConfig<Datum>,
+  chartLines: ChartLines,
   category: string
 ): Datum[] {
-  const line = config.lines.find(([lineCategory]) => lineCategory === category);
+  const line = chartLines.lines.find(
+    ([lineCategory]) => lineCategory === category
+  );
   return line ? line[1].map((i) => config.spec.data[i]) : [];
 }
 

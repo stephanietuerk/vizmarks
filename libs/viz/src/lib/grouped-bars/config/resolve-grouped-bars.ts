@@ -1,7 +1,6 @@
 import { BarsSpec, GroupedBarsLayoutSpec } from '../../bars/config/bars-spec';
 import {
   getCategoryBarKey,
-  getIndicesInBothDomains,
   resolveBarsCategories,
 } from '../../bars/config/resolve-bars';
 import { DataValue } from '../../core/types/values';
@@ -22,7 +21,6 @@ export function resolveGroupedBars<Datum, TOrdinalValue extends DataValue>(
       spec.quantitative,
       quantitativeValues
     ),
-    valueIndices: getIndicesInBothDomains(ordinal, color),
     hasNegativeValues,
     barKey: getCategoryBarKey(ordinal, color),
     layout: {

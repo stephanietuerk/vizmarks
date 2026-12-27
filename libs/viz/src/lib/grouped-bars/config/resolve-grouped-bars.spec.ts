@@ -1,3 +1,4 @@
+import { getChartBars } from '../../bars/config/resolve-bars';
 import { VicGroupedBarsConfigBuilder } from './grouped-bars-builder';
 import { GroupedBarsConfig } from './grouped-bars-config';
 
@@ -33,7 +34,9 @@ describe('a resolved grouped bars config', () => {
   });
 
   it('has a bar for every datum whose ordinal value and category are in their domains', () => {
-    expect(getConfig().valueIndices).toEqual([0, 1, 2]);
+    expect(getChartBars(getConfig(), undefined).valueIndices).toEqual([
+      0, 1, 2,
+    ]);
   });
 
   it('takes the quantitative domain from all of the values', () => {

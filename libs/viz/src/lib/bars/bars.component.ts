@@ -37,7 +37,8 @@ import { XyMarksScales } from '../marks/xy-marks/xy-marks';
 import { VicXyPrimaryMarks } from '../marks/xy-marks/xy-primary-marks/xy-primary-marks';
 import { BandSlots, getBandSlots } from './band-slots';
 import { BarRecord, getBarDescription } from './bar-record';
-import { BarsConfig } from './config/bars-config';
+import { BarsConfig, ChartBars } from './config/bars-config';
+import { getChartBars } from './config/resolve-bars';
 import { BarsLabels } from './config/labels/bars-labels';
 
 // Ideally we would be able to use generic T with the component, but Angular doesn't yet support this, so we use "unknown"
@@ -162,6 +163,11 @@ export class BarsComponent<
     };
   }
 
+  /** What these bars draw of the config in this chart. Indices are indices into the config's data. */
+  protected get chartBars(): ChartBars {
+    return getChartBars(this.config, undefined);
+  }
+
   protected get ordinalScale(): PositionScale<TOrdinalValue> {
     return this.scales[
       this.config.dimensions.ordinal
@@ -212,10 +218,10 @@ export class BarsComponent<
 
   /** Whether the ordinal scale is a band or point scale with a position for every bar. */
   protected scalesFitConfig(): boolean {
-    const { ordinal, valueIndices } = this.config;
+    const { ordinal } = this.config;
     return (
       this.ordinalScale.bandwidth !== undefined &&
-      valueIndices.every(
+      this.chartBars.valueIndices.every(
         (i) => this.ordinalScale(ordinal.values[i]) !== undefined
       )
     );
@@ -229,7 +235,7 @@ export class BarsComponent<
 
     this.barGroups = select(this.elRef.nativeElement)
       .selectAll<SVGGElement, number>(`.${this.class.g}`)
-      .data<number>(this.config.valueIndices, this.config.barKey)
+      .data<number>(this.chartBars.valueIndices, this.config.barKey)
       .join(
         (enter) =>
           enter
